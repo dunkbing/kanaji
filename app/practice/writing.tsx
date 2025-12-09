@@ -1,0 +1,544 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { StyleSheet, View, Text, Dimensions, TouchableOpacity } from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+
+import { ThemedText } from '@/components/themed-text';
+import { useThemeColor } from '@/hooks/use-theme-color';
+import { Button, ProgressBar } from '@/components/ui';
+import { StrokeCanvas, KanjiDisplay, AnimatedStrokeDisplay, type StrokeCanvasRef } from '@/components/kanji';
+import { useAppStore } from '@/store';
+import { evaluateStroke, checkStrokeDirection } from '@/lib';
+import type { Point } from '@/lib/svgPath';
+import {
+  getLetterDeckEntries,
+  getKanji,
+  getCharacterStrokes,
+} from '@/db';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 300);
+
+// Thresholds for stroke evaluation
+const CORRECT_THRESHOLD = 80; // Below this is correct
+const ALMOST_CORRECT_THRESHOLD = 120; // Between correct and this - auto-correct
+const SHOW_HINT_AFTER_MISTAKES = 2; // Show hint after this many consecutive mistakes
+
+interface PracticeItem {
+  character: string;
+  strokes: string[];
+  meanings: string[];
+  readings: { on: string[]; kun: string[] };
+}
+
+export default function WritingPracticeScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { deckId } = useLocalSearchParams<{ deckId: string }>();
+
+  const backgroundColor = useThemeColor({}, 'background');
+  const tintColor = useThemeColor({}, 'tint');
+  const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
+
+  const canvasRef = useRef<StrokeCanvasRef>(null);
+
+  const [practiceData, setPracticeData] = useState<PracticeItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentStrokeIndex, setCurrentStrokeIndex] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const [mistakes, setMistakes] = useState(0);
+  const [consecutiveMistakes, setConsecutiveMistakes] = useState(0);
+  const [completedStrokes, setCompletedStrokes] = useState<boolean[]>([]);
+  const [sessionStats, setSessionStats] = useState({ correct: 0, incorrect: 0 });
+  const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadPracticeData();
+  }, [deckId]);
+
+  const loadPracticeData = async () => {
+    setLoading(true);
+    try {
+      let characters: string[] = [];
+
+      if (deckId) {
+        // Load characters from deck
+        const entries = await getLetterDeckEntries(parseInt(deckId, 10));
+        characters = entries.map((e) => e.character);
+      } else {
+        // Default sample characters if no deck
+        characters = ['日', '本', '人'];
+      }
+
+      // Load kanji data for each character
+      const items: PracticeItem[] = [];
+      for (const char of characters) {
+        const kanji = await getKanji(char);
+        const strokes = await getCharacterStrokes(char);
+
+        // Debug: log the first stroke to see the format
+        if (strokes.length > 0) {
+          console.log(`[writing] Loaded strokes for ${char}:`, strokes.length, 'strokes');
+          console.log(`[writing] First stroke sample:`, strokes[0]?.substring(0, 100));
+
+          items.push({
+            character: char,
+            strokes,
+            meanings: kanji?.meanings || [char],
+            readings: {
+              on: kanji?.onReadings || [],
+              kun: kanji?.kunReadings || [],
+            },
+          });
+        }
+      }
+
+      setPracticeData(items);
+    } catch (error) {
+      console.error('Failed to load practice data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const currentItem = practiceData[currentIndex];
+  const totalStrokes = currentItem?.strokes.length || 0;
+  const isCharacterComplete = currentStrokeIndex >= totalStrokes;
+
+  const progress = practiceData.length > 0
+    ? (currentIndex + (currentStrokeIndex / Math.max(totalStrokes, 1))) / practiceData.length
+    : 0;
+
+  const showFeedback = (message: string) => {
+    setFeedbackMessage(message);
+    setTimeout(() => setFeedbackMessage(null), 1500);
+  };
+
+  const handleStrokeComplete = useCallback((points: Point[], userPathString: string) => {
+    if (!currentItem || isCharacterComplete) return;
+
+    const referenceStroke = currentItem.strokes[currentStrokeIndex];
+    const result = evaluateStroke(points, referenceStroke, 109);
+    // Use generous tolerance (30 units out of 109, ~27% of canvas) for direction check
+    const directionCorrect = checkStrokeDirection(points, referenceStroke, 30);
+
+    console.log('Stroke evaluation:', {
+      refStroke: referenceStroke?.substring(0, 60) + '...',
+      userPointsCount: points.length,
+      error: result.error,
+      isCorrect: result.isCorrect,
+      directionCorrect,
+      lengthError: result.lengthError,
+      positionError: result.positionError,
+      pointError: result.pointError,
+    });
+
+    if (result.error < CORRECT_THRESHOLD) {
+      // Correct stroke - use the reference stroke for clean display
+      if (hapticsEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      canvasRef.current?.addCompletedStroke(referenceStroke, '#4CAF50'); // Green, use reference
+      setCompletedStrokes((prev) => [...prev, true]);
+      setCurrentStrokeIndex((prev) => prev + 1);
+      setConsecutiveMistakes(0);
+      showFeedback('✓');
+    } else if (result.error < ALMOST_CORRECT_THRESHOLD) {
+      // Almost correct - auto-correct to reference stroke
+      if (hapticsEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      canvasRef.current?.addCompletedStroke(referenceStroke, '#8BC34A'); // Light green, auto-corrected
+      setCompletedStrokes((prev) => [...prev, true]);
+      setCurrentStrokeIndex((prev) => prev + 1);
+      setConsecutiveMistakes(0);
+      showFeedback('≈ Close enough!');
+    } else {
+      // Incorrect stroke
+      if (hapticsEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+
+      const newConsecutiveMistakes = consecutiveMistakes + 1;
+      setMistakes((prev) => prev + 1);
+      setConsecutiveMistakes(newConsecutiveMistakes);
+      setCompletedStrokes((prev) => [...prev, false]);
+
+      // Determine what kind of hint to show
+      if (!directionCorrect) {
+        // Wrong direction - show direction hint
+        canvasRef.current?.showErrorHint('direction', referenceStroke);
+        showFeedback('↻ Wrong direction!');
+      } else if (result.positionError > 50) {
+        // Wrong position
+        canvasRef.current?.showErrorHint('position', referenceStroke);
+        showFeedback('↔ Wrong position!');
+      } else {
+        // Wrong shape
+        canvasRef.current?.showErrorHint('shape', referenceStroke);
+        showFeedback('✗ Try again!');
+      }
+
+      // Clear the user's stroke after showing hint
+      canvasRef.current?.clearCurrentStroke();
+
+      // Auto-show guide after too many mistakes
+      if (newConsecutiveMistakes >= SHOW_HINT_AFTER_MISTAKES) {
+        setShowHint(true);
+      }
+    }
+  }, [currentItem, currentStrokeIndex, isCharacterComplete, hapticsEnabled, consecutiveMistakes]);
+
+  const handleShowHint = () => {
+    setShowHint(true);
+    setTimeout(() => setShowHint(false), 3000);
+  };
+
+  const handleNextCharacter = () => {
+    // Update session stats
+    const wasCorrect = mistakes === 0;
+    setSessionStats((prev) => ({
+      correct: prev.correct + (wasCorrect ? 1 : 0),
+      incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
+    }));
+
+    if (currentIndex < practiceData.length - 1) {
+      setCurrentIndex((prev) => prev + 1);
+      setCurrentStrokeIndex(0);
+      setMistakes(0);
+      setConsecutiveMistakes(0);
+      setCompletedStrokes([]);
+      setShowHint(false);
+      canvasRef.current?.clear();
+    } else {
+      // Session complete
+      router.back();
+    }
+  };
+
+  const handleEndSession = () => {
+    router.back();
+  };
+
+  const handleRetry = () => {
+    setCurrentStrokeIndex(0);
+    setMistakes(0);
+    setConsecutiveMistakes(0);
+    setCompletedStrokes([]);
+    setShowHint(false);
+    canvasRef.current?.clear();
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor }]}>
+        <ThemedText>{t('common.loading')}</ThemedText>
+      </SafeAreaView>
+    );
+  }
+
+  if (!currentItem || practiceData.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centered, { backgroundColor }]}>
+        <ThemedText>No practice items available</ThemedText>
+        <Button
+          title={t('common.back')}
+          onPress={() => router.back()}
+          variant="outline"
+          size="medium"
+          style={{ marginTop: 16 }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Button
+          title={t('common.close')}
+          onPress={handleEndSession}
+          variant="ghost"
+          size="small"
+        />
+        <View style={styles.progressContainer}>
+          <ProgressBar progress={progress} height={6} />
+          <ThemedText style={styles.progressText}>
+            {currentIndex + 1} / {practiceData.length}
+          </ThemedText>
+        </View>
+        <View style={{ width: 60 }} />
+      </View>
+
+      {/* Main Content */}
+      <View style={styles.content}>
+        {/* Character Info */}
+        <View style={styles.characterInfo}>
+          <ThemedText type="title" style={styles.meaning}>
+            {currentItem.meanings.join(', ')}
+          </ThemedText>
+          <ThemedText style={styles.readings}>
+            {currentItem.readings.on.join(', ')} / {currentItem.readings.kun.join(', ')}
+          </ThemedText>
+        </View>
+
+        {/* Writing Canvas */}
+        <View style={styles.canvasContainer}>
+          {isCharacterComplete ? (
+            <View style={styles.completedContainer}>
+              <KanjiDisplay
+                character={currentItem.character}
+                strokes={currentItem.strokes}
+                size={CANVAS_SIZE}
+                showGrid={true}
+              />
+              <Text style={styles.completedText}>
+                {mistakes === 0 ? '🎉 Perfect!' : `Completed with ${mistakes} mistake(s)`}
+              </Text>
+            </View>
+          ) : (
+            <View>
+              <StrokeCanvas
+                ref={canvasRef}
+                size={CANVAS_SIZE}
+                referenceStrokes={currentItem.strokes}
+                currentStrokeIndex={currentStrokeIndex}
+                showGuide={showHint}
+                showGrid={true}
+                onStrokeComplete={handleStrokeComplete}
+              />
+              {/* Feedback overlay */}
+              {feedbackMessage && (
+                <View style={styles.feedbackOverlay} pointerEvents="none">
+                  <Text style={styles.feedbackText}>{feedbackMessage}</Text>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+
+        {/* Stroke Progress */}
+        <View style={styles.strokeProgress}>
+          <TouchableOpacity onPress={() => setShowStrokeAnimation(true)}>
+            <ThemedText style={[styles.strokeText, { color: tintColor, textDecorationLine: 'underline' }]}>
+              {t('practice.strokeOrder')}: {currentStrokeIndex} / {totalStrokes}
+            </ThemedText>
+          </TouchableOpacity>
+          <View style={styles.strokeDots}>
+            {currentItem.strokes.map((_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.strokeDot,
+                  index < currentStrokeIndex && styles.strokeDotComplete,
+                  index === currentStrokeIndex && styles.strokeDotCurrent,
+                  completedStrokes[index] === false && styles.strokeDotError,
+                  { backgroundColor: index < currentStrokeIndex ? tintColor : undefined },
+                ]}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Action Buttons */}
+        <View style={styles.actions}>
+          {isCharacterComplete ? (
+            <>
+              <Button
+                title={t('common.retry')}
+                onPress={handleRetry}
+                variant="outline"
+                size="medium"
+                style={styles.actionButton}
+              />
+              <Button
+                title={t('practice.nextCard')}
+                onPress={handleNextCharacter}
+                variant="primary"
+                size="medium"
+                style={styles.actionButton}
+              />
+            </>
+          ) : (
+            <>
+              <Button
+                title={t('practice.hint')}
+                onPress={handleShowHint}
+                variant="outline"
+                size="medium"
+                style={styles.actionButton}
+              />
+              <Button
+                title={t('practice.showAnswer')}
+                onPress={() => {
+                  // Add all remaining strokes as completed
+                  for (let i = currentStrokeIndex; i < totalStrokes; i++) {
+                    canvasRef.current?.addCompletedStroke(currentItem.strokes[i], '#9E9E9E');
+                  }
+                  setCurrentStrokeIndex(totalStrokes);
+                }}
+                variant="secondary"
+                size="medium"
+                style={styles.actionButton}
+              />
+            </>
+          )}
+        </View>
+      </View>
+
+      {/* Session Stats */}
+      <View style={styles.statsBar}>
+        <View style={styles.statItem}>
+          <Text style={styles.statIcon}>✓</Text>
+          <ThemedText style={styles.statValue}>{sessionStats.correct}</ThemedText>
+        </View>
+        <View style={styles.statItem}>
+          <Text style={styles.statIcon}>✗</Text>
+          <ThemedText style={styles.statValue}>{sessionStats.incorrect}</ThemedText>
+        </View>
+      </View>
+
+      {/* Stroke Order Animation Modal */}
+      <AnimatedStrokeDisplay
+        character={currentItem.character}
+        strokes={currentItem.strokes}
+        visible={showStrokeAnimation}
+        onClose={() => setShowStrokeAnimation(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  progressContainer: {
+    flex: 1,
+    marginHorizontal: 16,
+  },
+  progressText: {
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 4,
+    opacity: 0.7,
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  characterInfo: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  meaning: {
+    fontSize: 24,
+    marginBottom: 4,
+  },
+  readings: {
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  canvasContainer: {
+    marginBottom: 24,
+  },
+  completedContainer: {
+    alignItems: 'center',
+  },
+  completedText: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  feedbackOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 8,
+  },
+  feedbackText: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  strokeProgress: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  strokeText: {
+    fontSize: 14,
+    marginBottom: 8,
+  },
+  strokeDots: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  strokeDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#9CA3AF',
+  },
+  strokeDotComplete: {
+    borderColor: 'transparent',
+  },
+  strokeDotCurrent: {
+    borderColor: '#3B82F6',
+  },
+  strokeDotError: {
+    backgroundColor: '#EF4444',
+    borderColor: '#EF4444',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  actionButton: {
+    minWidth: 120,
+  },
+  statsBar: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 32,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E5E7EB',
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statIcon: {
+    fontSize: 20,
+  },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+});

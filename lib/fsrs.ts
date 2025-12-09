@@ -1,0 +1,283 @@
+/**
+ * FSRS (Free Spaced Repetition Scheduler) Algorithm Implementation
+ * Ported from kanaji-kt FsrsAlgorithm.kt
+ *
+ * FSRS-5 algorithm for optimal spaced repetition scheduling
+ */
+
+import type { FsrsCard, FsrsCardStatus, FsrsRating, FsrsCardParams } from '@/types';
+
+// FSRS-5 default weights
+const DEFAULT_WEIGHTS = [
+  0.4072, // w0
+  1.1829, // w1
+  3.1262, // w2
+  15.4722, // w3
+  7.2102, // w4
+  0.5316, // w5
+  1.0651, // w6
+  0.0234, // w7
+  1.616, // w8
+  0.1544, // w9
+  1.0824, // w10
+  1.9813, // w11
+  0.0953, // w12
+  0.2975, // w13
+  2.2042, // w14
+  0.2407, // w15
+  2.9466, // w16
+  0.5034, // w17
+  0.6567, // w18
+];
+
+// Constants
+const MAX_INTERVAL = 355; // Maximum interval in days
+const RETENTION_TARGET = 0.9; // 90% retention target
+const DECAY = -0.5;
+const FACTOR = 19 / 81;
+
+export class FsrsAlgorithm {
+  private weights: number[];
+
+  constructor(weights: number[] = DEFAULT_WEIGHTS) {
+    this.weights = weights;
+  }
+
+  /**
+   * Calculate initial difficulty for a new card
+   */
+  private initDifficulty(rating: number): number {
+    const w = this.weights;
+    return this.clampDifficulty(w[4] - Math.exp(w[5] * (rating - 1)) + 1);
+  }
+
+  /**
+   * Calculate initial stability for a new card
+   */
+  private initStability(rating: number): number {
+    const w = this.weights;
+    return Math.max(w[rating - 1], 0.1);
+  }
+
+  /**
+   * Clamp difficulty to valid range (1-10)
+   */
+  private clampDifficulty(d: number): number {
+    return Math.min(Math.max(d, 1), 10);
+  }
+
+  /**
+   * Calculate new difficulty after a review
+   */
+  private nextDifficulty(d: number, rating: number): number {
+    const w = this.weights;
+    const newD = d - w[6] * (rating - 3);
+    return this.clampDifficulty(this.meanReversion(w[4], newD));
+  }
+
+  /**
+   * Mean reversion for difficulty
+   */
+  private meanReversion(initial: number, current: number): number {
+    const w = this.weights;
+    return w[7] * initial + (1 - w[7]) * current;
+  }
+
+  /**
+   * Calculate retrievability (probability of recall)
+   */
+  private retrievability(elapsedDays: number, stability: number): number {
+    if (stability <= 0) return 0;
+    return Math.pow(1 + (FACTOR * elapsedDays) / stability, DECAY);
+  }
+
+  /**
+   * Calculate interval from stability
+   */
+  private stabilityToInterval(stability: number): number {
+    const interval =
+      (stability / FACTOR) * (Math.pow(RETENTION_TARGET, 1 / DECAY) - 1);
+    return Math.min(Math.max(Math.round(interval), 1), MAX_INTERVAL);
+  }
+
+  /**
+   * Calculate new stability after successful recall
+   */
+  private nextRecallStability(
+    d: number,
+    s: number,
+    r: number,
+    rating: number
+  ): number {
+    const w = this.weights;
+    const hardPenalty = rating === 2 ? w[15] : 1;
+    const easyBonus = rating === 4 ? w[16] : 1;
+
+    return (
+      s *
+      (1 +
+        Math.exp(w[8]) *
+          (11 - d) *
+          Math.pow(s, -w[9]) *
+          (Math.exp((1 - r) * w[10]) - 1) *
+          hardPenalty *
+          easyBonus)
+    );
+  }
+
+  /**
+   * Calculate new stability after forgetting (lapse)
+   */
+  private nextForgetStability(d: number, s: number, r: number): number {
+    const w = this.weights;
+    return (
+      w[11] *
+      Math.pow(d, -w[12]) *
+      (Math.pow(s + 1, w[13]) - 1) *
+      Math.exp((1 - r) * w[14])
+    );
+  }
+
+  /**
+   * Calculate short-term stability for learning/relearning
+   */
+  private shortTermStability(s: number, rating: number): number {
+    const w = this.weights;
+    return s * Math.exp(w[17] * (rating - 3 + w[18]));
+  }
+
+  /**
+   * Update card parameters based on review rating
+   */
+  updateParams(card: FsrsCard, rating: FsrsRating): FsrsCardParams {
+    const ratingNum =
+      rating === 'again' ? 1 : rating === 'hard' ? 2 : rating === 'good' ? 3 : 4;
+
+    // For new cards
+    if (card.status === 'new') {
+      const difficulty = this.initDifficulty(ratingNum);
+      const stability = this.initStability(ratingNum);
+      const status: FsrsCardStatus =
+        ratingNum === 1 ? 'learning' : ratingNum === 4 ? 'review' : 'learning';
+
+      return { difficulty, stability, status };
+    }
+
+    // Calculate elapsed days since last review
+    const now = Date.now();
+    const elapsedMs = card.lastReview ? now - card.lastReview : 0;
+    const elapsedDays = elapsedMs / (1000 * 60 * 60 * 24);
+
+    // Calculate retrievability
+    const r = this.retrievability(elapsedDays, card.stability);
+
+    // Update difficulty
+    const newDifficulty = this.nextDifficulty(card.difficulty, ratingNum);
+
+    // Update stability based on rating
+    let newStability: number;
+    let newStatus: FsrsCardStatus;
+
+    if (ratingNum === 1) {
+      // Again - card is forgotten
+      if (card.status === 'review') {
+        newStability = this.nextForgetStability(card.difficulty, card.stability, r);
+        newStatus = 'relearning';
+      } else {
+        newStability = this.shortTermStability(card.stability, ratingNum);
+        newStatus = card.status === 'learning' ? 'learning' : 'relearning';
+      }
+    } else if (card.status === 'learning' || card.status === 'relearning') {
+      // In learning phase
+      newStability = this.shortTermStability(card.stability, ratingNum);
+      newStatus = ratingNum >= 3 ? 'review' : card.status;
+    } else {
+      // Review phase - successful recall
+      newStability = this.nextRecallStability(
+        card.difficulty,
+        card.stability,
+        r,
+        ratingNum
+      );
+      newStatus = 'review';
+    }
+
+    return {
+      difficulty: newDifficulty,
+      stability: Math.max(newStability, 0.1),
+      status: newStatus,
+    };
+  }
+
+  /**
+   * Calculate next review interval in days
+   */
+  nextInterval(params: FsrsCardParams): number {
+    if (params.status === 'learning' || params.status === 'relearning') {
+      // Short intervals for learning cards (in minutes, converted to fraction of day)
+      if (params.stability < 1) {
+        return 1 / 1440; // 1 minute
+      }
+      return Math.min(params.stability / 24, 1); // Convert hours to days, max 1 day
+    }
+
+    return this.stabilityToInterval(params.stability);
+  }
+
+  /**
+   * Get all possible intervals for rating options
+   */
+  getIntervalOptions(card: FsrsCard): Record<FsrsRating, number> {
+    const ratings: FsrsRating[] = ['again', 'hard', 'good', 'easy'];
+    const result: Record<FsrsRating, number> = {} as Record<FsrsRating, number>;
+
+    for (const rating of ratings) {
+      const params = this.updateParams(card, rating);
+      result[rating] = this.nextInterval(params);
+    }
+
+    return result;
+  }
+}
+
+// Export singleton instance
+export const fsrs = new FsrsAlgorithm();
+
+/**
+ * Format interval for display
+ */
+export function formatInterval(days: number): string {
+  if (days < 1 / 1440) {
+    return '< 1m';
+  }
+  if (days < 1 / 24) {
+    return `${Math.round(days * 1440)}m`;
+  }
+  if (days < 1) {
+    return `${Math.round(days * 24)}h`;
+  }
+  if (days < 30) {
+    return `${Math.round(days)}d`;
+  }
+  if (days < 365) {
+    return `${Math.round(days / 30)}mo`;
+  }
+  return `${(days / 365).toFixed(1)}y`;
+}
+
+/**
+ * Create a new FsrsCard for a character/expression
+ */
+export function createNewCard(key: string, practiceType: number): FsrsCard {
+  return {
+    key,
+    practiceType,
+    status: 'new',
+    stability: 0,
+    difficulty: 0,
+    lapses: 0,
+    repeats: 0,
+    lastReview: null,
+    interval: 0,
+  };
+}
