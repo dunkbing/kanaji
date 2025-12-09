@@ -10,6 +10,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -316,227 +317,236 @@ export default function WritingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Button
-          title={t("common.close")}
-          onPress={handleEndSession}
-          variant="ghost"
-          size="small"
-        />
-        <View style={styles.progressContainer}>
-          <ProgressBar progress={progress} height={6} />
-          <ThemedText style={styles.progressText}>
-            {currentIndex + 1} / {practiceData.length}
-          </ThemedText>
-        </View>
-        <View style={{ width: 60 }} />
-      </View>
-
-      {/* Main Content */}
-      <View style={styles.content}>
-        {/* Character Info */}
-        <View style={styles.characterInfo}>
-          <ThemedText type="title" style={styles.meaning}>
-            {currentItem.meanings.join(", ")}
-          </ThemedText>
-          <ThemedText style={styles.readings}>
-            {currentItem.readings.on.join(", ")} /{" "}
-            {currentItem.readings.kun.join(", ")}
-          </ThemedText>
-        </View>
-
-        {/* Writing Canvas */}
-        <View style={styles.canvasContainer}>
-          {isCharacterComplete ? (
-            <View style={styles.completedContainer}>
-              <KanjiDisplay
-                character={currentItem.character}
-                strokes={currentItem.strokes}
-                size={CANVAS_SIZE}
-                showGrid={true}
-              />
-              <Text style={styles.completedText}>
-                {mistakes === 0
-                  ? "🎉 Perfect!"
-                  : `Completed with ${mistakes} mistake(s)`}
-              </Text>
-            </View>
-          ) : (
-            <View>
-              <StrokeCanvas
-                ref={canvasRef}
-                size={CANVAS_SIZE}
-                referenceStrokes={currentItem.strokes}
-                currentStrokeIndex={currentStrokeIndex}
-                showGuide={showHint}
-                showGrid={true}
-                onStrokeComplete={handleStrokeComplete}
-              />
-              {/* Feedback overlay */}
-              {feedbackMessage && (
-                <View style={styles.feedbackOverlay} pointerEvents="none">
-                  <Text style={styles.feedbackText}>{feedbackMessage}</Text>
-                </View>
-              )}
-            </View>
-          )}
-        </View>
-
-        {/* Stroke Progress */}
-        <View style={styles.strokeProgress}>
-          <TouchableOpacity onPress={() => setShowStrokeAnimation(true)}>
-            <ThemedText
-              style={[
-                styles.strokeText,
-                { color: tintColor, textDecorationLine: "underline" },
-              ]}
-            >
-              {t("practice.strokeOrder")}: {currentStrokeIndex} / {totalStrokes}
+    <BottomSheetModalProvider>
+      <SafeAreaView style={[styles.container, { backgroundColor }]}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Button
+            title={t("common.close")}
+            onPress={handleEndSession}
+            variant="ghost"
+            size="small"
+          />
+          <View style={styles.progressContainer}>
+            <ProgressBar progress={progress} height={6} />
+            <ThemedText style={styles.progressText}>
+              {currentIndex + 1} / {practiceData.length}
             </ThemedText>
-          </TouchableOpacity>
-          <View style={styles.strokeDots}>
-            {currentItem.strokes.map((_, index) => (
-              <View
-                key={index}
+          </View>
+          <View style={{ width: 60 }} />
+        </View>
+
+        {/* Main Content */}
+        <View style={styles.content}>
+          {/* Character Info */}
+          <View style={styles.characterInfo}>
+            <ThemedText type="title" style={styles.meaning}>
+              {currentItem.meanings.join(", ")}
+            </ThemedText>
+            <ThemedText style={styles.readings}>
+              {currentItem.readings.on.join(", ")} /{" "}
+              {currentItem.readings.kun.join(", ")}
+            </ThemedText>
+          </View>
+
+          {/* Writing Canvas */}
+          <View style={styles.canvasContainer}>
+            {isCharacterComplete ? (
+              <View style={styles.completedContainer}>
+                <KanjiDisplay
+                  character={currentItem.character}
+                  strokes={currentItem.strokes}
+                  size={CANVAS_SIZE}
+                  showGrid={true}
+                />
+                <Text style={styles.completedText}>
+                  {mistakes === 0
+                    ? "🎉 Perfect!"
+                    : `Completed with ${mistakes} mistake(s)`}
+                </Text>
+              </View>
+            ) : (
+              <View>
+                <StrokeCanvas
+                  ref={canvasRef}
+                  size={CANVAS_SIZE}
+                  referenceStrokes={currentItem.strokes}
+                  currentStrokeIndex={currentStrokeIndex}
+                  showGuide={showHint}
+                  showGrid={true}
+                  onStrokeComplete={handleStrokeComplete}
+                />
+                {/* Feedback overlay */}
+                {feedbackMessage && (
+                  <View style={styles.feedbackOverlay} pointerEvents="none">
+                    <Text style={styles.feedbackText}>{feedbackMessage}</Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+
+          {/* Stroke Progress */}
+          <View style={styles.strokeProgress}>
+            <TouchableOpacity onPress={() => setShowStrokeAnimation(true)}>
+              <ThemedText
                 style={[
-                  styles.strokeDot,
-                  index < currentStrokeIndex && styles.strokeDotComplete,
-                  index === currentStrokeIndex && styles.strokeDotCurrent,
-                  completedStrokes[index] === false && styles.strokeDotError,
-                  {
-                    backgroundColor:
-                      index < currentStrokeIndex ? tintColor : undefined,
-                  },
+                  styles.strokeText,
+                  { color: tintColor, textDecorationLine: "underline" },
                 ]}
-              />
-            ))}
+              >
+                {t("practice.strokeOrder")}: {currentStrokeIndex} /{" "}
+                {totalStrokes}
+              </ThemedText>
+            </TouchableOpacity>
+            <View style={styles.strokeDots}>
+              {currentItem.strokes.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.strokeDot,
+                    index < currentStrokeIndex && styles.strokeDotComplete,
+                    index === currentStrokeIndex && styles.strokeDotCurrent,
+                    completedStrokes[index] === false && styles.strokeDotError,
+                    {
+                      backgroundColor:
+                        index < currentStrokeIndex ? tintColor : undefined,
+                    },
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+
+          {/* Words Button */}
+          {currentItem.words.length > 0 && (
+            <TouchableOpacity
+              style={styles.wordsButton}
+              onPress={() => setShowWordsSheet(true)}
+            >
+              <ThemedText
+                style={[styles.wordsButtonText, { color: tintColor }]}
+              >
+                {t("kanji.words")} ({currentItem.words.length})
+              </ThemedText>
+            </TouchableOpacity>
+          )}
+
+          {/* Action Buttons */}
+          <View style={styles.actions}>
+            {isCharacterComplete ? (
+              <>
+                <Button
+                  title={t("common.retry")}
+                  onPress={handleRetry}
+                  variant="outline"
+                  size="medium"
+                  style={styles.actionButton}
+                />
+                <Button
+                  title={
+                    practiceData.length === 1
+                      ? t("common.close")
+                      : t("practice.nextCard")
+                  }
+                  onPress={handleNextCharacter}
+                  variant="primary"
+                  size="medium"
+                  style={styles.actionButton}
+                />
+              </>
+            ) : (
+              <>
+                <Button
+                  title={t("practice.hint")}
+                  onPress={handleShowHint}
+                  variant="outline"
+                  size="medium"
+                  style={styles.actionButton}
+                />
+                <Button
+                  title={t("practice.showAnswer")}
+                  onPress={() => {
+                    // Add all remaining strokes as completed
+                    for (let i = currentStrokeIndex; i < totalStrokes; i++) {
+                      canvasRef.current?.addCompletedStroke(
+                        currentItem.strokes[i],
+                        "#9E9E9E",
+                      );
+                    }
+                    setCurrentStrokeIndex(totalStrokes);
+                  }}
+                  variant="secondary"
+                  size="medium"
+                  style={styles.actionButton}
+                />
+              </>
+            )}
           </View>
         </View>
 
-        {/* Words Button */}
-        {currentItem.words.length > 0 && (
-          <TouchableOpacity
-            style={styles.wordsButton}
-            onPress={() => setShowWordsSheet(true)}
-          >
-            <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
-              {t("kanji.words")} ({currentItem.words.length})
+        {/* Session Stats */}
+        <View style={styles.statsBar}>
+          <View style={styles.statItem}>
+            <Text style={styles.statIcon}>✓</Text>
+            <ThemedText style={styles.statValue}>
+              {sessionStats.correct}
             </ThemedText>
-          </TouchableOpacity>
-        )}
-
-        {/* Action Buttons */}
-        <View style={styles.actions}>
-          {isCharacterComplete ? (
-            <>
-              <Button
-                title={t("common.retry")}
-                onPress={handleRetry}
-                variant="outline"
-                size="medium"
-                style={styles.actionButton}
-              />
-              <Button
-                title={practiceData.length === 1 ? t("common.close") : t("practice.nextCard")}
-                onPress={handleNextCharacter}
-                variant="primary"
-                size="medium"
-                style={styles.actionButton}
-              />
-            </>
-          ) : (
-            <>
-              <Button
-                title={t("practice.hint")}
-                onPress={handleShowHint}
-                variant="outline"
-                size="medium"
-                style={styles.actionButton}
-              />
-              <Button
-                title={t("practice.showAnswer")}
-                onPress={() => {
-                  // Add all remaining strokes as completed
-                  for (let i = currentStrokeIndex; i < totalStrokes; i++) {
-                    canvasRef.current?.addCompletedStroke(
-                      currentItem.strokes[i],
-                      "#9E9E9E",
-                    );
-                  }
-                  setCurrentStrokeIndex(totalStrokes);
-                }}
-                variant="secondary"
-                size="medium"
-                style={styles.actionButton}
-              />
-            </>
-          )}
+          </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statIcon}>✗</Text>
+            <ThemedText style={styles.statValue}>
+              {sessionStats.incorrect}
+            </ThemedText>
+          </View>
         </View>
-      </View>
 
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <Text style={styles.statIcon}>✓</Text>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statIcon}>✗</Text>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-      </View>
+        {/* Stroke Order Animation Modal */}
+        <AnimatedStrokeDisplay
+          character={currentItem.character}
+          strokes={currentItem.strokes}
+          visible={showStrokeAnimation}
+          onClose={() => setShowStrokeAnimation(false)}
+        />
 
-      {/* Stroke Order Animation Modal */}
-      <AnimatedStrokeDisplay
-        character={currentItem.character}
-        strokes={currentItem.strokes}
-        visible={showStrokeAnimation}
-        onClose={() => setShowStrokeAnimation(false)}
-      />
+        {/* Words Bottom Sheet */}
+        <BottomSheet
+          visible={showWordsSheet}
+          onClose={() => setShowWordsSheet(false)}
+          title={t("kanji.words")}
+        >
+          {currentItem.words.map((word, index) => {
+            // Replace the character with a circle if not complete
+            const displayExpression = isCharacterComplete
+              ? word.expression
+              : word.expression.replace(
+                  new RegExp(currentItem.character, "g"),
+                  "○",
+                );
 
-      {/* Words Bottom Sheet */}
-      <BottomSheet
-        visible={showWordsSheet}
-        onClose={() => setShowWordsSheet(false)}
-        title={t("kanji.words")}
-      >
-        {currentItem.words.map((word, index) => {
-          // Replace the character with a circle if not complete
-          const displayExpression = isCharacterComplete
-            ? word.expression
-            : word.expression.replace(
-                new RegExp(currentItem.character, "g"),
-                "○"
-              );
-
-          return (
-            <View key={index} style={styles.wordItem}>
-              <View style={styles.wordRow}>
-                <Text style={[styles.wordExpression, { color: textColor }]}>
-                  {displayExpression}
-                </Text>
-                {word.reading && (
-                  <ThemedText style={styles.wordReading}>
-                    {word.reading}
-                  </ThemedText>
-                )}
+            return (
+              <View key={index} style={styles.wordItem}>
+                <View style={styles.wordRow}>
+                  <Text style={[styles.wordExpression, { color: textColor }]}>
+                    {displayExpression}
+                  </Text>
+                  {word.reading && (
+                    <ThemedText style={styles.wordReading}>
+                      {word.reading}
+                    </ThemedText>
+                  )}
+                </View>
+                <ThemedText style={styles.wordMeaning}>
+                  {i18n.language === "vi" && word.meaningVi
+                    ? word.meaningVi
+                    : word.meaning}
+                </ThemedText>
               </View>
-              <ThemedText style={styles.wordMeaning}>
-                {i18n.language === "vi" && word.meaningVi
-                  ? word.meaningVi
-                  : word.meaning}
-              </ThemedText>
-            </View>
-          );
-        })}
-      </BottomSheet>
-    </SafeAreaView>
+            );
+          })}
+        </BottomSheet>
+      </SafeAreaView>
+    </BottomSheetModalProvider>
   );
 }
 

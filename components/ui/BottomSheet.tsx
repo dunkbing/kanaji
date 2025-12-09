@@ -1,14 +1,11 @@
-import React from "react";
+import React, { useCallback, useMemo, useRef, useEffect } from "react";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import {
-  Modal,
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  ScrollView,
-  Dimensions,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetBackdrop,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { ThemedText } from "@/components/themed-text";
 
@@ -17,101 +14,86 @@ interface BottomSheetProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
-  maxHeight?: number;
+  snapPoints?: (string | number)[];
 }
-
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export function BottomSheet({
   visible,
   onClose,
   title,
   children,
-  maxHeight = SCREEN_HEIGHT * 0.6,
+  snapPoints: customSnapPoints,
 }: BottomSheetProps) {
-  const insets = useSafeAreaInsets();
+  const bottomSheetRef = useRef<BottomSheetModal>(null);
   const backgroundColor = useThemeColor({}, "background");
   const borderColor = useThemeColor(
     { light: "#E5E7EB", dark: "#374151" },
     "background",
   );
 
+  const snapPoints = useMemo(
+    () => customSnapPoints || ["50%", "75%"],
+    [customSnapPoints],
+  );
+
+  // Present/dismiss based on visible prop
+  useEffect(() => {
+    if (visible) {
+      bottomSheetRef.current?.present();
+    } else {
+      bottomSheetRef.current?.dismiss();
+    }
+  }, [visible]);
+
+  const handleSheetChanges = useCallback(
+    (index: number) => {
+      if (index === -1) {
+        onClose();
+      }
+    },
+    [onClose],
+  );
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.5}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
+
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+    <BottomSheetModal
+      ref={bottomSheetRef}
+      index={0}
+      snapPoints={snapPoints}
+      onChange={handleSheetChanges}
+      backdropComponent={renderBackdrop}
+      handleIndicatorStyle={{ backgroundColor: borderColor }}
+      backgroundStyle={{ backgroundColor }}
+      enablePanDownToClose
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <View
-              style={[
-                styles.container,
-                {
-                  backgroundColor,
-                  borderTopColor: borderColor,
-                  maxHeight,
-                  paddingBottom: insets.bottom + 16,
-                },
-              ]}
-            >
-              {/* Handle */}
-              <View style={styles.handleContainer}>
-                <View
-                  style={[styles.handle, { backgroundColor: borderColor }]}
-                />
-              </View>
-
-              {/* Title */}
-              {title && (
-                <View style={styles.header}>
-                  <ThemedText type="subtitle">{title}</ThemedText>
-                  <TouchableOpacity
-                    onPress={onClose}
-                    style={styles.closeButton}
-                  >
-                    <ThemedText style={styles.closeText}>×</ThemedText>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {/* Content */}
-              <ScrollView
-                style={styles.content}
-                showsVerticalScrollIndicator={false}
-              >
-                {children}
-              </ScrollView>
-            </View>
-          </TouchableWithoutFeedback>
+      {title && (
+        <View style={[styles.header, { borderBottomColor: borderColor }]}>
+          <ThemedText type="subtitle">{title}</ThemedText>
+          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <ThemedText style={styles.closeText}>×</ThemedText>
+          </TouchableOpacity>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+      )}
+      <BottomSheetScrollView style={styles.content}>
+        {children}
+      </BottomSheetScrollView>
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end",
-  },
-  container: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderTopWidth: 1,
-  },
-  handleContainer: {
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-  },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -119,7 +101,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
   },
   closeButton: {
     padding: 4,
@@ -131,5 +112,6 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 12,
+    paddingBottom: 24,
   },
 });
