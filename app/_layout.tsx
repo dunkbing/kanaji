@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import i18n, { initI18n } from '@/i18n';
-import { initUserDatabase, initAppDataDatabase } from '@/db/database';
+import { initUserDatabase, initAppDataDatabase, seedDefaultDecks } from '@/db/database';
 import { useAppStore } from '@/store';
 
 // Prevent splash screen from auto-hiding
@@ -40,6 +40,9 @@ export default function RootLayout() {
           initUserDatabase(),
           initAppDataDatabase(),
         ]);
+
+        // Seed default decks with characters (after both DBs are ready)
+        await seedDefaultDecks();
 
         setInitialized(true);
       } catch (error) {

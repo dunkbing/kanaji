@@ -280,7 +280,7 @@ export default function KanjiDetailScreen() {
           />
           <Button
             title={t("kanji.practiceThis")}
-            onPress={() => router.push("/practice/writing")}
+            onPress={() => router.push(`/practice/writing?character=${encodeURIComponent(kanjiData.character)}`)}
             variant="primary"
             size="medium"
             style={styles.actionButton}

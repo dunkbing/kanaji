@@ -80,10 +80,10 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
     }
   }
 
-  // Extract JLPT level from classifications
+  // Extract JLPT level from classifications (stored as 'n1', 'n2', etc.)
   let jlptLevel: number | undefined;
   for (const c of classifications) {
-    const match = c.class.match(/^jlpt_n(\d)$/);
+    const match = c.class.match(/^n(\d)$/);
     if (match) {
       jlptLevel = parseInt(match[1], 10);
       break;
@@ -168,10 +168,11 @@ export const searchKanjiByReading = async (
 export const getKanjiByJlptLevel = async (level: number): Promise<Kanji[]> => {
   const db = await getAppDataDatabase();
 
+  // JLPT classifications are stored as 'n1', 'n2', etc. (not 'jlpt_n1')
   const results = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_classification
      WHERE class = ?`,
-    [`jlpt_n${level}`]
+    [`n${level}`]
   );
 
   const kanjiList: Kanji[] = [];
@@ -189,10 +190,11 @@ export const getKanjiByJlptLevel = async (level: number): Promise<Kanji[]> => {
 export const getKanjiCharactersByJlptLevel = async (level: number): Promise<string[]> => {
   const db = await getAppDataDatabase();
 
+  // JLPT classifications are stored as 'n1', 'n2', etc. (not 'jlpt_n1')
   const results = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_classification
      WHERE class = ?`,
-    [`jlpt_n${level}`]
+    [`n${level}`]
   );
 
   console.log(`[kanjiRepository] JLPT N${level} kanji count:`, results.length);
@@ -233,10 +235,11 @@ export const getKatakanaCharacters = async (): Promise<string[]> => {
 export const getKanjiCountByJlptLevel = async (level: number): Promise<number> => {
   const db = await getAppDataDatabase();
 
+  // JLPT classifications are stored as 'n1', 'n2', etc. (not 'jlpt_n1')
   const result = await db.getFirstAsync<{ count: number }>(
     `SELECT COUNT(DISTINCT kanji) as count FROM kanji_classification
      WHERE class = ?`,
-    [`jlpt_n${level}`]
+    [`n${level}`]
   );
 
   return result?.count ?? 0;

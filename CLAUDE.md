@@ -135,17 +135,20 @@ interface StrokeCanvasRef {
 
 ### Gesture Handling
 
-Always use `runOnJS` when calling JS functions from gesture worklets:
+Use `scheduleOnRN` when calling JS functions from gesture worklets (React 19+ / react-native-worklets):
 ```typescript
 const panGesture = Gesture.Pan()
   .onStart((event) => {
-    runOnJS(handleStart)(event.x, event.y);
+    'worklet';
+    scheduleOnRN(handleStart, event.x, event.y);
   })
   .onUpdate((event) => {
-    runOnJS(handleUpdate)(event.x, event.y);
+    'worklet';
+    scheduleOnRN(handleUpdate, event.x, event.y);
   })
   .onEnd(() => {
-    runOnJS(handleEnd)();
+    'worklet';
+    scheduleOnRN(handleEnd);
   });
 ```
 
@@ -206,10 +209,10 @@ The `AnimatedStrokeDisplay` component parses SVG paths and progressively reveals
 Users can create custom decks from:
 - Hiragana (Unicode range 12352-12447)
 - Katakana (Unicode range 12448-12543)
-- JLPT N5-N1 kanji (from `kanji_classification` table)
+- JLPT N5-N1 kanji (from `kanji_classification` table, stored as 'n1', 'n2', 'n3', 'n4', 'n5')
 
 ## Environment
 
-- Node.js / Bun
+- Bun
 - iOS Simulator or Android Emulator
 - Expo Go app for physical device testing

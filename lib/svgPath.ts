@@ -38,13 +38,13 @@ export function parseSvgPath(pathString: string): PathSegment[] {
     const type = cmd[0];
     const isRelative = type === type.toLowerCase();
     const absType = type.toUpperCase() as PathSegment['type'];
-    const numbers = cmd
-      .slice(1)
-      .trim()
-      .split(/[\s,]+/)
-      .filter((s) => s.length > 0)
-      .map(parseFloat)
-      .filter((n) => !isNaN(n)); // Filter out NaN values
+    const numbers =
+      cmd
+        .slice(1)
+        // Match signed decimals/ints (also handles cases without comma separators like "0.8-0.05")
+        .match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)
+        ?.map(Number)
+        .filter((n) => !isNaN(n)) ?? [];
 
     switch (absType) {
       case 'M': {
@@ -209,7 +209,6 @@ export function parseSvgPath(pathString: string): PathSegment[] {
 export function interpolatePath(segments: PathSegment[], numPoints: number): Point[] {
   if (segments.length === 0) return [];
 
-  const points: Point[] = [];
   let currentX = 0;
   let currentY = 0;
 
@@ -259,18 +258,7 @@ export function interpolatePath(segments: PathSegment[], numPoints: number): Poi
     }
   }
 
-  // Sample uniformly from all points
-  if (allPoints.length <= numPoints) {
-    return allPoints;
-  }
-
-  const step = (allPoints.length - 1) / (numPoints - 1);
-  for (let i = 0; i < numPoints; i++) {
-    const index = Math.min(Math.round(i * step), allPoints.length - 1);
-    points.push(allPoints[index]);
-  }
-
-  return points;
+  return resamplePoints(allPoints, numPoints);
 }
 
 function interpolateLine(p0: Point, p1: Point, steps: number): Point[] {
@@ -380,4 +368,57 @@ export function boundingBox(points: Point[]): {
     centerX: (minX + maxX) / 2,
     centerY: (minY + maxY) / 2,
   };
+}
+
+/**
+ * Resample a list of points to a target count using equal arc-length spacing.
+ */
+export function resamplePoints(points: Point[], targetCount: number): Point[] {
+  if (points.length === 0) return [];
+  if (targetCount <= 1) return [points[0]];
+
+  if (points.length === 1) {
+    return Array.from({ length: targetCount }, () => ({ ...points[0] }));
+  }
+
+  const cumulative: number[] = [0];
+  for (let i = 1; i < points.length; i++) {
+    const dx = points[i].x - points[i - 1].x;
+    const dy = points[i].y - points[i - 1].y;
+    cumulative.push(cumulative[i - 1] + Math.sqrt(dx * dx + dy * dy));
+  }
+
+  const totalLength = cumulative[cumulative.length - 1];
+  if (totalLength === 0) {
+    return Array.from({ length: targetCount }, () => ({ ...points[0] }));
+  }
+
+  const result: Point[] = [];
+  const segmentLength = totalLength / (targetCount - 1);
+
+  let segmentIndex = 0;
+  for (let i = 0; i < targetCount; i++) {
+    const targetDistance = Math.min(segmentLength * i, totalLength);
+
+    while (
+      segmentIndex < cumulative.length - 2 &&
+      cumulative[segmentIndex + 1] < targetDistance
+    ) {
+      segmentIndex++;
+    }
+
+    const start = points[segmentIndex];
+    const end = points[segmentIndex + 1];
+    const startDistance = cumulative[segmentIndex];
+    const distanceBetween = cumulative[segmentIndex + 1] - startDistance;
+    const t =
+      distanceBetween === 0 ? 0 : (targetDistance - startDistance) / distanceBetween;
+
+    result.push({
+      x: start.x + (end.x - start.x) * t,
+      y: start.y + (end.y - start.y) * t,
+    });
+  }
+
+  return result;
 }

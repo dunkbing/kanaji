@@ -5,10 +5,12 @@
  * Compares user-drawn strokes with reference strokes
  */
 
-import { Point, parseSvgPath, interpolatePath, pathLength, boundingBox } from './svgPath';
+import { Point, parseSvgPath, interpolatePath, pathLength, boundingBox, resamplePoints } from './svgPath';
 
 const INTERPOLATION_POINTS = 22;
 const ERROR_THRESHOLD = 100.0;
+const MIN_SCALE_DIMENSION = 1;
+const MAX_SCALE_RATIO = 10;
 
 export interface StrokeEvaluationResult {
   isCorrect: boolean;
@@ -27,17 +29,14 @@ export function evaluateStroke(
   referencePathString: string,
   canvasSize: number = 109 // Default kanji canvas size
 ): StrokeEvaluationResult {
-  // Parse and interpolate reference path
   const refSegments = parseSvgPath(referencePathString);
   const refPoints = interpolatePath(refSegments, INTERPOLATION_POINTS);
 
-  // Debug logging for stroke parsing issues
   if (refPoints.length === 0) {
     console.warn('[strokeEvaluator] Failed to parse reference stroke:', referencePathString?.substring(0, 100));
     console.warn('[strokeEvaluator] Parsed segments:', refSegments.length);
   }
 
-  // Interpolate user points
   const userInterpolated = interpolateUserPoints(userPoints, INTERPOLATION_POINTS);
 
   if (refPoints.length < 2 || userInterpolated.length < 2) {
@@ -51,30 +50,20 @@ export function evaluateStroke(
     };
   }
 
-  // Calculate errors
-  const lengthError = calculateLengthError(userInterpolated, refPoints);
-  const positionError = calculatePositionError(userInterpolated, refPoints, canvasSize);
-  const scaleError = calculateScaleError(userInterpolated, refPoints);
-  const pointError = calculatePointError(userInterpolated, refPoints, canvasSize);
+  const lengthError = getLengthError(userInterpolated, refPoints, canvasSize);
+  const positionError = getCenterError(userInterpolated, refPoints);
+  const { scaleError, pointError } = getShapeErrors(userInterpolated, refPoints);
 
-  // Guard against NaN values
-  const safeError = (val: number) => (isNaN(val) ? ERROR_THRESHOLD + 1 : val);
-
-  const safeLengthError = safeError(lengthError);
-  const safePositionError = safeError(positionError);
-  const safeScaleError = safeError(scaleError);
-  const safePointError = safeError(pointError);
-
-  // Combined error with weights
-  const totalError = safeLengthError * 0.2 + safePositionError * 0.3 + safeScaleError * 0.1 + safePointError * 0.4;
+  const totalError = lengthError + positionError + scaleError + pointError;
+  const safeTotalError = isFinite(totalError) ? totalError : ERROR_THRESHOLD + 1;
 
   return {
-    isCorrect: totalError < ERROR_THRESHOLD,
-    error: totalError,
-    lengthError: safeLengthError,
-    positionError: safePositionError,
-    scaleError: safeScaleError,
-    pointError: safePointError,
+    isCorrect: safeTotalError < ERROR_THRESHOLD,
+    error: safeTotalError,
+    lengthError,
+    positionError,
+    scaleError,
+    pointError,
   };
 }
 
@@ -82,125 +71,7 @@ export function evaluateStroke(
  * Interpolate user points to match target count
  */
 function interpolateUserPoints(points: Point[], targetCount: number): Point[] {
-  if (points.length === 0) return [];
-  if (points.length === 1) return [points[0]];
-  if (points.length >= targetCount) {
-    // Downsample
-    const result: Point[] = [];
-    const step = (points.length - 1) / (targetCount - 1);
-    for (let i = 0; i < targetCount; i++) {
-      const index = Math.min(Math.round(i * step), points.length - 1);
-      result.push(points[index]);
-    }
-    return result;
-  }
-
-  // Upsample using linear interpolation
-  const result: Point[] = [];
-  const totalLength = pathLength(points);
-  const segmentLength = totalLength / (targetCount - 1);
-
-  result.push(points[0]);
-  let currentLength = 0;
-  let pointIndex = 0;
-  let nextTargetLength = segmentLength;
-
-  while (result.length < targetCount && pointIndex < points.length - 1) {
-    const dx = points[pointIndex + 1].x - points[pointIndex].x;
-    const dy = points[pointIndex + 1].y - points[pointIndex].y;
-    const segLen = Math.sqrt(dx * dx + dy * dy);
-
-    while (currentLength + segLen >= nextTargetLength && result.length < targetCount) {
-      const t = (nextTargetLength - currentLength) / segLen;
-      result.push({
-        x: points[pointIndex].x + dx * t,
-        y: points[pointIndex].y + dy * t,
-      });
-      nextTargetLength += segmentLength;
-    }
-
-    currentLength += segLen;
-    pointIndex++;
-  }
-
-  // Ensure we have exactly targetCount points
-  while (result.length < targetCount) {
-    result.push(points[points.length - 1]);
-  }
-
-  return result.slice(0, targetCount);
-}
-
-/**
- * Calculate length difference error
- */
-function calculateLengthError(userPoints: Point[], refPoints: Point[]): number {
-  const userLength = pathLength(userPoints);
-  const refLength = pathLength(refPoints);
-
-  if (refLength === 0) return 0;
-
-  const ratio = userLength / refLength;
-  // Error increases as ratio deviates from 1.0
-  return Math.abs(1 - ratio) * 100;
-}
-
-/**
- * Calculate center position error
- */
-function calculatePositionError(
-  userPoints: Point[],
-  refPoints: Point[],
-  canvasSize: number
-): number {
-  const userBounds = boundingBox(userPoints);
-  const refBounds = boundingBox(refPoints);
-
-  const centerDx = userBounds.centerX - refBounds.centerX;
-  const centerDy = userBounds.centerY - refBounds.centerY;
-  const centerDistance = Math.sqrt(centerDx * centerDx + centerDy * centerDy);
-
-  // Normalize by canvas size
-  return (centerDistance / canvasSize) * 200;
-}
-
-/**
- * Calculate scale/size error
- */
-function calculateScaleError(userPoints: Point[], refPoints: Point[]): number {
-  const userBounds = boundingBox(userPoints);
-  const refBounds = boundingBox(refPoints);
-
-  const userSize = Math.max(userBounds.width, userBounds.height);
-  const refSize = Math.max(refBounds.width, refBounds.height);
-
-  if (refSize === 0) return 0;
-
-  const ratio = userSize / refSize;
-  return Math.abs(1 - ratio) * 50;
-}
-
-/**
- * Calculate point-by-point distance error
- */
-function calculatePointError(
-  userPoints: Point[],
-  refPoints: Point[],
-  canvasSize: number
-): number {
-  const count = Math.min(userPoints.length, refPoints.length);
-  if (count === 0) return 100;
-
-  let totalError = 0;
-  for (let i = 0; i < count; i++) {
-    const dx = userPoints[i].x - refPoints[i].x;
-    const dy = userPoints[i].y - refPoints[i].y;
-    totalError += Math.sqrt(dx * dx + dy * dy);
-  }
-
-  const avgError = totalError / count;
-  // Normalize by canvas size
-  return (avgError / canvasSize) * 300;
+  return resamplePoints(points, targetCount);
 }
 
 /**
@@ -210,7 +81,8 @@ function calculatePointError(
 export function checkStrokeDirection(
   userPoints: Point[],
   referencePathString: string,
-  tolerance: number = 30
+  tolerance: number = 30,
+  canvasSize: number = 109
 ): boolean {
   if (userPoints.length < 2) return false;
 
@@ -223,36 +95,21 @@ export function checkStrokeDirection(
     return true;
   }
 
-  // Check if user start point is near reference start point
-  const userStart = userPoints[0];
-  const refStart = refPoints[0];
+  const userInterpolated = interpolateUserPoints(userPoints, INTERPOLATION_POINTS);
+  if (userInterpolated.length < 2) return false;
 
-  // Guard against NaN in point coordinates
-  if (isNaN(userStart.x) || isNaN(userStart.y) || isNaN(refStart.x) || isNaN(refStart.y)) {
-    console.warn('[strokeEvaluator] NaN detected in start points');
-    return true; // Assume correct if we can't determine
-  }
+  const { scaledUser, centeredRef, safeRefScale } = normalizeStrokes(userInterpolated, refPoints);
 
-  const startDist = Math.sqrt(
-    Math.pow(userStart.x - refStart.x, 2) + Math.pow(userStart.y - refStart.y, 2)
+  const startDist = distance(scaledUser[0], centeredRef[0]);
+  const endDist = distance(
+    scaledUser[scaledUser.length - 1],
+    centeredRef[centeredRef.length - 1]
   );
 
-  // Check if user end point is near reference end point
-  const userEnd = userPoints[userPoints.length - 1];
-  const refEnd = refPoints[refPoints.length - 1];
+  const normalizedTolerance =
+    (tolerance / canvasSize) * Math.max(safeRefScale.width, safeRefScale.height);
 
-  // Guard against NaN in point coordinates
-  if (isNaN(userEnd.x) || isNaN(userEnd.y) || isNaN(refEnd.x) || isNaN(refEnd.y)) {
-    console.warn('[strokeEvaluator] NaN detected in end points');
-    return true; // Assume correct if we can't determine
-  }
-
-  const endDist = Math.sqrt(
-    Math.pow(userEnd.x - refEnd.x, 2) + Math.pow(userEnd.y - refEnd.y, 2)
-  );
-
-  // Both start and end should be within tolerance
-  return startDist < tolerance && endDist < tolerance;
+  return startDist < normalizedTolerance && endDist < normalizedTolerance;
 }
 
 /**
@@ -279,4 +136,105 @@ export function findBestMatchingStroke(
   }
 
   return null;
+}
+
+function getLengthError(userPoints: Point[], refPoints: Point[], canvasSize: number): number {
+  const userLength = pathLength(userPoints);
+  const refLength = pathLength(refPoints);
+  const lengthDiff = Math.abs(userLength - refLength);
+  return (20 * lengthDiff) / canvasSize;
+}
+
+function getCenterError(userPoints: Point[], refPoints: Point[]): number {
+  const userCenter = centerPoint(userPoints);
+  const refCenter = centerPoint(refPoints);
+  return 2 * distance(userCenter, refCenter);
+}
+
+function getShapeErrors(userPoints: Point[], refPoints: Point[]): {
+  scaleError: number;
+  pointError: number;
+} {
+  const { scaledUser, centeredRef, safeUserScale, safeRefScale } = normalizeStrokes(
+    userPoints,
+    refPoints
+  );
+
+  const widthScaleDiff = ratio(safeUserScale.width, safeRefScale.width);
+  const heightScaleDiff = ratio(safeUserScale.height, safeRefScale.height);
+  const scaleError = 5 * (widthScaleDiff + heightScaleDiff);
+
+  const pointsDistanceSum = pairwiseDistanceSum(scaledUser, centeredRef);
+  const pointError = 0.2 * pointsDistanceSum;
+
+  return { scaleError, pointError };
+}
+
+function normalizeStrokes(userPoints: Point[], refPoints: Point[]) {
+  const userCenter = centerPoint(userPoints);
+  const refCenter = centerPoint(refPoints);
+
+  const centeredUser = translatePoints(userPoints, userCenter);
+  const centeredRef = translatePoints(refPoints, refCenter);
+
+  const userBounds = boundingBox(centeredUser);
+  const refBounds = boundingBox(centeredRef);
+
+  const safeUserScale = clampScale(userBounds);
+  const safeRefScale = clampScale(refBounds);
+
+  const scaleX = safeRefScale.width / safeUserScale.width;
+  const scaleY = safeRefScale.height / safeUserScale.height;
+
+  const scaledUser = centeredUser.map((p) => ({
+    x: p.x * scaleX,
+    y: p.y * scaleY,
+  }));
+
+  return { scaledUser, centeredRef, safeUserScale, safeRefScale };
+}
+
+function translatePoints(points: Point[], center: Point): Point[] {
+  return points.map((p) => ({
+    x: p.x - center.x,
+    y: p.y - center.y,
+  }));
+}
+
+function centerPoint(points: Point[]): Point {
+  if (points.length === 0) return { x: 0, y: 0 };
+  const total = points.reduce(
+    (acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }),
+    { x: 0, y: 0 }
+  );
+  return {
+    x: total.x / points.length,
+    y: total.y / points.length,
+  };
+}
+
+function clampScale(box: { width: number; height: number }) {
+  return {
+    width: Math.max(box.width, MIN_SCALE_DIMENSION),
+    height: Math.max(box.height, MIN_SCALE_DIMENSION),
+  };
+}
+
+function ratio(a: number, b: number): number {
+  const maxSide = Math.max(a, b);
+  const minSide = Math.max(Math.min(a, b), MIN_SCALE_DIMENSION);
+  return Math.min(maxSide / minSide, MAX_SCALE_RATIO);
+}
+
+function pairwiseDistanceSum(a: Point[], b: Point[]): number {
+  const count = Math.min(a.length, b.length);
+  let sum = 0;
+  for (let i = 0; i < count; i++) {
+    sum += distance(a[i], b[i]);
+  }
+  return sum;
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
