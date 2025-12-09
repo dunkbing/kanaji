@@ -16,7 +16,12 @@ import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
 import { KanjiDisplay, AnimatedStrokeDisplay } from "@/components/kanji";
-import { getKanji, getCharacterStrokes, getExpressionsContainingCharacter, type ExpressionWord } from "@/db";
+import {
+  getKanji,
+  getCharacterStrokes,
+  getExpressionsContainingCharacter,
+  type ExpressionWord,
+} from "@/db";
 import type { Kanji } from "@/types";
 
 interface KanjiDetailData extends Kanji {
@@ -93,7 +98,12 @@ export default function KanjiDetailScreen() {
       <SafeAreaView
         style={[styles.container, styles.centered, { backgroundColor }]}
       >
-        <Stack.Screen options={{ title: decodedCharacter }} />
+        <Stack.Screen
+          options={{
+            title: decodedCharacter,
+            headerBackTitle: t("common.back"),
+          }}
+        />
         <ActivityIndicator size="large" />
       </SafeAreaView>
     );
@@ -102,7 +112,12 @@ export default function KanjiDetailScreen() {
   if (!kanjiData) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor }]}>
-        <Stack.Screen options={{ title: decodedCharacter }} />
+        <Stack.Screen
+          options={{
+            title: decodedCharacter,
+            headerBackTitle: t("common.back"),
+          }}
+        />
         <View style={styles.notFound}>
           <Text style={[styles.notFoundChar, { color: textColor }]}>
             {decodedCharacter}
@@ -126,7 +141,12 @@ export default function KanjiDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: kanjiData.character }} />
+      <Stack.Screen
+        options={{
+          title: kanjiData.character,
+          headerBackTitle: t("common.back"),
+        }}
+      />
       <ScrollView
         style={[styles.container, { backgroundColor }]}
         contentContainerStyle={styles.content}
@@ -156,7 +176,9 @@ export default function KanjiDetailScreen() {
               {t("kanji.meanings")}
             </ThemedText>
             <ThemedText style={styles.meanings}>
-              {i18n.language === "vi" && kanjiData.meaningsVi && kanjiData.meaningsVi.length > 0
+              {i18n.language === "vi" &&
+              kanjiData.meaningsVi &&
+              kanjiData.meaningsVi.length > 0
                 ? kanjiData.meaningsVi.join(", ")
                 : kanjiData.meanings.join(", ")}
             </ThemedText>

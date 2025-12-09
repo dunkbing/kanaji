@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from "react";
 import { StyleSheet, ScrollView, View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -46,10 +45,7 @@ export default function PracticeScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor }]}
-      edges={["top"]}
-    >
+    <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -79,43 +75,8 @@ export default function PracticeScreen() {
             </Card>
           ))}
         </View>
-
-        {/* Quick Start Options */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Quick Start
-          </ThemedText>
-
-          <View style={styles.quickStartGrid}>
-            {[
-              { name: "Hiragana", icon: "あ" },
-              { name: "Katakana", icon: "ア" },
-              { name: "JLPT N5", icon: "日" },
-              { name: "JLPT N4", icon: "語" },
-            ].map((item) => {
-              const deck = decks.find((d) => d.name === item.name);
-
-              return (
-                <Card
-                  key={item.name}
-                  variant="outlined"
-                  style={styles.quickStartCard}
-                  onPress={() => deck && handleDeckPress(deck.id)}
-                >
-                  <Text style={styles.quickStartIcon}>{item.icon}</Text>
-                  <ThemedText style={styles.quickStartName}>
-                    {item.name}
-                  </ThemedText>
-                  <ThemedText style={styles.quickStartCount}>
-                    {deck?.characterCount ?? 0} chars
-                  </ThemedText>
-                </Card>
-              );
-            })}
-          </View>
-        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -152,28 +113,5 @@ const styles = StyleSheet.create({
   chevron: {
     fontSize: 24,
     opacity: 0.5,
-  },
-  quickStartGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  quickStartCard: {
-    width: "47%",
-    alignItems: "center",
-    paddingVertical: 16,
-  },
-  quickStartIcon: {
-    fontSize: 32,
-    marginBottom: 4,
-  },
-  quickStartName: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  quickStartCount: {
-    fontSize: 10,
-    opacity: 0.6,
-    marginTop: 2,
   },
 });

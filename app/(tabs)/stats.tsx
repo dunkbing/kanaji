@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { StyleSheet, ScrollView, View, Text } from "react-native";
 import { useTranslation } from "react-i18next";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { Card, ProgressBar } from "@/components/ui";
@@ -146,10 +145,7 @@ export default function StatsScreen() {
   );
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor }]}
-      edges={["top"]}
-    >
+    <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -311,7 +307,7 @@ export default function StatsScreen() {
           </ScrollView>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

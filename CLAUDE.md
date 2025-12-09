@@ -187,6 +187,65 @@ Ensure:
 
 The `StrokeCanvas` uses refs (`currentPathRef`, `currentPointsRef`) that are only modified from JS callbacks. The parent must call `addCompletedStroke()` after stroke evaluation.
 
+## Implemented Features
+
+### Spaced Repetition System (FSRS)
+
+The app uses FSRS-5 (Free Spaced Repetition Scheduler) algorithm for optimal learning:
+
+- **Practice Types**: Writing (0) and Reading (1) are tracked separately
+- **Card States**: New, Learning, Review, Relearning
+- **Rating Options**: Again, Hard, Good, Easy - each shows next review interval
+- **SRS Status Colors**:
+  - Blue = New (not yet practiced)
+  - Orange = Learning (in progress)
+  - Gold = Due (needs review)
+  - Green = Mastered (reviewed, not due)
+
+Key files:
+- `lib/fsrs.ts` - FSRS algorithm implementation
+- `db/repositories/srsRepository.ts` - Database operations for SRS cards
+- `components/ui/SrsRatingButtons.tsx` - Rating button UI component
+
+### Practice Flow
+
+1. **Deck Selection** (`app/(tabs)/practice.tsx`): Shows all user decks
+2. **Group Selection** (`app/practice/deck/[id].tsx`):
+   - Characters split into groups of 6
+   - Each character shows SRS status border color
+   - Toggle between Writing/Reading practice
+   - SRS legend explains color meanings
+3. **Writing Practice** (`app/practice/writing.tsx`):
+   - Draw strokes on canvas
+   - Auto-correct for almost-correct strokes
+   - Hints after consecutive mistakes
+   - SRS rating buttons after completion
+   - "Again" rated characters repeat at end of session
+4. **Reading Practice** (`app/practice/reading.tsx`):
+   - Multiple choice reading quiz
+   - 4 options generated from character readings
+   - SRS rating buttons after answer
+   - "Again" rated characters repeat at end of session
+
+### Statistics (`app/(tabs)/stats.tsx`)
+
+Real data from database:
+- Today/Week/Month review counts
+- Review streak tracking
+- Accuracy percentage (last 30 days)
+- Learning progress (Mastered/Learning/New counts)
+- Weekly activity chart
+
+### Deck Management
+
+- Create custom decks with characters from:
+  - Hiragana (Unicode range 12352-12447)
+  - Katakana (Unicode range 12448-12543)
+  - JLPT N5-N1 kanji
+  - Grade 1-6 kanji
+- Edit/delete decks
+- Add/remove characters
+
 ## Feature Implementation Notes
 
 ### Writing Practice Flow
@@ -196,6 +255,9 @@ The `StrokeCanvas` uses refs (`currentPathRef`, `currentPointsRef`) that are onl
 3. Evaluate stroke against reference using `evaluateStroke()`
 4. Call `canvasRef.current?.addCompletedStroke(color, temporary)`
 5. Advance to next stroke or show completion
+6. After all strokes complete, show SRS rating buttons
+7. Rating updates FSRS card in database and adds to review history
+8. "Again" rated characters added to repeat queue for end of session
 
 ### Animated Stroke Display
 
@@ -210,6 +272,10 @@ Users can create custom decks from:
 - Hiragana (Unicode range 12352-12447)
 - Katakana (Unicode range 12448-12543)
 - JLPT N5-N1 kanji (from `kanji_classification` table, stored as 'n1', 'n2', 'n3', 'n4', 'n5')
+
+### SRS Status Updates
+
+The deck practice screen uses `useFocusEffect` to reload SRS status when returning from practice, ensuring character border colors reflect the latest state.
 
 ## Environment
 
