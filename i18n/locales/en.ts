@@ -111,6 +111,7 @@ export default {
     frequency: 'Frequency',
     radicals: 'Radicals',
     examples: 'Example Words',
+    words: 'Words',
     addToDeck: 'Add to Deck',
     practiceThis: 'Practice This',
   },

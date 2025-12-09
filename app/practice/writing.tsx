@@ -13,7 +13,8 @@ import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Button, ProgressBar } from "@/components/ui";
+import { Button, ProgressBar, BottomSheet } from "@/components/ui";
+import i18n from "@/i18n";
 import {
   StrokeCanvas,
   KanjiDisplay,
@@ -23,7 +24,13 @@ import {
 import { useAppStore } from "@/store";
 import { evaluateStroke, checkStrokeDirection } from "@/lib";
 import type { Point } from "@/lib/svgPath";
-import { getLetterDeckEntries, getKanji, getCharacterStrokes } from "@/db";
+import {
+  getLetterDeckEntries,
+  getKanji,
+  getCharacterStrokes,
+  getExpressionsContainingCharacter,
+  type ExpressionWord,
+} from "@/db";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 300);
@@ -38,6 +45,7 @@ interface PracticeItem {
   strokes: string[];
   meanings: string[];
   readings: { on: string[]; kun: string[] };
+  words: ExpressionWord[];
 }
 
 export default function WritingPracticeScreen() {
@@ -49,6 +57,7 @@ export default function WritingPracticeScreen() {
   }>();
 
   const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
 
@@ -68,6 +77,7 @@ export default function WritingPracticeScreen() {
   });
   const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [showWordsSheet, setShowWordsSheet] = useState(false);
 
   useEffect(() => {
     loadPracticeData();
@@ -93,8 +103,11 @@ export default function WritingPracticeScreen() {
       // Load kanji data for each character
       const items: PracticeItem[] = [];
       for (const char of characters) {
-        const kanji = await getKanji(char);
-        const strokes = await getCharacterStrokes(char);
+        const [kanji, strokes, words] = await Promise.all([
+          getKanji(char),
+          getCharacterStrokes(char),
+          getExpressionsContainingCharacter(char, 10),
+        ]);
 
         // Debug: log the first stroke to see the format
         if (strokes.length > 0) {
@@ -116,6 +129,7 @@ export default function WritingPracticeScreen() {
               on: kanji?.onReadings || [],
               kun: kanji?.kunReadings || [],
             },
+            words,
           });
         }
       }
@@ -401,6 +415,18 @@ export default function WritingPracticeScreen() {
           </View>
         </View>
 
+        {/* Words Button */}
+        {currentItem.words.length > 0 && (
+          <TouchableOpacity
+            style={styles.wordsButton}
+            onPress={() => setShowWordsSheet(true)}
+          >
+            <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
+              {t("kanji.words")} ({currentItem.words.length})
+            </ThemedText>
+          </TouchableOpacity>
+        )}
+
         {/* Action Buttons */}
         <View style={styles.actions}>
           {isCharacterComplete ? (
@@ -473,6 +499,43 @@ export default function WritingPracticeScreen() {
         visible={showStrokeAnimation}
         onClose={() => setShowStrokeAnimation(false)}
       />
+
+      {/* Words Bottom Sheet */}
+      <BottomSheet
+        visible={showWordsSheet}
+        onClose={() => setShowWordsSheet(false)}
+        title={t("kanji.words")}
+      >
+        {currentItem.words.map((word, index) => {
+          // Replace the character with a circle if not complete
+          const displayExpression = isCharacterComplete
+            ? word.expression
+            : word.expression.replace(
+                new RegExp(currentItem.character, "g"),
+                "○"
+              );
+
+          return (
+            <View key={index} style={styles.wordItem}>
+              <View style={styles.wordRow}>
+                <Text style={[styles.wordExpression, { color: textColor }]}>
+                  {displayExpression}
+                </Text>
+                {word.reading && (
+                  <ThemedText style={styles.wordReading}>
+                    {word.reading}
+                  </ThemedText>
+                )}
+              </View>
+              <ThemedText style={styles.wordMeaning}>
+                {i18n.language === "vi" && word.meaningVi
+                  ? word.meaningVi
+                  : word.meaning}
+              </ThemedText>
+            </View>
+          );
+        })}
+      </BottomSheet>
     </SafeAreaView>
   );
 }
@@ -603,5 +666,35 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: "600",
+  },
+  wordsButton: {
+    marginBottom: 16,
+    paddingVertical: 8,
+  },
+  wordsButtonText: {
+    fontSize: 14,
+    textDecorationLine: "underline",
+  },
+  wordItem: {
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  wordRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+  },
+  wordExpression: {
+    fontSize: 20,
+  },
+  wordReading: {
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  wordMeaning: {
+    fontSize: 14,
+    marginTop: 4,
+    opacity: 0.7,
   },
 });

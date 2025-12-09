@@ -111,6 +111,7 @@ export default {
     frequency: '使用頻度',
     radicals: '部首',
     examples: '例文',
+    words: '単語',
     addToDeck: 'デッキに追加',
     practiceThis: 'これを練習',
   },

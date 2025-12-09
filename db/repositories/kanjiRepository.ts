@@ -312,3 +312,41 @@ export const searchCharacters = async (
 
   return Array.from(characters).slice(0, limit);
 };
+
+// Expression/word type for words containing a character
+export interface ExpressionWord {
+  expression: string;
+  reading: string;
+  meaning: string;
+  meaningVi: string;
+}
+
+// Get expressions/words containing a specific character
+export const getExpressionsContainingCharacter = async (
+  character: string,
+  limit = 20
+): Promise<ExpressionWord[]> => {
+  const db = await getAppDataDatabase();
+
+  const results = await db.getAllAsync<{
+    expression: string;
+    kana_expression: string | null;
+    meaning: string;
+    meaning_vi: string;
+  }>(
+    `SELECT DISTINCT er.expression, er.kana_expression, em.meaning, em.meaning_vi
+     FROM expression_reading er
+     JOIN expression_meaning em ON er.expression_id = em.expression_id
+     WHERE er.expression LIKE ? AND er.expression != ?
+     ORDER BY LENGTH(er.expression) ASC
+     LIMIT ?`,
+    [`%${character}%`, character, limit]
+  );
+
+  return results.map((r) => ({
+    expression: r.expression,
+    reading: r.kana_expression || "",
+    meaning: r.meaning,
+    meaningVi: r.meaning_vi,
+  }));
+};

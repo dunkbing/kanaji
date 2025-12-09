@@ -111,6 +111,7 @@ export default {
     frequency: 'Tần suất',
     radicals: 'Bộ thủ',
     examples: 'Từ ví dụ',
+    words: 'Từ vựng',
     addToDeck: 'Thêm vào bộ thẻ',
     practiceThis: 'Luyện tập',
   },
