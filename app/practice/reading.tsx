@@ -1,68 +1,190 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Dimensions } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { useState, useEffect } from "react";
+import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
 
-import { ThemedText } from '@/components/themed-text';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { Button, Card, ProgressBar } from '@/components/ui';
-import { useAppStore } from '@/store';
+import { ThemedText } from "@/components/themed-text";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { Button, ProgressBar } from "@/components/ui";
+import { useAppStore } from "@/store";
+import { getLetterDeckEntries, getKanji } from "@/db";
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+interface ReadingItem {
+  character: string;
+  correctReading: string;
+  options: string[];
+  meanings: string[];
+}
 
-// Sample kanji data for reading practice
-const SAMPLE_READING_DATA = [
-  {
-    character: '日',
-    correctReading: 'ひ',
-    options: ['ひ', 'つき', 'やま', 'かわ'],
-    meanings: ['day', 'sun'],
-  },
-  {
-    character: '本',
-    correctReading: 'ほん',
-    options: ['ほん', 'もと', 'き', 'はな'],
-    meanings: ['book', 'origin'],
-  },
-  {
-    character: '人',
-    correctReading: 'ひと',
-    options: ['ひと', 'にん', 'じん', 'たけ'],
-    meanings: ['person'],
-  },
-  {
-    character: '大',
-    correctReading: 'おお',
-    options: ['おお', 'だい', 'ちい', 'なか'],
-    meanings: ['big', 'large'],
-  },
-  {
-    character: '中',
-    correctReading: 'なか',
-    options: ['なか', 'ちゅう', 'そと', 'うえ'],
-    meanings: ['middle', 'inside'],
-  },
+// Helper to generate wrong options from a pool of hiragana
+const HIRAGANA_POOL = [
+  "あ",
+  "い",
+  "う",
+  "え",
+  "お",
+  "か",
+  "き",
+  "く",
+  "け",
+  "こ",
+  "さ",
+  "し",
+  "す",
+  "せ",
+  "そ",
+  "た",
+  "ち",
+  "つ",
+  "て",
+  "と",
+  "な",
+  "に",
+  "ぬ",
+  "ね",
+  "の",
+  "は",
+  "ひ",
+  "ふ",
+  "へ",
+  "ほ",
+  "ま",
+  "み",
+  "む",
+  "め",
+  "も",
+  "や",
+  "ゆ",
+  "よ",
+  "ら",
+  "り",
+  "る",
+  "れ",
+  "ろ",
+  "わ",
+  "を",
+  "ん",
 ];
+
+function generateOptions(
+  correctReading: string,
+  allReadings: string[],
+): string[] {
+  const options = [correctReading];
+
+  // Try to add readings from other characters first
+  const otherReadings = allReadings.filter((r) => r !== correctReading);
+  while (options.length < 4 && otherReadings.length > 0) {
+    const index = Math.floor(Math.random() * otherReadings.length);
+    const reading = otherReadings.splice(index, 1)[0];
+    if (!options.includes(reading)) {
+      options.push(reading);
+    }
+  }
+
+  // Fill remaining with random hiragana if needed
+  while (options.length < 4) {
+    const randomHiragana =
+      HIRAGANA_POOL[Math.floor(Math.random() * HIRAGANA_POOL.length)];
+    if (!options.includes(randomHiragana)) {
+      options.push(randomHiragana);
+    }
+  }
+
+  // Shuffle options
+  return options.sort(() => Math.random() - 0.5);
+}
 
 export default function ReadingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { deckId } = useLocalSearchParams<{ deckId: string }>();
+  const { deckId, character, characters } = useLocalSearchParams<{
+    deckId?: string;
+    character?: string;
+    characters?: string;
+  }>();
 
-  const backgroundColor = useThemeColor({}, 'background');
-  const tintColor = useThemeColor({}, 'tint');
-  const textColor = useThemeColor({}, 'text');
+  const backgroundColor = useThemeColor({}, "background");
+  const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
 
+  const [practiceData, setPracticeData] = useState<ReadingItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
-  const [sessionStats, setSessionStats] = useState({ correct: 0, incorrect: 0 });
+  const [sessionStats, setSessionStats] = useState({
+    correct: 0,
+    incorrect: 0,
+  });
 
-  const currentItem = SAMPLE_READING_DATA[currentIndex];
-  const progress = (currentIndex + 1) / SAMPLE_READING_DATA.length;
+  useEffect(() => {
+    loadPracticeData();
+  }, [deckId, character, characters]);
+
+  const loadPracticeData = async () => {
+    setLoading(true);
+    try {
+      let characterList: string[] = [];
+
+      if (characters) {
+        characterList = decodeURIComponent(characters).split(",");
+      } else if (character) {
+        characterList = [decodeURIComponent(character)];
+      } else if (deckId) {
+        const entries = await getLetterDeckEntries(parseInt(deckId, 10));
+        characterList = entries.map((e) => e.character);
+      } else {
+        characterList = ["日", "本", "人"];
+      }
+
+      // Load kanji data and collect all readings
+      const allReadings: string[] = [];
+      const itemsData: { char: string; kanji: any }[] = [];
+
+      for (const char of characterList) {
+        const kanji = await getKanji(char);
+        if (kanji) {
+          itemsData.push({ char, kanji });
+          allReadings.push(
+            ...(kanji.kunReadings || []),
+            ...(kanji.onReadings || []),
+          );
+        }
+      }
+
+      // Create reading items
+      const items: ReadingItem[] = [];
+      for (const { char, kanji } of itemsData) {
+        const readings = [
+          ...(kanji.kunReadings || []),
+          ...(kanji.onReadings || []),
+        ];
+        if (readings.length > 0) {
+          const correctReading = readings[0]; // Use first reading as correct answer
+          items.push({
+            character: char,
+            correctReading,
+            options: generateOptions(correctReading, allReadings),
+            meanings: kanji.meanings || [char],
+          });
+        }
+      }
+
+      setPracticeData(items);
+    } catch (error) {
+      console.error("Failed to load reading practice data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const currentItem = practiceData[currentIndex];
+  const progress =
+    practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
   const isCorrect = selectedAnswer === currentItem?.correctReading;
 
   const handleSelectAnswer = (answer: string) => {
@@ -76,7 +198,7 @@ export default function ReadingPracticeScreen() {
       Haptics.notificationAsync(
         correct
           ? Haptics.NotificationFeedbackType.Success
-          : Haptics.NotificationFeedbackType.Error
+          : Haptics.NotificationFeedbackType.Error,
       );
     }
 
@@ -87,7 +209,7 @@ export default function ReadingPracticeScreen() {
   };
 
   const handleNextCard = () => {
-    if (currentIndex < SAMPLE_READING_DATA.length - 1) {
+    if (currentIndex < practiceData.length - 1) {
       setCurrentIndex((prev) => prev + 1);
       setSelectedAnswer(null);
       setShowResult(false);
@@ -117,10 +239,29 @@ export default function ReadingPracticeScreen() {
     return {};
   };
 
-  if (!currentItem) {
+  if (loading) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor }]}>
+      <SafeAreaView
+        style={[styles.container, styles.centered, { backgroundColor }]}
+      >
+        <ThemedText>{t("common.loading")}</ThemedText>
+      </SafeAreaView>
+    );
+  }
+
+  if (!currentItem || practiceData.length === 0) {
+    return (
+      <SafeAreaView
+        style={[styles.container, styles.centered, { backgroundColor }]}
+      >
         <ThemedText>No practice items available</ThemedText>
+        <Button
+          title={t("common.back")}
+          onPress={() => router.back()}
+          variant="outline"
+          size="medium"
+          style={{ marginTop: 16 }}
+        />
       </SafeAreaView>
     );
   }
@@ -130,7 +271,7 @@ export default function ReadingPracticeScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Button
-          title={t('common.close')}
+          title={t("common.close")}
           onPress={handleEndSession}
           variant="ghost"
           size="small"
@@ -138,7 +279,7 @@ export default function ReadingPracticeScreen() {
         <View style={styles.progressContainer}>
           <ProgressBar progress={progress} height={6} />
           <ThemedText style={styles.progressText}>
-            {currentIndex + 1} / {SAMPLE_READING_DATA.length}
+            {currentIndex + 1} / {practiceData.length}
           </ThemedText>
         </View>
         <View style={{ width: 60 }} />
@@ -152,7 +293,7 @@ export default function ReadingPracticeScreen() {
             {currentItem.character}
           </Text>
           <ThemedText style={styles.meaning}>
-            {currentItem.meanings.join(', ')}
+            {currentItem.meanings.join(", ")}
           </ThemedText>
         </View>
 
@@ -166,10 +307,7 @@ export default function ReadingPracticeScreen() {
           {currentItem.options.map((option, index) => (
             <TouchableOpacity
               key={index}
-              style={[
-                styles.optionButton,
-                getOptionStyle(option),
-              ]}
+              style={[styles.optionButton, getOptionStyle(option)]}
               onPress={() => handleSelectAnswer(option)}
               disabled={showResult}
             >
@@ -177,8 +315,13 @@ export default function ReadingPracticeScreen() {
                 style={[
                   styles.optionText,
                   { color: textColor },
-                  showResult && option === currentItem.correctReading && styles.optionTextCorrect,
-                  showResult && option === selectedAnswer && !isCorrect && styles.optionTextIncorrect,
+                  showResult &&
+                    option === currentItem.correctReading &&
+                    styles.optionTextCorrect,
+                  showResult &&
+                    option === selectedAnswer &&
+                    !isCorrect &&
+                    styles.optionTextIncorrect,
                 ]}
               >
                 {option}
@@ -190,8 +333,13 @@ export default function ReadingPracticeScreen() {
         {/* Result Feedback */}
         {showResult && (
           <View style={styles.resultContainer}>
-            <Text style={[styles.resultText, isCorrect ? styles.correctText : styles.incorrectText]}>
-              {isCorrect ? '🎉 Correct!' : '❌ Incorrect'}
+            <Text
+              style={[
+                styles.resultText,
+                isCorrect ? styles.correctText : styles.incorrectText,
+              ]}
+            >
+              {isCorrect ? "🎉 Correct!" : "❌ Incorrect"}
             </Text>
             {!isCorrect && (
               <ThemedText style={styles.correctAnswer}>
@@ -205,9 +353,11 @@ export default function ReadingPracticeScreen() {
         {showResult && (
           <Button
             title={
-              currentIndex < SAMPLE_READING_DATA.length - 1
-                ? t('practice.nextCard')
-                : t('practice.completed')
+              currentIndex < practiceData.length - 1
+                ? t("practice.nextCard")
+                : practiceData.length === 1
+                  ? t("common.close")
+                  : t("practice.completed")
             }
             onPress={handleNextCard}
             variant="primary"
@@ -221,17 +371,24 @@ export default function ReadingPracticeScreen() {
       <View style={styles.statsBar}>
         <View style={styles.statItem}>
           <Text style={styles.statIcon}>✓</Text>
-          <ThemedText style={styles.statValue}>{sessionStats.correct}</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.correct}
+          </ThemedText>
         </View>
         <View style={styles.statItem}>
           <Text style={styles.statIcon}>✗</Text>
-          <ThemedText style={styles.statValue}>{sessionStats.incorrect}</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.incorrect}
+          </ThemedText>
         </View>
         <View style={styles.statItem}>
           <ThemedText style={styles.statLabel}>
             {Math.round(
-              (sessionStats.correct / Math.max(sessionStats.correct + sessionStats.incorrect, 1)) * 100
-            )}%
+              (sessionStats.correct /
+                Math.max(sessionStats.correct + sessionStats.incorrect, 1)) *
+                100,
+            )}
+            %
           </ThemedText>
         </View>
       </View>
@@ -243,10 +400,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  centered: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
@@ -256,23 +417,23 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 12,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: 4,
     opacity: 0.7,
   },
   content: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: "center",
     paddingHorizontal: 24,
     paddingTop: 32,
   },
   characterContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 32,
   },
   character: {
     fontSize: 120,
-    fontWeight: '300',
+    fontWeight: "300",
   },
   meaning: {
     fontSize: 18,
@@ -284,53 +445,53 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   optionsContainer: {
-    width: '100%',
+    width: "100%",
     gap: 12,
   },
   optionButton: {
-    width: '100%',
+    width: "100%",
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#E5E7EB',
-    alignItems: 'center',
+    borderColor: "#E5E7EB",
+    alignItems: "center",
   },
   optionSelected: {
-    borderColor: '#3B82F6',
-    backgroundColor: '#EFF6FF',
+    borderColor: "#3B82F6",
+    backgroundColor: "#EFF6FF",
   },
   optionCorrect: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
+    borderColor: "#22C55E",
+    backgroundColor: "#F0FDF4",
   },
   optionIncorrect: {
-    borderColor: '#EF4444',
-    backgroundColor: '#FEF2F2',
+    borderColor: "#EF4444",
+    backgroundColor: "#FEF2F2",
   },
   optionText: {
     fontSize: 24,
   },
   optionTextCorrect: {
-    color: '#22C55E',
-    fontWeight: '600',
+    color: "#22C55E",
+    fontWeight: "600",
   },
   optionTextIncorrect: {
-    color: '#EF4444',
+    color: "#EF4444",
   },
   resultContainer: {
     marginTop: 24,
-    alignItems: 'center',
+    alignItems: "center",
   },
   resultText: {
     fontSize: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   correctText: {
-    color: '#22C55E',
+    color: "#22C55E",
   },
   incorrectText: {
-    color: '#EF4444',
+    color: "#EF4444",
   },
   correctAnswer: {
     marginTop: 8,
@@ -342,16 +503,16 @@ const styles = StyleSheet.create({
     minWidth: 200,
   },
   statsBar: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     gap: 32,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: "#E5E7EB",
   },
   statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   statIcon: {
@@ -359,10 +520,10 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   statLabel: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

@@ -296,3 +296,93 @@ export const getAccuracy = async (days = 30): Promise<number> => {
   if (!result || result.total === 0) return 0;
   return (result.correct / result.total) * 100;
 };
+
+export const getWeeklyReviewCounts = async (): Promise<number[]> => {
+  const db = await getUserDatabase();
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+
+  const counts: number[] = [];
+
+  // Get counts for the last 7 days (index 0 = 6 days ago, index 6 = today)
+  for (let i = 6; i >= 0; i--) {
+    const dayEnd = new Date(today);
+    dayEnd.setDate(today.getDate() - i);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const dayStart = new Date(dayEnd);
+    dayStart.setHours(0, 0, 0, 0);
+
+    const result = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ? AND timestamp <= ?',
+      [dayStart.getTime(), dayEnd.getTime()]
+    );
+
+    counts.push(result?.count ?? 0);
+  }
+
+  return counts;
+};
+
+export const getWeekReviewCount = async (): Promise<number> => {
+  const db = await getUserDatabase();
+  const startTime = Date.now() - 7 * 86400000;
+
+  const result = await db.getFirstAsync<{ count: number }>(
+    'SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ?',
+    [startTime]
+  );
+
+  return result?.count ?? 0;
+};
+
+export const getMonthReviewCount = async (): Promise<number> => {
+  const db = await getUserDatabase();
+  const startTime = Date.now() - 30 * 86400000;
+
+  const result = await db.getFirstAsync<{ count: number }>(
+    'SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ?',
+    [startTime]
+  );
+
+  return result?.count ?? 0;
+};
+
+export interface LearningProgressStats {
+  mastered: number;  // status = 2 (review) with high stability
+  learning: number;  // status = 1 (learning) or status = 3 (relearning)
+  newCount: number;  // status = 0 (new) or not in database
+  total: number;
+}
+
+export const getLearningProgressStats = async (): Promise<LearningProgressStats> => {
+  const db = await getUserDatabase();
+
+  // Get counts by status
+  const results = await db.getAllAsync<{ status: number; count: number }>(
+    `SELECT status, COUNT(*) as count FROM fsrs_card GROUP BY status`
+  );
+
+  let mastered = 0;
+  let learning = 0;
+  let newCount = 0;
+
+  for (const row of results) {
+    switch (row.status) {
+      case 0: // new
+        newCount += row.count;
+        break;
+      case 1: // learning
+      case 3: // relearning
+        learning += row.count;
+        break;
+      case 2: // review (mastered)
+        mastered += row.count;
+        break;
+    }
+  }
+
+  const total = mastered + learning + newCount;
+
+  return { mastered, learning, newCount, total };
+};

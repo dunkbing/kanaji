@@ -129,6 +129,13 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="practice/deck/[id]"
+                options={{
+                  title: "Select Group",
+                  presentation: "card",
+                }}
+              />
+              <Stack.Screen
                 name="deck/[id]"
                 options={{
                   title: "Deck Details",

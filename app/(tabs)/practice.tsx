@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Card, Button } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { getAllLetterDecks, getLetterDeckCharacterCount } from "@/db";
 import type { LetterDeck } from "@/types";
 
@@ -18,10 +18,8 @@ export default function PracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const backgroundColor = useThemeColor({}, "background");
-  const tintColor = useThemeColor({}, "tint");
 
   const [decks, setDecks] = useState<DeckWithCount[]>([]);
-  const [selectedDeckId, setSelectedDeckId] = useState<number | null>(null);
 
   const loadDecks = useCallback(async () => {
     try {
@@ -42,21 +40,9 @@ export default function PracticeScreen() {
     loadDecks();
   }, [loadDecks]);
 
-  const startWritingPractice = () => {
-    if (selectedDeckId) {
-      router.push(`/practice/writing?deckId=${selectedDeckId}`);
-    }
-  };
-
-  const startReadingPractice = () => {
-    if (selectedDeckId) {
-      router.push(`/practice/reading?deckId=${selectedDeckId}`);
-    }
-  };
-
-  // Navigate to deck detail page
+  // Navigate to group selection screen for practice
   const handleDeckPress = (deckId: number) => {
-    router.push(`/deck/${deckId}`);
+    router.push(`/practice/deck/${deckId}`);
   };
 
   return (
@@ -68,7 +54,7 @@ export default function PracticeScreen() {
         style={styles.scrollView}
         contentContainerStyle={styles.content}
       >
-        {/* Practice Type Selection */}
+        {/* Deck Selection */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
             {t("practice.selectDeck")}
@@ -77,14 +63,9 @@ export default function PracticeScreen() {
           {decks.map((deck) => (
             <Card
               key={deck.id}
-              variant={selectedDeckId === deck.id ? "elevated" : "outlined"}
-              style={[
-                styles.deckCard,
-                selectedDeckId === deck.id
-                  ? { borderColor: tintColor, borderWidth: 2 }
-                  : undefined,
-              ]}
-              onPress={() => setSelectedDeckId(deck.id)}
+              variant="outlined"
+              style={styles.deckCard}
+              onPress={() => handleDeckPress(deck.id)}
             >
               <View style={styles.deckRow}>
                 <View>
@@ -93,57 +74,10 @@ export default function PracticeScreen() {
                     {deck.characterCount} {t("decks.characters").toLowerCase()}
                   </ThemedText>
                 </View>
-                {selectedDeckId === deck.id && (
-                  <Text style={styles.checkmark}>✓</Text>
-                )}
+                <Text style={styles.chevron}>›</Text>
               </View>
             </Card>
           ))}
-        </View>
-
-        {/* Practice Types */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("practice.title")}
-          </ThemedText>
-
-          <View style={styles.practiceButtons}>
-            <Card variant="outlined" style={styles.practiceCard}>
-              <Text style={styles.practiceIcon}>✏️</Text>
-              <ThemedText type="defaultSemiBold" style={styles.practiceTitle}>
-                {t("practice.writing")}
-              </ThemedText>
-              <ThemedText style={styles.practiceDescription}>
-                Practice writing kanji stroke by stroke
-              </ThemedText>
-              <Button
-                title={t("practice.startSession")}
-                onPress={startWritingPractice}
-                variant="primary"
-                size="medium"
-                disabled={!selectedDeckId}
-                style={styles.startButton}
-              />
-            </Card>
-
-            <Card variant="outlined" style={styles.practiceCard}>
-              <Text style={styles.practiceIcon}>📖</Text>
-              <ThemedText type="defaultSemiBold" style={styles.practiceTitle}>
-                {t("practice.reading")}
-              </ThemedText>
-              <ThemedText style={styles.practiceDescription}>
-                Practice reading and recognizing kanji
-              </ThemedText>
-              <Button
-                title={t("practice.startSession")}
-                onPress={startReadingPractice}
-                variant="primary"
-                size="medium"
-                disabled={!selectedDeckId}
-                style={styles.startButton}
-              />
-            </Card>
-          </View>
         </View>
 
         {/* Quick Start Options */}
@@ -160,16 +94,12 @@ export default function PracticeScreen() {
               { name: "JLPT N4", icon: "語" },
             ].map((item) => {
               const deck = decks.find((d) => d.name === item.name);
-              const isSelected = deck?.id === selectedDeckId;
 
               return (
                 <Card
                   key={item.name}
-                  variant={isSelected ? "elevated" : "outlined"}
-                  style={[
-                    styles.quickStartCard,
-                    isSelected && { borderColor: tintColor, borderWidth: 2 },
-                  ]}
+                  variant="outlined"
+                  style={styles.quickStartCard}
                   onPress={() => deck && handleDeckPress(deck.id)}
                 >
                   <Text style={styles.quickStartIcon}>{item.icon}</Text>
@@ -179,7 +109,6 @@ export default function PracticeScreen() {
                   <ThemedText style={styles.quickStartCount}>
                     {deck?.characterCount ?? 0} chars
                   </ThemedText>
-                  {isSelected && <Text style={styles.quickStartCheck}>✓</Text>}
                 </Card>
               );
             })}
@@ -220,32 +149,9 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     marginTop: 2,
   },
-  checkmark: {
-    fontSize: 20,
-    color: "#4CAF50",
-  },
-  practiceButtons: {
-    gap: 12,
-  },
-  practiceCard: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  practiceIcon: {
-    fontSize: 40,
-    marginBottom: 8,
-  },
-  practiceTitle: {
-    marginBottom: 4,
-  },
-  practiceDescription: {
-    fontSize: 12,
-    opacity: 0.7,
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  startButton: {
-    minWidth: 150,
+  chevron: {
+    fontSize: 24,
+    opacity: 0.5,
   },
   quickStartGrid: {
     flexDirection: "row",
@@ -269,12 +175,5 @@ const styles = StyleSheet.create({
     fontSize: 10,
     opacity: 0.6,
     marginTop: 2,
-  },
-  quickStartCheck: {
-    position: "absolute",
-    top: 4,
-    right: 8,
-    fontSize: 16,
-    color: "#4CAF50",
   },
 });

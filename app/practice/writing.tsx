@@ -52,9 +52,10 @@ interface PracticeItem {
 export default function WritingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { deckId, character } = useLocalSearchParams<{
+  const { deckId, character, characters } = useLocalSearchParams<{
     deckId?: string;
     character?: string;
+    characters?: string;
   }>();
 
   const backgroundColor = useThemeColor({}, "background");
@@ -82,28 +83,31 @@ export default function WritingPracticeScreen() {
 
   useEffect(() => {
     loadPracticeData();
-  }, [deckId, character]);
+  }, [deckId, character, characters]);
 
   const loadPracticeData = async () => {
     setLoading(true);
     try {
-      let characters: string[] = [];
+      let characterList: string[] = [];
 
-      if (character) {
+      if (characters) {
+        // Characters passed directly (from group selection)
+        characterList = decodeURIComponent(characters).split(",");
+      } else if (character) {
         // Single character practice (from kanji detail screen)
-        characters = [decodeURIComponent(character)];
+        characterList = [decodeURIComponent(character)];
       } else if (deckId) {
         // Load characters from deck
         const entries = await getLetterDeckEntries(parseInt(deckId, 10));
-        characters = entries.map((e) => e.character);
+        characterList = entries.map((e) => e.character);
       } else {
         // Default sample characters if no deck or character
-        characters = ["日", "本", "人"];
+        characterList = ["日", "本", "人"];
       }
 
       // Load kanji data for each character
       const items: PracticeItem[] = [];
-      for (const char of characters) {
+      for (const char of characterList) {
         const [kanji, strokes, words] = await Promise.all([
           getKanji(char),
           getCharacterStrokes(char),
