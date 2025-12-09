@@ -14,6 +14,8 @@ export default {
     search: 'Search',
     settings: 'Settings',
     confirm: 'Confirm',
+    all: 'All',
+    none: 'None',
   },
   tabs: {
     home: 'Home',
@@ -80,6 +82,9 @@ export default {
     removeCharacter: 'Remove Character',
     emptyDeck: 'This deck is empty',
     confirmDelete: 'Are you sure you want to delete this deck?',
+    selectCategory: 'Select Category',
+    selectCharacters: 'Select Characters',
+    selected: 'selected',
     jlptN5: 'JLPT N5',
     jlptN4: 'JLPT N4',
     jlptN3: 'JLPT N3',

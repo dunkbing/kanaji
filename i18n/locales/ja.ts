@@ -14,6 +14,8 @@ export default {
     search: '検索',
     settings: '設定',
     confirm: '確認',
+    all: 'すべて',
+    none: 'なし',
   },
   tabs: {
     home: 'ホーム',
@@ -80,6 +82,9 @@ export default {
     removeCharacter: '文字を削除',
     emptyDeck: 'このデッキは空です',
     confirmDelete: 'このデッキを削除してもよろしいですか？',
+    selectCategory: 'カテゴリを選択',
+    selectCharacters: '文字を選択',
+    selected: '選択済み',
     jlptN5: 'JLPT N5',
     jlptN4: 'JLPT N4',
     jlptN3: 'JLPT N3',

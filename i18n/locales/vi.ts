@@ -14,6 +14,8 @@ export default {
     search: 'Tìm kiếm',
     settings: 'Cài đặt',
     confirm: 'Xác nhận',
+    all: 'Tất cả',
+    none: 'Bỏ chọn',
   },
   tabs: {
     home: 'Trang chủ',
@@ -80,6 +82,9 @@ export default {
     removeCharacter: 'Xóa ký tự',
     emptyDeck: 'Bộ thẻ này trống',
     confirmDelete: 'Bạn có chắc muốn xóa bộ thẻ này?',
+    selectCategory: 'Chọn danh mục',
+    selectCharacters: 'Chọn ký tự',
+    selected: 'đã chọn',
     jlptN5: 'JLPT N5',
     jlptN4: 'JLPT N4',
     jlptN3: 'JLPT N3',

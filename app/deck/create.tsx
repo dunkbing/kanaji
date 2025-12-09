@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -6,89 +6,158 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
-} from 'react-native';
-import { useRouter, Stack } from 'expo-router';
-import { useTranslation } from 'react-i18next';
+} from "react-native";
+import { useRouter, Stack } from "expo-router";
+import { useTranslation } from "react-i18next";
 
-import { ThemedText } from '@/components/themed-text';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { Card, Button } from '@/components/ui';
-import { KanjiThumbnail } from '@/components/kanji';
+import { ThemedText } from "@/components/themed-text";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { Card, Button } from "@/components/ui";
+import { KanjiThumbnail } from "@/components/kanji";
 import {
   createLetterDeck,
   addLetterDeckEntry,
   getKanjiCharactersByJlptLevel,
+  getKanjiCharactersByGradeLevel,
+  getKanjiCharactersByWanikaniLevel,
   getHiraganaCharacters,
   getKatakanaCharacters,
-} from '@/db';
+} from "@/db";
 
-type CharacterCategory = 'hiragana' | 'katakana' | 'jlpt5' | 'jlpt4' | 'jlpt3' | 'jlpt2' | 'jlpt1';
+type CharacterCategory =
+  | "empty"
+  | "hiragana"
+  | "katakana"
+  | `jlpt${1 | 2 | 3 | 4 | 5}`
+  | `grade${1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10}`
+  | `wanikani${number}`;
 
-const CATEGORIES: { key: CharacterCategory; label: string }[] = [
-  { key: 'hiragana', label: 'Hiragana' },
-  { key: 'katakana', label: 'Katakana' },
-  { key: 'jlpt5', label: 'JLPT N5' },
-  { key: 'jlpt4', label: 'JLPT N4' },
-  { key: 'jlpt3', label: 'JLPT N3' },
-  { key: 'jlpt2', label: 'JLPT N2' },
-  { key: 'jlpt1', label: 'JLPT N1' },
+interface CategorySection {
+  title: string;
+  description: string;
+  items: { key: CharacterCategory; label: string }[];
+}
+
+const CATEGORY_SECTIONS: CategorySection[] = [
+  {
+    title: "Basic",
+    description: "Japanese syllabaries and empty deck",
+    items: [
+      { key: "empty", label: "Empty Deck" },
+      { key: "hiragana", label: "Hiragana" },
+      { key: "katakana", label: "Katakana" },
+    ],
+  },
+  {
+    title: "JLPT",
+    description:
+      "Japanese Language Proficiency Test levels (N5 easiest → N1 hardest)",
+    items: [
+      { key: "jlpt5", label: "N5" },
+      { key: "jlpt4", label: "N4" },
+      { key: "jlpt3", label: "N3" },
+      { key: "jlpt2", label: "N2" },
+      { key: "jlpt1", label: "N1" },
+    ],
+  },
+  {
+    title: "Jouyou (Grade)",
+    description: "Kanji taught in Japanese schools by grade level",
+    items: [
+      { key: "grade1", label: "Grade 1" },
+      { key: "grade2", label: "Grade 2" },
+      { key: "grade3", label: "Grade 3" },
+      { key: "grade4", label: "Grade 4" },
+      { key: "grade5", label: "Grade 5" },
+      { key: "grade6", label: "Grade 6" },
+      { key: "grade8", label: "Junior High" },
+      { key: "grade9", label: "High School" },
+      { key: "grade10", label: "Names" },
+    ],
+  },
+  {
+    title: "WaniKani",
+    description: "Kanji ordered by WaniKani's radical-based learning system",
+    items: Array.from({ length: 60 }, (_, i) => ({
+      key: `wanikani${i + 1}` as CharacterCategory,
+      label: `Level ${i + 1}`,
+    })),
+  },
 ];
 
 export default function CreateDeckScreen() {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const backgroundColor = useThemeColor({}, 'background');
-  const tintColor = useThemeColor({}, 'tint');
-  const textColor = useThemeColor({}, 'text');
-  const inputBgColor = useThemeColor({ light: '#F3F4F6', dark: '#1F2937' }, 'background');
-  const cardBgColor = useThemeColor({ light: '#FFFFFF', dark: '#1E1E1E' }, 'background');
+  const backgroundColor = useThemeColor({}, "background");
+  const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
+  const inputBgColor = useThemeColor(
+    { light: "#F3F4F6", dark: "#1F2937" },
+    "background",
+  );
+  const cardBgColor = useThemeColor(
+    { light: "#FFFFFF", dark: "#1E1E1E" },
+    "background",
+  );
 
-  const [deckName, setDeckName] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<CharacterCategory | null>(null);
+  const [deckName, setDeckName] = useState("");
+  const [selectedCategory, setSelectedCategory] =
+    useState<CharacterCategory | null>(null);
   const [availableCharacters, setAvailableCharacters] = useState<string[]>([]);
-  const [selectedCharacters, setSelectedCharacters] = useState<Set<string>>(new Set());
+  const [selectedCharacters, setSelectedCharacters] = useState<Set<string>>(
+    new Set(),
+  );
   const [saving, setSaving] = useState(false);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(
+    new Set(["Basic"]),
+  );
 
   useEffect(() => {
-    if (selectedCategory) {
+    if (selectedCategory && selectedCategory !== "empty") {
       loadCharactersForCategory(selectedCategory);
+    } else if (selectedCategory === "empty") {
+      setAvailableCharacters([]);
+      setSelectedCharacters(new Set());
     }
   }, [selectedCategory]);
+
+  const toggleSection = (title: string) => {
+    setExpandedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(title)) {
+        next.delete(title);
+      } else {
+        next.add(title);
+      }
+      return next;
+    });
+  };
 
   const loadCharactersForCategory = async (category: CharacterCategory) => {
     setLoadingCharacters(true);
     try {
       let characters: string[] = [];
 
-      switch (category) {
-        case 'hiragana':
-          characters = await getHiraganaCharacters();
-          break;
-        case 'katakana':
-          characters = await getKatakanaCharacters();
-          break;
-        case 'jlpt5':
-          characters = await getKanjiCharactersByJlptLevel(5);
-          break;
-        case 'jlpt4':
-          characters = await getKanjiCharactersByJlptLevel(4);
-          break;
-        case 'jlpt3':
-          characters = await getKanjiCharactersByJlptLevel(3);
-          break;
-        case 'jlpt2':
-          characters = await getKanjiCharactersByJlptLevel(2);
-          break;
-        case 'jlpt1':
-          characters = await getKanjiCharactersByJlptLevel(1);
-          break;
+      if (category === "hiragana") {
+        characters = await getHiraganaCharacters();
+      } else if (category === "katakana") {
+        characters = await getKatakanaCharacters();
+      } else if (category.startsWith("jlpt")) {
+        const level = parseInt(category.replace("jlpt", ""), 10);
+        characters = await getKanjiCharactersByJlptLevel(level);
+      } else if (category.startsWith("grade")) {
+        const grade = parseInt(category.replace("grade", ""), 10);
+        characters = await getKanjiCharactersByGradeLevel(grade);
+      } else if (category.startsWith("wanikani")) {
+        const level = parseInt(category.replace("wanikani", ""), 10);
+        characters = await getKanjiCharactersByWanikaniLevel(level);
       }
 
       setAvailableCharacters(characters);
     } catch (error) {
-      console.error('Failed to load characters:', error);
+      console.error("Failed to load characters:", error);
       setAvailableCharacters([]);
     } finally {
       setLoadingCharacters(false);
@@ -129,19 +198,22 @@ export default function CreateDeckScreen() {
       // Navigate to the new deck
       router.replace(`/deck/${deckId}`);
     } catch (error) {
-      console.error('Failed to create deck:', error);
+      console.error("Failed to create deck:", error);
     } finally {
       setSaving(false);
     }
   };
 
-  const canCreate = deckName.trim().length > 0;
+  // Allow creating empty deck if category is "empty", otherwise require selected characters
+  const canCreate =
+    deckName.trim().length > 0 &&
+    (selectedCategory === "empty" || selectedCharacters.size > 0);
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: t('decks.createDeck'),
+          title: t("decks.createDeck"),
         }}
       />
       <ScrollView
@@ -151,13 +223,16 @@ export default function CreateDeckScreen() {
         {/* Deck Name */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t('decks.deckName')}
+            {t("decks.deckName")}
           </ThemedText>
           <TextInput
-            style={[styles.input, { backgroundColor: inputBgColor, color: textColor }]}
+            style={[
+              styles.input,
+              { backgroundColor: inputBgColor, color: textColor },
+            ]}
             value={deckName}
             onChangeText={setDeckName}
-            placeholder={t('decks.deckName')}
+            placeholder={t("decks.deckName")}
             placeholderTextColor="#9CA3AF"
             autoFocus
           />
@@ -166,45 +241,103 @@ export default function CreateDeckScreen() {
         {/* Category Selection */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Select Character Category
+            {t("decks.selectCategory")}
           </ThemedText>
-          <View style={styles.categoryGrid}>
-            {CATEGORIES.map((cat) => (
+
+          {CATEGORY_SECTIONS.map((section) => (
+            <View key={section.title} style={styles.categorySection}>
               <TouchableOpacity
-                key={cat.key}
-                style={[
-                  styles.categoryCard,
-                  { backgroundColor: cardBgColor },
-                  selectedCategory === cat.key && { borderColor: tintColor, borderWidth: 2 },
-                ]}
-                onPress={() => setSelectedCategory(cat.key)}
+                style={styles.sectionHeaderRow}
+                onPress={() => toggleSection(section.title)}
               >
-                <ThemedText style={styles.categoryLabel}>{cat.label}</ThemedText>
+                <View style={styles.sectionHeaderText}>
+                  <ThemedText type="defaultSemiBold">
+                    {section.title}
+                  </ThemedText>
+                  <ThemedText style={styles.sectionDescription}>
+                    {section.description}
+                  </ThemedText>
+                </View>
+                <Text style={[styles.chevron, { color: textColor }]}>
+                  {expandedSections.has(section.title) ? "▼" : "▶"}
+                </Text>
               </TouchableOpacity>
-            ))}
-          </View>
+
+              {expandedSections.has(section.title) && (
+                <ScrollView
+                  horizontal={section.title === "WaniKani"}
+                  showsHorizontalScrollIndicator={false}
+                  style={
+                    section.title === "WaniKani"
+                      ? styles.horizontalScroll
+                      : undefined
+                  }
+                >
+                  <View
+                    style={[
+                      styles.categoryGrid,
+                      section.title === "WaniKani" && styles.horizontalGrid,
+                    ]}
+                  >
+                    {section.items.map((cat) => (
+                      <TouchableOpacity
+                        key={cat.key}
+                        style={[
+                          styles.categoryCard,
+                          { backgroundColor: cardBgColor },
+                          selectedCategory === cat.key && {
+                            borderColor: tintColor,
+                            borderWidth: 2,
+                          },
+                          cat.key === "empty" && styles.emptyDeckCard,
+                        ]}
+                        onPress={() => setSelectedCategory(cat.key)}
+                      >
+                        <ThemedText style={styles.categoryLabel}>
+                          {cat.label}
+                        </ThemedText>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
+              )}
+            </View>
+          ))}
         </View>
 
         {/* Character Selection */}
-        {selectedCategory && (
+        {selectedCategory && selectedCategory !== "empty" && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <ThemedText type="subtitle">
-                Select Characters ({selectedCharacters.size} selected)
+                {t("decks.selectCharacters")} ({selectedCharacters.size}{" "}
+                {t("decks.selected")})
               </ThemedText>
               <View style={styles.selectionButtons}>
-                <TouchableOpacity onPress={handleSelectAll} style={styles.selectionButton}>
-                  <ThemedText style={{ color: tintColor, fontSize: 12 }}>All</ThemedText>
+                <TouchableOpacity
+                  onPress={handleSelectAll}
+                  style={styles.selectionButton}
+                >
+                  <ThemedText style={{ color: tintColor, fontSize: 12 }}>
+                    {t("common.all")}
+                  </ThemedText>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={handleDeselectAll} style={styles.selectionButton}>
-                  <ThemedText style={{ color: tintColor, fontSize: 12 }}>None</ThemedText>
+                <TouchableOpacity
+                  onPress={handleDeselectAll}
+                  style={styles.selectionButton}
+                >
+                  <ThemedText style={{ color: tintColor, fontSize: 12 }}>
+                    {t("common.none")}
+                  </ThemedText>
                 </TouchableOpacity>
               </View>
             </View>
 
             {loadingCharacters ? (
               <Card variant="outlined">
-                <ThemedText style={styles.emptyText}>{t('common.loading')}</ThemedText>
+                <ThemedText style={styles.emptyText}>
+                  {t("common.loading")}
+                </ThemedText>
               </Card>
             ) : availableCharacters.length === 0 ? (
               <Card variant="outlined">
@@ -219,7 +352,8 @@ export default function CreateDeckScreen() {
                     key={character}
                     style={[
                       styles.characterItem,
-                      selectedCharacters.has(character) && styles.selectedCharacter,
+                      selectedCharacters.has(character) &&
+                        styles.selectedCharacter,
                     ]}
                     onPress={() => handleToggleCharacter(character)}
                   >
@@ -229,7 +363,12 @@ export default function CreateDeckScreen() {
                       isSelected={selectedCharacters.has(character)}
                     />
                     {selectedCharacters.has(character) && (
-                      <View style={[styles.checkmark, { backgroundColor: tintColor }]}>
+                      <View
+                        style={[
+                          styles.checkmark,
+                          { backgroundColor: tintColor },
+                        ]}
+                      >
                         <Text style={styles.checkmarkText}>✓</Text>
                       </View>
                     )}
@@ -247,7 +386,7 @@ export default function CreateDeckScreen() {
 
         {/* Create Button */}
         <Button
-          title={t('decks.createDeck')}
+          title={t("decks.createDeck")}
           onPress={handleCreate}
           variant="primary"
           size="large"
@@ -275,13 +414,37 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 12,
   },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    paddingVertical: 8,
+  },
+  sectionHeaderText: {
+    flex: 1,
+    marginRight: 8,
+    flexShrink: 1,
+  },
+  sectionDescription: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 2,
+    flexWrap: "wrap",
+  },
+  categorySection: {
+    marginBottom: 12,
+  },
+  chevron: {
+    fontSize: 12,
+    opacity: 0.6,
+  },
   selectionButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
   },
   selectionButton: {
@@ -295,53 +458,64 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
+  },
+  horizontalGrid: {
+    flexWrap: "nowrap",
+  },
+  horizontalScroll: {
+    marginTop: 8,
   },
   categoryCard: {
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'transparent',
+    borderColor: "transparent",
+  },
+  emptyDeckCard: {
+    borderStyle: "dashed",
+    borderWidth: 1,
+    borderColor: "#9CA3AF",
   },
   categoryLabel: {
     fontSize: 14,
   },
   emptyText: {
-    textAlign: 'center',
+    textAlign: "center",
     opacity: 0.7,
   },
   charactersGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   characterItem: {
-    position: 'relative',
+    position: "relative",
   },
   selectedCharacter: {
     opacity: 1,
   },
   checkmark: {
-    position: 'absolute',
+    position: "absolute",
     top: -4,
     right: -4,
     width: 18,
     height: 18,
     borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   checkmarkText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 10,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   moreText: {
-    width: '100%',
-    textAlign: 'center',
+    width: "100%",
+    textAlign: "center",
     opacity: 0.7,
     marginTop: 8,
   },

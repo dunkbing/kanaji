@@ -245,6 +245,36 @@ export const getKanjiCountByJlptLevel = async (level: number): Promise<number> =
   return result?.count ?? 0;
 };
 
+// Get kanji characters by grade level (Jouyou kanji)
+export const getKanjiCharactersByGradeLevel = async (grade: number): Promise<string[]> => {
+  const db = await getAppDataDatabase();
+
+  // Grade classifications are stored as 'g1', 'g2', etc.
+  const results = await db.getAllAsync<{ kanji: string }>(
+    `SELECT DISTINCT kanji FROM kanji_classification
+     WHERE class = ?`,
+    [`g${grade}`]
+  );
+
+  console.log(`[kanjiRepository] Grade ${grade} kanji count:`, results.length);
+  return results.map((r) => r.kanji);
+};
+
+// Get kanji characters by WaniKani level
+export const getKanjiCharactersByWanikaniLevel = async (level: number): Promise<string[]> => {
+  const db = await getAppDataDatabase();
+
+  // WaniKani classifications are stored as 'w1', 'w2', etc.
+  const results = await db.getAllAsync<{ kanji: string }>(
+    `SELECT DISTINCT kanji FROM kanji_classification
+     WHERE class = ?`,
+    [`w${level}`]
+  );
+
+  console.log(`[kanjiRepository] WaniKani level ${level} kanji count:`, results.length);
+  return results.map((r) => r.kanji);
+};
+
 // Get total kanji count
 export const getTotalKanjiCount = async (): Promise<number> => {
   const db = await getAppDataDatabase();

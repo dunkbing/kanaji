@@ -1,5 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
-import { StyleSheet, ScrollView, View, Text } from "react-native";
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -17,6 +23,7 @@ export default function PracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const backgroundColor = useThemeColor({}, "background");
+  const tintColor = useThemeColor({}, "tint");
 
   const [decks, setDecks] = useState<DeckWithCount[]>([]);
 
@@ -76,6 +83,15 @@ export default function PracticeScreen() {
           ))}
         </View>
       </ScrollView>
+
+      {/* Floating Action Button */}
+      <TouchableOpacity
+        style={[styles.fab, { backgroundColor: tintColor }]}
+        onPress={() => router.push("/deck/create")}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.fabIcon}>+</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -113,5 +129,25 @@ const styles = StyleSheet.create({
   chevron: {
     fontSize: 24,
     opacity: 0.5,
+  },
+  fab: {
+    position: "absolute",
+    bottom: 100,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  fabIcon: {
+    color: "#FFFFFF",
+    fontSize: 28,
+    fontWeight: "300",
   },
 });
