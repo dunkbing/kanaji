@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
+import { Theme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -12,7 +8,8 @@ import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
+import { Colors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
 import {
   initUserDatabase,
@@ -28,15 +25,47 @@ export const unstable_settings = {
   anchor: "(tabs)",
 };
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const [isReady, setIsReady] = useState(false);
-  const theme = useAppStore((state) => state.theme);
-  const setInitialized = useAppStore((state) => state.setInitialized);
+// Custom navigation themes using Japanese-inspired colors
+const LightNavigationTheme: Theme = {
+  dark: false,
+  colors: {
+    primary: Colors.light.primary,
+    background: Colors.light.background,
+    card: Colors.light.card,
+    text: Colors.light.text,
+    border: Colors.light.border,
+    notification: Colors.light.error,
+  },
+  fonts: {
+    regular: { fontFamily: "System", fontWeight: "400" },
+    medium: { fontFamily: "System", fontWeight: "500" },
+    bold: { fontFamily: "System", fontWeight: "700" },
+    heavy: { fontFamily: "System", fontWeight: "900" },
+  },
+};
 
-  // Determine actual theme based on setting
-  const actualTheme =
-    theme === "system" ? colorScheme : theme === "dark" ? "dark" : "light";
+const DarkNavigationTheme: Theme = {
+  dark: true,
+  colors: {
+    primary: Colors.dark.primary,
+    background: Colors.dark.background,
+    card: Colors.dark.card,
+    text: Colors.dark.text,
+    border: Colors.dark.border,
+    notification: Colors.dark.error,
+  },
+  fonts: {
+    regular: { fontFamily: "System", fontWeight: "400" },
+    medium: { fontFamily: "System", fontWeight: "500" },
+    bold: { fontFamily: "System", fontWeight: "700" },
+    heavy: { fontFamily: "System", fontWeight: "900" },
+  },
+};
+
+export default function RootLayout() {
+  const [isReady, setIsReady] = useState(false);
+  const setInitialized = useAppStore((state) => state.setInitialized);
+  const colorScheme = useEffectiveColorScheme();
 
   useEffect(() => {
     async function prepare() {
@@ -66,13 +95,14 @@ export default function RootLayout() {
     return null;
   }
 
+  const navigationTheme =
+    colorScheme === "dark" ? DarkNavigationTheme : LightNavigationTheme;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <BottomSheetModalProvider>
         <I18nextProvider i18n={i18n}>
-          <ThemeProvider
-            value={actualTheme === "dark" ? DarkTheme : DefaultTheme}
-          >
+          <ThemeProvider value={navigationTheme}>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen
@@ -124,7 +154,7 @@ export default function RootLayout() {
                 options={{ presentation: "modal", title: "Modal" }}
               />
             </Stack>
-            <StatusBar style="auto" />
+            <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
           </ThemeProvider>
         </I18nextProvider>
       </BottomSheetModalProvider>
