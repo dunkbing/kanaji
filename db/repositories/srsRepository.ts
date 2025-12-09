@@ -386,3 +386,69 @@ export const getLearningProgressStats = async (): Promise<LearningProgressStats>
 
   return { mastered, learning, newCount, total };
 };
+
+// SRS status types for UI display
+export type SrsDisplayStatus = 'new' | 'learning' | 'due' | 'mastered';
+
+export interface CharacterSrsStatus {
+  character: string;
+  status: SrsDisplayStatus;
+}
+
+export const getCharactersSrsStatus = async (
+  characters: string[],
+  practiceType: number
+): Promise<Map<string, SrsDisplayStatus>> => {
+  if (characters.length === 0) return new Map();
+
+  const db = await getUserDatabase();
+  const now = Date.now();
+  const placeholders = characters.map(() => '?').join(',');
+
+  const results = await db.getAllAsync<{
+    key: string;
+    status: number;
+    last_review: number | null;
+    interval: number;
+  }>(
+    `SELECT key, status, last_review, interval FROM fsrs_card
+     WHERE key IN (${placeholders}) AND practice_type = ?`,
+    [...characters, practiceType]
+  );
+
+  const statusMap = new Map<string, SrsDisplayStatus>();
+
+  // First, mark all characters as 'new' by default
+  for (const char of characters) {
+    statusMap.set(char, 'new');
+  }
+
+  // Update with actual status from database
+  for (const row of results) {
+    let displayStatus: SrsDisplayStatus;
+
+    switch (row.status) {
+      case 0: // new
+        displayStatus = 'new';
+        break;
+      case 1: // learning
+      case 3: // relearning
+        displayStatus = 'learning';
+        break;
+      case 2: // review
+        // Check if due for review
+        if (row.last_review && row.last_review + (row.interval * 86400000) <= now) {
+          displayStatus = 'due';
+        } else {
+          displayStatus = 'mastered';
+        }
+        break;
+      default:
+        displayStatus = 'new';
+    }
+
+    statusMap.set(row.key, displayStatus);
+  }
+
+  return statusMap;
+};

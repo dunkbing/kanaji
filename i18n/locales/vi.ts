@@ -55,6 +55,7 @@ export default {
     hard: 'Khó',
     good: 'Tốt',
     easy: 'Dễ',
+    howWasIt: 'Bạn thấy thế nào?',
     strokeOrder: 'Thứ tự nét',
     meaning: 'Nghĩa',
     readings: 'Cách đọc',

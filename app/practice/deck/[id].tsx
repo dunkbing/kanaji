@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -6,18 +6,36 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
-import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import {
+  useLocalSearchParams,
+  useRouter,
+  Stack,
+  useFocusEffect,
+} from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import {
+  useThemeColor,
+  useEffectiveColorScheme,
+} from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
-import { getLetterDeck, getLetterDeckEntries } from "@/db";
+import {
+  getLetterDeck,
+  getLetterDeckEntries,
+  getCharactersSrsStatus,
+  type SrsDisplayStatus,
+} from "@/db";
+import { Colors } from "@/constants/theme";
 import type { LetterDeck, LetterDeckEntry } from "@/types";
 
 const GROUP_SIZE = 6;
+
+// Practice type: 0 = writing, 1 = reading
+const PRACTICE_TYPE_WRITING = 0;
+const PRACTICE_TYPE_READING = 1;
 
 type PracticeType = "writing" | "reading";
 
@@ -31,6 +49,7 @@ export default function DeckPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const colorScheme = useEffectiveColorScheme();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -39,10 +58,33 @@ export default function DeckPracticeScreen() {
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [practiceType, setPracticeType] = useState<PracticeType>("writing");
+  const [srsStatusMap, setSrsStatusMap] = useState<
+    Map<string, SrsDisplayStatus>
+  >(new Map());
+
+  // SRS colors based on theme
+  const srsColors = useMemo(
+    () => ({
+      new: Colors[colorScheme].srsNew,
+      learning: Colors[colorScheme].srsLearning,
+      due: Colors[colorScheme].srsDue,
+      mastered: Colors[colorScheme].srsMastered,
+    }),
+    [colorScheme],
+  );
 
   useEffect(() => {
     loadDeckData();
   }, [id]);
+
+  // Reload SRS status when screen comes into focus (after returning from practice)
+  useFocusEffect(
+    useCallback(() => {
+      if (entries.length > 0) {
+        loadSrsStatus();
+      }
+    }, [entries, practiceType]),
+  );
 
   const loadDeckData = async () => {
     if (!id) return;
@@ -62,6 +104,16 @@ export default function DeckPracticeScreen() {
     }
   };
 
+  const loadSrsStatus = async () => {
+    const characters = entries.map((e) => e.character);
+    const practiceTypeNum =
+      practiceType === "writing"
+        ? PRACTICE_TYPE_WRITING
+        : PRACTICE_TYPE_READING;
+    const statusMap = await getCharactersSrsStatus(characters, practiceTypeNum);
+    setSrsStatusMap(statusMap);
+  };
+
   // Split characters into groups of GROUP_SIZE
   const groups: CharacterGroup[] = useMemo(() => {
     const result: CharacterGroup[] = [];
@@ -77,6 +129,11 @@ export default function DeckPracticeScreen() {
     }
     return result;
   }, [entries]);
+
+  const getSrsBorderColor = (character: string): string => {
+    const status = srsStatusMap.get(character) || "new";
+    return srsColors[status];
+  };
 
   const startPractice = (group: CharacterGroup) => {
     const charactersParam = encodeURIComponent(group.characters.join(","));
@@ -179,6 +236,46 @@ export default function DeckPracticeScreen() {
             </View>
           </View>
 
+          {/* SRS Legend */}
+          <View style={styles.legendContainer}>
+            <View style={styles.legendItem}>
+              <View
+                style={[styles.legendDot, { backgroundColor: srsColors.new }]}
+              />
+              <ThemedText style={styles.legendText}>
+                {t("stats.newKanji")}
+              </ThemedText>
+            </View>
+            <View style={styles.legendItem}>
+              <View
+                style={[
+                  styles.legendDot,
+                  { backgroundColor: srsColors.learning },
+                ]}
+              />
+              <ThemedText style={styles.legendText}>
+                {t("stats.learningKanji")}
+              </ThemedText>
+            </View>
+            <View style={styles.legendItem}>
+              <View
+                style={[styles.legendDot, { backgroundColor: srsColors.due }]}
+              />
+              <ThemedText style={styles.legendText}>Due</ThemedText>
+            </View>
+            <View style={styles.legendItem}>
+              <View
+                style={[
+                  styles.legendDot,
+                  { backgroundColor: srsColors.mastered },
+                ]}
+              />
+              <ThemedText style={styles.legendText}>
+                {t("stats.masteredKanji")}
+              </ThemedText>
+            </View>
+          </View>
+
           {/* Practice All Button */}
           {entries.length > 0 && (
             <Card variant="elevated" style={styles.allCard}>
@@ -236,8 +333,18 @@ export default function DeckPracticeScreen() {
 
                     <View style={styles.charactersGrid}>
                       {group.characters.map((char) => (
-                        <View key={char} style={styles.characterWrapper}>
-                          <KanjiThumbnail character={char} size={36} />
+                        <View
+                          key={char}
+                          style={[
+                            styles.characterWrapper,
+                            {
+                              borderColor: getSrsBorderColor(char),
+                              borderWidth: 2,
+                              borderRadius: 6,
+                            },
+                          ]}
+                        >
+                          <KanjiThumbnail character={char} size={32} />
                         </View>
                       ))}
                       {/* Fill empty slots to maintain grid alignment */}
@@ -313,6 +420,27 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#4CAF50",
   },
+  legendContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 16,
+    paddingHorizontal: 4,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendText: {
+    fontSize: 11,
+    opacity: 0.8,
+  },
   allCard: {
     marginBottom: 24,
   },
@@ -360,6 +488,8 @@ const styles = StyleSheet.create({
   characterWrapper: {
     width: 36,
     height: 36,
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptySlot: {
     opacity: 0,

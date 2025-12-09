@@ -55,6 +55,7 @@ export default {
     hard: '難しい',
     good: '良い',
     easy: '簡単',
+    howWasIt: 'どうでしたか？',
     strokeOrder: '筆順',
     meaning: '意味',
     readings: '読み方',

@@ -55,6 +55,7 @@ export default {
     hard: 'Hard',
     good: 'Good',
     easy: 'Easy',
+    howWasIt: 'How was it?',
     strokeOrder: 'Stroke Order',
     meaning: 'Meaning',
     readings: 'Readings',

@@ -7,9 +7,20 @@ import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Button, ProgressBar } from "@/components/ui";
+import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import { useAppStore } from "@/store";
-import { getLetterDeckEntries, getKanji } from "@/db";
+import { fsrs } from "@/lib/fsrs";
+import type { FsrsCard, FsrsRating } from "@/types";
+import {
+  getLetterDeckEntries,
+  getKanji,
+  getFsrsCard,
+  upsertFsrsCard,
+  addReviewHistory,
+} from "@/db";
+
+// Practice type constant
+const PRACTICE_TYPE_READING = 1;
 
 interface ReadingItem {
   character: string;
@@ -120,10 +131,32 @@ export default function ReadingPracticeScreen() {
     correct: 0,
     incorrect: 0,
   });
+  const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
+  const [characterStartTime, setCharacterStartTime] = useState<number>(
+    Date.now(),
+  );
+  const [mistakes, setMistakes] = useState(0);
+  const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
 
   useEffect(() => {
     loadPracticeData();
   }, [deckId, character, characters]);
+
+  // Load FSRS card when current character changes
+  useEffect(() => {
+    const loadCard = async () => {
+      if (currentItem) {
+        const card = await getFsrsCard(
+          currentItem.character,
+          PRACTICE_TYPE_READING,
+        );
+        setCurrentCard(card);
+        setCharacterStartTime(Date.now());
+        setMistakes(0);
+      }
+    };
+    loadCard();
+  }, [currentIndex, practiceData]);
 
   const loadPracticeData = async () => {
     setLoading(true);
@@ -202,17 +235,84 @@ export default function ReadingPracticeScreen() {
       );
     }
 
+    if (!correct) {
+      setMistakes((prev) => prev + 1);
+    }
+
     setSessionStats((prev) => ({
       correct: prev.correct + (correct ? 1 : 0),
       incorrect: prev.incorrect + (correct ? 0 : 1),
     }));
   };
 
-  const handleNextCard = () => {
-    if (currentIndex < practiceData.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
+  const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
+    if (!currentItem) return;
+
+    // Calculate new card parameters based on rating
+    const params = fsrs.updateParams(card, rating);
+    const interval = fsrs.nextInterval(params);
+
+    // Create updated card
+    const updatedCard: FsrsCard = {
+      key: currentItem.character,
+      practiceType: PRACTICE_TYPE_READING,
+      status: params.status,
+      stability: params.stability,
+      difficulty: params.difficulty,
+      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
+      repeats: card.repeats + 1,
+      lastReview: Date.now(),
+      interval,
+    };
+
+    // Save to database
+    await upsertFsrsCard(updatedCard);
+
+    // Save review history
+    const duration = Date.now() - characterStartTime;
+    await addReviewHistory({
+      key: currentItem.character,
+      practiceType: PRACTICE_TYPE_READING,
+      timestamp: Date.now(),
+      duration,
+      grade: rating,
+      mistakes,
+      deckId: deckId ? parseInt(deckId, 10) : null,
+    });
+
+    // If "Again" was selected, add to repeat queue
+    if (rating === "again") {
+      setRepeatQueue((prev) => [...prev, currentItem]);
+    }
+
+    // Move to next character
+    const moveToNext = () => {
       setSelectedAnswer(null);
       setShowResult(false);
+      setMistakes(0);
+    };
+
+    if (currentIndex < practiceData.length - 1) {
+      // More characters in main queue
+      setCurrentIndex((prev) => prev + 1);
+      moveToNext();
+    } else if (repeatQueue.length > 0 || rating === "again") {
+      // Process repeat queue - add current item to practice data and continue
+      const newRepeatQueue =
+        rating === "again" ? [...repeatQueue, currentItem] : repeatQueue;
+
+      if (newRepeatQueue.length > 0) {
+        // Take first item from repeat queue and add to practice data
+        const nextItem = newRepeatQueue[0];
+        const remainingQueue = newRepeatQueue.slice(1);
+
+        setPracticeData((prev) => [...prev, nextItem]);
+        setRepeatQueue(remainingQueue);
+        setCurrentIndex((prev) => prev + 1);
+        moveToNext();
+      } else {
+        router.back();
+      }
     } else {
       // Session complete
       router.back();
@@ -349,21 +449,16 @@ export default function ReadingPracticeScreen() {
           </View>
         )}
 
-        {/* Next Button */}
+        {/* SRS Rating Buttons */}
         {showResult && (
-          <Button
-            title={
-              currentIndex < practiceData.length - 1
-                ? t("practice.nextCard")
-                : practiceData.length === 1
-                  ? t("common.close")
-                  : t("practice.completed")
-            }
-            onPress={handleNextCard}
-            variant="primary"
-            size="large"
-            style={styles.nextButton}
-          />
+          <View style={styles.srsContainer}>
+            <SrsRatingButtons
+              character={currentItem.character}
+              practiceType={PRACTICE_TYPE_READING}
+              onRatingSelect={handleRatingSelect}
+              card={currentCard}
+            />
+          </View>
         )}
       </View>
 
@@ -498,9 +593,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     opacity: 0.7,
   },
-  nextButton: {
-    marginTop: 32,
-    minWidth: 200,
+  srsContainer: {
+    width: "100%",
+    marginTop: 24,
   },
   statsBar: {
     flexDirection: "row",

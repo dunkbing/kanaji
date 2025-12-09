@@ -90,6 +90,11 @@ export const Colors = {
     link: lightColors.link,
     card: lightColors.surface,
     cardBorder: lightColors.outlineVariant,
+    // SRS status colors
+    srsNew: lightColors.new,
+    srsLearning: '#FF9800', // Orange
+    srsDue: lightColors.due,
+    srsMastered: lightColors.success,
   },
   dark: {
     text: darkColors.onSurface,
@@ -108,6 +113,11 @@ export const Colors = {
     link: darkColors.link,
     card: darkColors.surfaceVariant,
     cardBorder: darkColors.outlineVariant,
+    // SRS status colors
+    srsNew: darkColors.new,
+    srsLearning: '#FFB74D', // Light orange
+    srsDue: darkColors.due,
+    srsMastered: darkColors.success,
   },
 };
 

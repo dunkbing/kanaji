@@ -14,7 +14,12 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Button, ProgressBar, BottomSheet } from "@/components/ui";
+import {
+  Button,
+  ProgressBar,
+  BottomSheet,
+  SrsRatingButtons,
+} from "@/components/ui";
 import i18n from "@/i18n";
 import {
   StrokeCanvas,
@@ -24,17 +29,25 @@ import {
 } from "@/components/kanji";
 import { useAppStore } from "@/store";
 import { evaluateStroke, checkStrokeDirection } from "@/lib";
+import { fsrs } from "@/lib/fsrs";
 import type { Point } from "@/lib/svgPath";
+import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getLetterDeckEntries,
   getKanji,
   getCharacterStrokes,
   getExpressionsContainingCharacter,
+  getFsrsCard,
+  upsertFsrsCard,
+  addReviewHistory,
   type ExpressionWord,
 } from "@/db";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 300);
+
+// Practice type constant
+const PRACTICE_TYPE_WRITING = 0;
 
 // Thresholds for stroke evaluation
 const CORRECT_THRESHOLD = 80; // Below this is correct
@@ -80,10 +93,30 @@ export default function WritingPracticeScreen() {
   const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [showWordsSheet, setShowWordsSheet] = useState(false);
+  const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
+  const [characterStartTime, setCharacterStartTime] = useState<number>(
+    Date.now(),
+  );
+  const [repeatQueue, setRepeatQueue] = useState<PracticeItem[]>([]);
 
   useEffect(() => {
     loadPracticeData();
   }, [deckId, character, characters]);
+
+  // Load FSRS card when current character changes
+  useEffect(() => {
+    const loadCard = async () => {
+      if (currentItem) {
+        const card = await getFsrsCard(
+          currentItem.character,
+          PRACTICE_TYPE_WRITING,
+        );
+        setCurrentCard(card);
+        setCharacterStartTime(Date.now());
+      }
+    };
+    loadCard();
+  }, [currentIndex, practiceData]);
 
   const loadPracticeData = async () => {
     setLoading(true);
@@ -284,6 +317,90 @@ export default function WritingPracticeScreen() {
     router.back();
   };
 
+  const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
+    if (!currentItem) return;
+
+    // Calculate new card parameters based on rating
+    const params = fsrs.updateParams(card, rating);
+    const interval = fsrs.nextInterval(params);
+
+    // Create updated card
+    const updatedCard: FsrsCard = {
+      key: currentItem.character,
+      practiceType: PRACTICE_TYPE_WRITING,
+      status: params.status,
+      stability: params.stability,
+      difficulty: params.difficulty,
+      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
+      repeats: card.repeats + 1,
+      lastReview: Date.now(),
+      interval,
+    };
+
+    // Save to database
+    await upsertFsrsCard(updatedCard);
+
+    // Save review history
+    const duration = Date.now() - characterStartTime;
+    await addReviewHistory({
+      key: currentItem.character,
+      practiceType: PRACTICE_TYPE_WRITING,
+      timestamp: Date.now(),
+      duration,
+      grade: rating,
+      mistakes,
+      deckId: deckId ? parseInt(deckId, 10) : null,
+    });
+
+    // Update session stats
+    const wasCorrect = mistakes === 0;
+    setSessionStats((prev) => ({
+      correct: prev.correct + (wasCorrect ? 1 : 0),
+      incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
+    }));
+
+    // If "Again" was selected, add to repeat queue
+    if (rating === "again") {
+      setRepeatQueue((prev) => [...prev, currentItem]);
+    }
+
+    // Move to next character
+    const moveToNext = () => {
+      setCurrentStrokeIndex(0);
+      setMistakes(0);
+      setConsecutiveMistakes(0);
+      setCompletedStrokes([]);
+      setShowHint(false);
+      canvasRef.current?.clear();
+    };
+
+    if (currentIndex < practiceData.length - 1) {
+      // More characters in main queue
+      setCurrentIndex((prev) => prev + 1);
+      moveToNext();
+    } else if (repeatQueue.length > 0 || rating === "again") {
+      // Process repeat queue - add current item to practice data and continue
+      const newRepeatQueue =
+        rating === "again" ? [...repeatQueue, currentItem] : repeatQueue;
+
+      if (newRepeatQueue.length > 0) {
+        // Take first item from repeat queue and add to practice data
+        const nextItem = newRepeatQueue[0];
+        const remainingQueue = newRepeatQueue.slice(1);
+
+        setPracticeData((prev) => [...prev, nextItem]);
+        setRepeatQueue(remainingQueue);
+        setCurrentIndex((prev) => prev + 1);
+        moveToNext();
+      } else {
+        router.back();
+      }
+    } else {
+      // Session complete
+      router.back();
+    }
+  };
+
   const handleRetry = () => {
     setCurrentStrokeIndex(0);
     setMistakes(0);
@@ -363,11 +480,6 @@ export default function WritingPracticeScreen() {
                   size={CANVAS_SIZE}
                   showGrid={true}
                 />
-                <Text style={styles.completedText}>
-                  {mistakes === 0
-                    ? "🎉 Perfect!"
-                    : `Completed with ${mistakes} mistake(s)`}
-                </Text>
               </View>
             ) : (
               <View>
@@ -437,56 +549,49 @@ export default function WritingPracticeScreen() {
           )}
 
           {/* Action Buttons */}
-          <View style={styles.actions}>
-            {isCharacterComplete ? (
-              <>
-                <Button
-                  title={t("common.retry")}
-                  onPress={handleRetry}
-                  variant="outline"
-                  size="medium"
-                  style={styles.actionButton}
-                />
-                <Button
-                  title={
-                    practiceData.length === 1
-                      ? t("common.close")
-                      : t("practice.nextCard")
+          {isCharacterComplete ? (
+            <View style={styles.srsContainer}>
+              <Button
+                title={t("common.retry")}
+                onPress={handleRetry}
+                variant="ghost"
+                size="small"
+                style={styles.retryButton}
+              />
+              <SrsRatingButtons
+                character={currentItem.character}
+                practiceType={PRACTICE_TYPE_WRITING}
+                onRatingSelect={handleRatingSelect}
+                card={currentCard}
+              />
+            </View>
+          ) : (
+            <View style={styles.actions}>
+              <Button
+                title={t("practice.hint")}
+                onPress={handleShowHint}
+                variant="outline"
+                size="medium"
+                style={styles.actionButton}
+              />
+              <Button
+                title={t("practice.showAnswer")}
+                onPress={() => {
+                  // Add all remaining strokes as completed
+                  for (let i = currentStrokeIndex; i < totalStrokes; i++) {
+                    canvasRef.current?.addCompletedStroke(
+                      currentItem.strokes[i],
+                      "#9E9E9E",
+                    );
                   }
-                  onPress={handleNextCharacter}
-                  variant="primary"
-                  size="medium"
-                  style={styles.actionButton}
-                />
-              </>
-            ) : (
-              <>
-                <Button
-                  title={t("practice.hint")}
-                  onPress={handleShowHint}
-                  variant="outline"
-                  size="medium"
-                  style={styles.actionButton}
-                />
-                <Button
-                  title={t("practice.showAnswer")}
-                  onPress={() => {
-                    // Add all remaining strokes as completed
-                    for (let i = currentStrokeIndex; i < totalStrokes; i++) {
-                      canvasRef.current?.addCompletedStroke(
-                        currentItem.strokes[i],
-                        "#9E9E9E",
-                      );
-                    }
-                    setCurrentStrokeIndex(totalStrokes);
-                  }}
-                  variant="secondary"
-                  size="medium"
-                  style={styles.actionButton}
-                />
-              </>
-            )}
-          </View>
+                  setCurrentStrokeIndex(totalStrokes);
+                }}
+                variant="secondary"
+                size="medium"
+                style={styles.actionButton}
+              />
+            </View>
+          )}
         </View>
 
         {/* Session Stats */}
@@ -586,7 +691,7 @@ const styles = StyleSheet.create({
   },
   characterInfo: {
     alignItems: "center",
-    marginBottom: 24,
+    marginBottom: 16,
   },
   meaning: {
     fontSize: 24,
@@ -597,14 +702,10 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   canvasContainer: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   completedContainer: {
     alignItems: "center",
-  },
-  completedText: {
-    marginTop: 16,
-    fontSize: 18,
   },
   feedbackOverlay: {
     position: "absolute",
@@ -627,7 +728,7 @@ const styles = StyleSheet.create({
   },
   strokeProgress: {
     alignItems: "center",
-    marginBottom: 24,
+    marginBottom: 16,
   },
   strokeText: {
     fontSize: 14,
@@ -660,6 +761,13 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     minWidth: 120,
+  },
+  srsContainer: {
+    width: "100%",
+    alignItems: "center",
+  },
+  retryButton: {
+    marginBottom: 12,
   },
   statsBar: {
     flexDirection: "row",
