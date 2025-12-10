@@ -78,6 +78,9 @@ export default {
     lastReviewToday: 'Last review: Today',
     lastReviewYesterday: 'Last review: Yesterday',
     lastReviewDaysAgo: 'Last review: {days} days ago',
+    wrongDirection: '↻ Wrong direction!',
+    wrongPosition: '↔ Wrong position!',
+    tryAgain: '✗ Try again!',
   },
   decks: {
     title: 'Decks',
@@ -151,6 +154,7 @@ export default {
     masteredKanji: 'Mastered',
     learningKanji: 'Learning',
     newKanji: 'New',
+    dueKanji: 'Due',
     reviewHistory: 'Review History',
     learningProgress: 'Learning Progress',
     achievements: 'Achievements',

@@ -78,6 +78,9 @@ export default {
     lastReviewToday: '最終復習: 今日',
     lastReviewYesterday: '最終復習: 昨日',
     lastReviewDaysAgo: '最終復習: {days}日前',
+    wrongDirection: '↻ 方向が違います！',
+    wrongPosition: '↔ 位置が違います！',
+    tryAgain: '✗ もう一度！',
   },
   decks: {
     title: 'デッキ',
@@ -151,6 +154,7 @@ export default {
     masteredKanji: '習得済み',
     learningKanji: '学習中',
     newKanji: '新規',
+    dueKanji: '復習予定',
     reviewHistory: '復習履歴',
     learningProgress: '学習進捗',
     achievements: '実績',

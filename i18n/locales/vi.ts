@@ -78,6 +78,9 @@ export default {
     lastReviewToday: 'Lần ôn cuối: Hôm nay',
     lastReviewYesterday: 'Lần ôn cuối: Hôm qua',
     lastReviewDaysAgo: 'Lần ôn cuối: {days} ngày trước',
+    wrongDirection: '↻ Sai hướng!',
+    wrongPosition: '↔ Sai vị trí!',
+    tryAgain: '✗ Thử lại!',
   },
   decks: {
     title: 'Bộ thẻ',
@@ -151,6 +154,7 @@ export default {
     masteredKanji: 'Đã thuộc',
     learningKanji: 'Đang học',
     newKanji: 'Mới',
+    dueKanji: 'Đến hạn',
     reviewHistory: 'Lịch sử ôn tập',
     learningProgress: 'Tiến độ học tập',
     achievements: 'Thành tựu',

@@ -254,7 +254,9 @@ export default function DeckPracticeScreen() {
               <View
                 style={[styles.legendDot, { backgroundColor: srsColors.due }]}
               />
-              <ThemedText style={styles.legendText}>Due</ThemedText>
+              <ThemedText style={styles.legendText}>
+                {t("stats.dueKanji")}
+              </ThemedText>
             </View>
             <View style={styles.legendItem}>
               <View

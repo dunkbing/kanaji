@@ -415,13 +415,13 @@ export default function ReadingPracticeScreen() {
       {/* Session Stats */}
       <View style={styles.statsBar}>
         <View style={styles.statItem}>
-          <Text style={styles.statIcon}>✓</Text>
+          <ThemedText style={styles.statIcon}>✓</ThemedText>
           <ThemedText style={styles.statValue}>
             {sessionStats.correct}
           </ThemedText>
         </View>
         <View style={styles.statItem}>
-          <Text style={styles.statIcon}>✗</Text>
+          <ThemedText style={styles.statIcon}>✗</ThemedText>
           <ThemedText style={styles.statValue}>
             {sessionStats.incorrect}
           </ThemedText>

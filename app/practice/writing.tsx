@@ -227,8 +227,17 @@ export default function WritingPracticeScreen() {
         }
         canvasRef.current?.addCompletedStroke(referenceStroke, "#4CAF50"); // Green, use reference
         setCompletedStrokes((prev) => [...prev, true]);
-        setCurrentStrokeIndex((prev) => prev + 1);
         setConsecutiveMistakes(0);
+
+        // For the last stroke, delay the index update to let the animation play
+        const isLastStroke = currentStrokeIndex === totalStrokes - 1;
+        if (isLastStroke) {
+          setTimeout(() => {
+            setCurrentStrokeIndex((prev) => prev + 1);
+          }, 300); // Match animation duration
+        } else {
+          setCurrentStrokeIndex((prev) => prev + 1);
+        }
       } else if (result.error < ALMOST_CORRECT_THRESHOLD) {
         // Almost correct - show hint briefly then add correct stroke
         if (hapticsEnabled) {
@@ -255,15 +264,15 @@ export default function WritingPracticeScreen() {
         if (!directionCorrect) {
           // Wrong direction - show direction hint
           canvasRef.current?.showErrorHint("direction", referenceStroke);
-          showFeedback("↻ Wrong direction!");
+          showFeedback(t("practice.wrongDirection"));
         } else if (result.positionError > 50) {
           // Wrong position
           canvasRef.current?.showErrorHint("position", referenceStroke);
-          showFeedback("↔ Wrong position!");
+          showFeedback(t("practice.wrongPosition"));
         } else {
           // Wrong shape
           canvasRef.current?.showErrorHint("shape", referenceStroke);
-          showFeedback("✗ Try again!");
+          showFeedback(t("practice.tryAgain"));
         }
 
         // Clear the user's stroke after showing hint
@@ -277,10 +286,12 @@ export default function WritingPracticeScreen() {
     },
     [
       currentItem,
-      currentStrokeIndex,
       isCharacterComplete,
+      currentStrokeIndex,
       hapticsEnabled,
+      totalStrokes,
       consecutiveMistakes,
+      t,
     ],
   );
 

@@ -96,6 +96,10 @@ export function StrokeCanvas({
   const currentPathRef = useRef<string>("");
   const animationFrameRef = useRef<number | null>(null);
   const drawAnimationFrameRef = useRef<number | null>(null);
+  // Track pending animation target so we can complete it immediately if interrupted
+  const pendingAnimationRef = useRef<{ path: string; color: string } | null>(
+    null,
+  );
 
   const clearCanvas = useCallback(() => {
     setCurrentPath("");
@@ -116,13 +120,25 @@ export function StrokeCanvas({
     onStrokeClear?.();
   }, [onStrokeClear]);
 
+  // Helper to immediately complete any pending animation
+  const finishPendingAnimation = useCallback(() => {
+    if (drawAnimationFrameRef.current && pendingAnimationRef.current) {
+      cancelAnimationFrame(drawAnimationFrameRef.current);
+      drawAnimationFrameRef.current = null;
+      const { path, color } = pendingAnimationRef.current;
+      pendingAnimationRef.current = null;
+      setAnimatingStroke(null);
+      setCompletedStrokes((prev) => [
+        ...prev,
+        { path, color, id: Date.now() },
+      ]);
+    }
+  }, []);
+
   const addCompletedStroke = useCallback(
     (strokePath: string, color: string) => {
-      // Cancel any existing animations
-      if (drawAnimationFrameRef.current) {
-        cancelAnimationFrame(drawAnimationFrameRef.current);
-        drawAnimationFrameRef.current = null;
-      }
+      // If there's a pending animation, complete it immediately
+      finishPendingAnimation();
 
       // Get user's drawn points before clearing
       const userPoints = [...currentPointsRef.current];
@@ -133,7 +149,7 @@ export function StrokeCanvas({
       currentPointsRef.current = [];
       currentPathRef.current = "";
 
-      // If no user points (e.g., "Show Answer" button), just add the stroke directly with draw animation
+      // If no user points (e.g., "Show Answer" button), just add the stroke directly
       if (userPoints.length < 2) {
         const strokeId = Date.now();
         setCompletedStrokes((prev) => [
@@ -156,6 +172,9 @@ export function StrokeCanvas({
         ]);
         return;
       }
+
+      // Track this animation so it can be completed if interrupted
+      pendingAnimationRef.current = { path: strokePath, color };
 
       const startTime = Date.now();
       const duration = 250; // Animation duration in ms
@@ -196,6 +215,7 @@ export function StrokeCanvas({
         } else {
           // Animation complete - add to completed strokes with the reference path
           drawAnimationFrameRef.current = null;
+          pendingAnimationRef.current = null;
           setAnimatingStroke(null);
           setCompletedStrokes((prev) => [
             ...prev,
@@ -207,7 +227,7 @@ export function StrokeCanvas({
       // Start morphing animation
       animate();
     },
-    [],
+    [finishPendingAnimation],
   );
 
   const showErrorHint = useCallback(
@@ -322,6 +342,9 @@ export function StrokeCanvas({
   // JS thread callbacks - these update refs and state
   const handleStart = useCallback(
     (x: number, y: number) => {
+      // If there's an animation in progress, complete it immediately
+      finishPendingAnimation();
+
       setErrorHint(null); // Clear any existing hint
       const scaledX = (x / size) * KANJI_SIZE;
       const scaledY = (y / size) * KANJI_SIZE;
@@ -330,7 +353,7 @@ export function StrokeCanvas({
       currentPointsRef.current = [{ x: scaledX, y: scaledY }];
       setCurrentPath(path);
     },
-    [size],
+    [size, finishPendingAnimation],
   );
 
   const handleUpdate = useCallback(
