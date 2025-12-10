@@ -157,6 +157,13 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="settings"
+                options={{
+                  title: "Settings",
+                  presentation: "modal",
+                }}
+              />
+              <Stack.Screen
                 name="modal"
                 options={{ presentation: "modal", title: "Modal" }}
               />

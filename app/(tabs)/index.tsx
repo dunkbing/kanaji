@@ -5,8 +5,10 @@ import {
   View,
   Text,
   RefreshControl,
+  TouchableOpacity,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
@@ -26,9 +28,9 @@ import {
   getLearningProgressStats,
   getWeekReviewCount,
   getMonthReviewCount,
+  type LearningProgressStats,
 } from "@/db";
 import type { LetterDeck } from "@/types";
-import type { LearningProgressStats } from "@/db";
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -179,10 +181,18 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <ThemedText type="title" style={styles.title}>
-            {t("home.title")}
-          </ThemedText>
-          <ThemedText style={styles.subtitle}>{t("home.subtitle")}</ThemedText>
+          <View>
+            <ThemedText type="title" style={styles.title}>
+              {t("home.title")}
+            </ThemedText>
+            <ThemedText style={styles.subtitle}>{t("home.subtitle")}</ThemedText>
+          </View>
+          <TouchableOpacity
+            style={styles.settingsButton}
+            onPress={() => router.push("/settings")}
+          >
+            <IconSymbol name="gearshape.fill" size={24} color={tintColor} />
+          </TouchableOpacity>
         </View>
 
         {/* Today's Progress */}
@@ -460,7 +470,13 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: 24,
+  },
+  settingsButton: {
+    padding: 8,
   },
   title: {
     fontSize: 32,
