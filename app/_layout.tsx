@@ -149,17 +149,24 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
-                name="deck/[id]"
+                name="deck/character/[id]"
                 options={{
                   title: "Deck Details",
                   presentation: "card",
                 }}
               />
               <Stack.Screen
-                name="deck/edit/[id]"
+                name="deck/character/edit/[id]"
                 options={{
                   title: "Edit Deck",
                   presentation: "modal",
+                }}
+              />
+              <Stack.Screen
+                name="deck/vocab/[id]"
+                options={{
+                  title: "Vocab Deck Details",
+                  presentation: "card",
                 }}
               />
               <Stack.Screen
