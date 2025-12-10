@@ -19,10 +19,16 @@ Kanaji is a React Native/Expo app for learning Japanese characters (hiragana, ka
 ```
 kanaji/
 ├── app/                    # Expo Router screens
-│   ├── (tabs)/            # Tab navigation (home, search, settings)
+│   ├── (tabs)/            # Tab navigation (home, practice, search, radical)
+│   │   ├── index.tsx      # Home screen with stats
+│   │   ├── practice.tsx   # Deck selection for practice
+│   │   ├── search.tsx     # Kanji search
+│   │   └── radical.tsx    # Radicals list by stroke count
 │   ├── deck/              # Deck management screens
 │   ├── practice/          # Writing & reading practice
-│   └── kanji/             # Kanji detail screens
+│   ├── kanji/             # Kanji detail screens
+│   ├── radical/           # Radical detail screens
+│   └── settings.tsx       # Settings modal screen
 ├── assets/
 │   └── kanaji_data.db     # Bundled SQLite database with kanji data
 ├── components/
@@ -45,6 +51,10 @@ kanaji/
 ├── store/                 # Zustand store
 └── types/                 # TypeScript types
 ```
+
+## Code Style
+
+- **Never use `any` type** - Always use proper TypeScript types. Use `unknown` if the type is truly unknown, then narrow it with type guards.
 
 ## Key Commands
 
@@ -168,7 +178,7 @@ const { t } = useTranslation();
 // Usage: t('practice.strokeOrder')
 ```
 
-Translation files are in `i18n/locales/{en,ja,vi}.json`.
+Translation files are in `i18n/locales/{en,ja,vi}.ts`.
 
 ## Common Issues & Solutions
 

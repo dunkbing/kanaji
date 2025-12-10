@@ -28,6 +28,9 @@ import {
   getLearningProgressStats,
   getWeekReviewCount,
   getMonthReviewCount,
+  getMonthlyCalendarData,
+  getYearlyActivityData,
+  getDaysPracticedThisYear,
   type LearningProgressStats,
 } from "@/db";
 import type { LetterDeck } from "@/types";
@@ -62,6 +65,13 @@ export default function HomeScreen() {
       newCount: 0,
       total: 0,
     });
+  const [monthlyCalendar, setMonthlyCalendar] = useState<Set<number>>(
+    new Set(),
+  );
+  const [yearlyActivity, setYearlyActivity] = useState<Map<string, number>>(
+    new Map(),
+  );
+  const [daysPracticedYear, setDaysPracticedYear] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = async () => {
@@ -76,6 +86,9 @@ export default function HomeScreen() {
         monthCount,
         weekly,
         progress,
+        monthCalendar,
+        yearActivity,
+        yearDays,
       ] = await Promise.all([
         getAllLetterDecks(),
         getTotalReviewCount(),
@@ -86,6 +99,9 @@ export default function HomeScreen() {
         getMonthReviewCount(),
         getWeeklyReviewCounts(),
         getLearningProgressStats(),
+        getMonthlyCalendarData(),
+        getYearlyActivityData(),
+        getDaysPracticedThisYear(),
       ]);
 
       setDecks(deckList);
@@ -99,6 +115,9 @@ export default function HomeScreen() {
       });
       setWeeklyData(weekly);
       setLearningProgress(progress);
+      setMonthlyCalendar(monthCalendar);
+      setYearlyActivity(yearActivity);
+      setDaysPracticedYear(yearDays);
     } catch (error) {
       console.error("Failed to load home data:", error);
     }
@@ -131,6 +150,67 @@ export default function HomeScreen() {
     }
     return labels;
   }, []);
+
+  // Generate monthly calendar data
+  const calendarData = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const today = now.getDate();
+
+    // First day of month (0 = Sunday, 1 = Monday, etc.)
+    const firstDay = new Date(year, month, 1).getDay();
+    // Adjust to Monday start (0 = Monday, 6 = Sunday)
+    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+
+    // Days in month
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    // Month name
+    const monthName = now.toLocaleString("default", { month: "short" });
+
+    // Week day labels (Japanese kanji)
+    const weekDays = ["月", "火", "水", "木", "金", "土", "日"];
+
+    return {
+      year,
+      month,
+      today,
+      startOffset,
+      daysInMonth,
+      monthName,
+      weekDays,
+    };
+  }, []);
+
+  // Generate yearly activity grid (GitHub-style)
+  const yearlyGridData = useMemo(() => {
+    const weeks: { date: string; count: number }[][] = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Start from 52 weeks ago, aligned to Sunday
+    const startDate = new Date(today);
+    startDate.setDate(today.getDate() - 364);
+    // Align to start of week (Sunday)
+    const dayOfWeek = startDate.getDay();
+    startDate.setDate(startDate.getDate() - dayOfWeek);
+
+    let currentDate = new Date(startDate);
+
+    for (let week = 0; week < 53; week++) {
+      const weekData: { date: string; count: number }[] = [];
+      for (let day = 0; day < 7; day++) {
+        const dateStr = currentDate.toISOString().split("T")[0];
+        const count = yearlyActivity.get(dateStr) || 0;
+        weekData.push({ date: dateStr, count });
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      weeks.push(weekData);
+    }
+
+    return weeks;
+  }, [yearlyActivity]);
 
   // Calculate progress percentages
   const progressTotal = learningProgress.total || 1;
@@ -185,7 +265,9 @@ export default function HomeScreen() {
             <ThemedText type="title" style={styles.title}>
               {t("home.title")}
             </ThemedText>
-            <ThemedText style={styles.subtitle}>{t("home.subtitle")}</ThemedText>
+            <ThemedText style={styles.subtitle}>
+              {t("home.subtitle")}
+            </ThemedText>
           </View>
           <TouchableOpacity
             style={styles.settingsButton}
@@ -317,32 +399,105 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Weekly Progress Chart */}
+        {/* This Month Calendar */}
         <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("stats.weekReviews")}
-          </ThemedText>
+          <View style={styles.calendarHeader}>
+            <ThemedText type="subtitle">{t("stats.thisMonth")}</ThemedText>
+            <ThemedText style={styles.calendarMonthYear}>
+              {calendarData.monthName}, {calendarData.year}
+            </ThemedText>
+          </View>
 
-          <Card variant="outlined" style={styles.chartCard}>
-            <View style={styles.barChart}>
-              {dayLabels.map((day, index) => (
-                <View key={`${day}-${index}`} style={styles.barContainer}>
-                  <View style={styles.barWrapper}>
-                    <View
-                      style={[
-                        styles.bar,
-                        {
-                          height: `${(weeklyData[index] / maxWeekly) * 100}%`,
-                          backgroundColor:
-                            index === 6 ? tintColor : cardBgColor,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <ThemedText style={styles.barLabel}>{day}</ThemedText>
-                </View>
+          <Card variant="outlined" style={styles.calendarCard}>
+            {/* Week day headers */}
+            <View style={styles.calendarWeekDays}>
+              {calendarData.weekDays.map((day) => (
+                <ThemedText key={day} style={styles.calendarWeekDay}>
+                  {day}
+                </ThemedText>
               ))}
             </View>
+
+            {/* Calendar grid */}
+            <View style={styles.calendarGrid}>
+              {/* Empty cells for offset */}
+              {Array.from({ length: calendarData.startOffset }).map((_, i) => (
+                <View key={`empty-${i}`} style={styles.calendarDay} />
+              ))}
+
+              {/* Day cells */}
+              {Array.from({ length: calendarData.daysInMonth }).map((_, i) => {
+                const dayNum = i + 1;
+                const hasPractice = monthlyCalendar.has(dayNum);
+                const isToday = dayNum === calendarData.today;
+
+                return (
+                  <View
+                    key={dayNum}
+                    style={[
+                      styles.calendarDay,
+                      isToday && styles.calendarDayToday,
+                    ]}
+                  >
+                    <ThemedText
+                      style={[
+                        styles.calendarDayText,
+                        isToday && { color: tintColor },
+                      ]}
+                    >
+                      {dayNum}
+                    </ThemedText>
+                    {hasPractice && (
+                      <View
+                        style={[
+                          styles.calendarDot,
+                          { backgroundColor: tintColor },
+                        ]}
+                      />
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </Card>
+        </View>
+
+        {/* This Year Activity */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("stats.thisYear")}
+          </ThemedText>
+
+          <Card variant="outlined" style={styles.yearActivityCard}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.yearGrid}>
+                {yearlyGridData.map((week, weekIndex) => (
+                  <View key={weekIndex} style={styles.yearWeekColumn}>
+                    {week.map((day, dayIndex) => {
+                      const intensity =
+                        day.count > 0 ? Math.min(day.count / 10, 1) : 0;
+                      const bgColor =
+                        day.count > 0
+                          ? `rgba(139, 90, 43, ${0.3 + intensity * 0.7})`
+                          : cardBgColor;
+
+                      return (
+                        <View
+                          key={`${weekIndex}-${dayIndex}`}
+                          style={[
+                            styles.yearDayCell,
+                            { backgroundColor: bgColor },
+                          ]}
+                        />
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+            <ThemedText style={styles.yearDaysPracticed}>
+              {t("stats.daysPracticed")}: {daysPracticedYear}/365
+            </ThemedText>
           </Card>
         </View>
 
@@ -639,5 +794,73 @@ const styles = StyleSheet.create({
   achievementTitle: {
     fontSize: 11,
     textAlign: "center",
+  },
+  calendarHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  calendarMonthYear: {
+    opacity: 0.7,
+  },
+  calendarCard: {
+    padding: 16,
+  },
+  calendarWeekDays: {
+    flexDirection: "row",
+    marginBottom: 8,
+  },
+  calendarWeekDay: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  calendarGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  calendarDay: {
+    width: "14.28%",
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calendarDayToday: {
+    borderWidth: 2,
+    borderColor: "#8B5A2B",
+    borderRadius: 20,
+  },
+  calendarDayText: {
+    fontSize: 16,
+  },
+  calendarDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    position: "absolute",
+    top: 4,
+  },
+  yearActivityCard: {
+    padding: 12,
+  },
+  yearGrid: {
+    flexDirection: "row",
+    gap: 2,
+  },
+  yearWeekColumn: {
+    flexDirection: "column",
+    gap: 2,
+  },
+  yearDayCell: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+  },
+  yearDaysPracticed: {
+    marginTop: 12,
+    fontSize: 12,
+    opacity: 0.7,
   },
 });
