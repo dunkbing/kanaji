@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, Modal } from 'react-native';
-import Svg, { Path, G, Line, Circle } from 'react-native-svg';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui';
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { View, StyleSheet, TouchableOpacity, Modal } from "react-native";
+import Svg, { Path, G, Line, Circle } from "react-native-svg";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { ThemedText } from "@/components/themed-text";
+import { Button } from "@/components/ui";
 
-// Kanji viewbox size - standard is 109
 const KANJI_SIZE = 109;
 
 interface AnimatedStrokeDisplayProps {
@@ -27,7 +26,7 @@ function cubicBezierPoint(
   p1: Point,
   p2: Point,
   p3: Point,
-  t: number
+  t: number,
 ): Point {
   const mt = 1 - t;
   const mt2 = mt * mt;
@@ -42,7 +41,12 @@ function cubicBezierPoint(
 }
 
 // Quadratic bezier interpolation
-function quadraticBezierPoint(p0: Point, p1: Point, p2: Point, t: number): Point {
+function quadraticBezierPoint(
+  p0: Point,
+  p1: Point,
+  p2: Point,
+  t: number,
+): Point {
   const mt = 1 - t;
   const mt2 = mt * mt;
   const t2 = t * t;
@@ -56,7 +60,8 @@ function quadraticBezierPoint(p0: Point, p1: Point, p2: Point, t: number): Point
 // Parse SVG path and sample many points for smooth animation
 function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
   const points: Point[] = [];
-  const commands = pathD.match(/[MLHVCSQTAZmlhvcsqtaz][^MLHVCSQTAZmlhvcsqtaz]*/g) || [];
+  const commands =
+    pathD.match(/[MLHVCSQTAZmlhvcsqtaz][^MLHVCSQTAZmlhvcsqtaz]*/g) || [];
 
   let currentX = 0;
   let currentY = 0;
@@ -75,7 +80,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
       .filter((n) => !isNaN(n));
 
     switch (absType) {
-      case 'M': {
+      case "M": {
         for (let i = 0; i < args.length; i += 2) {
           if (isRelative) {
             currentX += args[i];
@@ -92,7 +97,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'L': {
+      case "L": {
         for (let i = 0; i < args.length; i += 2) {
           const targetX = isRelative ? currentX + args[i] : args[i];
           const targetY = isRelative ? currentY + args[i + 1] : args[i + 1];
@@ -110,7 +115,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'H': {
+      case "H": {
         for (const arg of args) {
           const targetX = isRelative ? currentX + arg : arg;
           for (let t = 1; t <= samplesPerSegment; t++) {
@@ -124,7 +129,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'V': {
+      case "V": {
         for (const arg of args) {
           const targetY = isRelative ? currentY + arg : arg;
           for (let t = 1; t <= samplesPerSegment; t++) {
@@ -138,7 +143,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'C': {
+      case "C": {
         // Cubic bezier
         for (let i = 0; i < args.length; i += 6) {
           const p0 = { x: currentX, y: currentY };
@@ -166,7 +171,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'S': {
+      case "S": {
         // Smooth cubic bezier (assumes previous control point reflection)
         for (let i = 0; i < args.length; i += 4) {
           const p0 = { x: currentX, y: currentY };
@@ -191,7 +196,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'Q': {
+      case "Q": {
         // Quadratic bezier
         for (let i = 0; i < args.length; i += 4) {
           const p0 = { x: currentX, y: currentY };
@@ -214,7 +219,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'T': {
+      case "T": {
         // Smooth quadratic bezier
         for (let i = 0; i < args.length; i += 2) {
           const p0 = { x: currentX, y: currentY };
@@ -234,7 +239,7 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
         }
         break;
       }
-      case 'Z': {
+      case "Z": {
         // Close path - line back to start
         if (currentX !== startX || currentY !== startY) {
           for (let t = 1; t <= samplesPerSegment; t++) {
@@ -257,10 +262,10 @@ function samplePathPoints(pathD: string, samplesPerSegment = 20): Point[] {
 
 // Build SVG path from points up to a certain index
 function buildPathFromPoints(points: Point[], numPoints: number): string {
-  if (numPoints <= 0 || points.length === 0) return '';
+  if (numPoints <= 0 || points.length === 0) return "";
 
   const visiblePoints = points.slice(0, Math.min(numPoints, points.length));
-  if (visiblePoints.length === 0) return '';
+  if (visiblePoints.length === 0) return "";
 
   let path = `M ${visiblePoints[0].x.toFixed(2)} ${visiblePoints[0].y.toFixed(2)}`;
   for (let i = 1; i < visiblePoints.length; i++) {
@@ -277,10 +282,16 @@ export function AnimatedStrokeDisplay({
   visible,
   onClose,
 }: AnimatedStrokeDisplayProps) {
-  const tintColor = useThemeColor({}, 'tint');
-  const gridColor = useThemeColor({ light: '#E0E0E0', dark: '#333333' }, 'icon');
-  const cardBg = useThemeColor({ light: '#FFFFFF', dark: '#1E1E1E' }, 'background');
-  const textColor = useThemeColor({}, 'text');
+  const tintColor = useThemeColor({}, "tint");
+  const gridColor = useThemeColor(
+    { light: "#E0E0E0", dark: "#333333" },
+    "icon",
+  );
+  const cardBg = useThemeColor(
+    { light: "#FFFFFF", dark: "#1E1E1E" },
+    "background",
+  );
+  const textColor = useThemeColor({}, "text");
 
   const [currentStrokeIndex, setCurrentStrokeIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -381,7 +392,13 @@ export function AnimatedStrokeDisplay({
         animationRef.current = null;
       }
     };
-  }, [isPlaying, visible, currentStrokeIndex, strokes.length, totalPointsInStroke]);
+  }, [
+    isPlaying,
+    visible,
+    currentStrokeIndex,
+    strokes.length,
+    totalPointsInStroke,
+  ]);
 
   const handlePlayPause = () => {
     if (isPlaying) {
@@ -407,7 +424,8 @@ export function AnimatedStrokeDisplay({
   };
 
   // Get current brush tip position
-  const tipPosition = currentPoints[Math.min(pointIndex, currentPoints.length - 1)];
+  const tipPosition =
+    currentPoints[Math.min(pointIndex, currentPoints.length - 1)];
 
   // Build the animated path for current stroke
   const animatedPath = buildPathFromPoints(currentPoints, pointIndex);
@@ -436,8 +454,18 @@ export function AnimatedStrokeDisplay({
             >
               {/* Grid lines */}
               <G stroke={gridColor} strokeWidth={0.5} strokeDasharray="2,2">
-                <Line x1={KANJI_SIZE / 2} y1={0} x2={KANJI_SIZE / 2} y2={KANJI_SIZE} />
-                <Line x1={0} y1={KANJI_SIZE / 2} x2={KANJI_SIZE} y2={KANJI_SIZE} />
+                <Line
+                  x1={KANJI_SIZE / 2}
+                  y1={0}
+                  x2={KANJI_SIZE / 2}
+                  y2={KANJI_SIZE}
+                />
+                <Line
+                  x1={0}
+                  y1={KANJI_SIZE / 2}
+                  x2={KANJI_SIZE}
+                  y2={KANJI_SIZE}
+                />
               </G>
 
               {/* Ghost outline of all strokes */}
@@ -480,18 +508,23 @@ export function AnimatedStrokeDisplay({
               )}
 
               {/* Brush tip indicator */}
-              {tipPosition && pointIndex > 0 && pointIndex < totalPointsInStroke && (
-                <Circle
-                  cx={tipPosition.x}
-                  cy={tipPosition.y}
-                  r={5}
-                  fill={tintColor}
-                />
-              )}
+              {tipPosition &&
+                pointIndex > 0 &&
+                pointIndex < totalPointsInStroke && (
+                  <Circle
+                    cx={tipPosition.x}
+                    cy={tipPosition.y}
+                    r={5}
+                    fill={tintColor}
+                  />
+                )}
             </Svg>
 
             {/* Border */}
-            <View style={[styles.border, { borderColor: gridColor }]} pointerEvents="none" />
+            <View
+              style={[styles.border, { borderColor: gridColor }]}
+              pointerEvents="none"
+            />
           </View>
 
           {/* Progress indicator */}
@@ -502,7 +535,7 @@ export function AnimatedStrokeDisplay({
           {/* Controls */}
           <View style={styles.controls}>
             <Button
-              title={isPlaying ? 'Pause' : 'Play'}
+              title={isPlaying ? "Pause" : "Play"}
               onPress={handlePlayPause}
               variant="outline"
               size="small"
@@ -533,33 +566,33 @@ export function AnimatedStrokeDisplay({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   container: {
     borderRadius: 16,
     padding: 20,
-    alignItems: 'center',
-    maxWidth: '90%',
+    alignItems: "center",
+    maxWidth: "90%",
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    width: "100%",
     marginBottom: 16,
   },
   closeButton: {
     padding: 4,
   },
   canvasContainer: {
-    position: 'relative',
+    position: "relative",
     borderRadius: 8,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   border: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
@@ -572,7 +605,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   controls: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginTop: 16,
   },

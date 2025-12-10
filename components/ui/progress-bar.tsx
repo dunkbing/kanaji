@@ -1,11 +1,11 @@
-import React from 'react';
-import { View, StyleSheet, Text, ViewStyle } from 'react-native';
+import React from "react";
+import { View, StyleSheet, Text, ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
   withTiming,
   Easing,
-} from 'react-native-reanimated';
-import { useThemeColor } from '@/hooks/use-theme-color';
+} from "react-native-reanimated";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 interface ProgressBarProps {
   progress: number; // 0 to 1
@@ -26,12 +26,12 @@ export function ProgressBar({
   backgroundColor,
   style,
 }: ProgressBarProps) {
-  const tintColor = useThemeColor({}, 'tint');
+  const tintColor = useThemeColor({}, "tint");
   const defaultBgColor = useThemeColor(
-    { light: '#E5E7EB', dark: '#374151' },
-    'icon'
+    { light: "#E5E7EB", dark: "#374151" },
+    "icon",
   );
-  const textColor = useThemeColor({}, 'text');
+  const textColor = useThemeColor({}, "text");
 
   const actualColor = color || tintColor;
   const actualBgColor = backgroundColor || defaultBgColor;
@@ -53,18 +53,9 @@ export function ProgressBar({
           </Text>
         </View>
       )}
-      <View
-        style={[
-          styles.track,
-          { height, backgroundColor: actualBgColor },
-        ]}
-      >
+      <View style={[styles.track, { height, backgroundColor: actualBgColor }]}>
         <Animated.View
-          style={[
-            styles.fill,
-            { backgroundColor: actualColor },
-            animatedStyle,
-          ]}
+          style={[styles.fill, { backgroundColor: actualColor }, animatedStyle]}
         />
       </View>
     </View>
@@ -88,19 +79,12 @@ export function CircularProgress({
   backgroundColor,
   children,
 }: CircularProgressProps) {
-  const tintColor = useThemeColor({}, 'tint');
   const defaultBgColor = useThemeColor(
-    { light: '#E5E7EB', dark: '#374151' },
-    'icon'
+    { light: "#E5E7EB", dark: "#374151" },
+    "icon",
   );
 
-  const actualColor = color || tintColor;
   const actualBgColor = backgroundColor || defaultBgColor;
-  const clampedProgress = Math.min(Math.max(progress, 0), 1);
-
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - clampedProgress);
 
   return (
     <View style={[styles.circularContainer, { width: size, height: size }]}>
@@ -128,10 +112,10 @@ export function CircularProgress({
 const styles = StyleSheet.create({
   track: {
     borderRadius: 100,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   fill: {
-    height: '100%',
+    height: "100%",
     borderRadius: 100,
   },
   labelContainer: {
@@ -139,17 +123,17 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   circularContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   circularTrack: {
-    position: 'absolute',
+    position: "absolute",
   },
   circularContent: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
