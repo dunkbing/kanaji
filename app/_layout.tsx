@@ -83,7 +83,11 @@ export default function RootLayout() {
         await seedDefaultDecks();
 
         // Initialize Mobile Ads SDK
-        await mobileAds().initialize();
+        await mobileAds()
+          .initialize()
+          .then((adapterStatuses) => {
+            console.log("ads initialized", { adapterStatuses });
+          });
 
         // Initialize RevenueCat purchases
         await initializePurchases();
