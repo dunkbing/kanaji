@@ -19,6 +19,7 @@ import {
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
 import { AdBanner } from "@/components/ad-banner";
+import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
   getTodayReviewCount,
@@ -47,6 +48,8 @@ export default function HomeScreen() {
   );
   const successColor = Colors[colorScheme].success;
   const pendingColor = "#FF9800";
+
+  const { isPremium, setShowPaywall } = usePurchaseStore();
 
   const [decks, setDecks] = useState<LetterDeck[]>([]);
   const [stats, setStats] = useState({
@@ -251,12 +254,30 @@ export default function HomeScreen() {
               {t("home.subtitle")}
             </ThemedText>
           </View>
-          <TouchableOpacity
-            style={styles.settingsButton}
-            onPress={() => router.push("/settings")}
-          >
-            <IconSymbol name="gearshape.fill" size={24} color={tintColor} />
-          </TouchableOpacity>
+          <View style={styles.headerButtons}>
+            {!isPremium && (
+              <TouchableOpacity
+                style={[
+                  styles.premiumButton,
+                  { backgroundColor: `${tintColor}15` },
+                ]}
+                onPress={() => setShowPaywall(true)}
+              >
+                <Text style={styles.premiumButtonIcon}>⭐</Text>
+                <ThemedText
+                  style={[styles.premiumButtonText, { color: tintColor }]}
+                >
+                  {t("settings.getPremium")}
+                </ThemedText>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.settingsButton}
+              onPress={() => router.push("/settings")}
+            >
+              <IconSymbol name="gearshape.fill" size={24} color={tintColor} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Today's Progress */}
@@ -614,6 +635,26 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-start",
     marginBottom: 24,
+  },
+  headerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  premiumButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 4,
+  },
+  premiumButtonIcon: {
+    fontSize: 14,
+  },
+  premiumButtonText: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   settingsButton: {
     padding: 8,

@@ -56,6 +56,7 @@ kanaji/
 
 - **Never use `any` type** - Always use proper TypeScript types. Use `unknown` if the type is truly unknown, then narrow it with type guards.
 - Use kebab-case for file name.
+- Use `bun` instead of node/npm. use `bunx` instead of npx
 
 ## Key Commands
 

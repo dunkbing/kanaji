@@ -17,7 +17,8 @@ import {
   initAppDataDatabase,
   seedDefaultDecks,
 } from "@/db/database";
-import { useAppStore } from "@/store";
+import { useAppStore, usePurchaseStore } from "@/store";
+import { PaywallModal } from "@/components/paywall-modal";
 
 // Prevent splash screen from auto-hiding
 SplashScreen.preventAutoHideAsync();
@@ -66,6 +67,7 @@ const DarkNavigationTheme: Theme = {
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const setInitialized = useAppStore((state) => state.setInitialized);
+  const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
 
   useEffect(() => {
@@ -83,6 +85,9 @@ export default function RootLayout() {
         // Initialize Mobile Ads SDK
         await mobileAds().initialize();
 
+        // Initialize RevenueCat purchases
+        await initializePurchases();
+
         setInitialized(true);
       } catch (error) {
         console.error("Initialization error:", error);
@@ -93,7 +98,7 @@ export default function RootLayout() {
     }
 
     prepare();
-  }, [setInitialized]);
+  }, [setInitialized, initializePurchases]);
 
   if (!isReady) {
     return null;
@@ -173,6 +178,7 @@ export default function RootLayout() {
               />
             </Stack>
             <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+            <PaywallModal />
           </ThemeProvider>
         </I18nextProvider>
       </BottomSheetModalProvider>

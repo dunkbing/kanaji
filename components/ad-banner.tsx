@@ -1,13 +1,27 @@
 import { StyleSheet, View } from "react-native";
-import { BannerAd, BannerAdSize } from "react-native-google-mobile-ads";
+import {
+  BannerAd,
+  BannerAdSize,
+  TestIds,
+} from "react-native-google-mobile-ads";
+import { usePurchaseStore } from "@/store";
 
-const BANNER_AD_UNIT_ID = "ca-app-pub-5895413516232256/8368989693";
+const BANNER_AD_UNIT_ID = __DEV__
+  ? TestIds.ADAPTIVE_BANNER
+  : "ca-app-pub-5895413516232256/8368989693";
 
 interface AdBannerProps {
   style?: object;
 }
 
 export function AdBanner({ style }: AdBannerProps) {
+  const isPremium = usePurchaseStore((state) => state.isPremium);
+
+  // Don't show ads for premium users
+  if (isPremium) {
+    return null;
+  }
+
   return (
     <View style={[styles.container, style]}>
       <BannerAd

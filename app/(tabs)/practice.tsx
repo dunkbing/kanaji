@@ -16,6 +16,7 @@ import {
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
+import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
   getLetterDeckCharacterCount,
@@ -177,6 +178,8 @@ export default function PracticeScreen() {
     { light: "#F3F4F6", dark: "#1F2937" },
     "background",
   );
+
+  const { isPremium, setShowPaywall } = usePurchaseStore();
 
   const [decks, setDecks] = useState<DeckWithStats[]>([]);
   const [vocabDecks, setVocabDecks] = useState<VocabDeckWithCount[]>([]);
@@ -731,11 +734,17 @@ export default function PracticeScreen() {
       {/* Floating Action Button */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: tintColor }]}
-        onPress={() =>
-          router.push(
-            `/deck/create?type=${activeTab === "characters" ? "character" : "vocab"}`,
-          )
-        }
+        onPress={() => {
+          const currentDeckCount =
+            activeTab === "characters" ? decks.length : vocabDecks.length;
+          if (!isPremium && currentDeckCount >= 6) {
+            setShowPaywall(true);
+          } else {
+            router.push(
+              `/deck/create?type=${activeTab === "characters" ? "character" : "vocab"}`,
+            );
+          }
+        }}
         activeOpacity={0.8}
       >
         <Text style={styles.fabIcon}>+</Text>
