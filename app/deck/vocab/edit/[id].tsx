@@ -1,0 +1,406 @@
+import { useState, useEffect, useCallback } from "react";
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  TextInput,
+  TouchableOpacity,
+  Text,
+} from "react-native";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { useTranslation } from "react-i18next";
+
+import { ThemedText } from "@/components/themed-text";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { Card, Button } from "@/components/ui";
+import {
+  getVocabDeck,
+  getVocabDeckEntries,
+  updateVocabDeck,
+  addVocabDeckEntry,
+  removeVocabDeckEntry,
+  searchVocab,
+  getVocabById,
+} from "@/db";
+import type { VocabDeck, VocabDeckEntry } from "@/types";
+import type { VocabWord } from "@/db/repositories/vocabRepository";
+
+interface VocabEntryWithData extends VocabDeckEntry {
+  vocab: VocabWord | null;
+}
+
+export default function EditVocabDeckScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+
+  const backgroundColor = useThemeColor({}, "background");
+  const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
+  const inputBgColor = useThemeColor(
+    { light: "#F3F4F6", dark: "#1F2937" },
+    "background",
+  );
+
+  const [deck, setDeck] = useState<VocabDeck | null>(null);
+  const [entries, setEntries] = useState<VocabEntryWithData[]>([]);
+  const [deckName, setDeckName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<VocabWord[]>([]);
+
+  const loadDeckData = useCallback(async () => {
+    if (!id) return;
+
+    try {
+      const deckId = parseInt(id, 10);
+      const [deckData, entriesData] = await Promise.all([
+        getVocabDeck(deckId),
+        getVocabDeckEntries(deckId),
+      ]);
+      setDeck(deckData);
+      setDeckName(deckData?.name || "");
+
+      // Load vocab data for each entry
+      const entriesWithData: VocabEntryWithData[] = await Promise.all(
+        entriesData.map(async (entry) => {
+          const vocab = await getVocabById(entry.expressionId);
+          return { ...entry, vocab };
+        }),
+      );
+      setEntries(entriesWithData);
+    } catch (error) {
+      console.error("Failed to load deck:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadDeckData();
+  }, [loadDeckData]);
+
+  useEffect(() => {
+    const handleSearch = async () => {
+      try {
+        const results = await searchVocab(searchQuery, 30);
+        // Filter out vocab already in deck
+        const filtered = results.filter(
+          (vocab) => !entries.some((e) => e.expressionId === vocab.id),
+        );
+        setSearchResults(filtered);
+      } catch (error) {
+        console.error("Search failed:", error);
+      }
+    };
+    if (searchQuery.length > 0) {
+      handleSearch();
+    } else {
+      setSearchResults([]);
+    }
+  }, [entries, searchQuery]);
+
+  const handleSave = async () => {
+    if (!deck || !deckName.trim()) return;
+
+    setSaving(true);
+    try {
+      await updateVocabDeck(deck.id, deckName.trim());
+      router.back();
+    } catch (error) {
+      console.error("Failed to save deck:", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddVocab = async (vocab: VocabWord) => {
+    if (!deck) return;
+
+    try {
+      await addVocabDeckEntry(deck.id, vocab.id);
+      setEntries([
+        ...entries,
+        {
+          deckId: deck.id,
+          expressionId: vocab.id,
+          position: entries.length,
+          vocab,
+        },
+      ]);
+      // Remove from search results
+      setSearchResults(searchResults.filter((v) => v.id !== vocab.id));
+    } catch (error) {
+      console.error("Failed to add vocab to deck:", error);
+    }
+  };
+
+  const handleRemoveVocab = async (expressionId: number) => {
+    if (!deck) return;
+
+    try {
+      await removeVocabDeckEntry(deck.id, expressionId);
+      setEntries(entries.filter((e) => e.expressionId !== expressionId));
+    } catch (error) {
+      console.error("Failed to remove vocab from deck:", error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centered, { backgroundColor }]}>
+        <ThemedText>{t("common.loading")}</ThemedText>
+      </View>
+    );
+  }
+
+  if (!deck) {
+    return (
+      <View style={[styles.container, styles.centered, { backgroundColor }]}>
+        <ThemedText>Deck not found</ThemedText>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: t("decks.editDeck"),
+          headerRight: () => (
+            <TouchableOpacity onPress={handleSave} disabled={saving}>
+              <ThemedText
+                style={{ color: tintColor, opacity: saving ? 0.5 : 1 }}
+              >
+                {t("common.save")}
+              </ThemedText>
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <ScrollView
+        style={[styles.container, { backgroundColor }]}
+        contentContainerStyle={styles.content}
+      >
+        {/* Deck Name */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("decks.deckName")}
+          </ThemedText>
+          <TextInput
+            style={[
+              styles.input,
+              { backgroundColor: inputBgColor, color: textColor },
+            ]}
+            value={deckName}
+            onChangeText={setDeckName}
+            placeholder={t("decks.deckName")}
+            placeholderTextColor="#9CA3AF"
+          />
+        </View>
+
+        {/* Current Vocabulary */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("practice.vocab")} ({entries.length})
+          </ThemedText>
+          {entries.length === 0 ? (
+            <Card variant="outlined">
+              <ThemedText style={styles.emptyText}>
+                {t("decks.emptyDeck")}
+              </ThemedText>
+            </Card>
+          ) : (
+            <View style={styles.vocabList}>
+              {entries.map((entry) => (
+                <View key={entry.expressionId} style={styles.vocabItem}>
+                  <View style={styles.vocabInfo}>
+                    <ThemedText style={styles.vocabExpression}>
+                      {entry.vocab?.expression || entry.vocab?.kanaExpression}
+                    </ThemedText>
+                    {entry.vocab?.expression && (
+                      <ThemedText style={styles.vocabReading}>
+                        {entry.vocab.kanaExpression}
+                      </ThemedText>
+                    )}
+                    <ThemedText style={styles.vocabMeaning} numberOfLines={1}>
+                      {entry.vocab?.meanings[0]}
+                    </ThemedText>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.removeButton}
+                    onPress={() => handleRemoveVocab(entry.expressionId)}
+                  >
+                    <Text style={styles.removeButtonText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* Add Vocabulary */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("decks.addVocab")}
+          </ThemedText>
+
+          {/* Search Input */}
+          <TextInput
+            style={[
+              styles.input,
+              styles.searchInput,
+              { backgroundColor: inputBgColor, color: textColor },
+            ]}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t("search.placeholder")}
+            placeholderTextColor="#9CA3AF"
+          />
+
+          {searchResults.length > 0 ? (
+            <View style={styles.vocabList}>
+              {searchResults.map((vocab) => (
+                <TouchableOpacity
+                  key={vocab.id}
+                  style={styles.vocabItem}
+                  onPress={() => handleAddVocab(vocab)}
+                >
+                  <View style={styles.vocabInfo}>
+                    <ThemedText style={styles.vocabExpression}>
+                      {vocab.expression || vocab.kanaExpression}
+                    </ThemedText>
+                    {vocab.expression && (
+                      <ThemedText style={styles.vocabReading}>
+                        {vocab.kanaExpression}
+                      </ThemedText>
+                    )}
+                    <ThemedText style={styles.vocabMeaning} numberOfLines={1}>
+                      {vocab.meanings[0]}
+                    </ThemedText>
+                  </View>
+                  <View
+                    style={[styles.addButton, { backgroundColor: tintColor }]}
+                  >
+                    <Text style={styles.addButtonText}>+</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : searchQuery.length > 0 ? (
+            <Card variant="outlined">
+              <ThemedText style={styles.emptyText}>
+                {t("search.noResults")}
+              </ThemedText>
+            </Card>
+          ) : (
+            <Card variant="outlined">
+              <ThemedText style={styles.emptyText}>
+                {t("search.typeToSearch")}
+              </ThemedText>
+            </Card>
+          )}
+        </View>
+
+        {/* Save Button */}
+        <Button
+          title={t("common.save")}
+          onPress={handleSave}
+          variant="primary"
+          size="large"
+          loading={saving}
+          style={styles.saveButton}
+        />
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  centered: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    marginBottom: 12,
+  },
+  input: {
+    height: 48,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+  },
+  searchInput: {
+    marginBottom: 12,
+  },
+  emptyText: {
+    textAlign: "center",
+    opacity: 0.7,
+  },
+  vocabList: {
+    gap: 8,
+  },
+  vocabItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: "rgba(0,0,0,0.05)",
+  },
+  vocabInfo: {
+    flex: 1,
+  },
+  vocabExpression: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  vocabReading: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 2,
+  },
+  vocabMeaning: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 4,
+  },
+  removeButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#EF4444",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  removeButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  addButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  addButtonText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  saveButton: {
+    marginTop: 16,
+  },
+});

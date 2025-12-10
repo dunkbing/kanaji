@@ -24,15 +24,12 @@ import {
 } from "@/db";
 import i18n from "@/i18n";
 
-// Practice type constant for vocabulary
-const PRACTICE_TYPE_VOCAB = 2;
-
-// Practice modes
-type PracticeMode = "flashcard" | "reading";
+// Practice type constant for vocabulary reading
+const PRACTICE_TYPE_VOCAB_READING = 1;
 
 interface VocabPracticeItem {
   vocab: VocabWord;
-  options?: string[]; // For reading mode
+  options: string[];
 }
 
 // Furigana text component
@@ -69,26 +66,22 @@ function FuriganaText({
   );
 }
 
-export default function VocabPracticeScreen() {
+export default function VocabReadingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { mode, jlptLevel } = useLocalSearchParams<{
-    mode?: string;
+  const { jlptLevel, vocabIds } = useLocalSearchParams<{
     jlptLevel?: string;
+    vocabIds?: string;
+    deckId?: string;
   }>();
-
-  const practiceMode: PracticeMode =
-    mode === "reading" ? "reading" : "flashcard";
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const tintColor = useThemeColor({}, "tint");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
 
   const [practiceData, setPracticeData] = useState<VocabPracticeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [showAnswer, setShowAnswer] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [sessionStats, setSessionStats] = useState({
     correct: 0,
@@ -106,7 +99,17 @@ export default function VocabPracticeScreen() {
     try {
       let vocabList: VocabWord[];
 
-      if (jlptLevel) {
+      if (vocabIds) {
+        // Load specific vocab items from IDs
+        const ids = decodeURIComponent(vocabIds).split(",").map(Number);
+        const { getVocabById } = await import("@/db");
+        const loadedVocab: VocabWord[] = [];
+        for (const id of ids) {
+          const vocab = await getVocabById(id);
+          if (vocab) loadedVocab.push(vocab);
+        }
+        vocabList = loadedVocab;
+      } else if (jlptLevel) {
         vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
       } else {
         vocabList = await getRandomVocab(20);
@@ -115,17 +118,15 @@ export default function VocabPracticeScreen() {
       // Shuffle the list
       vocabList = vocabList.sort(() => Math.random() - 0.5);
 
-      // For reading mode, generate options
+      // Generate reading options for each vocab
       const items: VocabPracticeItem[] = [];
       for (const vocab of vocabList) {
-        if (practiceMode === "reading" && vocab.kanaExpression) {
+        if (vocab.kanaExpression) {
           const wrongOptions = await getReadingOptions(vocab.kanaExpression, 3);
           const options = [vocab.kanaExpression, ...wrongOptions].sort(
             () => Math.random() - 0.5,
           );
           items.push({ vocab, options });
-        } else {
-          items.push({ vocab });
         }
       }
 
@@ -135,7 +136,7 @@ export default function VocabPracticeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [jlptLevel, practiceMode]);
+  }, [jlptLevel, vocabIds]);
 
   useEffect(() => {
     loadPracticeData();
@@ -147,7 +148,7 @@ export default function VocabPracticeScreen() {
       if (currentItem) {
         const card = await getFsrsCard(
           `vocab_${currentItem.vocab.id}`,
-          PRACTICE_TYPE_VOCAB,
+          PRACTICE_TYPE_VOCAB_READING,
         );
         setCurrentCard(card);
         setItemStartTime(Date.now());
@@ -159,10 +160,6 @@ export default function VocabPracticeScreen() {
 
   const progress =
     practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
-
-  const handleRevealAnswer = () => {
-    setShowAnswer(true);
-  };
 
   const handleSelectReading = (answer: string) => {
     if (selectedAnswer) return;
@@ -202,7 +199,7 @@ export default function VocabPracticeScreen() {
     // Create updated card
     const updatedCard: FsrsCard = {
       key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB,
+      practiceType: PRACTICE_TYPE_VOCAB_READING,
       status: params.status,
       stability: params.stability,
       difficulty: params.difficulty,
@@ -219,7 +216,7 @@ export default function VocabPracticeScreen() {
     const duration = Date.now() - itemStartTime;
     await addReviewHistory({
       key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB,
+      practiceType: PRACTICE_TYPE_VOCAB_READING,
       timestamp: Date.now(),
       duration,
       grade: rating,
@@ -234,7 +231,6 @@ export default function VocabPracticeScreen() {
 
     // Move to next item
     const moveToNext = () => {
-      setShowAnswer(false);
       setSelectedAnswer(null);
       setMistakes(0);
     };
@@ -323,7 +319,6 @@ export default function VocabPracticeScreen() {
     );
   }
 
-  const isReadingMode = practiceMode === "reading" && currentItem.options;
   const isCorrectAnswer = selectedAnswer === currentItem.vocab.kanaExpression;
 
   return (
@@ -354,126 +349,64 @@ export default function VocabPracticeScreen() {
 
       {/* Main Content */}
       <View style={styles.content}>
-        {isReadingMode ? (
-          // Reading Mode
-          <>
-            {/* Word Display (no furigana until answered) */}
-            <View style={styles.wordContainer}>
-              {currentItem.vocab.furigana.length > 0 ? (
-                <FuriganaText
-                  segments={currentItem.vocab.furigana}
-                  showFurigana={!!selectedAnswer}
-                  textStyle={styles.wordText}
-                />
-              ) : (
-                <Text style={[styles.wordText, { color: textColor }]}>
-                  {currentItem.vocab.expression ||
-                    currentItem.vocab.kanaExpression}
-                </Text>
-              )}
-            </View>
+        {/* Word Display (no furigana until answered) */}
+        <View style={styles.wordContainer}>
+          {currentItem.vocab.furigana.length > 0 ? (
+            <FuriganaText
+              segments={currentItem.vocab.furigana}
+              showFurigana={!!selectedAnswer}
+              textStyle={styles.wordText}
+            />
+          ) : (
+            <Text style={[styles.wordText, { color: textColor }]}>
+              {currentItem.vocab.expression || currentItem.vocab.kanaExpression}
+            </Text>
+          )}
+        </View>
 
-            {/* Meaning (shown after answer or always) */}
-            {selectedAnswer && (
-              <ThemedText style={styles.meaningText}>{getMeaning()}</ThemedText>
-            )}
+        {/* Meaning (shown after answer) */}
+        {selectedAnswer && (
+          <ThemedText style={styles.meaningText}>{getMeaning()}</ThemedText>
+        )}
 
-            {/* Options */}
-            <View style={styles.optionsContainer}>
-              {currentItem.options?.map((option, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={[styles.optionButton, getOptionStyle(option)]}
-                  onPress={() => handleSelectReading(option)}
-                  disabled={!!selectedAnswer}
-                >
-                  <Text
-                    style={[
-                      styles.optionText,
-                      { color: textColor },
-                      selectedAnswer &&
-                        option === currentItem.vocab.kanaExpression &&
-                        styles.optionTextCorrect,
-                      selectedAnswer &&
-                        option === selectedAnswer &&
-                        !isCorrectAnswer &&
-                        styles.optionTextIncorrect,
-                    ]}
-                  >
-                    {option}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+        {/* Options */}
+        <View style={styles.optionsContainer}>
+          {currentItem.options.map((option, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[styles.optionButton, getOptionStyle(option)]}
+              onPress={() => handleSelectReading(option)}
+              disabled={!!selectedAnswer}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  { color: textColor },
+                  selectedAnswer &&
+                    option === currentItem.vocab.kanaExpression &&
+                    styles.optionTextCorrect,
+                  selectedAnswer &&
+                    option === selectedAnswer &&
+                    !isCorrectAnswer &&
+                    styles.optionTextIncorrect,
+                ]}
+              >
+                {option}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-            {/* SRS Rating after answering */}
-            {selectedAnswer && (
-              <View style={styles.srsContainer}>
-                <SrsRatingButtons
-                  character={`vocab_${currentItem.vocab.id}`}
-                  practiceType={PRACTICE_TYPE_VOCAB}
-                  onRatingSelect={handleRatingSelect}
-                  card={currentCard}
-                />
-              </View>
-            )}
-          </>
-        ) : (
-          // Flashcard Mode
-          <>
-            {/* Front: Meaning */}
-            <View style={styles.flashcardContainer}>
-              {!showAnswer ? (
-                <>
-                  <ThemedText style={styles.flashcardMeaning}>
-                    {getMeaning()}
-                  </ThemedText>
-                  <TouchableOpacity
-                    style={[styles.revealButton, { borderColor: tintColor }]}
-                    onPress={handleRevealAnswer}
-                  >
-                    <Text
-                      style={[styles.revealButtonText, { color: tintColor }]}
-                    >
-                      {t("practice.showAnswer")}
-                    </Text>
-                  </TouchableOpacity>
-                </>
-              ) : (
-                <>
-                  {/* Back: Word with furigana */}
-                  <View style={styles.wordContainer}>
-                    {currentItem.vocab.furigana.length > 0 ? (
-                      <FuriganaText
-                        segments={currentItem.vocab.furigana}
-                        showFurigana={true}
-                        textStyle={styles.wordText}
-                      />
-                    ) : (
-                      <Text style={[styles.wordText, { color: textColor }]}>
-                        {currentItem.vocab.expression ||
-                          currentItem.vocab.kanaExpression}
-                      </Text>
-                    )}
-                  </View>
-
-                  <ThemedText style={styles.flashcardMeaning}>
-                    {getMeaning()}
-                  </ThemedText>
-
-                  {/* SRS Rating */}
-                  <View style={styles.srsContainer}>
-                    <SrsRatingButtons
-                      character={`vocab_${currentItem.vocab.id}`}
-                      practiceType={PRACTICE_TYPE_VOCAB}
-                      onRatingSelect={handleRatingSelect}
-                      card={currentCard}
-                    />
-                  </View>
-                </>
-              )}
-            </View>
-          </>
+        {/* SRS Rating after answering */}
+        {selectedAnswer && (
+          <View style={styles.srsContainer}>
+            <SrsRatingButtons
+              character={`vocab_${currentItem.vocab.id}`}
+              practiceType={PRACTICE_TYPE_VOCAB_READING}
+              onRatingSelect={handleRatingSelect}
+              card={currentCard}
+            />
+          </View>
         )}
       </View>
 
@@ -570,27 +503,6 @@ const styles = StyleSheet.create({
   furiganaText: {
     fontSize: 48,
     fontWeight: "300",
-  },
-  flashcardContainer: {
-    flex: 1,
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flashcardMeaning: {
-    fontSize: 28,
-    textAlign: "center",
-    marginBottom: 32,
-  },
-  revealButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-  },
-  revealButtonText: {
-    fontSize: 18,
-    fontWeight: "600",
   },
   optionsContainer: {
     width: "100%",

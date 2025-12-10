@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useRouter, Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -37,10 +38,7 @@ type CharacterCategory =
   | `grade${1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10}`
   | `wanikani${number}`;
 
-type VocabCategory =
-  | "empty"
-  | `jlpt${1 | 2 | 3 | 4 | 5}`
-  | `other${number}`;
+type VocabCategory = "empty" | `jlpt${1 | 2 | 3 | 4 | 5}` | `other${number}`;
 
 interface CategorySection<T> {
   title: string;
@@ -252,7 +250,7 @@ export default function CreateDeckScreen() {
         return;
       }
 
-      const vocabIds = await getVocabIdsByClassification(classification, 100);
+      const vocabIds = await getVocabIdsByClassification(classification);
       const vocabList: VocabWord[] = [];
       for (const id of vocabIds) {
         const vocab = await getVocabById(id);
@@ -354,168 +352,213 @@ export default function CreateDeckScreen() {
           title: t("decks.createDeck"),
         }}
       />
-      <ScrollView
+      <SafeAreaView
         style={[styles.container, { backgroundColor }]}
-        contentContainerStyle={styles.content}
+        edges={["bottom"]}
       >
-        {/* Deck Name */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("decks.deckName")}
-          </ThemedText>
-          <TextInput
-            style={[
-              styles.input,
-              { backgroundColor: inputBgColor, color: textColor },
-            ]}
-            value={deckName}
-            onChangeText={setDeckName}
-            placeholder={t("decks.deckName")}
-            placeholderTextColor="#9CA3AF"
-            autoFocus
-          />
-        </View>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Deck Name */}
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("decks.deckName")}
+            </ThemedText>
+            <TextInput
+              style={[
+                styles.input,
+                { backgroundColor: inputBgColor, color: textColor },
+              ]}
+              value={deckName}
+              onChangeText={setDeckName}
+              placeholder={t("decks.deckName")}
+              placeholderTextColor="#9CA3AF"
+              autoFocus
+            />
+          </View>
 
-        {/* Category Selection */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("decks.selectCategory")}
-          </ThemedText>
+          {/* Category Selection */}
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("decks.selectCategory")}
+            </ThemedText>
 
-          {categorySections.map((section) => (
-            <View key={section.title} style={styles.categorySection}>
-              <TouchableOpacity
-                style={styles.sectionHeaderRow}
-                onPress={() => toggleSection(section.title)}
-              >
-                <View style={styles.sectionHeaderText}>
-                  <ThemedText type="defaultSemiBold">
-                    {section.title}
-                  </ThemedText>
-                  <ThemedText style={styles.sectionDescription}>
-                    {section.description}
-                  </ThemedText>
-                </View>
-                <Text style={[styles.chevron, { color: textColor }]}>
-                  {expandedSections.has(section.title) ? "▼" : "▶"}
-                </Text>
-              </TouchableOpacity>
-
-              {expandedSections.has(section.title) && (
-                <ScrollView
-                  horizontal={section.title === "WaniKani" || section.title === "Topics"}
-                  showsHorizontalScrollIndicator={false}
-                  style={
-                    section.title === "WaniKani" || section.title === "Topics"
-                      ? styles.horizontalScroll
-                      : undefined
-                  }
+            {categorySections.map((section) => (
+              <View key={section.title} style={styles.categorySection}>
+                <TouchableOpacity
+                  style={styles.sectionHeaderRow}
+                  onPress={() => toggleSection(section.title)}
                 >
-                  <View
-                    style={[
-                      styles.categoryGrid,
-                      (section.title === "WaniKani" || section.title === "Topics") &&
-                        styles.horizontalGrid,
-                    ]}
+                  <View style={styles.sectionHeaderText}>
+                    <ThemedText type="defaultSemiBold">
+                      {section.title}
+                    </ThemedText>
+                    <ThemedText style={styles.sectionDescription}>
+                      {section.description}
+                    </ThemedText>
+                  </View>
+                  <Text style={[styles.chevron, { color: textColor }]}>
+                    {expandedSections.has(section.title) ? "▼" : "▶"}
+                  </Text>
+                </TouchableOpacity>
+
+                {expandedSections.has(section.title) && (
+                  <ScrollView
+                    horizontal={
+                      section.title === "WaniKani" || section.title === "Topics"
+                    }
+                    showsHorizontalScrollIndicator={false}
+                    style={
+                      section.title === "WaniKani" || section.title === "Topics"
+                        ? styles.horizontalScroll
+                        : undefined
+                    }
                   >
-                    {section.items.map((cat) => (
+                    <View
+                      style={[
+                        styles.categoryGrid,
+                        (section.title === "WaniKani" ||
+                          section.title === "Topics") &&
+                          styles.horizontalGrid,
+                      ]}
+                    >
+                      {section.items.map((cat) => (
+                        <TouchableOpacity
+                          key={cat.key}
+                          style={[
+                            styles.categoryCard,
+                            { backgroundColor: cardBgColor },
+                            selectedCategory === cat.key && {
+                              borderColor: tintColor,
+                              borderWidth: 2,
+                            },
+                            cat.key === "empty" && styles.emptyDeckCard,
+                          ]}
+                          onPress={() => setSelectedCategory(cat.key)}
+                        >
+                          <ThemedText style={styles.categoryLabel}>
+                            {cat.label}
+                          </ThemedText>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </ScrollView>
+                )}
+              </View>
+            ))}
+          </View>
+
+          {/* Character/Vocab Selection */}
+          {selectedCategory && selectedCategory !== "empty" && (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <ThemedText type="subtitle">
+                  {isVocabMode
+                    ? `${t("decks.selectVocab")} (${selectedVocabIds.size} ${t("decks.selected")})`
+                    : `${t("decks.selectCharacters")} (${selectedCharacters.size} ${t("decks.selected")})`}
+                </ThemedText>
+                <View style={styles.selectionButtons}>
+                  <TouchableOpacity
+                    onPress={handleSelectAll}
+                    style={styles.selectionButton}
+                  >
+                    <ThemedText style={{ color: tintColor, fontSize: 12 }}>
+                      {t("common.all")}
+                    </ThemedText>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handleDeselectAll}
+                    style={styles.selectionButton}
+                  >
+                    <ThemedText style={{ color: tintColor, fontSize: 12 }}>
+                      {t("common.none")}
+                    </ThemedText>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {loadingCharacters ? (
+                <Card variant="outlined">
+                  <ThemedText style={styles.emptyText}>
+                    {t("common.loading")}
+                  </ThemedText>
+                </Card>
+              ) : isVocabMode ? (
+                availableVocab.length === 0 ? (
+                  <Card variant="outlined">
+                    <ThemedText style={styles.emptyText}>
+                      {t("decks.noVocabFound")}
+                    </ThemedText>
+                  </Card>
+                ) : (
+                  <View style={styles.vocabList}>
+                    {availableVocab.map((vocab) => (
                       <TouchableOpacity
-                        key={cat.key}
+                        key={vocab.id}
                         style={[
-                          styles.categoryCard,
+                          styles.vocabItem,
                           { backgroundColor: cardBgColor },
-                          selectedCategory === cat.key && {
+                          selectedVocabIds.has(vocab.id) && {
                             borderColor: tintColor,
                             borderWidth: 2,
                           },
-                          cat.key === "empty" && styles.emptyDeckCard,
                         ]}
-                        onPress={() => setSelectedCategory(cat.key)}
+                        onPress={() => handleToggleVocab(vocab.id)}
                       >
-                        <ThemedText style={styles.categoryLabel}>
-                          {cat.label}
-                        </ThemedText>
+                        <View style={styles.vocabContent}>
+                          <ThemedText style={styles.vocabExpression}>
+                            {vocab.expression || vocab.kanaExpression}
+                          </ThemedText>
+                          <ThemedText style={styles.vocabReading}>
+                            {vocab.kanaExpression}
+                          </ThemedText>
+                          <ThemedText
+                            style={styles.vocabMeaning}
+                            numberOfLines={1}
+                          >
+                            {vocab.meanings[0]}
+                          </ThemedText>
+                        </View>
+                        {selectedVocabIds.has(vocab.id) && (
+                          <View
+                            style={[
+                              styles.checkmark,
+                              { backgroundColor: tintColor },
+                            ]}
+                          >
+                            <Text style={styles.checkmarkText}>✓</Text>
+                          </View>
+                        )}
                       </TouchableOpacity>
                     ))}
                   </View>
-                </ScrollView>
-              )}
-            </View>
-          ))}
-        </View>
-
-        {/* Character/Vocab Selection */}
-        {selectedCategory && selectedCategory !== "empty" && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <ThemedText type="subtitle">
-                {isVocabMode
-                  ? `${t("decks.selectVocab")} (${selectedVocabIds.size} ${t("decks.selected")})`
-                  : `${t("decks.selectCharacters")} (${selectedCharacters.size} ${t("decks.selected")})`}
-              </ThemedText>
-              <View style={styles.selectionButtons}>
-                <TouchableOpacity
-                  onPress={handleSelectAll}
-                  style={styles.selectionButton}
-                >
-                  <ThemedText style={{ color: tintColor, fontSize: 12 }}>
-                    {t("common.all")}
-                  </ThemedText>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleDeselectAll}
-                  style={styles.selectionButton}
-                >
-                  <ThemedText style={{ color: tintColor, fontSize: 12 }}>
-                    {t("common.none")}
-                  </ThemedText>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {loadingCharacters ? (
-              <Card variant="outlined">
-                <ThemedText style={styles.emptyText}>
-                  {t("common.loading")}
-                </ThemedText>
-              </Card>
-            ) : isVocabMode ? (
-              availableVocab.length === 0 ? (
+                )
+              ) : availableCharacters.length === 0 ? (
                 <Card variant="outlined">
                   <ThemedText style={styles.emptyText}>
-                    {t("decks.noVocabFound")}
+                    {t("decks.noCharactersFound")}
                   </ThemedText>
                 </Card>
               ) : (
-                <View style={styles.vocabList}>
-                  {availableVocab.map((vocab) => (
+                <View style={styles.charactersGrid}>
+                  {availableCharacters.slice(0, 100).map((character) => (
                     <TouchableOpacity
-                      key={vocab.id}
+                      key={character}
                       style={[
-                        styles.vocabItem,
-                        { backgroundColor: cardBgColor },
-                        selectedVocabIds.has(vocab.id) && {
-                          borderColor: tintColor,
-                          borderWidth: 2,
-                        },
+                        styles.characterItem,
+                        selectedCharacters.has(character) &&
+                          styles.selectedCharacter,
                       ]}
-                      onPress={() => handleToggleVocab(vocab.id)}
+                      onPress={() => handleToggleCharacter(character)}
                     >
-                      <View style={styles.vocabContent}>
-                        <ThemedText style={styles.vocabExpression}>
-                          {vocab.expression || vocab.kanaExpression}
-                        </ThemedText>
-                        <ThemedText style={styles.vocabReading}>
-                          {vocab.kanaExpression}
-                        </ThemedText>
-                        <ThemedText
-                          style={styles.vocabMeaning}
-                          numberOfLines={1}
-                        >
-                          {vocab.meanings[0]}
-                        </ThemedText>
-                      </View>
-                      {selectedVocabIds.has(vocab.id) && (
+                      <KanjiThumbnail
+                        character={character}
+                        size={50}
+                        isSelected={selectedCharacters.has(character)}
+                      />
+                      {selectedCharacters.has(character) && (
                         <View
                           style={[
                             styles.checkmark,
@@ -527,64 +570,29 @@ export default function CreateDeckScreen() {
                       )}
                     </TouchableOpacity>
                   ))}
+                  {availableCharacters.length > 100 && (
+                    <ThemedText style={styles.moreText}>
+                      +{availableCharacters.length - 100} more
+                    </ThemedText>
+                  )}
                 </View>
-              )
-            ) : availableCharacters.length === 0 ? (
-              <Card variant="outlined">
-                <ThemedText style={styles.emptyText}>
-                  {t("decks.noCharactersFound")}
-                </ThemedText>
-              </Card>
-            ) : (
-              <View style={styles.charactersGrid}>
-                {availableCharacters.slice(0, 100).map((character) => (
-                  <TouchableOpacity
-                    key={character}
-                    style={[
-                      styles.characterItem,
-                      selectedCharacters.has(character) &&
-                        styles.selectedCharacter,
-                    ]}
-                    onPress={() => handleToggleCharacter(character)}
-                  >
-                    <KanjiThumbnail
-                      character={character}
-                      size={50}
-                      isSelected={selectedCharacters.has(character)}
-                    />
-                    {selectedCharacters.has(character) && (
-                      <View
-                        style={[
-                          styles.checkmark,
-                          { backgroundColor: tintColor },
-                        ]}
-                      >
-                        <Text style={styles.checkmarkText}>✓</Text>
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                ))}
-                {availableCharacters.length > 100 && (
-                  <ThemedText style={styles.moreText}>
-                    +{availableCharacters.length - 100} more
-                  </ThemedText>
-                )}
-              </View>
-            )}
-          </View>
-        )}
+              )}
+            </View>
+          )}
+        </ScrollView>
 
-        {/* Create Button */}
-        <Button
-          title={t("decks.createDeck")}
-          onPress={handleCreate}
-          variant="primary"
-          size="large"
-          loading={saving}
-          disabled={!canCreate}
-          style={styles.createButton}
-        />
-      </ScrollView>
+        {/* Fixed Create Button at Bottom */}
+        <View style={[styles.footer, { backgroundColor }]}>
+          <Button
+            title={t("decks.createDeck")}
+            onPress={handleCreate}
+            variant="primary"
+            size="large"
+            loading={saving}
+            disabled={!canCreate}
+          />
+        </View>
+      </SafeAreaView>
     </>
   );
 }
@@ -593,9 +601,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 16,
+  },
+  footer: {
+    padding: 16,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#E5E7EB",
   },
   section: {
     marginBottom: 24,
@@ -708,9 +725,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     opacity: 0.7,
     marginTop: 8,
-  },
-  createButton: {
-    marginTop: 16,
   },
   vocabList: {
     gap: 8,

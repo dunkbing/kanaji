@@ -292,7 +292,7 @@ export default function KanjiDetailScreen() {
               title={t("kanji.practiceThis")}
               onPress={() =>
                 router.push(
-                  `/practice/writing?character=${encodeURIComponent(kanjiData.character)}`,
+                  `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
                 )
               }
               variant="primary"

@@ -130,7 +130,7 @@ export const getRandomVocab = async (count = 10): Promise<VocabWord[]> => {
 // Get vocabulary by JLPT level
 export const getVocabByJlptLevel = async (
   level: number,
-  limit = 100,
+  limit = 10000,
 ): Promise<VocabWord[]> => {
   const db = await getAppDataDatabase();
 
@@ -248,7 +248,7 @@ export const getVocabClassifications = async (): Promise<
 // Get vocab IDs by classification
 export const getVocabIdsByClassification = async (
   classification: string,
-  limit = 500,
+  limit = 10000,
 ): Promise<number[]> => {
   const db = await getAppDataDatabase();
 

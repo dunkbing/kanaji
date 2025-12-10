@@ -25,6 +25,8 @@ import {
   getCharactersSrsStatus,
   getAllVocabDecks,
   getVocabDeckEntries,
+  getVocabDeckSrsStats,
+  getVocabSrsStatus,
   type DeckSrsStats,
   type SrsDisplayStatus,
 } from "@/db";
@@ -36,8 +38,9 @@ interface DeckWithStats extends LetterDeck {
   srsStats: DeckSrsStats | null;
 }
 
-interface VocabDeckWithCount extends VocabDeck {
+interface VocabDeckWithStats extends VocabDeck {
   vocabCount: number;
+  srsStats: DeckSrsStats | null;
 }
 
 // Completion ring component
@@ -182,9 +185,13 @@ export default function PracticeScreen() {
   const { isPremium, setShowPaywall } = usePurchaseStore();
 
   const [decks, setDecks] = useState<DeckWithStats[]>([]);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithCount[]>([]);
+  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>([]);
   const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
+  const [expandedVocabDeckId, setExpandedVocabDeckId] = useState<number | null>(
+    null,
+  );
   const [practiceType, setPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
+  const [vocabPracticeType, setVocabPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
   const [activeTab, setActiveTab] = useState<"characters" | "vocab">(
     "characters",
   );
@@ -212,20 +219,25 @@ export default function PracticeScreen() {
   const loadVocabDecks = useCallback(async () => {
     try {
       const deckList = await getAllVocabDecks();
-      const decksWithCount = await Promise.all(
+      const decksWithStats = await Promise.all(
         deckList.map(async (deck) => {
           const entries = await getVocabDeckEntries(deck.id);
+          const srsStats = await getVocabDeckSrsStats(
+            deck.id,
+            vocabPracticeType,
+          );
           return {
             ...deck,
             vocabCount: entries.length,
+            srsStats,
           };
         }),
       );
-      setVocabDecks(decksWithCount);
+      setVocabDecks(decksWithStats);
     } catch (error) {
       console.error("Failed to load vocab decks:", error);
     }
-  }, []);
+  }, [vocabPracticeType]);
 
   // Reload when screen gains focus
   useFocusEffect(
@@ -239,8 +251,16 @@ export default function PracticeScreen() {
     setExpandedDeckId(expandedDeckId === deckId ? null : deckId);
   };
 
+  const handleVocabDeckPress = (deckId: number) => {
+    setExpandedVocabDeckId(expandedVocabDeckId === deckId ? null : deckId);
+  };
+
   const handleChevronPress = (deckId: number) => {
-    router.push(`/practice/deck/${deckId}`);
+    router.push(`/deck/character/${deckId}`);
+  };
+
+  const handleVocabChevronPress = (deckId: number) => {
+    router.push(`/deck/vocab/${deckId}`);
   };
 
   const handlePracticeByStatus = async (
@@ -281,7 +301,9 @@ export default function PracticeScreen() {
 
       // Navigate to practice screen
       const practiceRoute =
-        practiceType === 0 ? "/practice/writing" : "/practice/reading";
+        practiceType === 0
+          ? "/practice/character/writing"
+          : "/practice/character/reading";
       router.push(
         `${practiceRoute}?deckId=${deckId}&characters=${encodeURIComponent(
           filteredCharacters.join(","),
@@ -298,6 +320,65 @@ export default function PracticeScreen() {
 
   const handlePracticeDue = (deckId: number) => {
     handlePracticeByStatus(deckId, "due");
+  };
+
+  // Vocab practice handlers
+  const handleVocabPracticeByStatus = async (
+    deckId: number,
+    status: SrsDisplayStatus | "all",
+  ) => {
+    try {
+      // Get all vocab IDs in the deck
+      const entries = await getVocabDeckEntries(deckId);
+      const expressionIds = entries.map((e) => e.expressionId);
+
+      if (expressionIds.length === 0) return;
+
+      let filteredIds: number[];
+
+      if (status === "all") {
+        filteredIds = expressionIds;
+      } else {
+        // Get SRS status for all vocab items
+        const srsStatusMap = await getVocabSrsStatus(
+          expressionIds,
+          vocabPracticeType,
+        );
+
+        // Filter by status
+        filteredIds = expressionIds.filter((id) => {
+          const vocabStatus = srsStatusMap.get(id) || "new";
+          if (status === "due") {
+            return vocabStatus === "due" || vocabStatus === "learning";
+          }
+          return vocabStatus === status;
+        });
+      }
+
+      if (filteredIds.length === 0) return;
+
+      // Navigate to appropriate practice screen based on practice type
+      const practiceRoute =
+        vocabPracticeType === 0
+          ? "/practice/vocab/writing"
+          : "/practice/vocab/reading";
+
+      router.push(
+        `${practiceRoute}${practiceRoute.includes("?") ? "&" : "?"}deckId=${deckId}&vocabIds=${encodeURIComponent(
+          filteredIds.join(","),
+        )}`,
+      );
+    } catch (error) {
+      console.error("Failed to start vocab practice:", error);
+    }
+  };
+
+  const handleVocabPracticeNew = (deckId: number) => {
+    handleVocabPracticeByStatus(deckId, "new");
+  };
+
+  const handleVocabPracticeDue = (deckId: number) => {
+    handleVocabPracticeByStatus(deckId, "due");
   };
 
   return (
@@ -635,91 +716,305 @@ export default function PracticeScreen() {
           </>
         ) : (
           <>
-            {/* User's Vocab Decks */}
-            {vocabDecks.length > 0 && (
-              <>
-                <ThemedText type="subtitle" style={styles.vocabSectionTitle}>
-                  {t("decks.myDecks")}
-                </ThemedText>
-                {vocabDecks.map((deck) => (
-                  <Card
-                    key={deck.id}
-                    variant="outlined"
-                    style={styles.vocabCard}
+            {/* Practice Type Toggle for Vocab */}
+            <View style={styles.toggleRow}>
+              <TouchableOpacity
+                style={[
+                  styles.toggleButton,
+                  {
+                    backgroundColor:
+                      vocabPracticeType === 0 ? tintColor : cardBgColor,
+                  },
+                ]}
+                onPress={() => setVocabPracticeType(0)}
+              >
+                <Text
+                  style={[
+                    styles.toggleText,
+                    { color: vocabPracticeType === 0 ? "#FFF" : textColor },
+                  ]}
+                >
+                  {t("practice.writing")}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.toggleButton,
+                  {
+                    backgroundColor:
+                      vocabPracticeType === 1 ? tintColor : cardBgColor,
+                  },
+                ]}
+                onPress={() => setVocabPracticeType(1)}
+              >
+                <Text
+                  style={[
+                    styles.toggleText,
+                    { color: vocabPracticeType === 1 ? "#FFF" : textColor },
+                  ]}
+                >
+                  {t("practice.reading")}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Vocab Deck List */}
+            {vocabDecks.map((deck) => {
+              const isExpanded = expandedVocabDeckId === deck.id;
+              const stats = deck.srsStats;
+              const completion = stats
+                ? stats.mastered / (stats.total || 1)
+                : 0;
+
+              return (
+                <Card
+                  key={deck.id}
+                  variant="outlined"
+                  style={[
+                    styles.deckCard,
+                    isExpanded && styles.deckCardExpanded,
+                  ]}
+                >
+                  {/* Deck Header */}
+                  <TouchableOpacity
+                    style={styles.deckHeader}
+                    onPress={() => handleVocabDeckPress(deck.id)}
+                    activeOpacity={0.7}
                   >
-                    <TouchableOpacity
-                      style={styles.vocabOption}
-                      onPress={() => router.push(`/deck/vocab/${deck.id}`)}
-                    >
-                      <View style={styles.vocabOptionInfo}>
-                        <ThemedText type="defaultSemiBold">
-                          {deck.name}
-                        </ThemedText>
-                        <ThemedText style={styles.vocabOptionDesc}>
-                          {deck.vocabCount} {t("practice.vocab").toLowerCase()}
-                        </ThemedText>
+                    <View style={styles.deckInfo}>
+                      <ThemedText
+                        type="defaultSemiBold"
+                        style={styles.deckName}
+                      >
+                        {deck.name}
+                      </ThemedText>
+                      <ThemedText style={styles.lastReview}>
+                        {formatLastReview(stats?.lastReview ?? null, t)}
+                      </ThemedText>
+                    </View>
+                    <View style={styles.deckRight}>
+                      <View style={styles.countBadges}>
+                        <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                          {stats?.due ?? 0}
+                        </Text>
+                        <Text style={styles.countDivider}>|</Text>
+                        <Text style={[styles.countBadge, { color: tintColor }]}>
+                          {stats?.newCount ?? 0}
+                        </Text>
                       </View>
-                      <Text style={[styles.chevron, { color: textColor }]}>
-                        ›
-                      </Text>
-                    </TouchableOpacity>
-                  </Card>
-                ))}
-              </>
+                      <TouchableOpacity
+                        style={styles.chevronButton}
+                        onPress={() => handleVocabChevronPress(deck.id)}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <Text style={[styles.chevron, { color: textColor }]}>
+                          ›
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Expanded Content */}
+                  {isExpanded && stats && (
+                    <View style={styles.expandedContent}>
+                      <View style={styles.statsSection}>
+                        {/* Stats List */}
+                        <View style={styles.statsList}>
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "all")
+                            }
+                            disabled={stats.total === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: "#8E8E93" },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              Total
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.total}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "mastered")
+                            }
+                            disabled={stats.mastered === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: successColor },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              Done
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.mastered}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "due")
+                            }
+                            disabled={stats.due === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: "#FFD60A" },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              Due
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.due}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "new")
+                            }
+                            disabled={stats.newCount === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: tintColor },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              New
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.newCount}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* Completion Ring */}
+                        <CompletionRing
+                          completion={completion}
+                          size={120}
+                          strokeWidth={10}
+                          stats={stats}
+                        />
+                      </View>
+
+                      {/* Daily Practice Buttons */}
+                      <View style={styles.dailyPractice}>
+                        <ThemedText
+                          style={[
+                            styles.dailyPracticeTitle,
+                            { color: tintColor },
+                          ]}
+                        >
+                          Daily practice
+                        </ThemedText>
+                        <View style={styles.practiceButtons}>
+                          <Button
+                            title={`New (${stats.newCount})`}
+                            onPress={() => handleVocabPracticeNew(deck.id)}
+                            variant="primary"
+                            size="medium"
+                            style={styles.practiceButton}
+                            disabled={stats.newCount === 0}
+                          />
+                          <Button
+                            title={`Due (${stats.due})`}
+                            onPress={() => handleVocabPracticeDue(deck.id)}
+                            variant="primary"
+                            size="medium"
+                            style={styles.practiceButton}
+                            disabled={stats.due === 0}
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  )}
+                </Card>
+              );
+            })}
+
+            {vocabDecks.length === 0 && (
+              <Card variant="outlined">
+                <ThemedText style={styles.emptyText}>
+                  {t("decks.emptyDeck")}
+                </ThemedText>
+              </Card>
             )}
 
-            {/* Vocabulary Practice Section */}
+            {/* Quick Practice Section */}
             <ThemedText type="subtitle" style={styles.vocabSectionTitle}>
               {t("practice.quickPractice")}
             </ThemedText>
-            <Card variant="outlined" style={styles.vocabCard}>
-              <TouchableOpacity
-                style={styles.vocabOption}
-                onPress={() => router.push("/practice/vocab?mode=flashcard")}
-              >
-                <View style={styles.vocabOptionInfo}>
-                  <ThemedText type="defaultSemiBold">
-                    {t("practice.vocabFlashcard")}
-                  </ThemedText>
-                  <ThemedText style={styles.vocabOptionDesc}>
-                    {t("practice.vocabFlashcardDesc")}
-                  </ThemedText>
-                </View>
-                <Text style={[styles.chevron, { color: textColor }]}>›</Text>
-              </TouchableOpacity>
-            </Card>
-
-            <Card variant="outlined" style={styles.vocabCard}>
-              <TouchableOpacity
-                style={styles.vocabOption}
-                onPress={() => router.push("/practice/vocab?mode=reading")}
-              >
-                <View style={styles.vocabOptionInfo}>
-                  <ThemedText type="defaultSemiBold">
-                    {t("practice.vocabReading")}
-                  </ThemedText>
-                  <ThemedText style={styles.vocabOptionDesc}>
-                    {t("practice.vocabReadingDesc")}
-                  </ThemedText>
-                </View>
-                <Text style={[styles.chevron, { color: textColor }]}>›</Text>
-              </TouchableOpacity>
-            </Card>
 
             {/* JLPT Level Options */}
-            <ThemedText type="subtitle" style={styles.jlptSectionTitle}>
-              {t("search.byJLPT")}
-            </ThemedText>
             <View style={styles.jlptRow}>
               {[5, 4, 3, 2, 1].map((level) => (
                 <TouchableOpacity
                   key={level}
                   style={[styles.jlptButton, { backgroundColor: cardBgColor }]}
-                  onPress={() =>
-                    router.push(
-                      `/practice/vocab?mode=flashcard&jlptLevel=${level}`,
-                    )
-                  }
+                  onPress={() => {
+                    if (vocabPracticeType === 0) {
+                      router.push(`/practice/vocab/writing?jlptLevel=${level}`);
+                    } else {
+                      router.push(`/practice/vocab/reading?jlptLevel=${level}`);
+                    }
+                  }}
                 >
                   <Text style={[styles.jlptButtonText, { color: textColor }]}>
                     N{level}

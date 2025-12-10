@@ -134,14 +134,18 @@ export default function DeckPracticeScreen() {
 
   const startPractice = (group: CharacterGroup) => {
     const charactersParam = encodeURIComponent(group.characters.join(","));
-    router.push(`/practice/${practiceType}?characters=${charactersParam}`);
+    router.push(
+      `/practice/character/${practiceType}?characters=${charactersParam}`,
+    );
   };
 
   const startAllPractice = () => {
     const charactersParam = encodeURIComponent(
       entries.map((e) => e.character).join(","),
     );
-    router.push(`/practice/${practiceType}?characters=${charactersParam}`);
+    router.push(
+      `/practice/character/${practiceType}?characters=${charactersParam}`,
+    );
   };
 
   if (loading) {
@@ -166,6 +170,15 @@ export default function DeckPracticeScreen() {
         options={{
           title: deck.name,
           headerBackTitle: t("common.back"),
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={() => router.push(`/deck/character/edit/${id}`)}
+            >
+              <ThemedText style={{ color: tintColor }}>
+                {t("common.edit")}
+              </ThemedText>
+            </TouchableOpacity>
+          ),
         }}
       />
       <SafeAreaView

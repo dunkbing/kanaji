@@ -627,3 +627,165 @@ export const getDeckSrsStats = async (
     lastReview: latestReview,
   };
 };
+
+// Get vocab deck SRS stats
+export const getVocabDeckSrsStats = async (
+  deckId: number,
+  practiceType: number,
+): Promise<DeckSrsStats> => {
+  const db = await getUserDatabase();
+  const now = Date.now();
+
+  // Get all expression IDs in the deck
+  const deckEntries = await db.getAllAsync<{ expression_id: number }>(
+    `SELECT expression_id FROM vocab_deck_entry WHERE deck_id = ?`,
+    [deckId],
+  );
+
+  if (deckEntries.length === 0) {
+    return { total: 0, mastered: 0, due: 0, newCount: 0, lastReview: null };
+  }
+
+  const vocabKeys = deckEntries.map((e) => `vocab_${e.expression_id}`);
+  const placeholders = vocabKeys.map(() => "?").join(",");
+
+  // Get SRS cards for these vocab items
+  const results = await db.getAllAsync<{
+    key: string;
+    status: number;
+    last_review: number | null;
+    interval: number;
+  }>(
+    `SELECT key, status, last_review, interval FROM fsrs_card
+     WHERE key IN (${placeholders}) AND practice_type = ?`,
+    [...vocabKeys, practiceType],
+  );
+
+  // Create a map for quick lookup
+  const cardMap = new Map<
+    string,
+    { status: number; lastReview: number | null; interval: number }
+  >();
+  let latestReview: number | null = null;
+
+  for (const row of results) {
+    cardMap.set(row.key, {
+      status: row.status,
+      lastReview: row.last_review,
+      interval: row.interval,
+    });
+    if (row.last_review && (!latestReview || row.last_review > latestReview)) {
+      latestReview = row.last_review;
+    }
+  }
+
+  let mastered = 0;
+  let due = 0;
+  let newCount = 0;
+
+  for (const key of vocabKeys) {
+    const card = cardMap.get(key);
+    if (!card) {
+      // No SRS card = new
+      newCount++;
+    } else {
+      switch (card.status) {
+        case 0: // new
+          newCount++;
+          break;
+        case 1: // learning
+        case 3: // relearning
+          due++;
+          break;
+        case 2: // review
+          if (
+            card.lastReview &&
+            card.lastReview + card.interval * 86400000 <= now
+          ) {
+            due++;
+          } else {
+            mastered++;
+          }
+          break;
+        default:
+          newCount++;
+      }
+    }
+  }
+
+  return {
+    total: deckEntries.length,
+    mastered,
+    due,
+    newCount,
+    lastReview: latestReview,
+  };
+};
+
+// Get SRS status for vocab items (using vocab_${id} keys)
+export const getVocabSrsStatus = async (
+  expressionIds: number[],
+  practiceType: number,
+): Promise<Map<number, SrsDisplayStatus>> => {
+  if (expressionIds.length === 0) return new Map();
+
+  const db = await getUserDatabase();
+  const now = Date.now();
+  const vocabKeys = expressionIds.map((id) => `vocab_${id}`);
+  const placeholders = vocabKeys.map(() => "?").join(",");
+
+  const results = await db.getAllAsync<{
+    key: string;
+    status: number;
+    last_review: number | null;
+    interval: number;
+  }>(
+    `SELECT key, status, last_review, interval FROM fsrs_card
+     WHERE key IN (${placeholders}) AND practice_type = ?`,
+    [...vocabKeys, practiceType],
+  );
+
+  const statusMap = new Map<number, SrsDisplayStatus>();
+
+  // First, mark all as 'new' by default
+  for (const id of expressionIds) {
+    statusMap.set(id, "new");
+  }
+
+  // Update with actual status from database
+  for (const row of results) {
+    // Extract expression ID from key (vocab_123 -> 123)
+    const idMatch = row.key.match(/^vocab_(\d+)$/);
+    if (!idMatch) continue;
+    const expressionId = parseInt(idMatch[1], 10);
+
+    let displayStatus: SrsDisplayStatus;
+
+    switch (row.status) {
+      case 0: // new
+        displayStatus = "new";
+        break;
+      case 1: // learning
+      case 3: // relearning
+        displayStatus = "learning";
+        break;
+      case 2: // review
+        // Check if due for review
+        if (
+          row.last_review &&
+          row.last_review + row.interval * 86400000 <= now
+        ) {
+          displayStatus = "due";
+        } else {
+          displayStatus = "mastered";
+        }
+        break;
+      default:
+        displayStatus = "new";
+    }
+
+    statusMap.set(expressionId, displayStatus);
+  }
+
+  return statusMap;
+};

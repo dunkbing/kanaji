@@ -126,7 +126,7 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
-                name="practice/writing"
+                name="practice/character/writing"
                 options={{
                   title: "Writing Practice",
                   presentation: "fullScreenModal",
@@ -134,7 +134,7 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
-                name="practice/reading"
+                name="practice/character/reading"
                 options={{
                   title: "Reading Practice",
                   presentation: "fullScreenModal",
@@ -142,10 +142,19 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
-                name="practice/deck/[id]"
+                name="practice/vocab/reading"
                 options={{
-                  title: "Select Group",
-                  presentation: "card",
+                  title: "Vocab Reading Practice",
+                  presentation: "fullScreenModal",
+                  headerShown: false,
+                }}
+              />
+              <Stack.Screen
+                name="practice/vocab/writing"
+                options={{
+                  title: "Vocab Writing Practice",
+                  presentation: "fullScreenModal",
+                  headerShown: false,
                 }}
               />
               <Stack.Screen
@@ -167,6 +176,13 @@ export default function RootLayout() {
                 options={{
                   title: "Vocab Deck Details",
                   presentation: "card",
+                }}
+              />
+              <Stack.Screen
+                name="deck/vocab/edit/[id]"
+                options={{
+                  title: "Edit Vocab Deck",
+                  presentation: "modal",
                 }}
               />
               <Stack.Screen
