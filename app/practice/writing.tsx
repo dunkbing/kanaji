@@ -100,9 +100,72 @@ export default function WritingPracticeScreen() {
   const [repeatQueue, setRepeatQueue] = useState<PracticeItem[]>([]);
 
   useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      try {
+        let characterList: string[] = [];
+
+        if (characters) {
+          // Characters passed directly (from group selection)
+          characterList = decodeURIComponent(characters).split(",");
+        } else if (character) {
+          // Single character practice (from kanji detail screen)
+          characterList = [decodeURIComponent(character)];
+        } else if (deckId) {
+          // Load characters from deck
+          const entries = await getLetterDeckEntries(parseInt(deckId, 10));
+          characterList = entries.map((e) => e.character);
+        } else {
+          // Default sample characters if no deck or character
+          characterList = ["日", "本", "人"];
+        }
+
+        // Load kanji data for each character
+        const items: PracticeItem[] = [];
+        for (const char of characterList) {
+          const [kanji, strokes, words] = await Promise.all([
+            getKanji(char),
+            getCharacterStrokes(char),
+            getExpressionsContainingCharacter(char, 10),
+          ]);
+
+          // Debug: log the first stroke to see the format
+          if (strokes.length > 0) {
+            console.log(
+              `[writing] Loaded strokes for ${char}:`,
+              strokes.length,
+              "strokes",
+            );
+            console.log(
+              `[writing] First stroke sample:`,
+              strokes[0]?.substring(0, 100),
+            );
+
+            items.push({
+              character: char,
+              strokes,
+              meanings: kanji?.meanings || [char],
+              readings: {
+                on: kanji?.onReadings || [],
+                kun: kanji?.kunReadings || [],
+              },
+              words,
+            });
+          }
+        }
+
+        setPracticeData(items);
+      } catch (error) {
+        console.error("Failed to load practice data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     loadPracticeData();
   }, [deckId, character, characters]);
 
+  const currentItem = practiceData[currentIndex];
   // Load FSRS card when current character changes
   useEffect(() => {
     const loadCard = async () => {
@@ -116,71 +179,8 @@ export default function WritingPracticeScreen() {
       }
     };
     loadCard();
-  }, [currentIndex, practiceData]);
+  }, [currentIndex, currentItem, practiceData]);
 
-  const loadPracticeData = async () => {
-    setLoading(true);
-    try {
-      let characterList: string[] = [];
-
-      if (characters) {
-        // Characters passed directly (from group selection)
-        characterList = decodeURIComponent(characters).split(",");
-      } else if (character) {
-        // Single character practice (from kanji detail screen)
-        characterList = [decodeURIComponent(character)];
-      } else if (deckId) {
-        // Load characters from deck
-        const entries = await getLetterDeckEntries(parseInt(deckId, 10));
-        characterList = entries.map((e) => e.character);
-      } else {
-        // Default sample characters if no deck or character
-        characterList = ["日", "本", "人"];
-      }
-
-      // Load kanji data for each character
-      const items: PracticeItem[] = [];
-      for (const char of characterList) {
-        const [kanji, strokes, words] = await Promise.all([
-          getKanji(char),
-          getCharacterStrokes(char),
-          getExpressionsContainingCharacter(char, 10),
-        ]);
-
-        // Debug: log the first stroke to see the format
-        if (strokes.length > 0) {
-          console.log(
-            `[writing] Loaded strokes for ${char}:`,
-            strokes.length,
-            "strokes",
-          );
-          console.log(
-            `[writing] First stroke sample:`,
-            strokes[0]?.substring(0, 100),
-          );
-
-          items.push({
-            character: char,
-            strokes,
-            meanings: kanji?.meanings || [char],
-            readings: {
-              on: kanji?.onReadings || [],
-              kun: kanji?.kunReadings || [],
-            },
-            words,
-          });
-        }
-      }
-
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load practice data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const currentItem = practiceData[currentIndex];
   const totalStrokes = currentItem?.strokes.length || 0;
   const isCharacterComplete = currentStrokeIndex >= totalStrokes;
 
@@ -289,28 +289,6 @@ export default function WritingPracticeScreen() {
   const handleShowHint = () => {
     setShowHint(true);
     setTimeout(() => setShowHint(false), 3000);
-  };
-
-  const handleNextCharacter = () => {
-    // Update session stats
-    const wasCorrect = mistakes === 0;
-    setSessionStats((prev) => ({
-      correct: prev.correct + (wasCorrect ? 1 : 0),
-      incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
-    }));
-
-    if (currentIndex < practiceData.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
-      setCurrentStrokeIndex(0);
-      setMistakes(0);
-      setConsecutiveMistakes(0);
-      setCompletedStrokes([]);
-      setShowHint(false);
-      canvasRef.current?.clear();
-    } else {
-      // Session complete
-      router.back();
-    }
   };
 
   const handleEndSession = () => {

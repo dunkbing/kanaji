@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -118,7 +118,6 @@ export default function ReadingPracticeScreen() {
   }>();
 
   const backgroundColor = useThemeColor({}, "background");
-  const tintColor = useThemeColor({}, "tint");
   const textColor = useThemeColor({}, "text");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
 
@@ -137,28 +136,9 @@ export default function ReadingPracticeScreen() {
   );
   const [mistakes, setMistakes] = useState(0);
   const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
+  const currentItem = practiceData[currentIndex];
 
-  useEffect(() => {
-    loadPracticeData();
-  }, [deckId, character, characters]);
-
-  // Load FSRS card when current character changes
-  useEffect(() => {
-    const loadCard = async () => {
-      if (currentItem) {
-        const card = await getFsrsCard(
-          currentItem.character,
-          PRACTICE_TYPE_READING,
-        );
-        setCurrentCard(card);
-        setCharacterStartTime(Date.now());
-        setMistakes(0);
-      }
-    };
-    loadCard();
-  }, [currentIndex, practiceData]);
-
-  const loadPracticeData = async () => {
+  const loadPracticeData = useCallback(async () => {
     setLoading(true);
     try {
       let characterList: string[] = [];
@@ -213,9 +193,28 @@ export default function ReadingPracticeScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [character, characters, deckId]);
 
-  const currentItem = practiceData[currentIndex];
+  useEffect(() => {
+    loadPracticeData();
+  }, [loadPracticeData]);
+
+  // Load FSRS card when current character changes
+  useEffect(() => {
+    const loadCard = async () => {
+      if (currentItem) {
+        const card = await getFsrsCard(
+          currentItem.character,
+          PRACTICE_TYPE_READING,
+        );
+        setCurrentCard(card);
+        setCharacterStartTime(Date.now());
+        setMistakes(0);
+      }
+    };
+    loadCard();
+  }, [currentIndex, currentItem, practiceData]);
+
   const progress =
     practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
   const isCorrect = selectedAnswer === currentItem?.correctReading;

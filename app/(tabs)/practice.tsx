@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -6,17 +6,157 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
+import Svg, { Circle } from "react-native-svg";
 
 import { ThemedText } from "@/components/themed-text";
-import { useThemeColor } from "@/hooks/use-theme-color";
-import { Card } from "@/components/ui";
-import { getAllLetterDecks, getLetterDeckCharacterCount } from "@/db";
+import {
+  useThemeColor,
+  useEffectiveColorScheme,
+} from "@/hooks/use-theme-color";
+import { Card, Button } from "@/components/ui";
+import {
+  getAllLetterDecks,
+  getLetterDeckCharacterCount,
+  getDeckSrsStats,
+  getLetterDeckEntries,
+  getCharactersSrsStatus,
+  type DeckSrsStats,
+  type SrsDisplayStatus,
+} from "@/db";
+import { Colors } from "@/constants/theme";
 import type { LetterDeck } from "@/types";
 
-interface DeckWithCount extends LetterDeck {
+interface DeckWithStats extends LetterDeck {
   characterCount: number;
+  srsStats: DeckSrsStats | null;
+}
+
+// Completion ring component
+function CompletionRing({
+  completion,
+  size = 100,
+  strokeWidth = 8,
+  stats,
+}: {
+  completion: number;
+  size?: number;
+  strokeWidth?: number;
+  stats: DeckSrsStats;
+}) {
+  const colorScheme = useEffectiveColorScheme();
+  const tintColor = Colors[colorScheme].tint;
+  const successColor = Colors[colorScheme].success;
+
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const center = size / 2;
+
+  // Calculate stroke dash arrays for each segment
+  const total = stats.total || 1;
+  const masteredPercent = stats.mastered / total;
+  const duePercent = stats.due / total;
+  const newPercent = stats.newCount / total;
+
+  const masteredLength = masteredPercent * circumference;
+  const dueLength = duePercent * circumference;
+  const newLength = newPercent * circumference;
+
+  // Rotation offsets (start from top, -90 degrees)
+  const masteredOffset = 0;
+  const dueOffset = masteredLength;
+  const newOffset = masteredLength + dueLength;
+
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Svg width={size} height={size}>
+        {/* Background circle */}
+        <Circle
+          cx={center}
+          cy={center}
+          r={radius}
+          stroke="#3A3A3C"
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        {/* Mastered (green) */}
+        {stats.mastered > 0 && (
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            stroke={successColor}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={`${masteredLength} ${circumference}`}
+            strokeDashoffset={-masteredOffset}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        )}
+        {/* Due (yellow/gold) */}
+        {stats.due > 0 && (
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            stroke="#FFD60A"
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={`${dueLength} ${circumference}`}
+            strokeDashoffset={-dueOffset}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        )}
+        {/* New (blue) */}
+        {stats.newCount > 0 && (
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            stroke={tintColor}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeDasharray={`${newLength} ${circumference}`}
+            strokeDashoffset={-newOffset}
+            strokeLinecap="round"
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        )}
+      </Svg>
+      <View style={styles.ringCenter}>
+        <ThemedText style={styles.ringLabel}>Completion</ThemedText>
+        <ThemedText style={[styles.ringPercent, { color: tintColor }]}>
+          {Math.round(completion * 100)}%
+        </ThemedText>
+      </View>
+    </View>
+  );
+}
+
+// Format relative time
+function formatLastReview(
+  timestamp: number | null,
+  t: (key: string) => string,
+): string {
+  if (!timestamp) return t("practice.neverReviewed");
+
+  const now = Date.now();
+  const diff = now - timestamp;
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+  if (days === 0) return t("practice.lastReviewToday");
+  if (days === 1) return t("practice.lastReviewYesterday");
+  return t("practice.lastReviewDaysAgo").replace("{days}", String(days));
 }
 
 export default function PracticeScreen() {
@@ -24,31 +164,108 @@ export default function PracticeScreen() {
   const router = useRouter();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
+  const colorScheme = useEffectiveColorScheme();
+  const successColor = Colors[colorScheme].success;
+  const cardBgColor = useThemeColor(
+    { light: "#F3F4F6", dark: "#1F2937" },
+    "background",
+  );
 
-  const [decks, setDecks] = useState<DeckWithCount[]>([]);
+  const [decks, setDecks] = useState<DeckWithStats[]>([]);
+  const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
+  const [practiceType, setPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
 
   const loadDecks = useCallback(async () => {
     try {
       const deckList = await getAllLetterDecks();
-      const decksWithCount = await Promise.all(
-        deckList.map(async (deck) => ({
-          ...deck,
-          characterCount: await getLetterDeckCharacterCount(deck.id),
-        })),
+      const decksWithStats = await Promise.all(
+        deckList.map(async (deck) => {
+          const characterCount = await getLetterDeckCharacterCount(deck.id);
+          const srsStats = await getDeckSrsStats(deck.id, practiceType);
+          return {
+            ...deck,
+            characterCount,
+            srsStats,
+          };
+        }),
       );
-      setDecks(decksWithCount);
+      setDecks(decksWithStats);
     } catch (error) {
       console.error("Failed to load decks:", error);
     }
-  }, []);
+  }, [practiceType]);
 
-  useEffect(() => {
-    loadDecks();
-  }, [loadDecks]);
+  // Reload when screen gains focus
+  useFocusEffect(
+    useCallback(() => {
+      loadDecks();
+    }, [loadDecks]),
+  );
 
-  // Navigate to group selection screen for practice
   const handleDeckPress = (deckId: number) => {
+    setExpandedDeckId(expandedDeckId === deckId ? null : deckId);
+  };
+
+  const handleChevronPress = (deckId: number) => {
     router.push(`/practice/deck/${deckId}`);
+  };
+
+  const handlePracticeByStatus = async (
+    deckId: number,
+    status: SrsDisplayStatus | "all",
+  ) => {
+    try {
+      // Get all characters in the deck
+      const entries = await getLetterDeckEntries(deckId);
+      const characters = entries.map((e) => e.character);
+
+      if (characters.length === 0) return;
+
+      let filteredCharacters: string[];
+
+      if (status === "all") {
+        filteredCharacters = characters;
+      } else {
+        // Get SRS status for all characters
+        const srsStatusMap = await getCharactersSrsStatus(
+          characters,
+          practiceType,
+        );
+
+        // Filter by status
+        // Note: "due" in stats includes both "due" and "learning" statuses
+        filteredCharacters = characters.filter((char) => {
+          const charStatus = srsStatusMap.get(char) || "new";
+          if (status === "due") {
+            // Due includes both "due" and "learning" statuses
+            return charStatus === "due" || charStatus === "learning";
+          }
+          return charStatus === status;
+        });
+      }
+
+      if (filteredCharacters.length === 0) return;
+
+      // Navigate to practice screen
+      const practiceRoute =
+        practiceType === 0 ? "/practice/writing" : "/practice/reading";
+      router.push(
+        `${practiceRoute}?deckId=${deckId}&characters=${encodeURIComponent(
+          filteredCharacters.join(","),
+        )}`,
+      );
+    } catch (error) {
+      console.error("Failed to start practice:", error);
+    }
+  };
+
+  const handlePracticeNew = (deckId: number) => {
+    handlePracticeByStatus(deckId, "new");
+  };
+
+  const handlePracticeDue = (deckId: number) => {
+    handlePracticeByStatus(deckId, "due");
   };
 
   return (
@@ -57,31 +274,255 @@ export default function PracticeScreen() {
         style={styles.scrollView}
         contentContainerStyle={styles.content}
       >
-        {/* Deck Selection */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("practice.selectDeck")}
-          </ThemedText>
+        {/* Practice Type Toggle */}
+        <View style={styles.toggleRow}>
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              { backgroundColor: practiceType === 0 ? tintColor : cardBgColor },
+            ]}
+            onPress={() => setPracticeType(0)}
+          >
+            <Text
+              style={[
+                styles.toggleText,
+                { color: practiceType === 0 ? "#FFF" : textColor },
+              ]}
+            >
+              {t("practice.writing")}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.toggleButton,
+              { backgroundColor: practiceType === 1 ? tintColor : cardBgColor },
+            ]}
+            onPress={() => setPracticeType(1)}
+          >
+            <Text
+              style={[
+                styles.toggleText,
+                { color: practiceType === 1 ? "#FFF" : textColor },
+              ]}
+            >
+              {t("practice.reading")}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-          {decks.map((deck) => (
+        {/* Deck List */}
+        {decks.map((deck) => {
+          const isExpanded = expandedDeckId === deck.id;
+          const stats = deck.srsStats;
+          const completion = stats ? stats.mastered / (stats.total || 1) : 0;
+
+          return (
             <Card
               key={deck.id}
               variant="outlined"
-              style={styles.deckCard}
-              onPress={() => handleDeckPress(deck.id)}
+              style={[styles.deckCard, isExpanded && styles.deckCardExpanded]}
             >
-              <View style={styles.deckRow}>
-                <View>
-                  <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>
-                  <ThemedText style={styles.deckCount}>
-                    {deck.characterCount} {t("decks.characters").toLowerCase()}
+              {/* Deck Header */}
+              <TouchableOpacity
+                style={styles.deckHeader}
+                onPress={() => handleDeckPress(deck.id)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.deckInfo}>
+                  <ThemedText type="defaultSemiBold" style={styles.deckName}>
+                    {deck.name}
+                  </ThemedText>
+                  <ThemedText style={styles.lastReview}>
+                    {formatLastReview(stats?.lastReview ?? null, t)}
                   </ThemedText>
                 </View>
-                <Text style={styles.chevron}>›</Text>
-              </View>
+                <View style={styles.deckRight}>
+                  <View style={styles.countBadges}>
+                    <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                      {stats?.due ?? 0}
+                    </Text>
+                    <Text style={styles.countDivider}>|</Text>
+                    <Text style={[styles.countBadge, { color: tintColor }]}>
+                      {stats?.newCount ?? 0}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.chevronButton}
+                    onPress={() => handleChevronPress(deck.id)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Text style={[styles.chevron, { color: textColor }]}>
+                      ›
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </TouchableOpacity>
+
+              {/* Expanded Content */}
+              {isExpanded && stats && (
+                <View style={styles.expandedContent}>
+                  <View style={styles.statsSection}>
+                    {/* Stats List */}
+                    <View style={styles.statsList}>
+                      <TouchableOpacity
+                        style={[
+                          styles.statRow,
+                          { backgroundColor: cardBgColor },
+                        ]}
+                        onPress={() => handlePracticeByStatus(deck.id, "all")}
+                        disabled={stats.total === 0}
+                      >
+                        <View
+                          style={[
+                            styles.statDot,
+                            { backgroundColor: "#8E8E93" },
+                          ]}
+                        />
+                        <ThemedText style={styles.statLabel}>Total</ThemedText>
+                        <ThemedText
+                          style={[styles.statValue, { color: tintColor }]}
+                        >
+                          {stats.total}
+                        </ThemedText>
+                        <Text
+                          style={[styles.statChevron, { color: textColor }]}
+                        >
+                          ›
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.statRow,
+                          { backgroundColor: cardBgColor },
+                        ]}
+                        onPress={() =>
+                          handlePracticeByStatus(deck.id, "mastered")
+                        }
+                        disabled={stats.mastered === 0}
+                      >
+                        <View
+                          style={[
+                            styles.statDot,
+                            { backgroundColor: successColor },
+                          ]}
+                        />
+                        <ThemedText style={styles.statLabel}>Done</ThemedText>
+                        <ThemedText
+                          style={[styles.statValue, { color: tintColor }]}
+                        >
+                          {stats.mastered}
+                        </ThemedText>
+                        <Text
+                          style={[styles.statChevron, { color: textColor }]}
+                        >
+                          ›
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.statRow,
+                          { backgroundColor: cardBgColor },
+                        ]}
+                        onPress={() => handlePracticeByStatus(deck.id, "due")}
+                        disabled={stats.due === 0}
+                      >
+                        <View
+                          style={[
+                            styles.statDot,
+                            { backgroundColor: "#FFD60A" },
+                          ]}
+                        />
+                        <ThemedText style={styles.statLabel}>Due</ThemedText>
+                        <ThemedText
+                          style={[styles.statValue, { color: tintColor }]}
+                        >
+                          {stats.due}
+                        </ThemedText>
+                        <Text
+                          style={[styles.statChevron, { color: textColor }]}
+                        >
+                          ›
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.statRow,
+                          { backgroundColor: cardBgColor },
+                        ]}
+                        onPress={() => handlePracticeByStatus(deck.id, "new")}
+                        disabled={stats.newCount === 0}
+                      >
+                        <View
+                          style={[
+                            styles.statDot,
+                            { backgroundColor: tintColor },
+                          ]}
+                        />
+                        <ThemedText style={styles.statLabel}>New</ThemedText>
+                        <ThemedText
+                          style={[styles.statValue, { color: tintColor }]}
+                        >
+                          {stats.newCount}
+                        </ThemedText>
+                        <Text
+                          style={[styles.statChevron, { color: textColor }]}
+                        >
+                          ›
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Completion Ring */}
+                    <CompletionRing
+                      completion={completion}
+                      size={120}
+                      strokeWidth={10}
+                      stats={stats}
+                    />
+                  </View>
+
+                  {/* Daily Practice Buttons */}
+                  <View style={styles.dailyPractice}>
+                    <ThemedText
+                      style={[styles.dailyPracticeTitle, { color: tintColor }]}
+                    >
+                      Daily practice
+                    </ThemedText>
+                    <View style={styles.practiceButtons}>
+                      <Button
+                        title={`New (${stats.newCount})`}
+                        onPress={() => handlePracticeNew(deck.id)}
+                        variant="primary"
+                        size="medium"
+                        style={styles.practiceButton}
+                        disabled={stats.newCount === 0}
+                      />
+                      <Button
+                        title={`Due (${stats.due})`}
+                        onPress={() => handlePracticeDue(deck.id)}
+                        variant="primary"
+                        size="medium"
+                        style={styles.practiceButton}
+                        disabled={stats.due === 0}
+                      />
+                    </View>
+                  </View>
+                </View>
+              )}
             </Card>
-          ))}
-        </View>
+          );
+        })}
+
+        {decks.length === 0 && (
+          <Card variant="outlined">
+            <ThemedText style={styles.emptyText}>
+              {t("decks.emptyDeck")}
+            </ThemedText>
+          </Card>
+        )}
       </ScrollView>
 
       {/* Floating Action Button */}
@@ -107,28 +548,141 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 100,
   },
-  section: {
-    marginBottom: 24,
+  toggleRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 16,
   },
-  sectionTitle: {
-    marginBottom: 12,
+  toggleButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  toggleText: {
+    fontWeight: "600",
+    fontSize: 14,
   },
   deckCard: {
-    marginBottom: 8,
+    marginBottom: 12,
+    padding: 0,
+    overflow: "hidden",
   },
-  deckRow: {
+  deckCardExpanded: {
+    // Extra styles if needed
+  },
+  deckHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    padding: 16,
   },
-  deckCount: {
+  deckInfo: {
+    flex: 1,
+  },
+  deckName: {
+    fontSize: 18,
+  },
+  lastReview: {
     fontSize: 12,
-    opacity: 0.7,
+    opacity: 0.6,
     marginTop: 2,
   },
+  deckRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  countBadges: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  countBadge: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  countDivider: {
+    color: "#8E8E93",
+    marginHorizontal: 6,
+  },
+  chevronButton: {
+    padding: 4,
+  },
   chevron: {
-    fontSize: 24,
+    fontSize: 28,
     opacity: 0.5,
+  },
+  expandedContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  statsSection: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 16,
+  },
+  statsList: {
+    flex: 1,
+    marginRight: 16,
+    gap: 8,
+  },
+  statRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  statDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginRight: 10,
+  },
+  statLabel: {
+    flex: 1,
+    fontSize: 14,
+  },
+  statValue: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginRight: 8,
+  },
+  statChevron: {
+    fontSize: 16,
+    opacity: 0.5,
+  },
+  ringCenter: {
+    position: "absolute",
+    alignItems: "center",
+  },
+  ringLabel: {
+    fontSize: 10,
+    opacity: 0.6,
+  },
+  ringPercent: {
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  dailyPractice: {
+    marginTop: 8,
+  },
+  dailyPracticeTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 12,
+  },
+  practiceButtons: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  practiceButton: {
+    flex: 1,
+  },
+  emptyText: {
+    textAlign: "center",
+    opacity: 0.7,
   },
   fab: {
     position: "absolute",

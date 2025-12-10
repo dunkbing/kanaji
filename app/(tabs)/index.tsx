@@ -443,37 +443,6 @@ export default function HomeScreen() {
             ))
           )}
         </View>
-
-        {/* Quick Practice Shortcuts */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("practice.title")}
-          </ThemedText>
-
-          <View style={styles.practiceGrid}>
-            <Card
-              variant="outlined"
-              style={styles.practiceCard}
-              onPress={() => router.push("/practice/writing")}
-            >
-              <Text style={styles.practiceIcon}>✏️</Text>
-              <ThemedText type="defaultSemiBold">
-                {t("practice.writing")}
-              </ThemedText>
-            </Card>
-
-            <Card
-              variant="outlined"
-              style={styles.practiceCard}
-              onPress={() => router.push("/practice/reading")}
-            >
-              <Text style={styles.practiceIcon}>📖</Text>
-              <ThemedText type="defaultSemiBold">
-                {t("practice.reading")}
-              </ThemedText>
-            </Card>
-          </View>
-        </View>
       </ScrollView>
     </View>
   );

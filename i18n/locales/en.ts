@@ -69,6 +69,10 @@ export default {
     sessionComplete: 'Session Complete',
     cardsReviewed: 'Cards Reviewed',
     accuracy: 'Accuracy',
+    neverReviewed: 'Never reviewed',
+    lastReviewToday: 'Last review: Today',
+    lastReviewYesterday: 'Last review: Yesterday',
+    lastReviewDaysAgo: 'Last review: {days} days ago',
   },
   decks: {
     title: 'Decks',

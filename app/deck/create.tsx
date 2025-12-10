@@ -103,7 +103,7 @@ export default function CreateDeckScreen() {
 
   const [deckName, setDeckName] = useState("");
   const [selectedCategory, setSelectedCategory] =
-    useState<CharacterCategory | null>(null);
+    useState<CharacterCategory>("empty");
   const [availableCharacters, setAvailableCharacters] = useState<string[]>([]);
   const [selectedCharacters, setSelectedCharacters] = useState<Set<string>>(
     new Set(),

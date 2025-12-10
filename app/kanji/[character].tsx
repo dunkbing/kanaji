@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -47,11 +47,7 @@ export default function KanjiDetailScreen() {
 
   const decodedCharacter = decodeURIComponent(character || "");
 
-  useEffect(() => {
-    loadKanjiData();
-  }, [decodedCharacter]);
-
-  const loadKanjiData = async () => {
+  const loadKanjiData = useCallback(async () => {
     if (!decodedCharacter) {
       setLoading(false);
       return;
@@ -91,7 +87,11 @@ export default function KanjiDetailScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [decodedCharacter]);
+
+  useEffect(() => {
+    loadKanjiData();
+  }, [loadKanjiData]);
 
   if (loading) {
     return (

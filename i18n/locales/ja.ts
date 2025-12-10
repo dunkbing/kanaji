@@ -69,6 +69,10 @@ export default {
     sessionComplete: 'セッション完了',
     cardsReviewed: '復習したカード',
     accuracy: '正解率',
+    neverReviewed: '未復習',
+    lastReviewToday: '最終復習: 今日',
+    lastReviewYesterday: '最終復習: 昨日',
+    lastReviewDaysAgo: '最終復習: {days}日前',
   },
   decks: {
     title: 'デッキ',

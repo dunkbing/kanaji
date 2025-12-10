@@ -69,6 +69,10 @@ export default {
     sessionComplete: 'Hoàn thành phiên',
     cardsReviewed: 'Thẻ đã ôn',
     accuracy: 'Độ chính xác',
+    neverReviewed: 'Chưa ôn tập',
+    lastReviewToday: 'Lần ôn cuối: Hôm nay',
+    lastReviewYesterday: 'Lần ôn cuối: Hôm qua',
+    lastReviewDaysAgo: 'Lần ôn cuối: {days} ngày trước',
   },
   decks: {
     title: 'Bộ thẻ',

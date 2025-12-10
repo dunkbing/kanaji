@@ -74,37 +74,27 @@ export default function DeckPracticeScreen() {
   );
 
   useEffect(() => {
-    loadDeckData();
+    (async () => {
+      if (!id) return;
+
+      try {
+        const deckId = parseInt(id, 10);
+        const [deckData, entriesData] = await Promise.all([
+          getLetterDeck(deckId),
+          getLetterDeckEntries(deckId),
+        ]);
+        setDeck(deckData);
+        setEntries(entriesData);
+      } catch (error) {
+        console.error("Failed to load deck:", error);
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, [id]);
 
-  // Reload SRS status when screen comes into focus (after returning from practice)
-  useFocusEffect(
-    useCallback(() => {
-      if (entries.length > 0) {
-        loadSrsStatus();
-      }
-    }, [entries, practiceType]),
-  );
-
-  const loadDeckData = async () => {
-    if (!id) return;
-
-    try {
-      const deckId = parseInt(id, 10);
-      const [deckData, entriesData] = await Promise.all([
-        getLetterDeck(deckId),
-        getLetterDeckEntries(deckId),
-      ]);
-      setDeck(deckData);
-      setEntries(entriesData);
-    } catch (error) {
-      console.error("Failed to load deck:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadSrsStatus = async () => {
+  const loadSrsStatus = useCallback(async () => {
+    if (!entries.length) return;
     const characters = entries.map((e) => e.character);
     const practiceTypeNum =
       practiceType === "writing"
@@ -112,7 +102,14 @@ export default function DeckPracticeScreen() {
         : PRACTICE_TYPE_READING;
     const statusMap = await getCharactersSrsStatus(characters, practiceTypeNum);
     setSrsStatusMap(statusMap);
-  };
+  }, [entries, practiceType]);
+
+  // Reload SRS status when screen comes into focus (after returning from practice)
+  useFocusEffect(
+    useCallback(() => {
+      loadSrsStatus();
+    }, [loadSrsStatus]),
+  );
 
   // Split characters into groups of GROUP_SIZE
   const groups: CharacterGroup[] = useMemo(() => {
@@ -137,18 +134,14 @@ export default function DeckPracticeScreen() {
 
   const startPractice = (group: CharacterGroup) => {
     const charactersParam = encodeURIComponent(group.characters.join(","));
-    router.push(
-      `/practice/${practiceType}?characters=${charactersParam}` as any,
-    );
+    router.push(`/practice/${practiceType}?characters=${charactersParam}`);
   };
 
   const startAllPractice = () => {
     const charactersParam = encodeURIComponent(
       entries.map((e) => e.character).join(","),
     );
-    router.push(
-      `/practice/${practiceType}?characters=${charactersParam}` as any,
-    );
+    router.push(`/practice/${practiceType}?characters=${charactersParam}`);
   };
 
   if (loading) {

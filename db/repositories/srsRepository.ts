@@ -452,3 +452,99 @@ export const getCharactersSrsStatus = async (
 
   return statusMap;
 };
+
+// Get deck-specific SRS stats
+export interface DeckSrsStats {
+  total: number;
+  mastered: number;
+  due: number;
+  newCount: number;
+  lastReview: number | null;
+}
+
+export const getDeckSrsStats = async (
+  deckId: number,
+  practiceType: number
+): Promise<DeckSrsStats> => {
+  const db = await getUserDatabase();
+  const now = Date.now();
+
+  // Get all characters in the deck
+  const deckEntries = await db.getAllAsync<{ character: string }>(
+    `SELECT character FROM letter_deck_entry WHERE deck_id = ?`,
+    [deckId]
+  );
+
+  if (deckEntries.length === 0) {
+    return { total: 0, mastered: 0, due: 0, newCount: 0, lastReview: null };
+  }
+
+  const characters = deckEntries.map((e) => e.character);
+  const placeholders = characters.map(() => '?').join(',');
+
+  // Get SRS cards for these characters
+  const results = await db.getAllAsync<{
+    key: string;
+    status: number;
+    last_review: number | null;
+    interval: number;
+  }>(
+    `SELECT key, status, last_review, interval FROM fsrs_card
+     WHERE key IN (${placeholders}) AND practice_type = ?`,
+    [...characters, practiceType]
+  );
+
+  // Create a map for quick lookup
+  const cardMap = new Map<string, { status: number; lastReview: number | null; interval: number }>();
+  let latestReview: number | null = null;
+
+  for (const row of results) {
+    cardMap.set(row.key, {
+      status: row.status,
+      lastReview: row.last_review,
+      interval: row.interval,
+    });
+    if (row.last_review && (!latestReview || row.last_review > latestReview)) {
+      latestReview = row.last_review;
+    }
+  }
+
+  let mastered = 0;
+  let due = 0;
+  let newCount = 0;
+
+  for (const char of characters) {
+    const card = cardMap.get(char);
+    if (!card) {
+      // No SRS card = new
+      newCount++;
+    } else {
+      switch (card.status) {
+        case 0: // new
+          newCount++;
+          break;
+        case 1: // learning
+        case 3: // relearning
+          due++;
+          break;
+        case 2: // review
+          if (card.lastReview && card.lastReview + (card.interval * 86400000) <= now) {
+            due++;
+          } else {
+            mastered++;
+          }
+          break;
+        default:
+          newCount++;
+      }
+    }
+  }
+
+  return {
+    total: characters.length,
+    mastered,
+    due,
+    newCount,
+    lastReview: latestReview,
+  };
+};
