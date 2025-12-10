@@ -17,6 +17,7 @@ import {
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
+  BASIC_HIRAGANA,
 } from "@/db";
 
 // Practice type constant
@@ -28,56 +29,6 @@ interface ReadingItem {
   options: string[];
   meanings: string[];
 }
-
-// Helper to generate wrong options from a pool of hiragana
-const HIRAGANA_POOL = [
-  "あ",
-  "い",
-  "う",
-  "え",
-  "お",
-  "か",
-  "き",
-  "く",
-  "け",
-  "こ",
-  "さ",
-  "し",
-  "す",
-  "せ",
-  "そ",
-  "た",
-  "ち",
-  "つ",
-  "て",
-  "と",
-  "な",
-  "に",
-  "ぬ",
-  "ね",
-  "の",
-  "は",
-  "ひ",
-  "ふ",
-  "へ",
-  "ほ",
-  "ま",
-  "み",
-  "む",
-  "め",
-  "も",
-  "や",
-  "ゆ",
-  "よ",
-  "ら",
-  "り",
-  "る",
-  "れ",
-  "ろ",
-  "わ",
-  "を",
-  "ん",
-];
 
 function generateOptions(
   correctReading: string,
@@ -98,7 +49,7 @@ function generateOptions(
   // Fill remaining with random hiragana if needed
   while (options.length < 4) {
     const randomHiragana =
-      HIRAGANA_POOL[Math.floor(Math.random() * HIRAGANA_POOL.length)];
+      BASIC_HIRAGANA[Math.floor(Math.random() * BASIC_HIRAGANA.length)];
     if (!options.includes(randomHiragana)) {
       options.push(randomHiragana);
     }

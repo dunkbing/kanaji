@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -6,34 +6,21 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
 
 import { ThemedText } from "@/components/themed-text";
+import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
+import { searchKanji, getRandomKanji, type KanjiSearchResult } from "@/db";
 
-// Sample kanji data for demonstration
-const SAMPLE_KANJI = [
-  { kanji: "日", meanings: ["day", "sun"], readings: ["ニチ", "ひ"] },
-  { kanji: "本", meanings: ["book", "origin"], readings: ["ホン", "もと"] },
-  { kanji: "人", meanings: ["person"], readings: ["ジン", "ひと"] },
-  { kanji: "大", meanings: ["big", "large"], readings: ["ダイ", "おお"] },
-  { kanji: "中", meanings: ["middle", "inside"], readings: ["チュウ", "なか"] },
-  { kanji: "国", meanings: ["country"], readings: ["コク", "くに"] },
-  { kanji: "年", meanings: ["year"], readings: ["ネン", "とし"] },
-  { kanji: "出", meanings: ["exit", "leave"], readings: ["シュツ", "で"] },
-  { kanji: "生", meanings: ["life", "birth"], readings: ["セイ", "い"] },
-  { kanji: "時", meanings: ["time", "hour"], readings: ["ジ", "とき"] },
-  { kanji: "行", meanings: ["go", "conduct"], readings: ["コウ", "い"] },
-  { kanji: "見", meanings: ["see", "look"], readings: ["ケン", "み"] },
-];
-
-const JLPT_LEVELS = ["N5", "N4", "N3", "N2", "N1"];
-const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"];
+const JLPT_LEVELS = [5, 4, 3, 2, 1];
+const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"] as const;
 
 export default function SearchScreen() {
   const { t } = useTranslation();
@@ -51,41 +38,82 @@ export default function SearchScreen() {
   const tintColor = useThemeColor({}, "tint");
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<typeof SAMPLE_KANJI>([]);
-  const [selectedJlpt, setSelectedJlpt] = useState<string | null>(null);
+  const [searchResults, setSearchResults] = useState<KanjiSearchResult[]>([]);
+  const [browseKanji, setBrowseKanji] = useState<KanjiSearchResult[]>([]);
+  const [selectedJlpt, setSelectedJlpt] = useState<number | null>(null);
   const [selectedStrokeCount, setSelectedStrokeCount] = useState<
-    number | string | null
+    number | null | "11+"
   >(null);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Load random kanji for browse section on mount
+  useEffect(() => {
+    const loadBrowseKanji = async () => {
+      const kanji = await getRandomKanji(12);
+      setBrowseKanji(kanji);
+    };
+    loadBrowseKanji();
+  }, []);
 
   const performSearch = useCallback(
-    debounce((query: string) => {
-      if (!query.trim()) {
-        setSearchResults([]);
-        return;
-      }
+    debounce(
+      async (
+        query: string,
+        jlpt: number | null,
+        strokes: number | null | "11+",
+      ) => {
+        // If no query and no filters, clear results
+        if (!query.trim() && !jlpt && strokes === null) {
+          setSearchResults([]);
+          setIsSearching(false);
+          return;
+        }
 
-      // Simple search implementation
-      const results = SAMPLE_KANJI.filter(
-        (k) =>
-          k.kanji.includes(query) ||
-          k.meanings.some((m) =>
-            m.toLowerCase().includes(query.toLowerCase()),
-          ) ||
-          k.readings.some((r) => r.includes(query)),
-      );
-      setSearchResults(results);
-    }, 300),
+        setIsSearching(true);
+        try {
+          const results = await searchKanji({
+            query: query.trim() || undefined,
+            jlptLevel: jlpt || undefined,
+            strokeCount:
+              strokes === "11+" ? null : strokes === null ? undefined : strokes,
+            limit: 50,
+          });
+          setSearchResults(results);
+        } catch (error) {
+          console.error("Search error:", error);
+          setSearchResults([]);
+        } finally {
+          setIsSearching(false);
+        }
+      },
+      300,
+    ),
     [],
   );
 
   const handleSearchChange = (text: string) => {
     setSearchQuery(text);
-    performSearch(text);
+    performSearch(text, selectedJlpt, selectedStrokeCount);
+  };
+
+  const handleJlptSelect = (level: number) => {
+    const newJlpt = selectedJlpt === level ? null : level;
+    setSelectedJlpt(newJlpt);
+    performSearch(searchQuery, newJlpt, selectedStrokeCount);
+  };
+
+  const handleStrokeCountSelect = (count: number | "11+") => {
+    const newStroke = selectedStrokeCount === count ? null : count;
+    setSelectedStrokeCount(newStroke);
+    performSearch(searchQuery, selectedJlpt, newStroke);
   };
 
   const handleKanjiPress = (kanji: string) => {
     router.push(`/kanji/${encodeURIComponent(kanji)}`);
   };
+
+  const hasActiveFilters =
+    searchQuery.trim() || selectedJlpt || selectedStrokeCount !== null;
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
@@ -125,9 +153,7 @@ export default function SearchScreen() {
                     { backgroundColor: inputBgColor },
                     selectedJlpt === level && { backgroundColor: tintColor },
                   ]}
-                  onPress={() =>
-                    setSelectedJlpt(selectedJlpt === level ? null : level)
-                  }
+                  onPress={() => handleJlptSelect(level)}
                 >
                   <Text
                     style={[
@@ -136,7 +162,7 @@ export default function SearchScreen() {
                       selectedJlpt === level && { color: "#FFFFFF" },
                     ]}
                   >
-                    {level}
+                    N{level}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -160,11 +186,7 @@ export default function SearchScreen() {
                       backgroundColor: tintColor,
                     },
                   ]}
-                  onPress={() =>
-                    setSelectedStrokeCount(
-                      selectedStrokeCount === count ? null : count,
-                    )
-                  }
+                  onPress={() => handleStrokeCountSelect(count)}
                 >
                   <Text
                     style={[
@@ -181,11 +203,18 @@ export default function SearchScreen() {
           </ScrollView>
         </View>
 
+        {/* Loading Indicator */}
+        {isSearching && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="small" color={tintColor} />
+          </View>
+        )}
+
         {/* Search Results */}
         {searchResults.length > 0 && (
           <View style={styles.section}>
             <ThemedText type="subtitle" style={styles.sectionTitle}>
-              Results ({searchResults.length})
+              {t("search.title")} ({searchResults.length})
             </ThemedText>
             <View style={styles.resultsGrid}>
               {searchResults.map((result) => (
@@ -198,11 +227,13 @@ export default function SearchScreen() {
                   <Text style={[styles.resultKanji, { color: textColor }]}>
                     {result.kanji}
                   </Text>
-                  <ThemedText style={styles.resultMeaning}>
-                    {result.meanings[0]}
+                  <ThemedText style={styles.resultMeaning} numberOfLines={1}>
+                    {i18n.language === "vi" && result.meaningsVi.length > 0
+                      ? result.meaningsVi[0]
+                      : result.meanings[0] || ""}
                   </ThemedText>
-                  <ThemedText style={styles.resultReading}>
-                    {result.readings[0]}
+                  <ThemedText style={styles.resultReading} numberOfLines={1}>
+                    {result.readings[0] || ""}
                   </ThemedText>
                 </Card>
               ))}
@@ -210,23 +241,34 @@ export default function SearchScreen() {
           </View>
         )}
 
-        {/* Browse Kanji */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            Browse Kanji
-          </ThemedText>
-          <View style={styles.browseGrid}>
-            {SAMPLE_KANJI.slice(0, 12).map((k) => (
-              <TouchableOpacity
-                key={k.kanji}
-                style={styles.browseItem}
-                onPress={() => handleKanjiPress(k.kanji)}
-              >
-                <KanjiThumbnail character={k.kanji} size={50} />
-              </TouchableOpacity>
-            ))}
+        {/* No Results Message */}
+        {hasActiveFilters && !isSearching && searchResults.length === 0 && (
+          <View style={styles.noResultsContainer}>
+            <ThemedText style={styles.noResultsText}>
+              {t("search.noResults")}
+            </ThemedText>
           </View>
-        </View>
+        )}
+
+        {/* Browse Kanji (only show when no active search/filters) */}
+        {!hasActiveFilters && browseKanji.length > 0 && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              Browse Kanji
+            </ThemedText>
+            <View style={styles.browseGrid}>
+              {browseKanji.map((k) => (
+                <TouchableOpacity
+                  key={k.kanji}
+                  style={styles.browseItem}
+                  onPress={() => handleKanjiPress(k.kanji)}
+                >
+                  <KanjiThumbnail character={k.kanji} size={50} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -275,6 +317,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
   },
+  loadingContainer: {
+    alignItems: "center",
+    paddingVertical: 16,
+  },
   resultsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -296,6 +342,13 @@ const styles = StyleSheet.create({
   resultReading: {
     fontSize: 10,
     opacity: 0.5,
+  },
+  noResultsContainer: {
+    alignItems: "center",
+    paddingVertical: 32,
+  },
+  noResultsText: {
+    opacity: 0.6,
   },
   browseGrid: {
     flexDirection: "row",

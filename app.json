@@ -9,7 +9,8 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "kanaji.db99.dev.kanajiIOS"
     },
     "android": {
       "adaptiveIcon": {

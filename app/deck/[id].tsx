@@ -1,38 +1,39 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, View, Text, TouchableOpacity, Alert } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { useTranslation } from 'react-i18next';
+import { useState, useEffect, useCallback } from "react";
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { useTranslation } from "react-i18next";
 
-import { ThemedText } from '@/components/themed-text';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { Card, Button } from '@/components/ui';
-import { KanjiThumbnail } from '@/components/kanji';
+import { ThemedText } from "@/components/themed-text";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { Card, Button } from "@/components/ui";
+import { KanjiThumbnail } from "@/components/kanji";
 import {
   getLetterDeck,
   getLetterDeckEntries,
   deleteLetterDeck,
   removeLetterDeckEntry,
-} from '@/db';
-import type { LetterDeck, LetterDeckEntry } from '@/types';
+} from "@/db";
+import type { LetterDeck, LetterDeckEntry } from "@/types";
 
 export default function DeckDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const backgroundColor = useThemeColor({}, 'background');
-  const tintColor = useThemeColor({}, 'tint');
-  const textColor = useThemeColor({}, 'text');
+  const backgroundColor = useThemeColor({}, "background");
+  const tintColor = useThemeColor({}, "tint");
 
   const [deck, setDeck] = useState<LetterDeck | null>(null);
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadDeckData();
-  }, [id]);
-
-  const loadDeckData = async () => {
+  const loadDeckData = useCallback(async () => {
     if (!id) return;
 
     try {
@@ -44,41 +45,41 @@ export default function DeckDetailScreen() {
       setDeck(deckData);
       setEntries(entriesData);
     } catch (error) {
-      console.error('Failed to load deck:', error);
+      console.error("Failed to load deck:", error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    loadDeckData();
+  }, [loadDeckData]);
 
   const handleDeleteDeck = () => {
-    Alert.alert(
-      t('decks.deleteDeck'),
-      t('decks.confirmDelete'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'),
-          style: 'destructive',
-          onPress: async () => {
-            if (deck) {
-              await deleteLetterDeck(deck.id);
-              router.back();
-            }
-          },
+    Alert.alert(t("decks.deleteDeck"), t("decks.confirmDelete"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: async () => {
+          if (deck) {
+            await deleteLetterDeck(deck.id);
+            router.back();
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleRemoveCharacter = (character: string) => {
     Alert.alert(
-      t('decks.removeCharacter'),
+      t("decks.removeCharacter"),
       `Remove "${character}" from this deck?`,
       [
-        { text: t('common.cancel'), style: 'cancel' },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: t('common.delete'),
-          style: 'destructive',
+          text: t("common.delete"),
+          style: "destructive",
           onPress: async () => {
             if (deck) {
               await removeLetterDeckEntry(deck.id, character);
@@ -86,18 +87,18 @@ export default function DeckDetailScreen() {
             }
           },
         },
-      ]
+      ],
     );
   };
 
-  const handleStartPractice = (type: 'writing' | 'reading') => {
+  const handleStartPractice = (type: "writing" | "reading") => {
     router.push(`/practice/${type}?deckId=${id}`);
   };
 
   if (loading) {
     return (
       <View style={[styles.container, styles.centered, { backgroundColor }]}>
-        <ThemedText>{t('common.loading')}</ThemedText>
+        <ThemedText>{t("common.loading")}</ThemedText>
       </View>
     );
   }
@@ -117,7 +118,9 @@ export default function DeckDetailScreen() {
           title: deck.name,
           headerRight: () => (
             <TouchableOpacity onPress={() => router.push(`/deck/edit/${id}`)}>
-              <ThemedText style={{ color: tintColor }}>{t('common.edit')}</ThemedText>
+              <ThemedText style={{ color: tintColor }}>
+                {t("common.edit")}
+              </ThemedText>
             </TouchableOpacity>
           ),
         }}
@@ -130,20 +133,31 @@ export default function DeckDetailScreen() {
         <Card variant="elevated" style={styles.infoCard}>
           <View style={styles.infoRow}>
             <View style={styles.infoItem}>
-              <ThemedText style={styles.infoLabel}>{t('decks.characters')}</ThemedText>
-              <ThemedText type="title" style={[styles.infoValue, { color: tintColor }]}>
+              <ThemedText style={styles.infoLabel}>
+                {t("decks.characters")}
+              </ThemedText>
+              <ThemedText
+                type="title"
+                style={[styles.infoValue, { color: tintColor }]}
+              >
                 {entries.length}
               </ThemedText>
             </View>
             <View style={styles.infoItem}>
               <ThemedText style={styles.infoLabel}>New</ThemedText>
-              <ThemedText type="title" style={[styles.infoValue, { color: tintColor }]}>
+              <ThemedText
+                type="title"
+                style={[styles.infoValue, { color: tintColor }]}
+              >
                 {entries.length}
               </ThemedText>
             </View>
             <View style={styles.infoItem}>
               <ThemedText style={styles.infoLabel}>Due</ThemedText>
-              <ThemedText type="title" style={[styles.infoValue, { color: tintColor }]}>
+              <ThemedText
+                type="title"
+                style={[styles.infoValue, { color: tintColor }]}
+              >
                 0
               </ThemedText>
             </View>
@@ -153,16 +167,16 @@ export default function DeckDetailScreen() {
         {/* Practice Buttons */}
         <View style={styles.practiceButtons}>
           <Button
-            title={t('practice.writing')}
-            onPress={() => handleStartPractice('writing')}
+            title={t("practice.writing")}
+            onPress={() => handleStartPractice("writing")}
             variant="primary"
             size="large"
             style={styles.practiceButton}
             disabled={entries.length === 0}
           />
           <Button
-            title={t('practice.reading')}
-            onPress={() => handleStartPractice('reading')}
+            title={t("practice.reading")}
+            onPress={() => handleStartPractice("reading")}
             variant="outline"
             size="large"
             style={styles.practiceButton}
@@ -173,17 +187,21 @@ export default function DeckDetailScreen() {
         {/* Characters Grid */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <ThemedText type="subtitle">{t('decks.characters')}</ThemedText>
+            <ThemedText type="subtitle">{t("decks.characters")}</ThemedText>
             <TouchableOpacity onPress={() => router.push(`/deck/edit/${id}`)}>
-              <ThemedText style={{ color: tintColor }}>{t('decks.addCharacters')}</ThemedText>
+              <ThemedText style={{ color: tintColor }}>
+                {t("decks.addCharacters")}
+              </ThemedText>
             </TouchableOpacity>
           </View>
 
           {entries.length === 0 ? (
             <Card variant="outlined" style={styles.emptyCard}>
-              <ThemedText style={styles.emptyText}>{t('decks.emptyDeck')}</ThemedText>
+              <ThemedText style={styles.emptyText}>
+                {t("decks.emptyDeck")}
+              </ThemedText>
               <Button
-                title={t('decks.addCharacters')}
+                title={t("decks.addCharacters")}
                 onPress={() => router.push(`/deck/edit/${id}`)}
                 variant="outline"
                 size="small"
@@ -196,7 +214,9 @@ export default function DeckDetailScreen() {
                 <TouchableOpacity
                   key={entry.character}
                   style={styles.characterItem}
-                  onPress={() => router.push(`/kanji/${encodeURIComponent(entry.character)}`)}
+                  onPress={() =>
+                    router.push(`/kanji/${encodeURIComponent(entry.character)}`)
+                  }
                   onLongPress={() => handleRemoveCharacter(entry.character)}
                 >
                   <KanjiThumbnail character={entry.character} size={60} />
@@ -213,7 +233,7 @@ export default function DeckDetailScreen() {
               Danger Zone
             </ThemedText>
             <Button
-              title={t('decks.deleteDeck')}
+              title={t("decks.deleteDeck")}
               onPress={handleDeleteDeck}
               variant="danger"
               size="medium"
@@ -230,8 +250,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   content: {
     padding: 16,
@@ -241,11 +261,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexDirection: "row",
+    justifyContent: "space-around",
   },
   infoItem: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   infoLabel: {
     fontSize: 12,
@@ -256,7 +276,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
   },
   practiceButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginBottom: 24,
   },
@@ -267,13 +287,13 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 12,
   },
   emptyCard: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 32,
   },
   emptyText: {
@@ -284,18 +304,18 @@ const styles = StyleSheet.create({
     minWidth: 150,
   },
   charactersGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   characterItem: {
     marginBottom: 4,
   },
   dangerCard: {
-    borderColor: '#FCA5A5',
+    borderColor: "#FCA5A5",
   },
   dangerTitle: {
-    color: '#EF4444',
+    color: "#EF4444",
     marginBottom: 12,
   },
 });

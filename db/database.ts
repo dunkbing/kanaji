@@ -10,7 +10,7 @@ const APP_DATA_DB_NAME = "kanaji_data.db";
 const USER_DATA_DB_NAME = "kanaji_user.db";
 
 // Basic hiragana characters
-const BASIC_HIRAGANA = [
+export const BASIC_HIRAGANA = [
   "あ",
   "い",
   "う",
@@ -60,7 +60,7 @@ const BASIC_HIRAGANA = [
 ];
 
 // Basic katakana characters
-const BASIC_KATAKANA = [
+export const BASIC_KATAKANA = [
   "ア",
   "イ",
   "ウ",

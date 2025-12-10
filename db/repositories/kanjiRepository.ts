@@ -380,3 +380,212 @@ export const getExpressionsContainingCharacter = async (
     meaningVi: r.meaning_vi,
   }));
 };
+
+// Search result type for search screen
+export interface KanjiSearchResult {
+  kanji: string;
+  meanings: string[];
+  meaningsVi: string[];
+  readings: string[];
+  strokeCount: number;
+  jlptLevel?: number;
+}
+
+// Advanced search with filters
+export const searchKanji = async (options: {
+  query?: string;
+  jlptLevel?: number;
+  strokeCount?: number | null; // null for 11+
+  limit?: number;
+}): Promise<KanjiSearchResult[]> => {
+  const db = await getAppDataDatabase();
+  const { query, jlptLevel, strokeCount, limit = 50 } = options;
+
+  let kanjiSet = new Set<string>();
+  let hasFilter = false;
+
+  // Filter by JLPT level
+  if (jlptLevel) {
+    hasFilter = true;
+    const jlptResults = await db.getAllAsync<{ kanji: string }>(
+      `SELECT DISTINCT kanji FROM kanji_classification WHERE class = ?`,
+      [`n${jlptLevel}`]
+    );
+    jlptResults.forEach((r) => kanjiSet.add(r.kanji));
+  }
+
+  // Filter by stroke count
+  if (strokeCount !== undefined) {
+    hasFilter = true;
+    let strokeResults: { character: string }[];
+
+    if (strokeCount === null) {
+      // 11+ strokes
+      strokeResults = await db.getAllAsync<{ character: string }>(
+        `SELECT character FROM character_stroke
+         GROUP BY character
+         HAVING COUNT(*) >= 11`
+      );
+    } else {
+      strokeResults = await db.getAllAsync<{ character: string }>(
+        `SELECT character FROM character_stroke
+         GROUP BY character
+         HAVING COUNT(*) = ?`,
+        [strokeCount]
+      );
+    }
+
+    const strokeSet = new Set(strokeResults.map((r) => r.character));
+
+    if (jlptLevel) {
+      // Intersect with JLPT results
+      kanjiSet = new Set([...kanjiSet].filter((k) => strokeSet.has(k)));
+    } else {
+      kanjiSet = strokeSet;
+    }
+  }
+
+  // Search by query
+  if (query && query.trim()) {
+    const q = query.trim();
+    let queryResults: string[] = [];
+
+    // Exact character match
+    if (q.length === 1) {
+      const exact = await db.getFirstAsync<{ kanji: string }>(
+        `SELECT kanji FROM kanji_data WHERE kanji = ?`,
+        [q]
+      );
+      if (exact) {
+        queryResults.push(exact.kanji);
+      }
+    }
+
+    // Search in meanings
+    const meaningResults = await db.getAllAsync<{ kanji: string }>(
+      `SELECT DISTINCT kanji FROM kanji_meaning
+       WHERE meaning LIKE ? OR meaning_vi LIKE ?`,
+      [`%${q}%`, `%${q}%`]
+    );
+    meaningResults.forEach((r) => {
+      if (!queryResults.includes(r.kanji)) {
+        queryResults.push(r.kanji);
+      }
+    });
+
+    // Search in readings
+    const readingResults = await db.getAllAsync<{ kanji: string }>(
+      `SELECT DISTINCT kanji FROM kanji_reading WHERE reading LIKE ?`,
+      [`%${q}%`]
+    );
+    readingResults.forEach((r) => {
+      if (!queryResults.includes(r.kanji)) {
+        queryResults.push(r.kanji);
+      }
+    });
+
+    if (hasFilter) {
+      // Intersect with filter results
+      kanjiSet = new Set(queryResults.filter((k) => kanjiSet.has(k)));
+    } else {
+      kanjiSet = new Set(queryResults);
+    }
+  }
+
+  // If no filters and no query, return empty
+  if (!hasFilter && (!query || !query.trim())) {
+    return [];
+  }
+
+  // Get full info for each kanji
+  const results: KanjiSearchResult[] = [];
+  const kanjiList = Array.from(kanjiSet).slice(0, limit);
+
+  for (const kanji of kanjiList) {
+    // Get meanings
+    const meanings = await db.getAllAsync<{ meaning: string; meaning_vi: string | null }>(
+      `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
+      [kanji]
+    );
+
+    // Get readings
+    const readings = await db.getAllAsync<{ reading: string }>(
+      `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
+      [kanji]
+    );
+
+    // Get stroke count
+    const strokeData = await db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
+      [kanji]
+    );
+
+    // Get JLPT level
+    const jlpt = await db.getFirstAsync<{ class: string }>(
+      `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
+      [kanji]
+    );
+
+    results.push({
+      kanji,
+      meanings: meanings.map((m) => m.meaning),
+      meaningsVi: meanings.filter((m) => m.meaning_vi).map((m) => m.meaning_vi!),
+      readings: readings.map((r) => r.reading),
+      strokeCount: strokeData?.count || 0,
+      jlptLevel: jlpt ? parseInt(jlpt.class.replace('n', ''), 10) : undefined,
+    });
+  }
+
+  return results;
+};
+
+// Get random kanji for browse section
+export const getRandomKanji = async (
+  count = 12
+): Promise<KanjiSearchResult[]> => {
+  const db = await getAppDataDatabase();
+
+  // Get random kanji that have stroke data
+  const kanjiList = await db.getAllAsync<{ kanji: string }>(
+    `SELECT DISTINCT kd.kanji FROM kanji_data kd
+     INNER JOIN character_stroke cs ON kd.kanji = cs.character
+     ORDER BY RANDOM()
+     LIMIT ?`,
+    [count]
+  );
+
+  const results: KanjiSearchResult[] = [];
+
+  for (const { kanji } of kanjiList) {
+    const meanings = await db.getAllAsync<{ meaning: string; meaning_vi: string | null }>(
+      `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
+      [kanji]
+    );
+
+    const readings = await db.getAllAsync<{ reading: string }>(
+      `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
+      [kanji]
+    );
+
+    const strokeData = await db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
+      [kanji]
+    );
+
+    const jlpt = await db.getFirstAsync<{ class: string }>(
+      `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
+      [kanji]
+    );
+
+    results.push({
+      kanji,
+      meanings: meanings.map((m) => m.meaning),
+      meaningsVi: meanings.filter((m) => m.meaning_vi).map((m) => m.meaning_vi!),
+      readings: readings.map((r) => r.reading),
+      strokeCount: strokeData?.count || 0,
+      jlptLevel: jlpt ? parseInt(jlpt.class.replace('n', ''), 10) : undefined,
+    });
+  }
+
+  return results;
+};
