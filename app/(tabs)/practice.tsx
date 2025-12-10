@@ -175,6 +175,9 @@ export default function PracticeScreen() {
   const [decks, setDecks] = useState<DeckWithStats[]>([]);
   const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
   const [practiceType, setPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
+  const [activeTab, setActiveTab] = useState<"characters" | "vocab">(
+    "characters",
+  );
 
   const loadDecks = useCallback(async () => {
     try {
@@ -270,258 +273,396 @@ export default function PracticeScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
+      {/* Top-level Tab Switch */}
+      <View style={[styles.topTabsContainer, { backgroundColor }]}>
+        <TouchableOpacity
+          style={[
+            styles.topTab,
+            activeTab === "characters" && [
+              styles.topTabActive,
+              { borderBottomColor: tintColor },
+            ],
+          ]}
+          onPress={() => setActiveTab("characters")}
+        >
+          <Text
+            style={[
+              styles.topTabText,
+              { color: activeTab === "characters" ? tintColor : textColor },
+              activeTab === "characters" && styles.topTabTextActive,
+            ]}
+          >
+            {t("practice.characters")}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.topTab,
+            activeTab === "vocab" && [
+              styles.topTabActive,
+              { borderBottomColor: tintColor },
+            ],
+          ]}
+          onPress={() => setActiveTab("vocab")}
+        >
+          <Text
+            style={[
+              styles.topTabText,
+              { color: activeTab === "vocab" ? tintColor : textColor },
+              activeTab === "vocab" && styles.topTabTextActive,
+            ]}
+          >
+            {t("practice.vocab")}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
       >
-        {/* Practice Type Toggle */}
-        <View style={styles.toggleRow}>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              { backgroundColor: practiceType === 0 ? tintColor : cardBgColor },
-            ]}
-            onPress={() => setPracticeType(0)}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                { color: practiceType === 0 ? "#FFF" : textColor },
-              ]}
-            >
-              {t("practice.writing")}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleButton,
-              { backgroundColor: practiceType === 1 ? tintColor : cardBgColor },
-            ]}
-            onPress={() => setPracticeType(1)}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                { color: practiceType === 1 ? "#FFF" : textColor },
-              ]}
-            >
-              {t("practice.reading")}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Deck List */}
-        {decks.map((deck) => {
-          const isExpanded = expandedDeckId === deck.id;
-          const stats = deck.srsStats;
-          const completion = stats ? stats.mastered / (stats.total || 1) : 0;
-
-          return (
-            <Card
-              key={deck.id}
-              variant="outlined"
-              style={[styles.deckCard, isExpanded && styles.deckCardExpanded]}
-            >
-              {/* Deck Header */}
+        {activeTab === "characters" ? (
+          <>
+            {/* Practice Type Toggle */}
+            <View style={styles.toggleRow}>
               <TouchableOpacity
-                style={styles.deckHeader}
-                onPress={() => handleDeckPress(deck.id)}
-                activeOpacity={0.7}
+                style={[
+                  styles.toggleButton,
+                  {
+                    backgroundColor:
+                      practiceType === 0 ? tintColor : cardBgColor,
+                  },
+                ]}
+                onPress={() => setPracticeType(0)}
               >
-                <View style={styles.deckInfo}>
-                  <ThemedText type="defaultSemiBold" style={styles.deckName}>
-                    {deck.name}
-                  </ThemedText>
-                  <ThemedText style={styles.lastReview}>
-                    {formatLastReview(stats?.lastReview ?? null, t)}
-                  </ThemedText>
-                </View>
-                <View style={styles.deckRight}>
-                  <View style={styles.countBadges}>
-                    <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
-                      {stats?.due ?? 0}
-                    </Text>
-                    <Text style={styles.countDivider}>|</Text>
-                    <Text style={[styles.countBadge, { color: tintColor }]}>
-                      {stats?.newCount ?? 0}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.chevronButton}
-                    onPress={() => handleChevronPress(deck.id)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Text style={[styles.chevron, { color: textColor }]}>
-                      ›
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                <Text
+                  style={[
+                    styles.toggleText,
+                    { color: practiceType === 0 ? "#FFF" : textColor },
+                  ]}
+                >
+                  {t("practice.writing")}
+                </Text>
               </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.toggleButton,
+                  {
+                    backgroundColor:
+                      practiceType === 1 ? tintColor : cardBgColor,
+                  },
+                ]}
+                onPress={() => setPracticeType(1)}
+              >
+                <Text
+                  style={[
+                    styles.toggleText,
+                    { color: practiceType === 1 ? "#FFF" : textColor },
+                  ]}
+                >
+                  {t("practice.reading")}
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-              {/* Expanded Content */}
-              {isExpanded && stats && (
-                <View style={styles.expandedContent}>
-                  <View style={styles.statsSection}>
-                    {/* Stats List */}
-                    <View style={styles.statsList}>
-                      <TouchableOpacity
-                        style={[
-                          styles.statRow,
-                          { backgroundColor: cardBgColor },
-                        ]}
-                        onPress={() => handlePracticeByStatus(deck.id, "all")}
-                        disabled={stats.total === 0}
+            {/* Deck List */}
+            {decks.map((deck) => {
+              const isExpanded = expandedDeckId === deck.id;
+              const stats = deck.srsStats;
+              const completion = stats
+                ? stats.mastered / (stats.total || 1)
+                : 0;
+
+              return (
+                <Card
+                  key={deck.id}
+                  variant="outlined"
+                  style={[
+                    styles.deckCard,
+                    isExpanded && styles.deckCardExpanded,
+                  ]}
+                >
+                  {/* Deck Header */}
+                  <TouchableOpacity
+                    style={styles.deckHeader}
+                    onPress={() => handleDeckPress(deck.id)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.deckInfo}>
+                      <ThemedText
+                        type="defaultSemiBold"
+                        style={styles.deckName}
                       >
-                        <View
-                          style={[
-                            styles.statDot,
-                            { backgroundColor: "#8E8E93" },
-                          ]}
-                        />
-                        <ThemedText style={styles.statLabel}>Total</ThemedText>
-                        <ThemedText
-                          style={[styles.statValue, { color: tintColor }]}
-                        >
-                          {stats.total}
-                        </ThemedText>
-                        <Text
-                          style={[styles.statChevron, { color: textColor }]}
-                        >
-                          ›
+                        {deck.name}
+                      </ThemedText>
+                      <ThemedText style={styles.lastReview}>
+                        {formatLastReview(stats?.lastReview ?? null, t)}
+                      </ThemedText>
+                    </View>
+                    <View style={styles.deckRight}>
+                      <View style={styles.countBadges}>
+                        <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                          {stats?.due ?? 0}
                         </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[
-                          styles.statRow,
-                          { backgroundColor: cardBgColor },
-                        ]}
-                        onPress={() =>
-                          handlePracticeByStatus(deck.id, "mastered")
-                        }
-                        disabled={stats.mastered === 0}
-                      >
-                        <View
-                          style={[
-                            styles.statDot,
-                            { backgroundColor: successColor },
-                          ]}
-                        />
-                        <ThemedText style={styles.statLabel}>Done</ThemedText>
-                        <ThemedText
-                          style={[styles.statValue, { color: tintColor }]}
-                        >
-                          {stats.mastered}
-                        </ThemedText>
-                        <Text
-                          style={[styles.statChevron, { color: textColor }]}
-                        >
-                          ›
+                        <Text style={styles.countDivider}>|</Text>
+                        <Text style={[styles.countBadge, { color: tintColor }]}>
+                          {stats?.newCount ?? 0}
                         </Text>
-                      </TouchableOpacity>
-
+                      </View>
                       <TouchableOpacity
-                        style={[
-                          styles.statRow,
-                          { backgroundColor: cardBgColor },
-                        ]}
-                        onPress={() => handlePracticeByStatus(deck.id, "due")}
-                        disabled={stats.due === 0}
+                        style={styles.chevronButton}
+                        onPress={() => handleChevronPress(deck.id)}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
-                        <View
-                          style={[
-                            styles.statDot,
-                            { backgroundColor: "#FFD60A" },
-                          ]}
-                        />
-                        <ThemedText style={styles.statLabel}>Due</ThemedText>
-                        <ThemedText
-                          style={[styles.statValue, { color: tintColor }]}
-                        >
-                          {stats.due}
-                        </ThemedText>
-                        <Text
-                          style={[styles.statChevron, { color: textColor }]}
-                        >
-                          ›
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[
-                          styles.statRow,
-                          { backgroundColor: cardBgColor },
-                        ]}
-                        onPress={() => handlePracticeByStatus(deck.id, "new")}
-                        disabled={stats.newCount === 0}
-                      >
-                        <View
-                          style={[
-                            styles.statDot,
-                            { backgroundColor: tintColor },
-                          ]}
-                        />
-                        <ThemedText style={styles.statLabel}>New</ThemedText>
-                        <ThemedText
-                          style={[styles.statValue, { color: tintColor }]}
-                        >
-                          {stats.newCount}
-                        </ThemedText>
-                        <Text
-                          style={[styles.statChevron, { color: textColor }]}
-                        >
+                        <Text style={[styles.chevron, { color: textColor }]}>
                           ›
                         </Text>
                       </TouchableOpacity>
                     </View>
+                  </TouchableOpacity>
 
-                    {/* Completion Ring */}
-                    <CompletionRing
-                      completion={completion}
-                      size={120}
-                      strokeWidth={10}
-                      stats={stats}
-                    />
-                  </View>
+                  {/* Expanded Content */}
+                  {isExpanded && stats && (
+                    <View style={styles.expandedContent}>
+                      <View style={styles.statsSection}>
+                        {/* Stats List */}
+                        <View style={styles.statsList}>
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "all")
+                            }
+                            disabled={stats.total === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: "#8E8E93" },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              Total
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.total}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
 
-                  {/* Daily Practice Buttons */}
-                  <View style={styles.dailyPractice}>
-                    <ThemedText
-                      style={[styles.dailyPracticeTitle, { color: tintColor }]}
-                    >
-                      Daily practice
-                    </ThemedText>
-                    <View style={styles.practiceButtons}>
-                      <Button
-                        title={`New (${stats.newCount})`}
-                        onPress={() => handlePracticeNew(deck.id)}
-                        variant="primary"
-                        size="medium"
-                        style={styles.practiceButton}
-                        disabled={stats.newCount === 0}
-                      />
-                      <Button
-                        title={`Due (${stats.due})`}
-                        onPress={() => handlePracticeDue(deck.id)}
-                        variant="primary"
-                        size="medium"
-                        style={styles.practiceButton}
-                        disabled={stats.due === 0}
-                      />
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "mastered")
+                            }
+                            disabled={stats.mastered === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: successColor },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              Done
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.mastered}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "due")
+                            }
+                            disabled={stats.due === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: "#FFD60A" },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              Due
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.due}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[
+                              styles.statRow,
+                              { backgroundColor: cardBgColor },
+                            ]}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "new")
+                            }
+                            disabled={stats.newCount === 0}
+                          >
+                            <View
+                              style={[
+                                styles.statDot,
+                                { backgroundColor: tintColor },
+                              ]}
+                            />
+                            <ThemedText style={styles.statLabel}>
+                              New
+                            </ThemedText>
+                            <ThemedText
+                              style={[styles.statValue, { color: tintColor }]}
+                            >
+                              {stats.newCount}
+                            </ThemedText>
+                            <Text
+                              style={[styles.statChevron, { color: textColor }]}
+                            >
+                              ›
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* Completion Ring */}
+                        <CompletionRing
+                          completion={completion}
+                          size={120}
+                          strokeWidth={10}
+                          stats={stats}
+                        />
+                      </View>
+
+                      {/* Daily Practice Buttons */}
+                      <View style={styles.dailyPractice}>
+                        <ThemedText
+                          style={[
+                            styles.dailyPracticeTitle,
+                            { color: tintColor },
+                          ]}
+                        >
+                          Daily practice
+                        </ThemedText>
+                        <View style={styles.practiceButtons}>
+                          <Button
+                            title={`New (${stats.newCount})`}
+                            onPress={() => handlePracticeNew(deck.id)}
+                            variant="primary"
+                            size="medium"
+                            style={styles.practiceButton}
+                            disabled={stats.newCount === 0}
+                          />
+                          <Button
+                            title={`Due (${stats.due})`}
+                            onPress={() => handlePracticeDue(deck.id)}
+                            variant="primary"
+                            size="medium"
+                            style={styles.practiceButton}
+                            disabled={stats.due === 0}
+                          />
+                        </View>
+                      </View>
                     </View>
-                  </View>
+                  )}
+                </Card>
+              );
+            })}
+
+            {decks.length === 0 && (
+              <Card variant="outlined">
+                <ThemedText style={styles.emptyText}>
+                  {t("decks.emptyDeck")}
+                </ThemedText>
+              </Card>
+            )}
+          </>
+        ) : (
+          <>
+            {/* Vocabulary Practice Section */}
+            <Card variant="outlined" style={styles.vocabCard}>
+              <TouchableOpacity
+                style={styles.vocabOption}
+                onPress={() => router.push("/practice/vocab?mode=flashcard")}
+              >
+                <View style={styles.vocabOptionInfo}>
+                  <ThemedText type="defaultSemiBold">
+                    {t("practice.vocabFlashcard")}
+                  </ThemedText>
+                  <ThemedText style={styles.vocabOptionDesc}>
+                    {t("practice.vocabFlashcardDesc")}
+                  </ThemedText>
                 </View>
-              )}
+                <Text style={[styles.chevron, { color: textColor }]}>›</Text>
+              </TouchableOpacity>
             </Card>
-          );
-        })}
 
-        {decks.length === 0 && (
-          <Card variant="outlined">
-            <ThemedText style={styles.emptyText}>
-              {t("decks.emptyDeck")}
+            <Card variant="outlined" style={styles.vocabCard}>
+              <TouchableOpacity
+                style={styles.vocabOption}
+                onPress={() => router.push("/practice/vocab?mode=reading")}
+              >
+                <View style={styles.vocabOptionInfo}>
+                  <ThemedText type="defaultSemiBold">
+                    {t("practice.vocabReading")}
+                  </ThemedText>
+                  <ThemedText style={styles.vocabOptionDesc}>
+                    {t("practice.vocabReadingDesc")}
+                  </ThemedText>
+                </View>
+                <Text style={[styles.chevron, { color: textColor }]}>›</Text>
+              </TouchableOpacity>
+            </Card>
+
+            {/* JLPT Level Options */}
+            <ThemedText type="subtitle" style={styles.jlptSectionTitle}>
+              {t("search.byJLPT")}
             </ThemedText>
-          </Card>
+            <View style={styles.jlptRow}>
+              {[5, 4, 3, 2, 1].map((level) => (
+                <TouchableOpacity
+                  key={level}
+                  style={[styles.jlptButton, { backgroundColor: cardBgColor }]}
+                  onPress={() =>
+                    router.push(
+                      `/practice/vocab?mode=flashcard&jlptLevel=${level}`,
+                    )
+                  }
+                >
+                  <Text style={[styles.jlptButtonText, { color: textColor }]}>
+                    N{level}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
         )}
       </ScrollView>
 
@@ -540,6 +681,30 @@ export default function PracticeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  topTabsContainer: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(128, 128, 128, 0.2)",
+  },
+  topTab: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  topTabActive: {
+    borderBottomWidth: 2,
+  },
+  topTabText: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  topTabTextActive: {
+    fontWeight: "600",
   },
   scrollView: {
     flex: 1,
@@ -703,5 +868,52 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 28,
     fontWeight: "300",
+  },
+  vocabSection: {
+    marginTop: 24,
+  },
+  sectionTitle: {
+    marginBottom: 12,
+  },
+  vocabCard: {
+    marginBottom: 12,
+    padding: 0,
+  },
+  vocabOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+  },
+  vocabOptionInfo: {
+    flex: 1,
+  },
+  vocabOptionDesc: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 2,
+  },
+  jlptTitle: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  jlptSectionTitle: {
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  jlptRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  jlptButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  jlptButtonText: {
+    fontWeight: "600",
+    fontSize: 14,
   },
 });

@@ -1,16 +1,16 @@
-import { Tabs } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { Platform } from 'react-native';
+import { Tabs } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useThemeColor } from '@/hooks/use-theme-color';
+import { HapticTab } from "@/components/haptic-tab";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 export default function TabLayout() {
   const { t } = useTranslation();
-  const tintColor = useThemeColor({}, 'tint');
-  const tabIconDefault = useThemeColor({}, 'tabIconDefault');
-  const backgroundColor = useThemeColor({}, 'background');
+  const tintColor = useThemeColor({}, "tint");
+  const tabIconDefault = useThemeColor({}, "tabIconDefault");
+  const backgroundColor = useThemeColor({}, "background");
 
   return (
     <Tabs
@@ -21,7 +21,7 @@ export default function TabLayout() {
         tabBarButton: HapticTab,
         tabBarStyle: Platform.select({
           ios: {
-            position: 'absolute',
+            position: "absolute",
             backgroundColor: backgroundColor,
           },
           default: {
@@ -33,7 +33,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t('tabs.home'),
+          title: t("tabs.home"),
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="house.fill" color={color} />
           ),
@@ -42,7 +42,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="practice"
         options={{
-          title: t('tabs.practice'),
+          title: t("tabs.practice"),
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="pencil.and.outline" color={color} />
           ),
@@ -51,7 +51,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          title: t('tabs.search'),
+          title: t("tabs.search"),
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="magnifyingglass" color={color} />
           ),
@@ -60,7 +60,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="radical"
         options={{
-          title: t('kanji.radicals'),
+          title: t("kanji.radicals"),
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="character.ja" color={color} />
           ),
