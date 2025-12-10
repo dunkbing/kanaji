@@ -230,18 +230,16 @@ export default function WritingPracticeScreen() {
         setCurrentStrokeIndex((prev) => prev + 1);
         setConsecutiveMistakes(0);
       } else if (result.error < ALMOST_CORRECT_THRESHOLD) {
-        // Almost correct - auto-correct to reference stroke with morph animation
+        // Almost correct - show hint briefly then add correct stroke
         if (hapticsEnabled) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         }
-        canvasRef.current?.animateAutoCorrect(
-          points,
-          referenceStroke,
-          "#8BC34A",
-        );
-        setCompletedStrokes((prev) => [...prev, true]);
-        setCurrentStrokeIndex((prev) => prev + 1);
-        setConsecutiveMistakes(0);
+        canvasRef.current?.clearCurrentStroke();
+        canvasRef.current?.showErrorHint("shape", referenceStroke);
+        const newConsecutiveMistakes = consecutiveMistakes + 1;
+        setMistakes((prev) => prev + 1);
+        setConsecutiveMistakes(newConsecutiveMistakes);
+        setCompletedStrokes((prev) => [...prev, false]);
       } else {
         // Incorrect stroke
         if (hapticsEnabled) {

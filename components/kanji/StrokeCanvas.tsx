@@ -73,6 +73,12 @@ export function StrokeCanvas({
   const [completedStrokes, setCompletedStrokes] = useState<
     { path: string; color: string; id: number }[]
   >([]);
+  const [animatingStroke, setAnimatingStroke] = useState<{
+    path: string;
+    color: string;
+    id: number;
+    progress: number;
+  } | null>(null);
   const [autoCorrectStroke, setAutoCorrectStroke] = useState<{
     path: string;
     color: string;
@@ -89,15 +95,21 @@ export function StrokeCanvas({
   const currentPointsRef = useRef<Point[]>([]);
   const currentPathRef = useRef<string>("");
   const animationFrameRef = useRef<number | null>(null);
+  const drawAnimationFrameRef = useRef<number | null>(null);
 
   const clearCanvas = useCallback(() => {
     setCurrentPath("");
     setCompletedStrokes([]);
     setErrorHint(null);
     setAutoCorrectStroke(null);
+    setAnimatingStroke(null);
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
+    }
+    if (drawAnimationFrameRef.current) {
+      cancelAnimationFrame(drawAnimationFrameRef.current);
+      drawAnimationFrameRef.current = null;
     }
     currentPointsRef.current = [];
     currentPathRef.current = "";
@@ -106,15 +118,94 @@ export function StrokeCanvas({
 
   const addCompletedStroke = useCallback(
     (strokePath: string, color: string) => {
-      const strokeId = Date.now();
-      setCompletedStrokes((prev) => [
-        ...prev,
-        { path: strokePath, color, id: strokeId },
-      ]);
+      // Cancel any existing animations
+      if (drawAnimationFrameRef.current) {
+        cancelAnimationFrame(drawAnimationFrameRef.current);
+        drawAnimationFrameRef.current = null;
+      }
+
+      // Get user's drawn points before clearing
+      const userPoints = [...currentPointsRef.current];
+
+      // Clear current drawing state
       setCurrentPath("");
       setErrorHint(null);
       currentPointsRef.current = [];
       currentPathRef.current = "";
+
+      // If no user points (e.g., "Show Answer" button), just add the stroke directly with draw animation
+      if (userPoints.length < 2) {
+        const strokeId = Date.now();
+        setCompletedStrokes((prev) => [
+          ...prev,
+          { path: strokePath, color, id: strokeId },
+        ]);
+        return;
+      }
+
+      // Morph user's stroke into the reference stroke
+      const targetSegments = parseSvgPath(strokePath);
+      const targetPoints = interpolatePath(targetSegments, 40);
+      const sourcePoints = resamplePoints(userPoints, targetPoints.length);
+
+      if (targetPoints.length === 0 || sourcePoints.length === 0) {
+        const strokeId = Date.now();
+        setCompletedStrokes((prev) => [
+          ...prev,
+          { path: strokePath, color, id: strokeId },
+        ]);
+        return;
+      }
+
+      const startTime = Date.now();
+      const duration = 250; // Animation duration in ms
+      const strokeId = Date.now();
+
+      const toPath = (pts: Point[]) => {
+        if (pts.length === 0) return "";
+        const [first, ...rest] = pts;
+        return (
+          `M ${first.x.toFixed(2)} ${first.y.toFixed(2)}` +
+          rest.map((p) => ` L ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join("")
+        );
+      };
+
+      // Ease out cubic for smooth deceleration
+      const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+      const animate = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutCubic(progress);
+
+        // Interpolate each point from source to target
+        const currentPoints = sourcePoints.map((p, idx) => ({
+          x: p.x + (targetPoints[idx].x - p.x) * eased,
+          y: p.y + (targetPoints[idx].y - p.y) * eased,
+        }));
+
+        setAnimatingStroke({
+          path: toPath(currentPoints),
+          color,
+          id: strokeId,
+          progress,
+        });
+
+        if (progress < 1) {
+          drawAnimationFrameRef.current = requestAnimationFrame(animate);
+        } else {
+          // Animation complete - add to completed strokes with the reference path
+          drawAnimationFrameRef.current = null;
+          setAnimatingStroke(null);
+          setCompletedStrokes((prev) => [
+            ...prev,
+            { path: strokePath, color, id: strokeId },
+          ]);
+        }
+      };
+
+      // Start morphing animation
+      animate();
     },
     [],
   );
@@ -326,6 +417,33 @@ export function StrokeCanvas({
               strokeLinejoin="round"
             />
           ))}
+
+          {/* Animating stroke with morph effect */}
+          {animatingStroke && (
+            <>
+              {/* Soft glow effect */}
+              <Path
+                key={`animating-glow-${animatingStroke.id}`}
+                d={animatingStroke.path}
+                stroke={animatingStroke.color}
+                strokeWidth={6}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.25}
+              />
+              {/* Main stroke */}
+              <Path
+                key={`animating-${animatingStroke.id}`}
+                d={animatingStroke.path}
+                stroke={animatingStroke.color}
+                strokeWidth={3}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
 
           {/* Auto-correct morph animation */}
           {autoCorrectStroke && (
