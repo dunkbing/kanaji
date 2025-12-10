@@ -1,0 +1,96 @@
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import type { FuriganaSegment } from "@/db";
+
+interface FuriganaTextProps {
+  furigana: FuriganaSegment[];
+  textSize?: number;
+  annotationSize?: number;
+  hideCharacter?: string; // Character to replace with ○
+}
+
+export function FuriganaText({
+  furigana,
+  textSize = 20,
+  annotationSize = 10,
+  hideCharacter,
+}: FuriganaTextProps) {
+  const textColor = useThemeColor({}, "text");
+
+  if (furigana.length === 0) {
+    return null;
+  }
+
+  return (
+    <View style={styles.container}>
+      {furigana.map((segment, index) => {
+        // Replace hidden character with ○
+        const displayText =
+          hideCharacter && segment.text === hideCharacter ? "○" : segment.text;
+
+        return (
+          <View key={index} style={styles.segment}>
+            {segment.annotation ? (
+              <>
+                <Text
+                  style={[
+                    styles.annotation,
+                    { fontSize: annotationSize, color: textColor },
+                  ]}
+                >
+                  {segment.annotation}
+                </Text>
+                <Text
+                  style={[
+                    styles.text,
+                    { fontSize: textSize, color: textColor },
+                  ]}
+                >
+                  {displayText}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text
+                  style={[
+                    styles.annotation,
+                    { fontSize: annotationSize, color: "transparent" },
+                  ]}
+                >
+                  {" "}
+                </Text>
+                <Text
+                  style={[
+                    styles.text,
+                    { fontSize: textSize, color: textColor },
+                  ]}
+                >
+                  {displayText}
+                </Text>
+              </>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-end",
+  },
+  segment: {
+    alignItems: "center",
+  },
+  annotation: {
+    textAlign: "center",
+    opacity: 0.7,
+  },
+  text: {
+    textAlign: "center",
+  },
+});

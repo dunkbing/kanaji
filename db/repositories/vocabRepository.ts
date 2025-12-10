@@ -1,10 +1,5 @@
 import { getAppDataDatabase } from "../database";
-
-// Furigana segment type for rendering
-export interface FuriganaSegment {
-  text: string;
-  annotation?: string;
-}
+import type { FuriganaSegment } from "./kanjiRepository";
 
 // Vocabulary word type
 export interface VocabWord {
