@@ -309,33 +309,6 @@ export const getAccuracy = async (days = 30): Promise<number> => {
   return (result.correct / result.total) * 100;
 };
 
-export const getWeeklyReviewCounts = async (): Promise<number[]> => {
-  const db = await getUserDatabase();
-  const today = new Date();
-  today.setHours(23, 59, 59, 999);
-
-  const counts: number[] = [];
-
-  // Get counts for the last 7 days (index 0 = 6 days ago, index 6 = today)
-  for (let i = 6; i >= 0; i--) {
-    const dayEnd = new Date(today);
-    dayEnd.setDate(today.getDate() - i);
-    dayEnd.setHours(23, 59, 59, 999);
-
-    const dayStart = new Date(dayEnd);
-    dayStart.setHours(0, 0, 0, 0);
-
-    const result = await db.getFirstAsync<{ count: number }>(
-      "SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ? AND timestamp <= ?",
-      [dayStart.getTime(), dayEnd.getTime()],
-    );
-
-    counts.push(result?.count ?? 0);
-  }
-
-  return counts;
-};
-
 export const getWeekReviewCount = async (): Promise<number> => {
   const db = await getUserDatabase();
   const startTime = Date.now() - 7 * 86400000;

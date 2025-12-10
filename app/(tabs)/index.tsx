@@ -24,7 +24,6 @@ import {
   getReviewStreak,
   getAccuracy,
   getTotalReviewCount,
-  getWeeklyReviewCounts,
   getLearningProgressStats,
   getWeekReviewCount,
   getMonthReviewCount,
@@ -57,7 +56,6 @@ export default function HomeScreen() {
     weekReviews: 0,
     monthReviews: 0,
   });
-  const [weeklyData, setWeeklyData] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
   const [learningProgress, setLearningProgress] =
     useState<LearningProgressStats>({
       mastered: 0,
@@ -84,7 +82,6 @@ export default function HomeScreen() {
         acc,
         weekCount,
         monthCount,
-        weekly,
         progress,
         monthCalendar,
         yearActivity,
@@ -97,7 +94,6 @@ export default function HomeScreen() {
         getAccuracy(),
         getWeekReviewCount(),
         getMonthReviewCount(),
-        getWeeklyReviewCounts(),
         getLearningProgressStats(),
         getMonthlyCalendarData(),
         getYearlyActivityData(),
@@ -113,7 +109,6 @@ export default function HomeScreen() {
         weekReviews: weekCount,
         monthReviews: monthCount,
       });
-      setWeeklyData(weekly);
       setLearningProgress(progress);
       setMonthlyCalendar(monthCalendar);
       setYearlyActivity(yearActivity);
@@ -136,20 +131,6 @@ export default function HomeScreen() {
   // Calculate daily progress (assuming goal of 50 reviews/day)
   const dailyGoal = 50;
   const dailyProgress = Math.min(stats.todayReviews / dailyGoal, 1);
-  const maxWeekly = Math.max(...weeklyData, 1);
-
-  // Generate day labels for the last 7 days
-  const dayLabels = useMemo(() => {
-    const days = ["S", "M", "T", "W", "T", "F", "S"];
-    const labels: string[] = [];
-    const today = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - i);
-      labels.push(days[date.getDay()]);
-    }
-    return labels;
-  }, []);
 
   // Generate monthly calendar data
   const calendarData = useMemo(() => {
