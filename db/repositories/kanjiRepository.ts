@@ -1,5 +1,5 @@
-import { getAppDataDatabase } from '../database';
-import type { Kanji } from '@/types';
+import { getAppDataDatabase } from "../database";
+import type { Kanji } from "@/types";
 
 // Kanji Data Repository - reads from bundled app data database
 
@@ -39,43 +39,43 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
 
   // Get basic kanji data
   const kanjiData = await db.getFirstAsync<KanjiDataRow>(
-    'SELECT kanji, frequency, variantFamily FROM kanji_data WHERE kanji = ?',
-    [character]
+    "SELECT kanji, frequency, variantFamily FROM kanji_data WHERE kanji = ?",
+    [character],
   );
 
   if (!kanjiData) return null;
 
   // Get readings
   const readings = await db.getAllAsync<KanjiReadingRow>(
-    'SELECT kanji, reading_type, reading FROM kanji_reading WHERE kanji = ?',
-    [character]
+    "SELECT kanji, reading_type, reading FROM kanji_reading WHERE kanji = ?",
+    [character],
   );
 
   // Get meanings
   const meanings = await db.getAllAsync<KanjiMeaningRow>(
-    'SELECT kanji, meaning, meaning_vi, priority FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC',
-    [character]
+    "SELECT kanji, meaning, meaning_vi, priority FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC",
+    [character],
   );
 
   // Get classifications (JLPT level, grade, etc.)
   const classifications = await db.getAllAsync<KanjiClassificationRow>(
-    'SELECT kanji, class FROM kanji_classification WHERE kanji = ?',
-    [character]
+    "SELECT kanji, class FROM kanji_classification WHERE kanji = ?",
+    [character],
   );
 
   // Get strokes
   const strokes = await db.getAllAsync<CharacterStrokeRow>(
-    'SELECT character, stroke_number, stroke_path FROM character_stroke WHERE character = ? ORDER BY stroke_number ASC',
-    [character]
+    "SELECT character, stroke_number, stroke_path FROM character_stroke WHERE character = ? ORDER BY stroke_number ASC",
+    [character],
   );
 
   const onReadings: string[] = [];
   const kunReadings: string[] = [];
 
   for (const r of readings) {
-    if (r.reading_type === 'on') {
+    if (r.reading_type === "on") {
       onReadings.push(r.reading);
-    } else if (r.reading_type === 'kun') {
+    } else if (r.reading_type === "kun") {
       kunReadings.push(r.reading);
     }
   }
@@ -104,11 +104,13 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
 };
 
 // Get character strokes
-export const getCharacterStrokes = async (character: string): Promise<string[]> => {
+export const getCharacterStrokes = async (
+  character: string,
+): Promise<string[]> => {
   const db = await getAppDataDatabase();
   const strokes = await db.getAllAsync<CharacterStrokeRow>(
-    'SELECT stroke_path FROM character_stroke WHERE character = ? ORDER BY stroke_number ASC',
-    [character]
+    "SELECT stroke_path FROM character_stroke WHERE character = ? ORDER BY stroke_number ASC",
+    [character],
   );
   return strokes.map((s) => s.stroke_path);
 };
@@ -116,7 +118,7 @@ export const getCharacterStrokes = async (character: string): Promise<string[]> 
 // Search kanji by meaning
 export const searchKanjiByMeaning = async (
   query: string,
-  limit = 50
+  limit = 50,
 ): Promise<Kanji[]> => {
   const db = await getAppDataDatabase();
 
@@ -125,7 +127,7 @@ export const searchKanjiByMeaning = async (
     `SELECT DISTINCT km.kanji FROM kanji_meaning km
      WHERE km.meaning LIKE ? OR km.meaning_vi LIKE ?
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, limit]
+    [`%${query}%`, `%${query}%`, limit],
   );
 
   const kanjiList: Kanji[] = [];
@@ -142,7 +144,7 @@ export const searchKanjiByMeaning = async (
 // Search kanji by reading
 export const searchKanjiByReading = async (
   reading: string,
-  limit = 50
+  limit = 50,
 ): Promise<Kanji[]> => {
   const db = await getAppDataDatabase();
 
@@ -150,7 +152,7 @@ export const searchKanjiByReading = async (
     `SELECT DISTINCT kanji FROM kanji_reading
      WHERE reading LIKE ?
      LIMIT ?`,
-    [`%${reading}%`, limit]
+    [`%${reading}%`, limit],
   );
 
   const kanjiList: Kanji[] = [];
@@ -172,7 +174,7 @@ export const getKanjiByJlptLevel = async (level: number): Promise<Kanji[]> => {
   const results = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_classification
      WHERE class = ?`,
-    [`n${level}`]
+    [`n${level}`],
   );
 
   const kanjiList: Kanji[] = [];
@@ -187,14 +189,16 @@ export const getKanjiByJlptLevel = async (level: number): Promise<Kanji[]> => {
 };
 
 // Get kanji characters by JLPT level (just the characters)
-export const getKanjiCharactersByJlptLevel = async (level: number): Promise<string[]> => {
+export const getKanjiCharactersByJlptLevel = async (
+  level: number,
+): Promise<string[]> => {
   const db = await getAppDataDatabase();
 
   // JLPT classifications are stored as 'n1', 'n2', etc. (not 'jlpt_n1')
   const results = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_classification
      WHERE class = ?`,
-    [`n${level}`]
+    [`n${level}`],
   );
 
   console.log(`[kanjiRepository] JLPT N${level} kanji count:`, results.length);
@@ -209,10 +213,10 @@ export const getHiraganaCharacters = async (): Promise<string[]> => {
   const results = await db.getAllAsync<{ character: string }>(
     `SELECT DISTINCT character FROM character_stroke
      WHERE unicode(character) >= 12352 AND unicode(character) <= 12447
-     ORDER BY character`
+     ORDER BY character`,
   );
 
-  console.log('[kanjiRepository] Hiragana count:', results.length);
+  console.log("[kanjiRepository] Hiragana count:", results.length);
   return results.map((r) => r.character);
 };
 
@@ -224,36 +228,40 @@ export const getKatakanaCharacters = async (): Promise<string[]> => {
   const results = await db.getAllAsync<{ character: string }>(
     `SELECT DISTINCT character FROM character_stroke
      WHERE unicode(character) >= 12448 AND unicode(character) <= 12543
-     ORDER BY character`
+     ORDER BY character`,
   );
 
-  console.log('[kanjiRepository] Katakana count:', results.length);
+  console.log("[kanjiRepository] Katakana count:", results.length);
   return results.map((r) => r.character);
 };
 
 // Get kanji count by JLPT level
-export const getKanjiCountByJlptLevel = async (level: number): Promise<number> => {
+export const getKanjiCountByJlptLevel = async (
+  level: number,
+): Promise<number> => {
   const db = await getAppDataDatabase();
 
   // JLPT classifications are stored as 'n1', 'n2', etc. (not 'jlpt_n1')
   const result = await db.getFirstAsync<{ count: number }>(
     `SELECT COUNT(DISTINCT kanji) as count FROM kanji_classification
      WHERE class = ?`,
-    [`n${level}`]
+    [`n${level}`],
   );
 
   return result?.count ?? 0;
 };
 
 // Get kanji characters by grade level (Jouyou kanji)
-export const getKanjiCharactersByGradeLevel = async (grade: number): Promise<string[]> => {
+export const getKanjiCharactersByGradeLevel = async (
+  grade: number,
+): Promise<string[]> => {
   const db = await getAppDataDatabase();
 
   // Grade classifications are stored as 'g1', 'g2', etc.
   const results = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_classification
      WHERE class = ?`,
-    [`g${grade}`]
+    [`g${grade}`],
   );
 
   console.log(`[kanjiRepository] Grade ${grade} kanji count:`, results.length);
@@ -261,17 +269,22 @@ export const getKanjiCharactersByGradeLevel = async (grade: number): Promise<str
 };
 
 // Get kanji characters by WaniKani level
-export const getKanjiCharactersByWanikaniLevel = async (level: number): Promise<string[]> => {
+export const getKanjiCharactersByWanikaniLevel = async (
+  level: number,
+): Promise<string[]> => {
   const db = await getAppDataDatabase();
 
   // WaniKani classifications are stored as 'w1', 'w2', etc.
   const results = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_classification
      WHERE class = ?`,
-    [`w${level}`]
+    [`w${level}`],
   );
 
-  console.log(`[kanjiRepository] WaniKani level ${level} kanji count:`, results.length);
+  console.log(
+    `[kanjiRepository] WaniKani level ${level} kanji count:`,
+    results.length,
+  );
   return results.map((r) => r.kanji);
 };
 
@@ -280,7 +293,7 @@ export const getTotalKanjiCount = async (): Promise<number> => {
   const db = await getAppDataDatabase();
 
   const result = await db.getFirstAsync<{ count: number }>(
-    'SELECT COUNT(*) as count FROM kanji_data'
+    "SELECT COUNT(*) as count FROM kanji_data",
   );
 
   return result?.count ?? 0;
@@ -291,7 +304,7 @@ export const getAllCharactersWithStrokes = async (): Promise<string[]> => {
   const db = await getAppDataDatabase();
 
   const results = await db.getAllAsync<{ character: string }>(
-    'SELECT DISTINCT character FROM character_stroke ORDER BY character'
+    "SELECT DISTINCT character FROM character_stroke ORDER BY character",
   );
 
   return results.map((r) => r.character);
@@ -300,15 +313,15 @@ export const getAllCharactersWithStrokes = async (): Promise<string[]> => {
 // Search characters (kanji, hiragana, katakana)
 export const searchCharacters = async (
   query: string,
-  limit = 50
+  limit = 50,
 ): Promise<string[]> => {
   const db = await getAppDataDatabase();
 
   // If query is a single character, search exact match first
   if (query.length === 1) {
     const exact = await db.getFirstAsync<{ character: string }>(
-      'SELECT character FROM character_stroke WHERE character = ?',
-      [query]
+      "SELECT character FROM character_stroke WHERE character = ?",
+      [query],
     );
     if (exact) {
       return [exact.character];
@@ -320,7 +333,7 @@ export const searchCharacters = async (
     `SELECT DISTINCT kanji FROM kanji_meaning
      WHERE meaning LIKE ? OR meaning_vi LIKE ?
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, limit]
+    [`%${query}%`, `%${query}%`, limit],
   );
 
   // Search in kanji readings
@@ -328,7 +341,7 @@ export const searchCharacters = async (
     `SELECT DISTINCT kanji FROM kanji_reading
      WHERE reading LIKE ?
      LIMIT ?`,
-    [`%${query}%`, limit]
+    [`%${query}%`, limit],
   );
 
   // Combine and deduplicate
@@ -354,7 +367,7 @@ export interface ExpressionWord {
 // Get expressions/words containing a specific character
 export const getExpressionsContainingCharacter = async (
   character: string,
-  limit = 20
+  limit = 20,
 ): Promise<ExpressionWord[]> => {
   const db = await getAppDataDatabase();
 
@@ -370,7 +383,7 @@ export const getExpressionsContainingCharacter = async (
      WHERE er.expression LIKE ? AND er.expression != ?
      ORDER BY LENGTH(er.expression) ASC
      LIMIT ?`,
-    [`%${character}%`, character, limit]
+    [`%${character}%`, character, limit],
   );
 
   return results.map((r) => ({
@@ -409,7 +422,7 @@ export const searchKanji = async (options: {
     hasFilter = true;
     const jlptResults = await db.getAllAsync<{ kanji: string }>(
       `SELECT DISTINCT kanji FROM kanji_classification WHERE class = ?`,
-      [`n${jlptLevel}`]
+      [`n${jlptLevel}`],
     );
     jlptResults.forEach((r) => kanjiSet.add(r.kanji));
   }
@@ -424,14 +437,14 @@ export const searchKanji = async (options: {
       strokeResults = await db.getAllAsync<{ character: string }>(
         `SELECT character FROM character_stroke
          GROUP BY character
-         HAVING COUNT(*) >= 11`
+         HAVING COUNT(*) >= 11`,
       );
     } else {
       strokeResults = await db.getAllAsync<{ character: string }>(
         `SELECT character FROM character_stroke
          GROUP BY character
          HAVING COUNT(*) = ?`,
-        [strokeCount]
+        [strokeCount],
       );
     }
 
@@ -454,7 +467,7 @@ export const searchKanji = async (options: {
     if (q.length === 1) {
       const exact = await db.getFirstAsync<{ kanji: string }>(
         `SELECT kanji FROM kanji_data WHERE kanji = ?`,
-        [q]
+        [q],
       );
       if (exact) {
         queryResults.push(exact.kanji);
@@ -465,7 +478,7 @@ export const searchKanji = async (options: {
     const meaningResults = await db.getAllAsync<{ kanji: string }>(
       `SELECT DISTINCT kanji FROM kanji_meaning
        WHERE meaning LIKE ? OR meaning_vi LIKE ?`,
-      [`%${q}%`, `%${q}%`]
+      [`%${q}%`, `%${q}%`],
     );
     meaningResults.forEach((r) => {
       if (!queryResults.includes(r.kanji)) {
@@ -476,7 +489,7 @@ export const searchKanji = async (options: {
     // Search in readings
     const readingResults = await db.getAllAsync<{ kanji: string }>(
       `SELECT DISTINCT kanji FROM kanji_reading WHERE reading LIKE ?`,
-      [`%${q}%`]
+      [`%${q}%`],
     );
     readingResults.forEach((r) => {
       if (!queryResults.includes(r.kanji)) {
@@ -503,36 +516,41 @@ export const searchKanji = async (options: {
 
   for (const kanji of kanjiList) {
     // Get meanings
-    const meanings = await db.getAllAsync<{ meaning: string; meaning_vi: string | null }>(
+    const meanings = await db.getAllAsync<{
+      meaning: string;
+      meaning_vi: string | null;
+    }>(
       `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
-      [kanji]
+      [kanji],
     );
 
     // Get readings
     const readings = await db.getAllAsync<{ reading: string }>(
       `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
-      [kanji]
+      [kanji],
     );
 
     // Get stroke count
     const strokeData = await db.getFirstAsync<{ count: number }>(
       `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
-      [kanji]
+      [kanji],
     );
 
     // Get JLPT level
     const jlpt = await db.getFirstAsync<{ class: string }>(
       `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
-      [kanji]
+      [kanji],
     );
 
     results.push({
       kanji,
       meanings: meanings.map((m) => m.meaning),
-      meaningsVi: meanings.filter((m) => m.meaning_vi).map((m) => m.meaning_vi!),
+      meaningsVi: meanings
+        .filter((m) => m.meaning_vi)
+        .map((m) => m.meaning_vi!),
       readings: readings.map((r) => r.reading),
       strokeCount: strokeData?.count || 0,
-      jlptLevel: jlpt ? parseInt(jlpt.class.replace('n', ''), 10) : undefined,
+      jlptLevel: jlpt ? parseInt(jlpt.class.replace("n", ""), 10) : undefined,
     });
   }
 
@@ -541,7 +559,7 @@ export const searchKanji = async (options: {
 
 // Get random kanji for browse section
 export const getRandomKanji = async (
-  count = 12
+  count = 12,
 ): Promise<KanjiSearchResult[]> => {
   const db = await getAppDataDatabase();
 
@@ -551,39 +569,130 @@ export const getRandomKanji = async (
      INNER JOIN character_stroke cs ON kd.kanji = cs.character
      ORDER BY RANDOM()
      LIMIT ?`,
-    [count]
+    [count],
   );
 
   const results: KanjiSearchResult[] = [];
 
   for (const { kanji } of kanjiList) {
-    const meanings = await db.getAllAsync<{ meaning: string; meaning_vi: string | null }>(
+    const meanings = await db.getAllAsync<{
+      meaning: string;
+      meaning_vi: string | null;
+    }>(
       `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
-      [kanji]
+      [kanji],
     );
 
     const readings = await db.getAllAsync<{ reading: string }>(
       `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
-      [kanji]
+      [kanji],
     );
 
     const strokeData = await db.getFirstAsync<{ count: number }>(
       `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
-      [kanji]
+      [kanji],
     );
 
     const jlpt = await db.getFirstAsync<{ class: string }>(
       `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
-      [kanji]
+      [kanji],
     );
 
     results.push({
       kanji,
       meanings: meanings.map((m) => m.meaning),
-      meaningsVi: meanings.filter((m) => m.meaning_vi).map((m) => m.meaning_vi!),
+      meaningsVi: meanings
+        .filter((m) => m.meaning_vi)
+        .map((m) => m.meaning_vi!),
       readings: readings.map((r) => r.reading),
       strokeCount: strokeData?.count || 0,
-      jlptLevel: jlpt ? parseInt(jlpt.class.replace('n', ''), 10) : undefined,
+      jlptLevel: jlpt ? parseInt(jlpt.class.replace("n", ""), 10) : undefined,
+    });
+  }
+
+  return results;
+};
+
+// Radical type
+export interface Radical {
+  radical: string;
+  strokeCount: number;
+}
+
+// Get all radicals grouped by stroke count
+export const getAllRadicals = async (): Promise<Map<number, Radical[]>> => {
+  const db = await getAppDataDatabase();
+
+  const results = await db.getAllAsync<{
+    radical: string;
+    strokesCount: number;
+  }>(
+    `SELECT radical, strokesCount FROM radical ORDER BY strokesCount ASC, radical ASC`,
+  );
+
+  const grouped = new Map<number, Radical[]>();
+
+  for (const row of results) {
+    const strokeCount = row.strokesCount;
+    if (!grouped.has(strokeCount)) {
+      grouped.set(strokeCount, []);
+    }
+    grouped.get(strokeCount)!.push({
+      radical: row.radical,
+      strokeCount,
+    });
+  }
+
+  return grouped;
+};
+
+// Get kanji containing a specific radical
+export const getKanjiByRadical = async (
+  radical: string,
+  limit = 50,
+): Promise<KanjiSearchResult[]> => {
+  const db = await getAppDataDatabase();
+
+  const kanjiList = await db.getAllAsync<{ kanji: string }>(
+    `SELECT DISTINCT kanji FROM kanji_radical WHERE radical = ? LIMIT ?`,
+    [radical, limit],
+  );
+
+  const results: KanjiSearchResult[] = [];
+
+  for (const { kanji } of kanjiList) {
+    const meanings = await db.getAllAsync<{
+      meaning: string;
+      meaning_vi: string | null;
+    }>(
+      `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
+      [kanji],
+    );
+
+    const readings = await db.getAllAsync<{ reading: string }>(
+      `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
+      [kanji],
+    );
+
+    const strokeData = await db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
+      [kanji],
+    );
+
+    const jlpt = await db.getFirstAsync<{ class: string }>(
+      `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
+      [kanji],
+    );
+
+    results.push({
+      kanji,
+      meanings: meanings.map((m) => m.meaning),
+      meaningsVi: meanings
+        .filter((m) => m.meaning_vi)
+        .map((m) => m.meaning_vi!),
+      readings: readings.map((r) => r.reading),
+      strokeCount: strokeData?.count || 0,
+      jlptLevel: jlpt ? parseInt(jlpt.class.replace("n", ""), 10) : undefined,
     });
   }
 

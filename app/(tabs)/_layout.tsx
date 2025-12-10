@@ -58,6 +58,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="radical"
+        options={{
+          title: t('kanji.radicals'),
+          tabBarIcon: ({ color }) => (
+            <IconSymbol size={28} name="character.ja" color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: t('tabs.settings'),
