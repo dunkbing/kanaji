@@ -18,6 +18,7 @@ import BottomSheet, {
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
+import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import i18n from "@/i18n";
@@ -654,6 +655,9 @@ export default function WritingPracticeScreen() {
           ))}
         </BottomSheetScrollView>
       </BottomSheet>
+
+      {/* Banner Ad */}
+      <AdBanner style={styles.adBanner} />
     </SafeAreaView>
   );
 }
@@ -828,5 +832,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 4,
     opacity: 0.7,
+  },
+  adBanner: {
+    paddingVertical: 8,
   },
 });

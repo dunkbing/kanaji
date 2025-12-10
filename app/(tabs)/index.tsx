@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-theme-color";
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
+import { AdBanner } from "@/components/ad-banner";
 import {
   getAllLetterDecks,
   getTodayReviewCount,
@@ -589,6 +590,9 @@ export default function HomeScreen() {
             ))
           )}
         </View>
+
+        {/* Banner Ad */}
+        <AdBanner style={styles.adBanner} />
       </ScrollView>
     </View>
   );
@@ -843,5 +847,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 12,
     opacity: 0.7,
+  },
+  adBanner: {
+    marginTop: 8,
   },
 });

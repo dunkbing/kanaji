@@ -7,6 +7,7 @@ import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
+import mobileAds from "react-native-google-mobile-ads";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
 import { Colors } from "@/constants/theme";
@@ -78,6 +79,9 @@ export default function RootLayout() {
 
         // Seed default decks with characters (after both DBs are ready)
         await seedDefaultDecks();
+
+        // Initialize Mobile Ads SDK
+        await mobileAds().initialize();
 
         setInitialized(true);
       } catch (error) {

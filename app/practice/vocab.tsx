@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import { useAppStore } from "@/store";
@@ -501,6 +502,9 @@ export default function VocabPracticeScreen() {
           </ThemedText>
         </View>
       </View>
+
+      {/* Banner Ad */}
+      <AdBanner style={styles.adBanner} />
     </SafeAreaView>
   );
 }
@@ -647,5 +651,8 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 18,
     fontWeight: "600",
+  },
+  adBanner: {
+    paddingVertical: 8,
   },
 });
