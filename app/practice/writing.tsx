@@ -428,11 +428,10 @@ export default function WritingPracticeScreen() {
           />
           <View style={styles.progressContainer}>
             <ProgressBar progress={progress} height={6} />
-            <ThemedText style={styles.progressText}>
-              {currentIndex + 1} / {practiceData.length}
-            </ThemedText>
           </View>
-          <View style={{ width: 60 }} />
+          <ThemedText style={styles.progressText}>
+            {currentIndex + 1} / {practiceData.length}
+          </ThemedText>
         </View>
 
         {/* Main Content */}
@@ -480,8 +479,8 @@ export default function WritingPracticeScreen() {
             )}
           </View>
 
-          {/* Stroke Progress */}
-          <View style={styles.strokeProgress}>
+          {/* Stroke Progress & Words Button */}
+          <View style={styles.strokeProgressRow}>
             <TouchableOpacity onPress={() => setShowStrokeAnimation(true)}>
               <ThemedText
                 style={[
@@ -493,38 +492,33 @@ export default function WritingPracticeScreen() {
                 {totalStrokes}
               </ThemedText>
             </TouchableOpacity>
-            <View style={styles.strokeDots}>
-              {currentItem.strokes.map((_, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.strokeDot,
-                    index < currentStrokeIndex && styles.strokeDotComplete,
-                    index === currentStrokeIndex && styles.strokeDotCurrent,
-                    completedStrokes[index] === false && styles.strokeDotError,
-                    {
-                      backgroundColor:
-                        index < currentStrokeIndex ? tintColor : undefined,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
+            {currentItem.words.length > 0 && (
+              <TouchableOpacity onPress={() => setShowWordsSheet(true)}>
+                <ThemedText
+                  style={[styles.wordsButtonText, { color: tintColor }]}
+                >
+                  {t("kanji.words")} ({currentItem.words.length})
+                </ThemedText>
+              </TouchableOpacity>
+            )}
           </View>
-
-          {/* Words Button */}
-          {currentItem.words.length > 0 && (
-            <TouchableOpacity
-              style={styles.wordsButton}
-              onPress={() => setShowWordsSheet(true)}
-            >
-              <ThemedText
-                style={[styles.wordsButtonText, { color: tintColor }]}
-              >
-                {t("kanji.words")} ({currentItem.words.length})
-              </ThemedText>
-            </TouchableOpacity>
-          )}
+          <View style={styles.strokeDots}>
+            {currentItem.strokes.map((_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.strokeDot,
+                  index < currentStrokeIndex && styles.strokeDotComplete,
+                  index === currentStrokeIndex && styles.strokeDotCurrent,
+                  completedStrokes[index] === false && styles.strokeDotError,
+                  {
+                    backgroundColor:
+                      index < currentStrokeIndex ? tintColor : undefined,
+                  },
+                ]}
+              />
+            ))}
+          </View>
 
           {/* Action Buttons */}
           {isCharacterComplete ? (
@@ -575,13 +569,13 @@ export default function WritingPracticeScreen() {
         {/* Session Stats */}
         <View style={styles.statsBar}>
           <View style={styles.statItem}>
-            <Text style={styles.statIcon}>✓</Text>
+            <ThemedText style={styles.statIcon}>✓</ThemedText>
             <ThemedText style={styles.statValue}>
               {sessionStats.correct}
             </ThemedText>
           </View>
           <View style={styles.statItem}>
-            <Text style={styles.statIcon}>✗</Text>
+            <ThemedText style={styles.statIcon}>✗</ThemedText>
             <ThemedText style={styles.statValue}>
               {sessionStats.incorrect}
             </ThemedText>
@@ -651,16 +645,18 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 8,
+    marginTop: 16,
   },
   progressContainer: {
     flex: 1,
-    marginHorizontal: 16,
+    justifyContent: "center",
+    marginHorizontal: 12,
   },
   progressText: {
     fontSize: 12,
-    textAlign: "center",
-    marginTop: 4,
     opacity: 0.7,
+    minWidth: 50,
+    textAlign: "right",
   },
   content: {
     flex: 1,
@@ -704,17 +700,22 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 2,
   },
-  strokeProgress: {
+  strokeProgressRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    width: "100%",
+    paddingHorizontal: 16,
+    marginBottom: 8,
   },
   strokeText: {
     fontSize: 14,
-    marginBottom: 8,
   },
   strokeDots: {
     flexDirection: "row",
+    justifyContent: "center",
     gap: 8,
+    marginBottom: 16,
   },
   strokeDot: {
     width: 12,
@@ -766,10 +767,6 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: "600",
-  },
-  wordsButton: {
-    marginBottom: 16,
-    paddingVertical: 8,
   },
   wordsButtonText: {
     fontSize: 14,
