@@ -22,15 +22,21 @@ import {
   getDeckSrsStats,
   getLetterDeckEntries,
   getCharactersSrsStatus,
+  getAllVocabDecks,
+  getVocabDeckEntries,
   type DeckSrsStats,
   type SrsDisplayStatus,
 } from "@/db";
 import { Colors } from "@/constants/theme";
-import type { LetterDeck } from "@/types";
+import type { LetterDeck, VocabDeck } from "@/types";
 
 interface DeckWithStats extends LetterDeck {
   characterCount: number;
   srsStats: DeckSrsStats | null;
+}
+
+interface VocabDeckWithCount extends VocabDeck {
+  vocabCount: number;
 }
 
 // Completion ring component
@@ -173,6 +179,7 @@ export default function PracticeScreen() {
   );
 
   const [decks, setDecks] = useState<DeckWithStats[]>([]);
+  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithCount[]>([]);
   const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
   const [practiceType, setPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
   const [activeTab, setActiveTab] = useState<"characters" | "vocab">(
@@ -199,11 +206,30 @@ export default function PracticeScreen() {
     }
   }, [practiceType]);
 
+  const loadVocabDecks = useCallback(async () => {
+    try {
+      const deckList = await getAllVocabDecks();
+      const decksWithCount = await Promise.all(
+        deckList.map(async (deck) => {
+          const entries = await getVocabDeckEntries(deck.id);
+          return {
+            ...deck,
+            vocabCount: entries.length,
+          };
+        }),
+      );
+      setVocabDecks(decksWithCount);
+    } catch (error) {
+      console.error("Failed to load vocab decks:", error);
+    }
+  }, []);
+
   // Reload when screen gains focus
   useFocusEffect(
     useCallback(() => {
       loadDecks();
-    }, [loadDecks]),
+      loadVocabDecks();
+    }, [loadDecks, loadVocabDecks]),
   );
 
   const handleDeckPress = (deckId: number) => {
@@ -606,7 +632,43 @@ export default function PracticeScreen() {
           </>
         ) : (
           <>
+            {/* User's Vocab Decks */}
+            {vocabDecks.length > 0 && (
+              <>
+                <ThemedText type="subtitle" style={styles.vocabSectionTitle}>
+                  {t("decks.myDecks")}
+                </ThemedText>
+                {vocabDecks.map((deck) => (
+                  <Card
+                    key={deck.id}
+                    variant="outlined"
+                    style={styles.vocabCard}
+                  >
+                    <TouchableOpacity
+                      style={styles.vocabOption}
+                      onPress={() => router.push(`/deck/vocab/${deck.id}`)}
+                    >
+                      <View style={styles.vocabOptionInfo}>
+                        <ThemedText type="defaultSemiBold">
+                          {deck.name}
+                        </ThemedText>
+                        <ThemedText style={styles.vocabOptionDesc}>
+                          {deck.vocabCount} {t("practice.vocab").toLowerCase()}
+                        </ThemedText>
+                      </View>
+                      <Text style={[styles.chevron, { color: textColor }]}>
+                        ›
+                      </Text>
+                    </TouchableOpacity>
+                  </Card>
+                ))}
+              </>
+            )}
+
             {/* Vocabulary Practice Section */}
+            <ThemedText type="subtitle" style={styles.vocabSectionTitle}>
+              {t("practice.quickPractice")}
+            </ThemedText>
             <Card variant="outlined" style={styles.vocabCard}>
               <TouchableOpacity
                 style={styles.vocabOption}
@@ -669,7 +731,11 @@ export default function PracticeScreen() {
       {/* Floating Action Button */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: tintColor }]}
-        onPress={() => router.push("/deck/create")}
+        onPress={() =>
+          router.push(
+            `/deck/create?type=${activeTab === "characters" ? "character" : "vocab"}`,
+          )
+        }
         activeOpacity={0.8}
       >
         <Text style={styles.fabIcon}>+</Text>
@@ -900,6 +966,9 @@ const styles = StyleSheet.create({
   },
   jlptSectionTitle: {
     marginTop: 16,
+    marginBottom: 12,
+  },
+  vocabSectionTitle: {
     marginBottom: 12,
   },
   jlptRow: {

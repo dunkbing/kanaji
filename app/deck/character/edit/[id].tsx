@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -6,14 +6,14 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
-} from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { useTranslation } from 'react-i18next';
+} from "react-native";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { useTranslation } from "react-i18next";
 
-import { ThemedText } from '@/components/themed-text';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { Card, Button } from '@/components/ui';
-import { KanjiThumbnail } from '@/components/kanji';
+import { ThemedText } from "@/components/themed-text";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { Card, Button } from "@/components/ui";
+import { KanjiThumbnail } from "@/components/kanji";
 import {
   getLetterDeck,
   getLetterDeckEntries,
@@ -21,53 +21,31 @@ import {
   addLetterDeckEntry,
   removeLetterDeckEntry,
   searchCharacters,
-} from '@/db';
-import type { LetterDeck, LetterDeckEntry } from '@/types';
+} from "@/db";
+import type { LetterDeck, LetterDeckEntry } from "@/types";
 
 export default function EditDeckScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const backgroundColor = useThemeColor({}, 'background');
-  const tintColor = useThemeColor({}, 'tint');
-  const textColor = useThemeColor({}, 'text');
-  const inputBgColor = useThemeColor({ light: '#F3F4F6', dark: '#1F2937' }, 'background');
+  const backgroundColor = useThemeColor({}, "background");
+  const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
+  const inputBgColor = useThemeColor(
+    { light: "#F3F4F6", dark: "#1F2937" },
+    "background",
+  );
 
   const [deck, setDeck] = useState<LetterDeck | null>(null);
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
-  const [deckName, setDeckName] = useState('');
+  const [deckName, setDeckName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<string[]>([]);
 
-  useEffect(() => {
-    loadDeckData();
-  }, [id]);
-
-  useEffect(() => {
-    if (searchQuery.length > 0) {
-      handleSearch();
-    } else {
-      setSearchResults([]);
-    }
-  }, [searchQuery]);
-
-  const handleSearch = async () => {
-    try {
-      const results = await searchCharacters(searchQuery, 30);
-      // Filter out characters already in deck
-      const filtered = results.filter(
-        (char) => !entries.some((e) => e.character === char)
-      );
-      setSearchResults(filtered);
-    } catch (error) {
-      console.error('Search failed:', error);
-    }
-  };
-
-  const loadDeckData = async () => {
+  const loadDeckData = useCallback(async () => {
     if (!id) return;
 
     try {
@@ -78,13 +56,37 @@ export default function EditDeckScreen() {
       ]);
       setDeck(deckData);
       setEntries(entriesData);
-      setDeckName(deckData?.name || '');
+      setDeckName(deckData?.name || "");
     } catch (error) {
-      console.error('Failed to load deck:', error);
+      console.error("Failed to load deck:", error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    loadDeckData();
+  }, [loadDeckData]);
+
+  useEffect(() => {
+    const handleSearch = async () => {
+      try {
+        const results = await searchCharacters(searchQuery, 30);
+        // Filter out characters already in deck
+        const filtered = results.filter(
+          (char) => !entries.some((e) => e.character === char),
+        );
+        setSearchResults(filtered);
+      } catch (error) {
+        console.error("Search failed:", error);
+      }
+    };
+    if (searchQuery.length > 0) {
+      handleSearch();
+    } else {
+      setSearchResults([]);
+    }
+  }, [entries, searchQuery]);
 
   const handleSave = async () => {
     if (!deck || !deckName.trim()) return;
@@ -94,7 +96,7 @@ export default function EditDeckScreen() {
       await updateLetterDeck(deck.id, deckName.trim());
       router.back();
     } catch (error) {
-      console.error('Failed to save deck:', error);
+      console.error("Failed to save deck:", error);
     } finally {
       setSaving(false);
     }
@@ -111,21 +113,20 @@ export default function EditDeckScreen() {
         setEntries(entries.filter((e) => e.character !== character));
       } else {
         await addLetterDeckEntry(deck.id, character);
-        setEntries([...entries, { deckId: deck.id, character, position: entries.length }]);
+        setEntries([
+          ...entries,
+          { deckId: deck.id, character, position: entries.length },
+        ]);
       }
     } catch (error) {
-      console.error('Failed to update deck entry:', error);
+      console.error("Failed to update deck entry:", error);
     }
-  };
-
-  const isCharacterInDeck = (character: string) => {
-    return entries.some((e) => e.character === character);
   };
 
   if (loading) {
     return (
       <View style={[styles.container, styles.centered, { backgroundColor }]}>
-        <ThemedText>{t('common.loading')}</ThemedText>
+        <ThemedText>{t("common.loading")}</ThemedText>
       </View>
     );
   }
@@ -142,11 +143,13 @@ export default function EditDeckScreen() {
     <>
       <Stack.Screen
         options={{
-          title: t('decks.editDeck'),
+          title: t("decks.editDeck"),
           headerRight: () => (
             <TouchableOpacity onPress={handleSave} disabled={saving}>
-              <ThemedText style={{ color: tintColor, opacity: saving ? 0.5 : 1 }}>
-                {t('common.save')}
+              <ThemedText
+                style={{ color: tintColor, opacity: saving ? 0.5 : 1 }}
+              >
+                {t("common.save")}
               </ThemedText>
             </TouchableOpacity>
           ),
@@ -159,13 +162,16 @@ export default function EditDeckScreen() {
         {/* Deck Name */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t('decks.deckName')}
+            {t("decks.deckName")}
           </ThemedText>
           <TextInput
-            style={[styles.input, { backgroundColor: inputBgColor, color: textColor }]}
+            style={[
+              styles.input,
+              { backgroundColor: inputBgColor, color: textColor },
+            ]}
             value={deckName}
             onChangeText={setDeckName}
-            placeholder={t('decks.deckName')}
+            placeholder={t("decks.deckName")}
             placeholderTextColor="#9CA3AF"
           />
         </View>
@@ -177,7 +183,9 @@ export default function EditDeckScreen() {
           </ThemedText>
           {entries.length === 0 ? (
             <Card variant="outlined">
-              <ThemedText style={styles.emptyText}>{t('decks.emptyDeck')}</ThemedText>
+              <ThemedText style={styles.emptyText}>
+                {t("decks.emptyDeck")}
+              </ThemedText>
             </Card>
           ) : (
             <View style={styles.charactersGrid}>
@@ -192,7 +200,12 @@ export default function EditDeckScreen() {
                     size={50}
                     isSelected={true}
                   />
-                  <View style={[styles.removeButton, { backgroundColor: '#EF4444' }]}>
+                  <View
+                    style={[
+                      styles.removeButton,
+                      { backgroundColor: "#EF4444" },
+                    ]}
+                  >
                     <Text style={styles.removeButtonText}>✕</Text>
                   </View>
                 </TouchableOpacity>
@@ -204,12 +217,16 @@ export default function EditDeckScreen() {
         {/* Add Characters */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t('decks.addCharacters')}
+            {t("decks.addCharacters")}
           </ThemedText>
 
           {/* Search Input */}
           <TextInput
-            style={[styles.input, styles.searchInput, { backgroundColor: inputBgColor, color: textColor }]}
+            style={[
+              styles.input,
+              styles.searchInput,
+              { backgroundColor: inputBgColor, color: textColor },
+            ]}
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search kanji by meaning or reading..."
@@ -230,7 +247,9 @@ export default function EditDeckScreen() {
             </View>
           ) : searchQuery.length > 0 ? (
             <Card variant="outlined">
-              <ThemedText style={styles.emptyText}>No characters found</ThemedText>
+              <ThemedText style={styles.emptyText}>
+                No characters found
+              </ThemedText>
             </Card>
           ) : (
             <Card variant="outlined">
@@ -243,7 +262,7 @@ export default function EditDeckScreen() {
 
         {/* Save Button */}
         <Button
-          title={t('common.save')}
+          title={t("common.save")}
           onPress={handleSave}
           variant="primary"
           size="large"
@@ -260,8 +279,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   content: {
     padding: 16,
@@ -283,34 +302,34 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   emptyText: {
-    textAlign: 'center',
+    textAlign: "center",
     opacity: 0.7,
   },
   charactersGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   characterItem: {
-    position: 'relative',
+    position: "relative",
   },
   selectedCharacter: {
     opacity: 1,
   },
   removeButton: {
-    position: 'absolute',
+    position: "absolute",
     top: -4,
     right: -4,
     width: 18,
     height: 18,
     borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   removeButtonText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 10,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   saveButton: {
     marginTop: 16,

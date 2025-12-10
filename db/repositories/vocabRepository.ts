@@ -225,3 +225,39 @@ export const getReadingOptions = async (
 
   return results.map((r) => r.kana_expression);
 };
+
+// Get all vocab classifications (categories)
+export const getVocabClassifications = async (): Promise<
+  { classification: string; count: number }[]
+> => {
+  const db = await getAppDataDatabase();
+
+  const results = await db.getAllAsync<{
+    classification: string;
+    count: number;
+  }>(
+    `SELECT classification, COUNT(DISTINCT expression_id) as count
+     FROM expression_classification
+     GROUP BY classification
+     ORDER BY classification`,
+  );
+
+  return results;
+};
+
+// Get vocab IDs by classification
+export const getVocabIdsByClassification = async (
+  classification: string,
+  limit = 500,
+): Promise<number[]> => {
+  const db = await getAppDataDatabase();
+
+  const results = await db.getAllAsync<{ expression_id: number }>(
+    `SELECT DISTINCT expression_id FROM expression_classification
+     WHERE classification = ?
+     LIMIT ?`,
+    [classification, limit],
+  );
+
+  return results.map((r) => r.expression_id);
+};

@@ -577,7 +577,7 @@ export default function HomeScreen() {
                 key={deck.id}
                 variant="outlined"
                 style={styles.deckCard}
-                onPress={() => router.push(`/deck/${deck.id}`)}
+                onPress={() => router.push(`/deck/character/${deck.id}`)}
               >
                 <View style={styles.deckRow}>
                   <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>

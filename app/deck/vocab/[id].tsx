@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -6,44 +6,67 @@ import {
   TouchableOpacity,
   Alert,
 } from "react-native";
-import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import {
+  useLocalSearchParams,
+  useRouter,
+  Stack,
+  useFocusEffect,
+} from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
-import { KanjiThumbnail } from "@/components/kanji";
 import {
-  getLetterDeck,
-  getLetterDeckEntries,
-  deleteLetterDeck,
-  removeLetterDeckEntry,
+  getVocabDeck,
+  getVocabDeckEntries,
+  deleteVocabDeck,
+  removeVocabDeckEntry,
+  getVocabById,
 } from "@/db";
-import type { LetterDeck, LetterDeckEntry } from "@/types";
+import type { VocabDeck, VocabDeckEntry } from "@/types";
+import type { VocabWord } from "@/db/repositories/vocabRepository";
 
-export default function DeckDetailScreen() {
+interface VocabEntryWithData extends VocabDeckEntry {
+  vocab: VocabWord | null;
+}
+
+export default function VocabDeckDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const cardBgColor = useThemeColor(
+    { light: "#F3F4F6", dark: "#1F2937" },
+    "background"
+  );
 
-  const [deck, setDeck] = useState<LetterDeck | null>(null);
-  const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
+  const [deck, setDeck] = useState<VocabDeck | null>(null);
+  const [entries, setEntries] = useState<VocabEntryWithData[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadDeckData = useCallback(async () => {
     if (!id) return;
 
     try {
+      setLoading(true);
       const deckId = parseInt(id, 10);
       const [deckData, entriesData] = await Promise.all([
-        getLetterDeck(deckId),
-        getLetterDeckEntries(deckId),
+        getVocabDeck(deckId),
+        getVocabDeckEntries(deckId),
       ]);
       setDeck(deckData);
-      setEntries(entriesData);
+
+      // Load vocab data for each entry
+      const entriesWithData: VocabEntryWithData[] = await Promise.all(
+        entriesData.map(async (entry) => {
+          const vocab = await getVocabById(entry.expressionId);
+          return { ...entry, vocab };
+        })
+      );
+      setEntries(entriesWithData);
     } catch (error) {
       console.error("Failed to load deck:", error);
     } finally {
@@ -51,9 +74,11 @@ export default function DeckDetailScreen() {
     }
   }, [id]);
 
-  useEffect(() => {
-    loadDeckData();
-  }, [loadDeckData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadDeckData();
+    }, [loadDeckData])
+  );
 
   const handleDeleteDeck = () => {
     Alert.alert(t("decks.deleteDeck"), t("decks.confirmDelete"), [
@@ -63,7 +88,7 @@ export default function DeckDetailScreen() {
         style: "destructive",
         onPress: async () => {
           if (deck) {
-            await deleteLetterDeck(deck.id);
+            await deleteVocabDeck(deck.id);
             router.back();
           }
         },
@@ -71,10 +96,10 @@ export default function DeckDetailScreen() {
     ]);
   };
 
-  const handleRemoveCharacter = (character: string) => {
+  const handleRemoveVocab = (expressionId: number, expression: string) => {
     Alert.alert(
-      t("decks.removeCharacter"),
-      `Remove "${character}" from this deck?`,
+      t("decks.removeVocab"),
+      `Remove "${expression}" from this deck?`,
       [
         { text: t("common.cancel"), style: "cancel" },
         {
@@ -82,17 +107,18 @@ export default function DeckDetailScreen() {
           style: "destructive",
           onPress: async () => {
             if (deck) {
-              await removeLetterDeckEntry(deck.id, character);
-              setEntries(entries.filter((e) => e.character !== character));
+              await removeVocabDeckEntry(deck.id, expressionId);
+              setEntries(entries.filter((e) => e.expressionId !== expressionId));
             }
           },
         },
-      ],
+      ]
     );
   };
 
-  const handleStartPractice = (type: "writing" | "reading") => {
-    router.push(`/practice/${type}?deckId=${id}`);
+  const handleStartPractice = (mode: "flashcard" | "reading") => {
+    const expressionIds = entries.map((e) => e.expressionId).join(",");
+    router.push(`/practice/vocab?mode=${mode}&expressionIds=${expressionIds}`);
   };
 
   if (loading) {
@@ -116,13 +142,6 @@ export default function DeckDetailScreen() {
       <Stack.Screen
         options={{
           title: deck.name,
-          headerRight: () => (
-            <TouchableOpacity onPress={() => router.push(`/deck/edit/${id}`)}>
-              <ThemedText style={{ color: tintColor }}>
-                {t("common.edit")}
-              </ThemedText>
-            </TouchableOpacity>
-          ),
         }}
       />
       <ScrollView
@@ -134,7 +153,7 @@ export default function DeckDetailScreen() {
           <View style={styles.infoRow}>
             <View style={styles.infoItem}>
               <ThemedText style={styles.infoLabel}>
-                {t("decks.characters")}
+                {t("practice.vocab")}
               </ThemedText>
               <ThemedText
                 type="title"
@@ -167,15 +186,15 @@ export default function DeckDetailScreen() {
         {/* Practice Buttons */}
         <View style={styles.practiceButtons}>
           <Button
-            title={t("practice.writing")}
-            onPress={() => handleStartPractice("writing")}
+            title={t("practice.vocabFlashcard")}
+            onPress={() => handleStartPractice("flashcard")}
             variant="primary"
             size="large"
             style={styles.practiceButton}
             disabled={entries.length === 0}
           />
           <Button
-            title={t("practice.reading")}
+            title={t("practice.vocabReading")}
             onPress={() => handleStartPractice("reading")}
             variant="outline"
             size="large"
@@ -184,15 +203,10 @@ export default function DeckDetailScreen() {
           />
         </View>
 
-        {/* Characters Grid */}
+        {/* Vocabulary List */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <ThemedText type="subtitle">{t("decks.characters")}</ThemedText>
-            <TouchableOpacity onPress={() => router.push(`/deck/edit/${id}`)}>
-              <ThemedText style={{ color: tintColor }}>
-                {t("decks.addCharacters")}
-              </ThemedText>
-            </TouchableOpacity>
+            <ThemedText type="subtitle">{t("practice.vocab")}</ThemedText>
           </View>
 
           {entries.length === 0 ? (
@@ -200,26 +214,33 @@ export default function DeckDetailScreen() {
               <ThemedText style={styles.emptyText}>
                 {t("decks.emptyDeck")}
               </ThemedText>
-              <Button
-                title={t("decks.addCharacters")}
-                onPress={() => router.push(`/deck/edit/${id}`)}
-                variant="outline"
-                size="small"
-                style={styles.addButton}
-              />
             </Card>
           ) : (
-            <View style={styles.charactersGrid}>
+            <View style={styles.vocabList}>
               {entries.map((entry) => (
                 <TouchableOpacity
-                  key={entry.character}
-                  style={styles.characterItem}
-                  onPress={() =>
-                    router.push(`/kanji/${encodeURIComponent(entry.character)}`)
+                  key={entry.expressionId}
+                  style={[styles.vocabItem, { backgroundColor: cardBgColor }]}
+                  onLongPress={() =>
+                    handleRemoveVocab(
+                      entry.expressionId,
+                      entry.vocab?.expression || entry.vocab?.kanaExpression || ""
+                    )
                   }
-                  onLongPress={() => handleRemoveCharacter(entry.character)}
                 >
-                  <KanjiThumbnail character={entry.character} size={60} />
+                  <View style={styles.vocabContent}>
+                    <ThemedText style={styles.vocabExpression}>
+                      {entry.vocab?.expression || entry.vocab?.kanaExpression}
+                    </ThemedText>
+                    {entry.vocab?.expression && (
+                      <ThemedText style={styles.vocabReading}>
+                        {entry.vocab.kanaExpression}
+                      </ThemedText>
+                    )}
+                    <ThemedText style={styles.vocabMeaning} numberOfLines={1}>
+                      {entry.vocab?.meanings[0]}
+                    </ThemedText>
+                  </View>
                 </TouchableOpacity>
               ))}
             </View>
@@ -300,16 +321,31 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     marginBottom: 16,
   },
-  addButton: {
-    minWidth: 150,
-  },
-  charactersGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  vocabList: {
     gap: 8,
   },
-  characterItem: {
-    marginBottom: 4,
+  vocabItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 8,
+  },
+  vocabContent: {
+    flex: 1,
+  },
+  vocabExpression: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  vocabReading: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 2,
+  },
+  vocabMeaning: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 4,
   },
   dangerCard: {
     borderColor: "#FCA5A5",

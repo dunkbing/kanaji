@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   Text,
 } from "react-native";
-import { useRouter, Stack } from "expo-router";
+import { useRouter, Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
@@ -22,7 +22,12 @@ import {
   getKanjiCharactersByWanikaniLevel,
   getHiraganaCharacters,
   getKatakanaCharacters,
+  createVocabDeck,
+  addVocabDeckEntry,
+  getVocabIdsByClassification,
+  getVocabById,
 } from "@/db";
+import type { VocabWord } from "@/db/repositories/vocabRepository";
 
 type CharacterCategory =
   | "empty"
@@ -32,13 +37,18 @@ type CharacterCategory =
   | `grade${1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10}`
   | `wanikani${number}`;
 
-interface CategorySection {
+type VocabCategory =
+  | "empty"
+  | `jlpt${1 | 2 | 3 | 4 | 5}`
+  | `other${number}`;
+
+interface CategorySection<T> {
   title: string;
   description: string;
-  items: { key: CharacterCategory; label: string }[];
+  items: { key: T; label: string }[];
 }
 
-const CATEGORY_SECTIONS: CategorySection[] = [
+const CHARACTER_CATEGORY_SECTIONS: CategorySection<CharacterCategory>[] = [
   {
     title: "Basic",
     description: "Japanese syllabaries and empty deck",
@@ -85,9 +95,55 @@ const CATEGORY_SECTIONS: CategorySection[] = [
   },
 ];
 
+// Vocab category labels mapping
+const VOCAB_OTHER_CATEGORIES: { [key: string]: string } = {
+  o1: "Time/Hours",
+  o2: "Weekdays",
+  o3: "Months",
+  o4: "Numbers",
+  o5: "Common Verbs",
+  o6: "Colors",
+  o7: "Food & Drink",
+  o8: "Places",
+  o9: "Transportation",
+  o10: "Body Parts",
+  o11: "Family",
+  o12: "Nature",
+};
+
+const VOCAB_CATEGORY_SECTIONS: CategorySection<VocabCategory>[] = [
+  {
+    title: "Basic",
+    description: "Start with an empty deck",
+    items: [{ key: "empty", label: "Empty Deck" }],
+  },
+  {
+    title: "JLPT",
+    description:
+      "Japanese Language Proficiency Test levels (N5 easiest → N1 hardest)",
+    items: [
+      { key: "jlpt5", label: "N5" },
+      { key: "jlpt4", label: "N4" },
+      { key: "jlpt3", label: "N3" },
+      { key: "jlpt2", label: "N2" },
+      { key: "jlpt1", label: "N1" },
+    ],
+  },
+  {
+    title: "Topics",
+    description: "Vocabulary organized by topic",
+    items: Object.entries(VOCAB_OTHER_CATEGORIES).map(([key, label]) => ({
+      key: `other${key.replace("o", "")}` as VocabCategory,
+      label,
+    })),
+  },
+];
+
 export default function CreateDeckScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { type } = useLocalSearchParams<{ type?: string }>();
+  const isVocabMode = type === "vocab";
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -102,10 +158,15 @@ export default function CreateDeckScreen() {
   );
 
   const [deckName, setDeckName] = useState("");
-  const [selectedCategory, setSelectedCategory] =
-    useState<CharacterCategory>("empty");
+  const [selectedCategory, setSelectedCategory] = useState<
+    CharacterCategory | VocabCategory
+  >("empty");
   const [availableCharacters, setAvailableCharacters] = useState<string[]>([]);
+  const [availableVocab, setAvailableVocab] = useState<VocabWord[]>([]);
   const [selectedCharacters, setSelectedCharacters] = useState<Set<string>>(
+    new Set(),
+  );
+  const [selectedVocabIds, setSelectedVocabIds] = useState<Set<number>>(
     new Set(),
   );
   const [saving, setSaving] = useState(false);
@@ -114,14 +175,24 @@ export default function CreateDeckScreen() {
     new Set(["Basic"]),
   );
 
+  const categorySections = isVocabMode
+    ? VOCAB_CATEGORY_SECTIONS
+    : CHARACTER_CATEGORY_SECTIONS;
+
   useEffect(() => {
     if (selectedCategory && selectedCategory !== "empty") {
-      loadCharactersForCategory(selectedCategory);
+      if (isVocabMode) {
+        loadVocabForCategory(selectedCategory as VocabCategory);
+      } else {
+        loadCharactersForCategory(selectedCategory as CharacterCategory);
+      }
     } else if (selectedCategory === "empty") {
       setAvailableCharacters([]);
       setSelectedCharacters(new Set());
+      setAvailableVocab([]);
+      setSelectedVocabIds(new Set());
     }
-  }, [selectedCategory]);
+  }, [selectedCategory, isVocabMode]);
 
   const toggleSection = (title: string) => {
     setExpandedSections((prev) => {
@@ -164,6 +235,41 @@ export default function CreateDeckScreen() {
     }
   };
 
+  const loadVocabForCategory = async (category: VocabCategory) => {
+    setLoadingCharacters(true);
+    try {
+      let classification: string;
+
+      if (category.startsWith("jlpt")) {
+        const level = category.replace("jlpt", "");
+        classification = `n${level}`;
+      } else if (category.startsWith("other")) {
+        const num = category.replace("other", "");
+        classification = `o${num}`;
+      } else {
+        setAvailableVocab([]);
+        setLoadingCharacters(false);
+        return;
+      }
+
+      const vocabIds = await getVocabIdsByClassification(classification, 100);
+      const vocabList: VocabWord[] = [];
+      for (const id of vocabIds) {
+        const vocab = await getVocabById(id);
+        if (vocab) {
+          vocabList.push(vocab);
+        }
+      }
+
+      setAvailableVocab(vocabList);
+    } catch (error) {
+      console.error("Failed to load vocab:", error);
+      setAvailableVocab([]);
+    } finally {
+      setLoadingCharacters(false);
+    }
+  };
+
   const handleToggleCharacter = (character: string) => {
     const newSelected = new Set(selectedCharacters);
     if (newSelected.has(character)) {
@@ -174,12 +280,30 @@ export default function CreateDeckScreen() {
     setSelectedCharacters(newSelected);
   };
 
+  const handleToggleVocab = (vocabId: number) => {
+    const newSelected = new Set(selectedVocabIds);
+    if (newSelected.has(vocabId)) {
+      newSelected.delete(vocabId);
+    } else {
+      newSelected.add(vocabId);
+    }
+    setSelectedVocabIds(newSelected);
+  };
+
   const handleSelectAll = () => {
-    setSelectedCharacters(new Set(availableCharacters));
+    if (isVocabMode) {
+      setSelectedVocabIds(new Set(availableVocab.map((v) => v.id)));
+    } else {
+      setSelectedCharacters(new Set(availableCharacters));
+    }
   };
 
   const handleDeselectAll = () => {
-    setSelectedCharacters(new Set());
+    if (isVocabMode) {
+      setSelectedVocabIds(new Set());
+    } else {
+      setSelectedCharacters(new Set());
+    }
   };
 
   const handleCreate = async () => {
@@ -187,16 +311,29 @@ export default function CreateDeckScreen() {
 
     setSaving(true);
     try {
-      // Create the deck
-      const deckId = await createLetterDeck(deckName.trim());
+      if (isVocabMode) {
+        // Create vocab deck
+        const deckId = await createVocabDeck(deckName.trim());
 
-      // Add selected characters to the deck
-      for (const character of selectedCharacters) {
-        await addLetterDeckEntry(deckId, character);
+        // Add selected vocab to the deck
+        for (const vocabId of selectedVocabIds) {
+          await addVocabDeckEntry(deckId, vocabId);
+        }
+
+        // Navigate to the new vocab deck
+        router.replace(`/deck/vocab/${deckId}`);
+      } else {
+        // Create character deck
+        const deckId = await createLetterDeck(deckName.trim());
+
+        // Add selected characters to the deck
+        for (const character of selectedCharacters) {
+          await addLetterDeckEntry(deckId, character);
+        }
+
+        // Navigate to the new deck
+        router.replace(`/deck/character/${deckId}`);
       }
-
-      // Navigate to the new deck
-      router.replace(`/deck/${deckId}`);
     } catch (error) {
       console.error("Failed to create deck:", error);
     } finally {
@@ -204,10 +341,11 @@ export default function CreateDeckScreen() {
     }
   };
 
-  // Allow creating empty deck if category is "empty", otherwise require selected characters
+  // Allow creating empty deck if category is "empty", otherwise require selected items
   const canCreate =
     deckName.trim().length > 0 &&
-    (selectedCategory === "empty" || selectedCharacters.size > 0);
+    (selectedCategory === "empty" ||
+      (isVocabMode ? selectedVocabIds.size > 0 : selectedCharacters.size > 0));
 
   return (
     <>
@@ -244,7 +382,7 @@ export default function CreateDeckScreen() {
             {t("decks.selectCategory")}
           </ThemedText>
 
-          {CATEGORY_SECTIONS.map((section) => (
+          {categorySections.map((section) => (
             <View key={section.title} style={styles.categorySection}>
               <TouchableOpacity
                 style={styles.sectionHeaderRow}
@@ -265,10 +403,10 @@ export default function CreateDeckScreen() {
 
               {expandedSections.has(section.title) && (
                 <ScrollView
-                  horizontal={section.title === "WaniKani"}
+                  horizontal={section.title === "WaniKani" || section.title === "Topics"}
                   showsHorizontalScrollIndicator={false}
                   style={
-                    section.title === "WaniKani"
+                    section.title === "WaniKani" || section.title === "Topics"
                       ? styles.horizontalScroll
                       : undefined
                   }
@@ -276,7 +414,8 @@ export default function CreateDeckScreen() {
                   <View
                     style={[
                       styles.categoryGrid,
-                      section.title === "WaniKani" && styles.horizontalGrid,
+                      (section.title === "WaniKani" || section.title === "Topics") &&
+                        styles.horizontalGrid,
                     ]}
                   >
                     {section.items.map((cat) => (
@@ -305,13 +444,14 @@ export default function CreateDeckScreen() {
           ))}
         </View>
 
-        {/* Character Selection */}
+        {/* Character/Vocab Selection */}
         {selectedCategory && selectedCategory !== "empty" && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <ThemedText type="subtitle">
-                {t("decks.selectCharacters")} ({selectedCharacters.size}{" "}
-                {t("decks.selected")})
+                {isVocabMode
+                  ? `${t("decks.selectVocab")} (${selectedVocabIds.size} ${t("decks.selected")})`
+                  : `${t("decks.selectCharacters")} (${selectedCharacters.size} ${t("decks.selected")})`}
               </ThemedText>
               <View style={styles.selectionButtons}>
                 <TouchableOpacity
@@ -339,10 +479,60 @@ export default function CreateDeckScreen() {
                   {t("common.loading")}
                 </ThemedText>
               </Card>
+            ) : isVocabMode ? (
+              availableVocab.length === 0 ? (
+                <Card variant="outlined">
+                  <ThemedText style={styles.emptyText}>
+                    {t("decks.noVocabFound")}
+                  </ThemedText>
+                </Card>
+              ) : (
+                <View style={styles.vocabList}>
+                  {availableVocab.map((vocab) => (
+                    <TouchableOpacity
+                      key={vocab.id}
+                      style={[
+                        styles.vocabItem,
+                        { backgroundColor: cardBgColor },
+                        selectedVocabIds.has(vocab.id) && {
+                          borderColor: tintColor,
+                          borderWidth: 2,
+                        },
+                      ]}
+                      onPress={() => handleToggleVocab(vocab.id)}
+                    >
+                      <View style={styles.vocabContent}>
+                        <ThemedText style={styles.vocabExpression}>
+                          {vocab.expression || vocab.kanaExpression}
+                        </ThemedText>
+                        <ThemedText style={styles.vocabReading}>
+                          {vocab.kanaExpression}
+                        </ThemedText>
+                        <ThemedText
+                          style={styles.vocabMeaning}
+                          numberOfLines={1}
+                        >
+                          {vocab.meanings[0]}
+                        </ThemedText>
+                      </View>
+                      {selectedVocabIds.has(vocab.id) && (
+                        <View
+                          style={[
+                            styles.checkmark,
+                            { backgroundColor: tintColor },
+                          ]}
+                        >
+                          <Text style={styles.checkmarkText}>✓</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )
             ) : availableCharacters.length === 0 ? (
               <Card variant="outlined">
                 <ThemedText style={styles.emptyText}>
-                  No characters found for this category
+                  {t("decks.noCharactersFound")}
                 </ThemedText>
               </Card>
             ) : (
@@ -521,5 +711,33 @@ const styles = StyleSheet.create({
   },
   createButton: {
     marginTop: 16,
+  },
+  vocabList: {
+    gap: 8,
+  },
+  vocabItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  vocabContent: {
+    flex: 1,
+  },
+  vocabExpression: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  vocabReading: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 2,
+  },
+  vocabMeaning: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 4,
   },
 });

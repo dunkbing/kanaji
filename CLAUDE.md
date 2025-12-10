@@ -55,6 +55,7 @@ kanaji/
 ## Code Style
 
 - **Never use `any` type** - Always use proper TypeScript types. Use `unknown` if the type is truly unknown, then narrow it with type guards.
+- Use kebab-case for file name.
 
 ## Key Commands
 
