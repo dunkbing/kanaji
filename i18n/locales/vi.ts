@@ -45,6 +45,8 @@ export default {
     characters: "Ký tự",
     writing: "Viết",
     reading: "Đọc",
+    type: "Loại",
+    selectType: "Chọn loại luyện tập",
     vocab: "Từ vựng",
     vocabFlashcard: "Luyện Flashcard",
     vocabFlashcardDesc: "Ôn tập từ với nghĩa và cách đọc",

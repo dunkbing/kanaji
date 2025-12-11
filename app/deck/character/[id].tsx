@@ -3,7 +3,6 @@ import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
   TouchableOpacity,
   Alert,
 } from "react-native";
@@ -21,7 +20,12 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import { Card, Button } from "@/components/ui";
+import {
+  Card,
+  Button,
+  PracticeTypePicker,
+  type PracticeType,
+} from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
 import {
   getLetterDeck,
@@ -39,8 +43,6 @@ const GROUP_SIZE = 6;
 const PRACTICE_TYPE_WRITING = 0;
 const PRACTICE_TYPE_READING = 1;
 
-type PracticeType = "writing" | "reading";
-
 interface CharacterGroup {
   index: number;
   characters: string[];
@@ -50,7 +52,10 @@ interface CharacterGroup {
 export default function DeckPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, practiceType: initialPracticeType } = useLocalSearchParams<{
+    id: string;
+    practiceType?: string;
+  }>();
   const colorScheme = useEffectiveColorScheme();
 
   const backgroundColor = useThemeColor({}, "background");
@@ -59,7 +64,9 @@ export default function DeckPracticeScreen() {
   const [deck, setDeck] = useState<LetterDeck | null>(null);
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [practiceType, setPracticeType] = useState<PracticeType>("writing");
+  const [practiceType, setPracticeType] = useState<PracticeType>(
+    initialPracticeType === "reading" ? "reading" : "writing",
+  );
   const [srsStatusMap, setSrsStatusMap] = useState<
     Map<string, SrsDisplayStatus>
   >(new Map());
@@ -218,56 +225,14 @@ export default function DeckPracticeScreen() {
           contentContainerStyle={styles.content}
         >
           {/* Practice Type Selection */}
-          <View style={styles.section}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              {t("practice.title")}
+          <View style={styles.pickerRow}>
+            <ThemedText type="defaultSemiBold">
+              {t("practice.type")}:
             </ThemedText>
-
-            <View style={styles.practiceTypesRow}>
-              <TouchableOpacity
-                style={[
-                  styles.practiceTypeCard,
-                  practiceType === "writing" && {
-                    borderColor: tintColor,
-                    borderWidth: 2,
-                  },
-                ]}
-                onPress={() => setPracticeType("writing")}
-              >
-                <Text style={styles.practiceIcon}>✏️</Text>
-                <ThemedText
-                  type="defaultSemiBold"
-                  style={styles.practiceTypeTitle}
-                >
-                  {t("practice.writing")}
-                </ThemedText>
-                {practiceType === "writing" && (
-                  <Text style={styles.checkmark}>✓</Text>
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.practiceTypeCard,
-                  practiceType === "reading" && {
-                    borderColor: tintColor,
-                    borderWidth: 2,
-                  },
-                ]}
-                onPress={() => setPracticeType("reading")}
-              >
-                <Text style={styles.practiceIcon}>📖</Text>
-                <ThemedText
-                  type="defaultSemiBold"
-                  style={styles.practiceTypeTitle}
-                >
-                  {t("practice.reading")}
-                </ThemedText>
-                {practiceType === "reading" && (
-                  <Text style={styles.checkmark}>✓</Text>
-                )}
-              </TouchableOpacity>
-            </View>
+            <PracticeTypePicker
+              value={practiceType}
+              onChange={setPracticeType}
+            />
           </View>
 
           {/* SRS Legend */}
@@ -432,33 +397,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     marginBottom: 12,
   },
-  practiceTypesRow: {
+  pickerRow: {
     flexDirection: "row",
-    gap: 12,
-  },
-  practiceTypeCard: {
-    flex: 1,
     alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "transparent",
-  },
-  practiceIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  practiceTypeTitle: {
-    fontSize: 14,
-  },
-  checkmark: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    fontSize: 16,
-    color: "#4CAF50",
+    gap: 12,
+    marginBottom: 16,
   },
   legendContainer: {
     flexDirection: "row",

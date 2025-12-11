@@ -45,6 +45,8 @@ export default {
     characters: "文字",
     writing: "書き取り",
     reading: "読み",
+    type: "タイプ",
+    selectType: "練習タイプを選択",
     vocab: "語彙",
     vocabFlashcard: "フラッシュカード練習",
     vocabFlashcardDesc: "意味と読み方で単語を復習",

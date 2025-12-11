@@ -1,10 +1,12 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
   Text,
   TouchableOpacity,
+  Modal,
+  Pressable,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -153,6 +155,99 @@ function CompletionRing({
   );
 }
 
+// Practice Type Picker component
+function PracticeTypePicker({
+  value,
+  onChange,
+  tintColor,
+  textColor,
+  backgroundColor,
+  t,
+}: {
+  value: 0 | 1;
+  onChange: (value: 0 | 1) => void;
+  tintColor: string;
+  textColor: string;
+  backgroundColor: string;
+  t: (key: string) => string;
+}) {
+  const [showPicker, setShowPicker] = useState(false);
+
+  const options = [
+    { value: 0 as const, label: t("practice.writing"), icon: "✏️" },
+    { value: 1 as const, label: t("practice.reading"), icon: "📖" },
+  ];
+
+  const selectedOption = options.find((o) => o.value === value) || options[0];
+
+  return (
+    <>
+      <TouchableOpacity
+        style={[styles.pickerButton, { borderColor: tintColor }]}
+        onPress={() => setShowPicker(true)}
+      >
+        <Text style={styles.pickerIcon}>{selectedOption.icon}</Text>
+        <Text style={[styles.pickerText, { color: textColor }]}>
+          {selectedOption.label}
+        </Text>
+        <Text style={[styles.pickerArrow, { color: textColor }]}>▼</Text>
+      </TouchableOpacity>
+
+      <Modal
+        visible={showPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPicker(false)}
+      >
+        <Pressable
+          style={styles.pickerOverlay}
+          onPress={() => setShowPicker(false)}
+        >
+          <View style={[styles.pickerModal, { backgroundColor }]}>
+            <Text style={[styles.pickerTitle, { color: textColor }]}>
+              {t("practice.selectType")}
+            </Text>
+            {options.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.pickerOption,
+                  value === option.value && {
+                    backgroundColor: tintColor + "20",
+                  },
+                ]}
+                onPress={() => {
+                  onChange(option.value);
+                  setShowPicker(false);
+                }}
+              >
+                <Text style={styles.pickerOptionIcon}>{option.icon}</Text>
+                <Text
+                  style={[
+                    styles.pickerOptionText,
+                    { color: textColor },
+                    value === option.value && {
+                      color: tintColor,
+                      fontWeight: "600",
+                    },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+                {value === option.value && (
+                  <Text style={[styles.pickerCheck, { color: tintColor }]}>
+                    ✓
+                  </Text>
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
 // Format relative time
 function formatLastReview(
   timestamp: number | null,
@@ -256,11 +351,13 @@ export default function PracticeScreen() {
   };
 
   const handleChevronPress = (deckId: number) => {
-    router.push(`/deck/character/${deckId}`);
+    const practiceTypeStr = practiceType === 0 ? "writing" : "reading";
+    router.push(`/deck/character/${deckId}?practiceType=${practiceTypeStr}`);
   };
 
   const handleVocabChevronPress = (deckId: number) => {
-    router.push(`/deck/vocab/${deckId}`);
+    const practiceTypeStr = vocabPracticeType === 0 ? "writing" : "reading";
+    router.push(`/deck/vocab/${deckId}?practiceType=${practiceTypeStr}`);
   };
 
   const handlePracticeByStatus = async (
@@ -433,46 +530,19 @@ export default function PracticeScreen() {
       >
         {activeTab === "characters" ? (
           <>
-            {/* Practice Type Toggle */}
-            <View style={styles.toggleRow}>
-              <TouchableOpacity
-                style={[
-                  styles.toggleButton,
-                  {
-                    backgroundColor:
-                      practiceType === 0 ? tintColor : cardBgColor,
-                  },
-                ]}
-                onPress={() => setPracticeType(0)}
-              >
-                <Text
-                  style={[
-                    styles.toggleText,
-                    { color: practiceType === 0 ? "#FFF" : textColor },
-                  ]}
-                >
-                  {t("practice.writing")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.toggleButton,
-                  {
-                    backgroundColor:
-                      practiceType === 1 ? tintColor : cardBgColor,
-                  },
-                ]}
-                onPress={() => setPracticeType(1)}
-              >
-                <Text
-                  style={[
-                    styles.toggleText,
-                    { color: practiceType === 1 ? "#FFF" : textColor },
-                  ]}
-                >
-                  {t("practice.reading")}
-                </Text>
-              </TouchableOpacity>
+            {/* Practice Type Picker */}
+            <View style={styles.pickerRow}>
+              <ThemedText style={styles.pickerLabel}>
+                {t("practice.type")}:
+              </ThemedText>
+              <PracticeTypePicker
+                value={practiceType}
+                onChange={setPracticeType}
+                tintColor={tintColor}
+                textColor={textColor}
+                backgroundColor={backgroundColor}
+                t={t}
+              />
             </View>
 
             {/* Deck List */}
@@ -716,46 +786,19 @@ export default function PracticeScreen() {
           </>
         ) : (
           <>
-            {/* Practice Type Toggle for Vocab */}
-            <View style={styles.toggleRow}>
-              <TouchableOpacity
-                style={[
-                  styles.toggleButton,
-                  {
-                    backgroundColor:
-                      vocabPracticeType === 0 ? tintColor : cardBgColor,
-                  },
-                ]}
-                onPress={() => setVocabPracticeType(0)}
-              >
-                <Text
-                  style={[
-                    styles.toggleText,
-                    { color: vocabPracticeType === 0 ? "#FFF" : textColor },
-                  ]}
-                >
-                  {t("practice.writing")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.toggleButton,
-                  {
-                    backgroundColor:
-                      vocabPracticeType === 1 ? tintColor : cardBgColor,
-                  },
-                ]}
-                onPress={() => setVocabPracticeType(1)}
-              >
-                <Text
-                  style={[
-                    styles.toggleText,
-                    { color: vocabPracticeType === 1 ? "#FFF" : textColor },
-                  ]}
-                >
-                  {t("practice.reading")}
-                </Text>
-              </TouchableOpacity>
+            {/* Practice Type Picker for Vocab */}
+            <View style={styles.pickerRow}>
+              <ThemedText style={styles.pickerLabel}>
+                {t("practice.type")}:
+              </ThemedText>
+              <PracticeTypePicker
+                value={vocabPracticeType}
+                onChange={setVocabPracticeType}
+                tintColor={tintColor}
+                textColor={textColor}
+                backgroundColor={backgroundColor}
+                t={t}
+              />
             </View>
 
             {/* Vocab Deck List */}
@@ -1083,20 +1126,76 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 100,
   },
-  toggleRow: {
+  pickerRow: {
     flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
     marginBottom: 16,
+    gap: 12,
   },
-  toggleButton: {
-    flex: 1,
-    paddingVertical: 10,
+  pickerLabel: {
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  pickerButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: 8,
+    borderWidth: 1.5,
+    gap: 8,
+  },
+  pickerIcon: {
+    fontSize: 16,
+  },
+  pickerText: {
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  pickerArrow: {
+    fontSize: 10,
+    opacity: 0.6,
+  },
+  pickerOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
     alignItems: "center",
   },
-  toggleText: {
+  pickerModal: {
+    width: 280,
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  pickerTitle: {
+    fontSize: 16,
     fontWeight: "600",
-    fontSize: 14,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  pickerOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    gap: 12,
+  },
+  pickerOptionIcon: {
+    fontSize: 20,
+  },
+  pickerOptionText: {
+    flex: 1,
+    fontSize: 16,
+  },
+  pickerCheck: {
+    fontSize: 18,
+    fontWeight: "600",
   },
   deckCard: {
     marginBottom: 12,
@@ -1273,7 +1372,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   vocabSectionTitle: {
-    marginBottom: 12,
+    marginVertical: 12,
   },
   jlptRow: {
     flexDirection: "row",

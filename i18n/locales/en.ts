@@ -45,6 +45,8 @@ export default {
     characters: "Characters",
     writing: "Writing",
     reading: "Reading",
+    type: "Type",
+    selectType: "Select Practice Type",
     vocab: "Vocabulary",
     vocabFlashcard: "Flashcard Practice",
     vocabFlashcardDesc: "Review words with meaning and reading",

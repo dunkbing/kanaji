@@ -6,37 +6,38 @@
 
 import { Platform } from "react-native";
 
-// Light theme colors
+// Light theme colors - Studio Ghibli inspired
+// Inspired by the soft, dreamy palette of Ghibli films like Totoro, Spirited Away, Howl's Moving Castle
 const lightColors = {
-  primary: "#8B4513", // Saddle Brown - traditional wood color
+  primary: "#4A7C59", // Totoro forest green - lush woodland
   onPrimary: "#FFFFFF",
-  primaryContainer: "#D2691E", // Chocolate - warmer wood tone
-  onPrimaryContainer: "#FFFFFF",
-  secondary: "#2F4F4F", // Dark Slate Gray - ink color
+  primaryContainer: "#E8F5E9",
+  onPrimaryContainer: "#2E5A3A",
+  secondary: "#6B8CAE", // Ghibli sky blue - soft afternoon sky
   onSecondary: "#FFFFFF",
-  secondaryContainer: "#556B2F", // Dark Olive Green - bamboo color
-  onSecondaryContainer: "#FFFFFF",
-  tertiary: "#8B0000", // Dark Red - traditional red
+  secondaryContainer: "#E3EDF7",
+  onSecondaryContainer: "#3D5A73",
+  tertiary: "#C17F59", // Calcifer warm orange - cozy hearth
   onTertiary: "#FFFFFF",
-  tertiaryContainer: "#FFF8DC", // Cornsilk - rice paper color
-  onTertiaryContainer: "#2F4F4F",
-  error: "#DC143C", // Crimson
-  errorContainer: "#FFF5F5",
+  tertiaryContainer: "#FDEEE6",
+  onTertiaryContainer: "#8B5A3C",
+  error: "#C25B56", // Soft red
+  errorContainer: "#FDEAEA",
   onError: "#FFFFFF",
-  onErrorContainer: "#2F4F4F",
-  background: "#FFF8DC", // Cornsilk - rice paper background
-  onBackground: "#2F4F4F", // Dark Slate Gray - ink color
-  surface: "#FFF8DC", // Cornsilk - rice paper surface
-  onSurface: "#2F4F4F",
-  surfaceVariant: "#F5F5DC", // Beige - parchment color
-  onSurfaceVariant: "#556B2F",
-  outline: "#8B7355", // Tan - traditional border color
-  outlineVariant: "#DEB887", // Burlywood - lighter border
-  link: "#0066CC", // Traditional blue
-  success: "#228B22", // Forest Green
-  pending: "#8B7355", // Tan - neutral
-  due: "#DAA520", // Goldenrod - attention
-  new: "#0066CC", // Traditional blue
+  onErrorContainer: "#8B3D39",
+  background: "#F9F6F0", // Warm cream - like aged paper in Ghibli films
+  onBackground: "#3D3D3D", // Soft dark gray - gentle on eyes
+  surface: "#FFFFFF", // Clean white cards
+  onSurface: "#3D3D3D",
+  surfaceVariant: "#F3EFE7", // Warm light gray
+  onSurfaceVariant: "#6B6B6B",
+  outline: "#D4CFC4", // Warm border
+  outlineVariant: "#E8E4DB", // Subtle warm border
+  link: "#5B8DB8", // Soft blue
+  success: "#6B9B7A", // Soft forest green
+  pending: "#D4A574", // Warm amber
+  due: "#C9A227", // Golden - like Ghibli sunlight
+  new: "#5B8DB8", // Sky blue
 };
 
 // Dark theme colors
@@ -78,7 +79,7 @@ export const Colors = {
     background: lightColors.background,
     tint: lightColors.primary,
     icon: lightColors.onSurfaceVariant,
-    tabIconDefault: lightColors.outline,
+    tabIconDefault: "#A8A29E", // Warm gray for inactive tabs
     tabIconSelected: lightColors.primary,
     surface: lightColors.surface,
     surfaceVariant: lightColors.surfaceVariant,
@@ -89,10 +90,10 @@ export const Colors = {
     success: lightColors.success,
     link: lightColors.link,
     card: lightColors.surface,
-    cardBorder: lightColors.outlineVariant,
+    cardBorder: lightColors.outline,
     // SRS status colors
     srsNew: lightColors.new,
-    srsLearning: '#FF9800', // Orange
+    srsLearning: "#D4A574", // Warm amber - Calcifer glow
     srsDue: lightColors.due,
     srsMastered: lightColors.success,
   },
