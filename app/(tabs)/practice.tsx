@@ -17,7 +17,7 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import { Card, Button } from "@/components/ui";
+import { Card, Button, IconSymbol } from "@/components/ui";
 import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
@@ -594,9 +594,12 @@ export default function PracticeScreen() {
                         onPress={() => handleChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
-                        <Text style={[styles.chevron, { color: textColor }]}>
-                          ›
-                        </Text>
+                        <IconSymbol
+                          name="eye"
+                          size={18}
+                          color={textColor}
+                          style={styles.eyeIcon}
+                        />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -850,9 +853,12 @@ export default function PracticeScreen() {
                         onPress={() => handleVocabChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
-                        <Text style={[styles.chevron, { color: textColor }]}>
-                          ›
-                        </Text>
+                        <IconSymbol
+                          name="eye"
+                          size={18}
+                          color={textColor}
+                          style={styles.eyeIcon}
+                        />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -1242,9 +1248,8 @@ const styles = StyleSheet.create({
   chevronButton: {
     padding: 4,
   },
-  chevron: {
-    fontSize: 28,
-    opacity: 0.5,
+  eyeIcon: {
+    opacity: 0.6,
   },
   expandedContent: {
     paddingHorizontal: 16,

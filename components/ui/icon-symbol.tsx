@@ -25,6 +25,7 @@ const MAPPING = {
   magnifyingglass: "search",
   "character.ja": "translate",
   "gearshape.fill": "settings",
+  eye: "visibility",
 } as IconMapping;
 
 /**
