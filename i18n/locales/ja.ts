@@ -16,6 +16,10 @@ export default {
     confirm: "確認",
     all: "すべて",
     none: "なし",
+    play: "再生",
+    pause: "一時停止",
+    restart: "最初から",
+    stroke: "画",
   },
   tabs: {
     home: "ホーム",

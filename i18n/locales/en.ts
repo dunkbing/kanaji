@@ -16,6 +16,10 @@ export default {
     confirm: "Confirm",
     all: "All",
     none: "None",
+    play: "Play",
+    pause: "Pause",
+    restart: "Restart",
+    stroke: "Stroke",
   },
   tabs: {
     home: "Home",

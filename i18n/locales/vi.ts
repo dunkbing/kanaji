@@ -16,6 +16,10 @@ export default {
     confirm: "Xác nhận",
     all: "Tất cả",
     none: "Bỏ chọn",
+    play: "Phát",
+    pause: "Tạm dừng",
+    restart: "Bắt đầu lại",
+    stroke: "Nét",
   },
   tabs: {
     home: "Trang chủ",
