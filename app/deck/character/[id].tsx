@@ -5,6 +5,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Alert,
 } from "react-native";
 import {
   useLocalSearchParams,
@@ -26,6 +27,7 @@ import {
   getLetterDeck,
   getLetterDeckEntries,
   getCharactersSrsStatus,
+  deleteLetterDeck,
   type SrsDisplayStatus,
 } from "@/db";
 import { Colors } from "@/constants/theme";
@@ -148,6 +150,25 @@ export default function DeckPracticeScreen() {
     );
   };
 
+  const handleDeleteDeck = () => {
+    Alert.alert(t("decks.deleteDeck"), t("decks.confirmDelete"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: async () => {
+          if (!id) return;
+          try {
+            await deleteLetterDeck(parseInt(id, 10));
+            router.back();
+          } catch (error) {
+            console.error("Failed to delete deck:", error);
+          }
+        },
+      },
+    ]);
+  };
+
   if (loading) {
     return (
       <View style={[styles.container, styles.centered, { backgroundColor }]}>
@@ -171,13 +192,20 @@ export default function DeckPracticeScreen() {
           title: deck.name,
           headerBackTitle: t("common.back"),
           headerRight: () => (
-            <TouchableOpacity
-              onPress={() => router.push(`/deck/character/edit/${id}`)}
-            >
-              <ThemedText style={{ color: tintColor }}>
-                {t("common.edit")}
-              </ThemedText>
-            </TouchableOpacity>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                onPress={() => router.push(`/deck/character/edit/${id}`)}
+              >
+                <ThemedText style={{ color: tintColor }}>
+                  {t("common.edit")}
+                </ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleDeleteDeck}>
+                <ThemedText style={{ color: "#EF4444" }}>
+                  {t("common.delete")}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
           ),
         }}
       />
@@ -386,6 +414,10 @@ const styles = StyleSheet.create({
   centered: {
     justifyContent: "center",
     alignItems: "center",
+  },
+  headerButtons: {
+    flexDirection: "row",
+    gap: 16,
   },
   scrollView: {
     flex: 1,
