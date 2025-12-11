@@ -42,6 +42,7 @@ interface StrokeCanvasProps {
   strokeColor?: string;
   guideColor?: string;
   disabled?: boolean;
+  showComplete?: boolean;
   ref?: React.Ref<StrokeCanvasRef>;
 }
 
@@ -56,6 +57,7 @@ export function StrokeCanvas({
   strokeColor,
   guideColor,
   disabled = false,
+  showComplete = false,
   ref,
 }: StrokeCanvasProps) {
   const backgroundColor = useThemeColor({}, "background");
@@ -420,7 +422,7 @@ export function StrokeCanvas({
                 x1={0}
                 y1={KANJI_SIZE / 2}
                 x2={KANJI_SIZE}
-                y2={KANJI_SIZE}
+                y2={KANJI_SIZE / 2}
               />
               {/* Diagonal lines */}
               <Line x1={0} y1={0} x2={KANJI_SIZE} y2={KANJI_SIZE} />
@@ -546,6 +548,49 @@ export function StrokeCanvas({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
+          )}
+
+          {/* Completion indicator - hand-drawn flower */}
+          {showComplete && (
+            <G transform="translate(85, 5) scale(0.2)">
+              {/* Flower petals */}
+              <Path
+                d="M50 30 Q60 10 50 0 Q40 10 50 30"
+                fill="#FF6B9D"
+                stroke="#E85A8C"
+                strokeWidth={2}
+              />
+              <Path
+                d="M50 30 Q70 25 80 35 Q65 45 50 30"
+                fill="#FF8FAB"
+                stroke="#E85A8C"
+                strokeWidth={2}
+              />
+              <Path
+                d="M50 30 Q65 50 55 65 Q45 50 50 30"
+                fill="#FF6B9D"
+                stroke="#E85A8C"
+                strokeWidth={2}
+              />
+              <Path
+                d="M50 30 Q30 45 20 35 Q35 25 50 30"
+                fill="#FF8FAB"
+                stroke="#E85A8C"
+                strokeWidth={2}
+              />
+              <Path
+                d="M50 30 Q35 10 45 0 Q55 15 50 30"
+                fill="#FFB6C8"
+                stroke="#E85A8C"
+                strokeWidth={2}
+              />
+              {/* Flower center */}
+              <Circle cx={50} cy={30} r={10} fill="#FFD700" stroke="#FFA500" strokeWidth={2} />
+              {/* Small dots in center */}
+              <Circle cx={47} cy={28} r={2} fill="#FF8C00" />
+              <Circle cx={53} cy={28} r={2} fill="#FF8C00" />
+              <Circle cx={50} cy={33} r={2} fill="#FF8C00" />
+            </G>
           )}
         </Svg>
 

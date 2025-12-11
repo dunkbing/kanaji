@@ -1,0 +1,362 @@
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useImperativeHandle,
+  forwardRef,
+} from "react";
+import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
+
+import { StrokeCanvas, type StrokeCanvasRef } from "./stroke-canvas";
+import { AnimatedStrokeDisplay } from "./animated-stroke-display";
+import { ThemedText } from "@/components/themed-text";
+import { Button } from "@/components/ui";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { useAppStore } from "@/store";
+import { evaluateStroke, checkStrokeDirection } from "@/lib";
+import type { Point } from "@/lib/svgPath";
+
+// Thresholds for stroke evaluation
+const CORRECT_THRESHOLD = 80;
+const ALMOST_CORRECT_THRESHOLD = 120;
+const SHOW_HINT_AFTER_MISTAKES = 2;
+
+export interface StrokeEvaluatorRef {
+  clear: () => void;
+  showAllStrokes: () => void;
+}
+
+interface StrokeEvaluatorProps {
+  strokes: string[];
+  character: string;
+  size?: number;
+  onComplete?: (mistakes: number) => void;
+  onStrokeComplete?: (strokeIndex: number, correct: boolean) => void;
+  showHintButton?: boolean;
+  showAnswerButton?: boolean;
+  disabled?: boolean;
+}
+
+export const StrokeEvaluator = forwardRef<
+  StrokeEvaluatorRef,
+  StrokeEvaluatorProps
+>(function StrokeEvaluator(
+  {
+    strokes,
+    character,
+    size = 300,
+    onComplete,
+    onStrokeComplete,
+    showHintButton = true,
+    showAnswerButton = true,
+    disabled = false,
+  },
+  ref,
+) {
+  const { t } = useTranslation();
+  const tintColor = useThemeColor({}, "tint");
+  const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
+
+  const canvasRef = useRef<StrokeCanvasRef>(null);
+
+  const [currentStrokeIndex, setCurrentStrokeIndex] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const [mistakes, setMistakes] = useState(0);
+  const [consecutiveMistakes, setConsecutiveMistakes] = useState(0);
+  const [completedStrokes, setCompletedStrokes] = useState<boolean[]>([]);
+  const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+
+  const totalStrokes = strokes.length;
+  const isComplete = currentStrokeIndex >= totalStrokes;
+
+  const showFeedback = useCallback((message: string) => {
+    setFeedbackMessage(message);
+    setTimeout(() => setFeedbackMessage(null), 1500);
+  }, []);
+
+  const handleStrokeComplete = useCallback(
+    (points: Point[], _userPathString: string) => {
+      if (isComplete || strokes.length === 0) return;
+
+      const referenceStroke = strokes[currentStrokeIndex];
+      const result = evaluateStroke(points, referenceStroke, 109);
+      const directionCorrect = checkStrokeDirection(
+        points,
+        referenceStroke,
+        30,
+      );
+
+      if (result.error < CORRECT_THRESHOLD) {
+        // Correct stroke
+        if (hapticsEnabled) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        canvasRef.current?.addCompletedStroke(referenceStroke, "#4CAF50");
+        setCompletedStrokes((prev) => [...prev, true]);
+        setConsecutiveMistakes(0);
+
+        const newIndex = currentStrokeIndex + 1;
+        setCurrentStrokeIndex(newIndex);
+        onStrokeComplete?.(currentStrokeIndex, true);
+
+        // Check if character is complete
+        if (newIndex >= totalStrokes) {
+          onComplete?.(mistakes);
+        }
+      } else if (result.error < ALMOST_CORRECT_THRESHOLD) {
+        // Almost correct - show hint
+        if (hapticsEnabled) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        canvasRef.current?.clearCurrentStroke();
+        canvasRef.current?.showErrorHint("shape", referenceStroke);
+        const newConsecutiveMistakes = consecutiveMistakes + 1;
+        setMistakes((prev) => prev + 1);
+        setConsecutiveMistakes(newConsecutiveMistakes);
+        setCompletedStrokes((prev) => [...prev, false]);
+        onStrokeComplete?.(currentStrokeIndex, false);
+      } else {
+        // Incorrect stroke
+        if (hapticsEnabled) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        }
+
+        const newConsecutiveMistakes = consecutiveMistakes + 1;
+        setMistakes((prev) => prev + 1);
+        setConsecutiveMistakes(newConsecutiveMistakes);
+        setCompletedStrokes((prev) => [...prev, false]);
+        onStrokeComplete?.(currentStrokeIndex, false);
+
+        // Determine what kind of hint to show
+        if (!directionCorrect) {
+          canvasRef.current?.showErrorHint("direction", referenceStroke);
+          showFeedback(t("practice.wrongDirection"));
+        } else if (result.positionError > 50) {
+          canvasRef.current?.showErrorHint("position", referenceStroke);
+          showFeedback(t("practice.wrongPosition"));
+        } else {
+          canvasRef.current?.showErrorHint("shape", referenceStroke);
+          showFeedback(t("practice.tryAgain"));
+        }
+
+        canvasRef.current?.clearCurrentStroke();
+
+        // Auto-show guide after too many mistakes
+        if (newConsecutiveMistakes >= SHOW_HINT_AFTER_MISTAKES) {
+          setShowHint(true);
+        }
+      }
+    },
+    [
+      isComplete,
+      strokes,
+      currentStrokeIndex,
+      hapticsEnabled,
+      consecutiveMistakes,
+      totalStrokes,
+      mistakes,
+      onComplete,
+      onStrokeComplete,
+      showFeedback,
+      t,
+    ],
+  );
+
+  const handleShowHint = useCallback(() => {
+    setShowHint(true);
+    setTimeout(() => setShowHint(false), 3000);
+  }, []);
+
+  const handleShowAnswer = useCallback(() => {
+    // Add all remaining strokes as completed
+    for (let i = currentStrokeIndex; i < totalStrokes; i++) {
+      canvasRef.current?.addCompletedStroke(strokes[i], "#9E9E9E");
+    }
+    setCurrentStrokeIndex(totalStrokes);
+    onComplete?.(mistakes);
+  }, [currentStrokeIndex, totalStrokes, strokes, mistakes, onComplete]);
+
+  const clear = useCallback(() => {
+    setCurrentStrokeIndex(0);
+    setMistakes(0);
+    setConsecutiveMistakes(0);
+    setCompletedStrokes([]);
+    setShowHint(false);
+    canvasRef.current?.clear();
+  }, []);
+
+  // Expose methods to parent
+  useImperativeHandle(
+    ref,
+    () => ({
+      clear,
+      showAllStrokes: handleShowAnswer,
+    }),
+    [clear, handleShowAnswer],
+  );
+
+  return (
+    <View style={styles.container}>
+      {/* Canvas */}
+      <View style={styles.canvasWrapper}>
+        <StrokeCanvas
+          ref={canvasRef}
+          size={size}
+          referenceStrokes={strokes}
+          currentStrokeIndex={currentStrokeIndex}
+          showGuide={showHint}
+          showGrid={true}
+          onStrokeComplete={handleStrokeComplete}
+          disabled={disabled || isComplete}
+          showComplete={isComplete}
+        />
+        {/* Feedback overlay */}
+        {feedbackMessage && (
+          <View style={styles.feedbackOverlay} pointerEvents="none">
+            <Text style={styles.feedbackText}>{feedbackMessage}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Stroke Progress Row */}
+      <View style={[styles.strokeProgressRow, { maxWidth: size }]}>
+        <TouchableOpacity onPress={() => setShowStrokeAnimation(true)}>
+          <ThemedText
+            style={[
+              styles.strokeText,
+              { color: tintColor, textDecorationLine: "underline" },
+            ]}
+          >
+            {t("practice.strokeOrder")}: {currentStrokeIndex} / {totalStrokes}
+          </ThemedText>
+        </TouchableOpacity>
+
+        {/* Stroke Dots */}
+        <View style={styles.strokeDots}>
+          {strokes.map((_, index) => (
+            <View
+              key={index}
+              style={[
+                styles.strokeDot,
+                index < currentStrokeIndex && styles.strokeDotComplete,
+                index === currentStrokeIndex && styles.strokeDotCurrent,
+                completedStrokes[index] === false && styles.strokeDotError,
+                {
+                  backgroundColor:
+                    index < currentStrokeIndex ? tintColor : undefined,
+                },
+              ]}
+            />
+          ))}
+        </View>
+      </View>
+
+      {/* Action Buttons */}
+      {!isComplete && (showHintButton || showAnswerButton) && (
+        <View style={styles.actions}>
+          {showHintButton && (
+            <Button
+              title={t("practice.hint")}
+              onPress={handleShowHint}
+              variant="outline"
+              size="medium"
+              style={styles.actionButton}
+            />
+          )}
+          {showAnswerButton && (
+            <Button
+              title={t("practice.showAnswer")}
+              onPress={handleShowAnswer}
+              variant="secondary"
+              size="medium"
+              style={styles.actionButton}
+            />
+          )}
+        </View>
+      )}
+
+      {/* Stroke Order Animation Modal */}
+      <AnimatedStrokeDisplay
+        character={character}
+        strokes={strokes}
+        visible={showStrokeAnimation}
+        onClose={() => setShowStrokeAnimation(false)}
+      />
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: "center",
+  },
+  canvasWrapper: {
+    position: "relative",
+  },
+  feedbackOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.3)",
+    borderRadius: 8,
+  },
+  feedbackText: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  strokeProgressRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    width: "100%",
+    marginTop: 16,
+    marginBottom: 16,
+  },
+  strokeText: {
+    fontSize: 14,
+  },
+  strokeDots: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+    flex: 1,
+    justifyContent: "flex-end",
+    marginLeft: 12,
+  },
+  strokeDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: "#9CA3AF",
+  },
+  strokeDotComplete: {
+    borderColor: "transparent",
+  },
+  strokeDotCurrent: {
+    borderColor: "#3B82F6",
+  },
+  strokeDotError: {
+    backgroundColor: "#EF4444",
+    borderColor: "#EF4444",
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  actionButton: {
+    minWidth: 120,
+  },
+});
