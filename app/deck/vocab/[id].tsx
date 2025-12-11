@@ -352,7 +352,7 @@ export default function VocabDeckDetailScreen() {
                 </ThemedText>
               </Card>
             ) : (
-              <View style={styles.groupsList}>
+              <View style={styles.groupsGrid}>
                 {groups.map((group) => (
                   <Card
                     key={group.index}
@@ -372,29 +372,25 @@ export default function VocabDeckDetailScreen() {
                       </ThemedText>
                     </View>
 
-                    <View style={styles.vocabList}>
+                    <View style={styles.vocabGrid}>
                       {group.entries.map((entry) => (
                         <View
                           key={entry.expressionId}
                           style={[
                             styles.vocabItem,
                             {
-                              borderLeftColor: getSrsBorderColor(
-                                entry.expressionId,
-                              ),
-                              borderLeftWidth: 3,
+                              borderColor: getSrsBorderColor(entry.expressionId),
+                              borderWidth: 2,
                             },
                           ]}
                         >
-                          <ThemedText style={styles.vocabExpression}>
+                          <ThemedText
+                            style={styles.vocabExpression}
+                            numberOfLines={1}
+                          >
                             {entry.vocab?.expression ||
                               entry.vocab?.kanaExpression}
                           </ThemedText>
-                          {entry.vocab?.expression && (
-                            <ThemedText style={styles.vocabReading}>
-                              {entry.vocab.kanaExpression}
-                            </ThemedText>
-                          )}
                         </View>
                       ))}
                     </View>
@@ -503,38 +499,37 @@ const styles = StyleSheet.create({
   emptyText: {
     opacity: 0.7,
   },
-  groupsList: {
+  groupsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
   },
   groupCard: {
+    width: "47%",
     padding: 12,
   },
   groupHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
     marginBottom: 8,
   },
   groupTitle: {
-    fontSize: 14,
+    fontSize: 13,
   },
   groupLabel: {
-    fontSize: 12,
+    fontSize: 11,
     opacity: 0.6,
   },
-  vocabList: {
-    gap: 6,
+  vocabGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
   },
   vocabItem: {
-    paddingLeft: 8,
+    paddingHorizontal: 6,
     paddingVertical: 4,
+    borderRadius: 4,
   },
   vocabExpression: {
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: "500",
-  },
-  vocabReading: {
-    fontSize: 12,
-    opacity: 0.7,
   },
 });

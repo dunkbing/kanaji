@@ -25,7 +25,7 @@ import {
 } from "@/db";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 300);
+const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 260);
 
 // Practice type constant for vocab writing
 const PRACTICE_TYPE_VOCAB_WRITING = 0;
@@ -355,8 +355,8 @@ export default function VocabWritingPracticeScreen() {
         <View style={styles.vocabInfo}>
           <FuriganaText
             furigana={currentItem.vocab.furigana}
-            textSize={32}
-            annotationSize={14}
+            textSize={24}
+            annotationSize={11}
             hideCharacter={!isVocabComplete ? currentCharacter : undefined}
           />
           <ThemedText style={styles.meaning}>{getMeaning()}</ThemedText>
@@ -409,32 +409,28 @@ export default function VocabWritingPracticeScreen() {
         {/* Writing Canvas */}
         <View style={styles.canvasContainer}>
           {!hasStrokes ? (
-            // No strokes for this character - show it and allow skipping
+            // No strokes for this character - show it and auto-advance
             <View style={styles.noStrokesContainer}>
               <Text style={[styles.noStrokesChar, { color: textColor }]}>
                 {currentCharacter}
               </Text>
               <ThemedText style={styles.noStrokesText}>
-                No stroke data available
+                No stroke data
               </ThemedText>
-              {currentCharIndex < currentItem.characters.length - 1 ? (
-                <Button
-                  title={t("common.next")}
-                  onPress={handleNextCharacter}
-                  variant="primary"
-                  size="medium"
-                  style={{ marginTop: 16 }}
-                />
-              ) : (
-                <View style={styles.srsContainer}>
-                  <SrsRatingButtons
-                    character={`vocab_${currentItem.vocab.id}`}
-                    practiceType={PRACTICE_TYPE_VOCAB_WRITING}
-                    onRatingSelect={handleRatingSelect}
-                    card={currentCard}
-                  />
-                </View>
-              )}
+              <Button
+                title={t("common.next")}
+                onPress={() => {
+                  if (currentCharIndex < currentItem.characters.length - 1) {
+                    setCurrentCharIndex((prev) => prev + 1);
+                    evaluatorRef.current?.clear();
+                  } else {
+                    setIsCharacterComplete(true);
+                  }
+                }}
+                variant="primary"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
             </View>
           ) : (
             <StrokeEvaluator
@@ -458,8 +454,8 @@ export default function VocabWritingPracticeScreen() {
                 title={t("common.next")}
                 onPress={handleNextCharacter}
                 variant="primary"
-                size="medium"
-                style={{ marginTop: 10 }}
+                size="small"
+                style={{ marginTop: 8 }}
               />
             ) : (
               <View style={styles.srsContainer}>
@@ -517,7 +513,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   progressContainer: {
     flex: 1,
@@ -537,30 +533,30 @@ const styles = StyleSheet.create({
   },
   vocabInfo: {
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 8,
   },
   meaning: {
-    fontSize: 16,
+    fontSize: 14,
     opacity: 0.7,
-    marginTop: 8,
+    marginTop: 4,
     textAlign: "center",
   },
   charProgressContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 16,
+    gap: 6,
+    marginBottom: 8,
   },
   charIndicator: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 6,
     borderWidth: 2,
     justifyContent: "center",
     alignItems: "center",
   },
   charIndicatorCurrent: {
-    borderWidth: 3,
+    borderWidth: 2,
   },
   charIndicatorCompleted: {
     borderWidth: 2,
@@ -569,7 +565,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   charIndicatorText: {
-    fontSize: 24,
+    fontSize: 18,
   },
   canvasContainer: {
     alignItems: "center",
@@ -584,27 +580,27 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   noStrokesChar: {
-    fontSize: 80,
+    fontSize: 64,
     fontWeight: "300",
   },
   noStrokesText: {
-    fontSize: 14,
+    fontSize: 12,
     opacity: 0.6,
-    marginTop: 16,
+    marginTop: 8,
   },
   srsContainer: {
     width: "100%",
     alignItems: "center",
-    marginTop: 16,
+    marginTop: 8,
   },
   retryButton: {
-    marginBottom: 12,
+    marginBottom: 8,
   },
   statsBar: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 32,
-    paddingVertical: 16,
+    paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "#E5E7EB",
   },
@@ -614,13 +610,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statIcon: {
-    fontSize: 20,
+    fontSize: 16,
   },
   statValue: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
   },
   adBanner: {
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
 });
