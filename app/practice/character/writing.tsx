@@ -294,7 +294,7 @@ export default function WritingPracticeScreen() {
         {/* Character Info */}
         <View style={styles.characterInfo}>
           <ThemedText type="title" style={styles.meaning}>
-            {currentItem.meanings.join(", ")}
+            {currentItem.meanings.slice(0, 3).join(", ")}
           </ThemedText>
           <ThemedText style={styles.readings}>
             {currentItem.readings.on.join(", ")} /{" "}

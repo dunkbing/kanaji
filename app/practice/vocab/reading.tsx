@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   progressContainer: {
     flex: 1,
@@ -470,21 +470,21 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingHorizontal: 20,
+    paddingTop: 16,
   },
   wordContainer: {
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 8,
   },
   wordText: {
-    fontSize: 48,
+    fontSize: 36,
     fontWeight: "300",
   },
   meaningText: {
-    fontSize: 18,
+    fontSize: 14,
     opacity: 0.7,
-    marginBottom: 24,
+    marginBottom: 12,
     textAlign: "center",
   },
   furiganaContainer: {
@@ -497,23 +497,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   furiganaAnnotation: {
-    fontSize: 14,
+    fontSize: 12,
     marginBottom: 2,
   },
   furiganaText: {
-    fontSize: 48,
+    fontSize: 36,
     fontWeight: "300",
   },
   optionsContainer: {
     width: "100%",
-    gap: 12,
-    marginTop: 16,
+    gap: 8,
+    marginTop: 8,
   },
   optionButton: {
     width: "100%",
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
     borderWidth: 2,
     borderColor: "#E5E7EB",
     alignItems: "center",
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FEF2F2",
   },
   optionText: {
-    fontSize: 20,
+    fontSize: 18,
   },
   optionTextCorrect: {
     color: "#22C55E",
@@ -538,13 +538,13 @@ const styles = StyleSheet.create({
   },
   srsContainer: {
     width: "100%",
-    marginTop: 24,
+    marginTop: 12,
   },
   statsBar: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 32,
-    paddingVertical: 16,
+    paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "#E5E7EB",
   },
@@ -554,17 +554,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statIcon: {
-    fontSize: 20,
+    fontSize: 16,
   },
   statValue: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
   },
   statLabel: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
   },
   adBanner: {
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
 });

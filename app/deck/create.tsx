@@ -339,11 +339,7 @@ export default function CreateDeckScreen() {
     }
   };
 
-  // Allow creating empty deck if category is "empty", otherwise require selected items
-  const canCreate =
-    deckName.trim().length > 0 &&
-    (selectedCategory === "empty" ||
-      (isVocabMode ? selectedVocabIds.size > 0 : selectedCharacters.size > 0));
+  const canCreate = deckName.trim().length > 0;
 
   return (
     <>

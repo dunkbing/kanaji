@@ -343,7 +343,7 @@ export default function ReadingPracticeScreen() {
             {currentItem.character}
           </Text>
           <ThemedText style={styles.meaning}>
-            {currentItem.meanings.join(", ")}
+            {currentItem.meanings.slice(0, 3).join(", ")}
           </ThemedText>
         </View>
 
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   progressContainer: {
     flex: 1,
@@ -473,35 +473,34 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingHorizontal: 20,
   },
   characterContainer: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 16,
   },
   character: {
-    fontSize: 120,
+    fontSize: 80,
     fontWeight: "300",
   },
   meaning: {
-    fontSize: 18,
+    fontSize: 14,
     opacity: 0.7,
-    marginTop: 8,
+    marginTop: 4,
   },
   question: {
-    fontSize: 18,
-    marginBottom: 24,
+    fontSize: 16,
+    marginBottom: 12,
   },
   optionsContainer: {
     width: "100%",
-    gap: 12,
+    gap: 8,
   },
   optionButton: {
     width: "100%",
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
     borderWidth: 2,
     borderColor: "#E5E7EB",
     alignItems: "center",
@@ -519,7 +518,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FEF2F2",
   },
   optionText: {
-    fontSize: 24,
+    fontSize: 20,
   },
   optionTextCorrect: {
     color: "#22C55E",
@@ -529,11 +528,11 @@ const styles = StyleSheet.create({
     color: "#EF4444",
   },
   resultContainer: {
-    marginTop: 24,
+    marginTop: 12,
     alignItems: "center",
   },
   resultText: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: "600",
   },
   correctText: {
@@ -543,19 +542,19 @@ const styles = StyleSheet.create({
     color: "#EF4444",
   },
   correctAnswer: {
-    marginTop: 8,
-    fontSize: 16,
+    marginTop: 4,
+    fontSize: 14,
     opacity: 0.7,
   },
   srsContainer: {
     width: "100%",
-    marginTop: 24,
+    marginTop: 12,
   },
   statsBar: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 32,
-    paddingVertical: 16,
+    paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "#E5E7EB",
   },
@@ -565,17 +564,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statIcon: {
-    fontSize: 20,
+    fontSize: 16,
   },
   statValue: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
   },
   statLabel: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
   },
   adBanner: {
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
 });
