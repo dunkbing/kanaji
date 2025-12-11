@@ -340,11 +340,10 @@ export default function VocabReadingPracticeScreen() {
         />
         <View style={styles.progressContainer}>
           <ProgressBar progress={progress} height={6} />
-          <ThemedText style={styles.progressText}>
-            {currentIndex + 1} / {practiceData.length}
-          </ThemedText>
         </View>
-        <View style={{ width: 60 }} />
+        <ThemedText style={styles.progressText}>
+          {currentIndex + 1} / {practiceData.length}
+        </ThemedText>
       </View>
 
       {/* Main Content */}
@@ -459,13 +458,14 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     flex: 1,
-    marginHorizontal: 16,
+    justifyContent: "center",
+    marginHorizontal: 12,
   },
   progressText: {
     fontSize: 12,
-    textAlign: "center",
-    marginTop: 4,
     opacity: 0.7,
+    minWidth: 50,
+    textAlign: "right",
   },
   content: {
     flex: 1,
