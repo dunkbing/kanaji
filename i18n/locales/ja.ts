@@ -21,6 +21,7 @@ export default {
     restart: "最初から",
     stroke: "画",
     detail: "詳細",
+    showMore: "もっと見る",
   },
   tabs: {
     home: "ホーム",
@@ -146,6 +147,7 @@ export default {
     radicals: "部首",
     examples: "例文",
     words: "単語",
+    expressions: "熟語",
     addToDeck: "デッキに追加",
     practiceThis: "これを練習",
   },

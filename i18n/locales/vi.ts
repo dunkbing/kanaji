@@ -21,6 +21,7 @@ export default {
     restart: "Bắt đầu lại",
     stroke: "Nét",
     detail: "Chi tiết",
+    showMore: "Xem thêm",
   },
   tabs: {
     home: "Trang chủ",
@@ -146,6 +147,7 @@ export default {
     radicals: "Bộ thủ",
     examples: "Từ ví dụ",
     words: "Từ vựng",
+    expressions: "Từ ghép",
     addToDeck: "Thêm vào bộ thẻ",
     practiceThis: "Luyện tập",
   },

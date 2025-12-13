@@ -21,6 +21,7 @@ export default {
     restart: "Restart",
     stroke: "Stroke",
     detail: "Detail",
+    showMore: "Show More",
   },
   tabs: {
     home: "Home",
@@ -146,6 +147,7 @@ export default {
     radicals: "Radicals",
     examples: "Example Words",
     words: "Words",
+    expressions: "Expressions",
     addToDeck: "Add to Deck",
     practiceThis: "Practice This",
   },

@@ -1,24 +1,36 @@
-import { useState, useEffect, useCallback } from "react";
-import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import {
+  StyleSheet,
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+} from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import BottomSheet, {
+  BottomSheetScrollView,
+  BottomSheetBackdrop,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
-import { useAppStore } from "@/store";
+import i18n from "@/i18n";
 import { fsrs } from "@/lib/fsrs";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getLetterDeckEntries,
   getKanji,
+  getExpressionsContainingCharacter,
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
-  BASIC_HIRAGANA,
+  type ExpressionWord,
 } from "@/db";
 
 // Practice type constant
@@ -26,38 +38,11 @@ const PRACTICE_TYPE_READING = 1;
 
 interface ReadingItem {
   character: string;
-  correctReading: string;
-  options: string[];
   meanings: string[];
-}
-
-function generateOptions(
-  correctReading: string,
-  allReadings: string[],
-): string[] {
-  const options = [correctReading];
-
-  // Try to add readings from other characters first
-  const otherReadings = allReadings.filter((r) => r !== correctReading);
-  while (options.length < 4 && otherReadings.length > 0) {
-    const index = Math.floor(Math.random() * otherReadings.length);
-    const reading = otherReadings.splice(index, 1)[0];
-    if (!options.includes(reading)) {
-      options.push(reading);
-    }
-  }
-
-  // Fill remaining with random hiragana if needed
-  while (options.length < 4) {
-    const randomHiragana =
-      BASIC_HIRAGANA[Math.floor(Math.random() * BASIC_HIRAGANA.length)];
-    if (!options.includes(randomHiragana)) {
-      options.push(randomHiragana);
-    }
-  }
-
-  // Shuffle options
-  return options.sort(() => Math.random() - 0.5);
+  meaningsVi: string[];
+  onReadings: string[];
+  kunReadings: string[];
+  words: ExpressionWord[];
 }
 
 export default function ReadingPracticeScreen() {
@@ -71,22 +56,27 @@ export default function ReadingPracticeScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
+  const tintColor = useThemeColor({}, "tint");
+  const borderColor = useThemeColor(
+    { light: "#E5E7EB", dark: "#374151" },
+    "background",
+  );
+  const chipBgColor = useThemeColor(
+    { light: "#F3F4F6", dark: "#374151" },
+    "background",
+  );
+
+  const bottomSheetRef = useRef<BottomSheet>(null);
+  const snapPoints = useMemo(() => ["50%"], []);
 
   const [practiceData, setPracticeData] = useState<ReadingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [showResult, setShowResult] = useState(false);
-  const [sessionStats, setSessionStats] = useState({
-    correct: 0,
-    incorrect: 0,
-  });
+  const [showAnswer, setShowAnswer] = useState(false);
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
   const [characterStartTime, setCharacterStartTime] = useState<number>(
     Date.now(),
   );
-  const [mistakes, setMistakes] = useState(0);
   const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
   const currentItem = practiceData[currentIndex];
 
@@ -106,35 +96,21 @@ export default function ReadingPracticeScreen() {
         characterList = ["日", "本", "人"];
       }
 
-      // Load kanji data and collect all readings
-      const allReadings: string[] = [];
-      const itemsData: { char: string; kanji: any }[] = [];
-
-      for (const char of characterList) {
-        const kanji = await getKanji(char);
-        if (kanji) {
-          itemsData.push({ char, kanji });
-          allReadings.push(
-            ...(kanji.kunReadings || []),
-            ...(kanji.onReadings || []),
-          );
-        }
-      }
-
-      // Create reading items
       const items: ReadingItem[] = [];
-      for (const { char, kanji } of itemsData) {
-        const readings = [
-          ...(kanji.kunReadings || []),
-          ...(kanji.onReadings || []),
-        ];
-        if (readings.length > 0) {
-          const correctReading = readings[0]; // Use first reading as correct answer
+      for (const char of characterList) {
+        const [kanji, words] = await Promise.all([
+          getKanji(char),
+          getExpressionsContainingCharacter(char, 50),
+        ]);
+
+        if (kanji) {
           items.push({
             character: char,
-            correctReading,
-            options: generateOptions(correctReading, allReadings),
-            meanings: kanji.meanings || [char],
+            meanings: kanji.meanings || [],
+            meaningsVi: kanji.meaningsVi || [],
+            onReadings: kanji.onReadings || [],
+            kunReadings: kanji.kunReadings || [],
+            words,
           });
         }
       }
@@ -161,7 +137,7 @@ export default function ReadingPracticeScreen() {
         );
         setCurrentCard(card);
         setCharacterStartTime(Date.now());
-        setMistakes(0);
+        setShowAnswer(false);
       }
     };
     loadCard();
@@ -169,31 +145,9 @@ export default function ReadingPracticeScreen() {
 
   const progress =
     practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
-  const isCorrect = selectedAnswer === currentItem?.correctReading;
 
-  const handleSelectAnswer = (answer: string) => {
-    if (showResult) return;
-
-    setSelectedAnswer(answer);
-    setShowResult(true);
-
-    const correct = answer === currentItem.correctReading;
-    if (hapticsEnabled) {
-      Haptics.notificationAsync(
-        correct
-          ? Haptics.NotificationFeedbackType.Success
-          : Haptics.NotificationFeedbackType.Error,
-      );
-    }
-
-    if (!correct) {
-      setMistakes((prev) => prev + 1);
-    }
-
-    setSessionStats((prev) => ({
-      correct: prev.correct + (correct ? 1 : 0),
-      incorrect: prev.incorrect + (correct ? 0 : 1),
-    }));
+  const handleShowAnswer = () => {
+    setShowAnswer(true);
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
@@ -227,7 +181,7 @@ export default function ReadingPracticeScreen() {
       timestamp: Date.now(),
       duration,
       grade: rating,
-      mistakes,
+      mistakes: 0,
       deckId: deckId ? parseInt(deckId, 10) : null,
     });
 
@@ -238,9 +192,7 @@ export default function ReadingPracticeScreen() {
 
     // Move to next character
     const moveToNext = () => {
-      setSelectedAnswer(null);
-      setShowResult(false);
-      setMistakes(0);
+      setShowAnswer(false);
     };
 
     if (currentIndex < practiceData.length - 1) {
@@ -274,22 +226,6 @@ export default function ReadingPracticeScreen() {
     router.back();
   };
 
-  const getOptionStyle = (option: string) => {
-    if (!showResult) {
-      return selectedAnswer === option ? styles.optionSelected : {};
-    }
-
-    if (option === currentItem.correctReading) {
-      return styles.optionCorrect;
-    }
-
-    if (option === selectedAnswer && !isCorrect) {
-      return styles.optionIncorrect;
-    }
-
-    return {};
-  };
-
   if (loading) {
     return (
       <SafeAreaView
@@ -317,6 +253,11 @@ export default function ReadingPracticeScreen() {
     );
   }
 
+  const displayMeanings =
+    i18n.language === "vi" && currentItem.meaningsVi.length > 0
+      ? currentItem.meaningsVi
+      : currentItem.meanings;
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]}>
       {/* Header */}
@@ -336,71 +277,146 @@ export default function ReadingPracticeScreen() {
       </View>
 
       {/* Main Content */}
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Character Display */}
         <View style={styles.characterContainer}>
           <Text style={[styles.character, { color: textColor }]}>
             {currentItem.character}
           </Text>
-          <ThemedText style={styles.meaning}>
-            {currentItem.meanings.slice(0, 3).join(", ")}
-          </ThemedText>
         </View>
 
-        {/* Question */}
-        <ThemedText style={styles.question}>
-          Select the correct reading:
-        </ThemedText>
+        {/* Answer Section */}
+        {showAnswer && (
+          <View style={styles.answerSection}>
+            {/* Meanings */}
+            <ThemedText style={styles.meaningsText}>
+              {displayMeanings.slice(0, 4).join(", ")}
+            </ThemedText>
 
-        {/* Answer Options */}
-        <View style={styles.optionsContainer}>
-          {currentItem.options.map((option, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.optionButton, getOptionStyle(option)]}
-              onPress={() => handleSelectAnswer(option)}
-              disabled={showResult}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  { color: textColor },
-                  showResult &&
-                    option === currentItem.correctReading &&
-                    styles.optionTextCorrect,
-                  showResult &&
-                    option === selectedAnswer &&
-                    !isCorrect &&
-                    styles.optionTextIncorrect,
-                ]}
-              >
-                {option}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Result Feedback */}
-        {showResult && (
-          <View style={styles.resultContainer}>
-            <Text
-              style={[
-                styles.resultText,
-                isCorrect ? styles.correctText : styles.incorrectText,
-              ]}
-            >
-              {isCorrect ? "🎉 Correct!" : "❌ Incorrect"}
-            </Text>
-            {!isCorrect && (
-              <ThemedText style={styles.correctAnswer}>
-                Correct answer: {currentItem.correctReading}
-              </ThemedText>
-            )}
+            {/* Readings */}
+            <View style={styles.readingsContainer}>
+              {currentItem.onReadings.length > 0 && (
+                <View style={styles.readingRow}>
+                  <ThemedText style={styles.readingLabel}>On</ThemedText>
+                  <View style={styles.readingChips}>
+                    {currentItem.onReadings.slice(0, 4).map((reading, idx) => (
+                      <View
+                        key={idx}
+                        style={[styles.chip, { backgroundColor: chipBgColor }]}
+                      >
+                        <ThemedText style={styles.chipText}>
+                          {reading}
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+              {currentItem.kunReadings.length > 0 && (
+                <View style={styles.readingRow}>
+                  <ThemedText style={styles.readingLabel}>Kun</ThemedText>
+                  <View style={styles.readingChips}>
+                    {currentItem.kunReadings.slice(0, 4).map((reading, idx) => (
+                      <View
+                        key={idx}
+                        style={[styles.chip, { backgroundColor: chipBgColor }]}
+                      >
+                        <ThemedText style={styles.chipText}>
+                          {reading}
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
           </View>
         )}
 
-        {/* SRS Rating Buttons */}
-        {showResult && (
+        {/* Expressions Section */}
+        {currentItem.words.length > 0 && (
+          <View style={styles.expressionsSection}>
+            <ThemedText type="subtitle" style={styles.expressionsTitle}>
+              {t("kanji.expressions")} ({currentItem.words.length})
+            </ThemedText>
+            {currentItem.words.slice(0, 10).map((word, index) => {
+              // Get reading from reading field or construct from furigana
+              const reading =
+                word.reading ||
+                word.furigana.map((f) => f.annotation || f.text).join("");
+
+              return (
+                <View
+                  key={index}
+                  style={[styles.wordItem, { borderBottomColor: borderColor }]}
+                >
+                  <View style={styles.wordContent}>
+                    <View style={styles.wordTextRow}>
+                      <ThemedText style={styles.wordIndex}>
+                        {index + 1}.{" "}
+                      </ThemedText>
+                      <ThemedText style={styles.wordExpression}>
+                        {word.expression}
+                      </ThemedText>
+                      {showAnswer && reading && (
+                        <ThemedText style={styles.wordReading}>
+                          {" "}
+                          {reading}
+                        </ThemedText>
+                      )}
+                    </View>
+                    {showAnswer && (
+                      <ThemedText style={styles.wordMeaningBelow}>
+                        {i18n.language === "vi" && word.meaningVi
+                          ? word.meaningVi
+                          : word.meaning}
+                      </ThemedText>
+                    )}
+                  </View>
+                  <TouchableOpacity
+                    style={styles.addButton}
+                    onPress={() => {
+                      // TODO: Add to deck functionality
+                    }}
+                  >
+                    <Ionicons
+                      name="add-circle-outline"
+                      size={24}
+                      color={tintColor}
+                    />
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+            {currentItem.words.length > 10 && (
+              <TouchableOpacity
+                onPress={() => bottomSheetRef.current?.snapToIndex(0)}
+                style={styles.showMoreButton}
+              >
+                <ThemedText style={[styles.showMoreText, { color: tintColor }]}>
+                  {t("common.showMore")} (+{currentItem.words.length - 10})
+                </ThemedText>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Bottom Section */}
+      <View style={[styles.footer, { borderTopColor: borderColor }]}>
+        {!showAnswer ? (
+          <TouchableOpacity
+            style={[styles.showAnswerButton, { borderTopColor: borderColor }]}
+            onPress={handleShowAnswer}
+          >
+            <ThemedText style={styles.showAnswerText}>
+              {t("practice.showAnswer")}
+            </ThemedText>
+          </TouchableOpacity>
+        ) : (
           <View style={styles.srsContainer}>
             <SrsRatingButtons
               character={currentItem.character}
@@ -412,31 +428,76 @@ export default function ReadingPracticeScreen() {
         )}
       </View>
 
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✓</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
+      {/* Words Bottom Sheet for showing all expressions */}
+      <BottomSheet
+        ref={bottomSheetRef}
+        index={-1}
+        snapPoints={snapPoints}
+        enablePanDownToClose
+        enableDynamicSizing={false}
+        backdropComponent={(props: BottomSheetBackdropProps) => (
+          <BottomSheetBackdrop
+            {...props}
+            disappearsOnIndex={-1}
+            appearsOnIndex={0}
+            opacity={0.5}
+            pressBehavior="close"
+          />
+        )}
+        handleIndicatorStyle={{ backgroundColor: borderColor }}
+        backgroundStyle={{ backgroundColor }}
+      >
+        <View style={[styles.sheetHeader, { borderBottomColor: borderColor }]}>
+          <ThemedText type="subtitle">
+            {t("kanji.expressions")} ({currentItem.words.length})
           </ThemedText>
+          <TouchableOpacity
+            onPress={() => bottomSheetRef.current?.close()}
+            style={styles.sheetCloseButton}
+          >
+            <ThemedText style={styles.sheetCloseText}>×</ThemedText>
+          </TouchableOpacity>
         </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✗</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statLabel}>
-            {Math.round(
-              (sessionStats.correct /
-                Math.max(sessionStats.correct + sessionStats.incorrect, 1)) *
-                100,
-            )}
-            %
-          </ThemedText>
-        </View>
-      </View>
+        <BottomSheetScrollView style={styles.sheetContent}>
+          {currentItem.words.map((word, index) => {
+            const reading =
+              word.reading ||
+              word.furigana.map((f) => f.annotation || f.text).join("");
+
+            return (
+              <View
+                key={index}
+                style={[
+                  styles.sheetWordItem,
+                  { borderBottomColor: borderColor },
+                ]}
+              >
+                <View style={styles.wordTextRow}>
+                  <ThemedText style={styles.wordIndex}>
+                    {index + 1}.{" "}
+                  </ThemedText>
+                  <ThemedText style={styles.wordExpression}>
+                    {word.expression}
+                  </ThemedText>
+                  {showAnswer && reading && (
+                    <ThemedText style={styles.wordReading}>
+                      {" "}
+                      {reading}
+                    </ThemedText>
+                  )}
+                </View>
+                {showAnswer && (
+                  <ThemedText style={styles.sheetWordMeaning}>
+                    {i18n.language === "vi" && word.meaningVi
+                      ? word.meaningVi
+                      : word.meaning}
+                  </ThemedText>
+                )}
+              </View>
+            );
+          })}
+        </BottomSheetScrollView>
+      </BottomSheet>
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
@@ -470,109 +531,148 @@ const styles = StyleSheet.create({
     minWidth: 50,
     textAlign: "right",
   },
-  content: {
+  scrollView: {
     flex: 1,
-    alignItems: "center",
+  },
+  scrollContent: {
     paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   characterContainer: {
     alignItems: "center",
-    marginBottom: 16,
+    marginVertical: 20,
   },
   character: {
-    fontSize: 80,
+    fontSize: 120,
     fontWeight: "300",
   },
-  meaning: {
-    fontSize: 14,
-    opacity: 0.7,
-    marginTop: 4,
+  answerSection: {
+    alignItems: "center",
+    marginBottom: 16,
   },
-  question: {
-    fontSize: 16,
+  meaningsText: {
+    fontSize: 18,
+    textAlign: "center",
     marginBottom: 12,
   },
-  optionsContainer: {
+  readingsContainer: {
     width: "100%",
     gap: 8,
   },
-  optionButton: {
-    width: "100%",
+  readingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  readingLabel: {
+    fontSize: 14,
+    opacity: 0.7,
+    width: 30,
+  },
+  readingChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  chipText: {
+    fontSize: 14,
+  },
+  expressionsSection: {
+    marginTop: 8,
+  },
+  expressionsTitle: {
+    marginBottom: 12,
+  },
+  wordItem: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: "#E5E7EB",
-    alignItems: "center",
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  optionSelected: {
-    borderColor: "#3B82F6",
-    backgroundColor: "#EFF6FF",
+  wordContent: {
+    flex: 1,
   },
-  optionCorrect: {
-    borderColor: "#22C55E",
-    backgroundColor: "#F0FDF4",
+  wordTextRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
   },
-  optionIncorrect: {
-    borderColor: "#EF4444",
-    backgroundColor: "#FEF2F2",
+  wordIndex: {
+    fontSize: 16,
+    opacity: 0.6,
   },
-  optionText: {
-    fontSize: 20,
-  },
-  optionTextCorrect: {
-    color: "#22C55E",
-    fontWeight: "600",
-  },
-  optionTextIncorrect: {
-    color: "#EF4444",
-  },
-  resultContainer: {
-    marginTop: 12,
-    alignItems: "center",
-  },
-  resultText: {
+  wordExpression: {
     fontSize: 18,
-    fontWeight: "600",
   },
-  correctText: {
-    color: "#22C55E",
-  },
-  incorrectText: {
-    color: "#EF4444",
-  },
-  correctAnswer: {
-    marginTop: 4,
+  wordReading: {
     fontSize: 14,
     opacity: 0.7,
   },
-  srsContainer: {
-    width: "100%",
-    marginTop: 12,
+  wordMeaningBelow: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 4,
+    marginLeft: 20,
   },
-  statsBar: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 32,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
+  addButton: {
+    padding: 4,
   },
-  statItem: {
-    flexDirection: "row",
+  showMoreButton: {
+    paddingVertical: 12,
     alignItems: "center",
-    gap: 8,
   },
-  statIcon: {
-    fontSize: 16,
+  showMoreText: {
+    fontSize: 14,
   },
-  statValue: {
+  footer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  showAnswerButton: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  showAnswerText: {
     fontSize: 16,
     fontWeight: "600",
   },
-  statLabel: {
-    fontSize: 16,
-    fontWeight: "600",
+  srsContainer: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sheetCloseButton: {
+    padding: 4,
+  },
+  sheetCloseText: {
+    fontSize: 28,
+    lineHeight: 28,
+  },
+  sheetContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
+  sheetWordItem: {
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sheetWordMeaning: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 4,
+    marginLeft: 24,
   },
   adBanner: {
     paddingVertical: 4,
