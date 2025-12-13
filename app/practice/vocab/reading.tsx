@@ -4,6 +4,7 @@ import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
+import * as wanakana from "wanakana";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -18,7 +19,6 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
-  getReadingOptions,
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
@@ -27,43 +27,127 @@ import i18n from "@/i18n";
 // Practice type constant for vocabulary reading
 const PRACTICE_TYPE_VOCAB_READING = 1;
 
-interface VocabPracticeItem {
-  vocab: VocabWord;
-  options: string[];
-}
+// Generate random kana options
+function generateKanaOptions(
+  correctAnswer: string,
+  isKatakanaWord: boolean,
+): string[] {
+  const hiragana =
+    "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん";
+  const katakana =
+    "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+  const kanaSet = isKatakanaWord ? katakana : hiragana;
 
-// Furigana text component
-function FuriganaText({
-  segments,
-  showFurigana,
-  textStyle,
-}: {
-  segments: FuriganaSegment[];
-  showFurigana: boolean;
-  textStyle?: object;
-}) {
-  const textColor = useThemeColor({}, "text");
+  const options = new Set<string>([correctAnswer]);
 
-  if (segments.length === 0) {
-    return null;
+  while (options.size < 8) {
+    const randomIndex = Math.floor(Math.random() * kanaSet.length);
+    options.add(kanaSet[randomIndex]);
   }
 
-  return (
-    <View style={styles.furiganaContainer}>
-      {segments.map((segment, index) => (
-        <View key={index} style={styles.furiganaSegment}>
-          {showFurigana && segment.annotation && (
-            <Text style={[styles.furiganaAnnotation, { color: textColor }]}>
-              {segment.annotation}
-            </Text>
-          )}
-          <Text style={[styles.furiganaText, textStyle, { color: textColor }]}>
-            {segment.text}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
+  return Array.from(options).sort(() => Math.random() - 0.5);
+}
+
+interface VocabPracticeItem {
+  vocab: VocabWord;
+  targetIndex: number; // Index of the character/segment being tested
+  correctAnswer: string; // The correct reading/character
+  options: string[];
+  isKanaOnly: boolean;
+  displaySegments: { text: string; isTarget: boolean; annotation?: string }[];
+}
+
+function prepareVocabItem(vocab: VocabWord): VocabPracticeItem | null {
+  const expression = vocab.expression || vocab.kanaExpression;
+  if (!expression) return null;
+
+  // Check if it's kana-only
+  const chars = [...expression];
+  const hasKanji = chars.some((c) => wanakana.isKanji(c));
+  const isKanaOnly = !hasKanji;
+
+  if (isKanaOnly) {
+    // For kana-only words, hide one random character
+    if (chars.length === 0) return null;
+
+    const targetIndex = Math.floor(Math.random() * chars.length);
+    const targetChar = chars[targetIndex];
+    const isKatakanaWord = wanakana.isKatakana(targetChar);
+
+    const displaySegments = chars.map((char, idx) => ({
+      text: idx === targetIndex ? "○" : char,
+      isTarget: idx === targetIndex,
+    }));
+
+    return {
+      vocab,
+      targetIndex,
+      correctAnswer: targetChar,
+      options: generateKanaOptions(targetChar, isKatakanaWord),
+      isKanaOnly: true,
+      displaySegments,
+    };
+  } else {
+    // For words with kanji, find a kanji character to test
+    // Use furigana segments if available
+    if (vocab.furigana.length > 0) {
+      // Find segments that have annotations (kanji with readings)
+      const kanjiSegments: { index: number; segment: FuriganaSegment }[] = [];
+      vocab.furigana.forEach((segment, index) => {
+        if (segment.annotation && segment.text) {
+          kanjiSegments.push({ index, segment });
+        }
+      });
+
+      if (kanjiSegments.length > 0) {
+        // Pick a random kanji segment
+        const randomPick =
+          kanjiSegments[Math.floor(Math.random() * kanjiSegments.length)];
+        const targetSegment = randomPick.segment;
+        const correctAnswer = targetSegment.annotation!;
+
+        // Generate options based on the reading
+        const options = generateKanaOptions(correctAnswer, false);
+
+        const displaySegments = vocab.furigana.map((segment, idx) => ({
+          text: segment.text,
+          isTarget: idx === randomPick.index,
+          annotation: segment.annotation,
+        }));
+
+        return {
+          vocab,
+          targetIndex: randomPick.index,
+          correctAnswer,
+          options,
+          isKanaOnly: false,
+          displaySegments,
+        };
+      }
+    }
+
+    // Fallback: find first kanji in expression
+    const kanjiIndex = chars.findIndex((c) => wanakana.isKanji(c));
+    if (kanjiIndex === -1) return null;
+
+    // Use kanaExpression to get the reading
+    const kanaChars = [...vocab.kanaExpression];
+    const correctAnswer = kanaChars[kanjiIndex] || vocab.kanaExpression[0];
+
+    const displaySegments = chars.map((char, idx) => ({
+      text: char,
+      isTarget: idx === kanjiIndex,
+    }));
+
+    return {
+      vocab,
+      targetIndex: kanjiIndex,
+      correctAnswer,
+      options: generateKanaOptions(correctAnswer, false),
+      isKanaOnly: false,
+      displaySegments,
+    };
+  }
 }
 
 export default function VocabReadingPracticeScreen() {
@@ -83,10 +167,6 @@ export default function VocabReadingPracticeScreen() {
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [sessionStats, setSessionStats] = useState({
-    correct: 0,
-    incorrect: 0,
-  });
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
   const [itemStartTime, setItemStartTime] = useState<number>(Date.now());
   const [mistakes, setMistakes] = useState(0);
@@ -100,7 +180,6 @@ export default function VocabReadingPracticeScreen() {
       let vocabList: VocabWord[];
 
       if (vocabIds) {
-        // Load specific vocab items from IDs
         const ids = decodeURIComponent(vocabIds).split(",").map(Number);
         const { getVocabById } = await import("@/db");
         const loadedVocab: VocabWord[] = [];
@@ -115,18 +194,14 @@ export default function VocabReadingPracticeScreen() {
         vocabList = await getRandomVocab(20);
       }
 
-      // Shuffle the list
+      // Shuffle and prepare items
       vocabList = vocabList.sort(() => Math.random() - 0.5);
 
-      // Generate reading options for each vocab
       const items: VocabPracticeItem[] = [];
       for (const vocab of vocabList) {
-        if (vocab.kanaExpression) {
-          const wrongOptions = await getReadingOptions(vocab.kanaExpression, 3);
-          const options = [vocab.kanaExpression, ...wrongOptions].sort(
-            () => Math.random() - 0.5,
-          );
-          items.push({ vocab, options });
+        const item = prepareVocabItem(vocab);
+        if (item) {
+          items.push(item);
         }
       }
 
@@ -142,7 +217,6 @@ export default function VocabReadingPracticeScreen() {
     loadPracticeData();
   }, [loadPracticeData]);
 
-  // Load FSRS card when current item changes
   useEffect(() => {
     const loadCard = async () => {
       if (currentItem) {
@@ -161,11 +235,11 @@ export default function VocabReadingPracticeScreen() {
   const progress =
     practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
 
-  const handleSelectReading = (answer: string) => {
+  const handleSelectAnswer = (answer: string) => {
     if (selectedAnswer) return;
 
     setSelectedAnswer(answer);
-    const correct = answer === currentItem.vocab.kanaExpression;
+    const correct = answer === currentItem.correctAnswer;
 
     if (hapticsEnabled) {
       Haptics.notificationAsync(
@@ -177,26 +251,15 @@ export default function VocabReadingPracticeScreen() {
 
     if (!correct) {
       setMistakes((prev) => prev + 1);
-      setSessionStats((prev) => ({
-        ...prev,
-        incorrect: prev.incorrect + 1,
-      }));
-    } else {
-      setSessionStats((prev) => ({
-        ...prev,
-        correct: prev.correct + 1,
-      }));
     }
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem) return;
 
-    // Calculate new card parameters based on rating
     const params = fsrs.updateParams(card, rating);
     const interval = fsrs.nextInterval(params);
 
-    // Create updated card
     const updatedCard: FsrsCard = {
       key: `vocab_${currentItem.vocab.id}`,
       practiceType: PRACTICE_TYPE_VOCAB_READING,
@@ -209,10 +272,8 @@ export default function VocabReadingPracticeScreen() {
       interval,
     };
 
-    // Save to database
     await upsertFsrsCard(updatedCard);
 
-    // Save review history
     const duration = Date.now() - itemStartTime;
     await addReviewHistory({
       key: `vocab_${currentItem.vocab.id}`,
@@ -224,12 +285,10 @@ export default function VocabReadingPracticeScreen() {
       deckId: null,
     });
 
-    // If "Again" was selected, add to repeat queue
     if (rating === "again") {
       setRepeatQueue((prev) => [...prev, currentItem]);
     }
 
-    // Move to next item
     const moveToNext = () => {
       setSelectedAnswer(null);
       setMistakes(0);
@@ -276,18 +335,31 @@ export default function VocabReadingPracticeScreen() {
       return {};
     }
 
-    if (option === currentItem.vocab.kanaExpression) {
+    if (option === currentItem.correctAnswer) {
       return styles.optionCorrect;
     }
 
-    if (
-      option === selectedAnswer &&
-      option !== currentItem.vocab.kanaExpression
-    ) {
+    if (option === selectedAnswer && option !== currentItem.correctAnswer) {
       return styles.optionIncorrect;
     }
 
     return {};
+  };
+
+  const getOptionTextStyle = (option: string) => {
+    if (!selectedAnswer) {
+      return { color: textColor };
+    }
+
+    if (option === currentItem.correctAnswer) {
+      return styles.optionTextCorrect;
+    }
+
+    if (option === selectedAnswer && option !== currentItem.correctAnswer) {
+      return styles.optionTextIncorrect;
+    }
+
+    return { color: textColor };
   };
 
   if (loading) {
@@ -319,8 +391,6 @@ export default function VocabReadingPracticeScreen() {
     );
   }
 
-  const isCorrectAnswer = selectedAnswer === currentItem.vocab.kanaExpression;
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor }]}>
       <Stack.Screen
@@ -348,48 +418,61 @@ export default function VocabReadingPracticeScreen() {
 
       {/* Main Content */}
       <View style={styles.content}>
-        {/* Word Display (no furigana until answered) */}
+        {/* Word Display */}
         <View style={styles.wordContainer}>
-          {currentItem.vocab.furigana.length > 0 ? (
-            <FuriganaText
-              segments={currentItem.vocab.furigana}
-              showFurigana={!!selectedAnswer}
-              textStyle={styles.wordText}
-            />
-          ) : (
-            <Text style={[styles.wordText, { color: textColor }]}>
-              {currentItem.vocab.expression || currentItem.vocab.kanaExpression}
-            </Text>
-          )}
+          <View style={styles.wordRow}>
+            {currentItem.displaySegments.map((segment, idx) => (
+              <View key={idx} style={styles.segmentContainer}>
+                {/* Show circle indicator above target kanji, or furigana after answer */}
+                {segment.isTarget && !currentItem.isKanaOnly && (
+                  <Text style={[styles.circleIndicator, { color: textColor }]}>
+                    {selectedAnswer ? segment.annotation : "○"}
+                  </Text>
+                )}
+                {/* Show furigana for non-target segments after answer */}
+                {!segment.isTarget &&
+                  selectedAnswer &&
+                  segment.annotation &&
+                  !currentItem.isKanaOnly && (
+                    <Text style={[styles.furigana, { color: textColor }]}>
+                      {segment.annotation}
+                    </Text>
+                  )}
+                {/* Show empty space for non-annotated segments */}
+                {!segment.isTarget &&
+                  !segment.annotation &&
+                  !currentItem.isKanaOnly && (
+                    <Text style={styles.furiganaPlaceholder}> </Text>
+                  )}
+                {/* Main character */}
+                <Text style={[styles.wordText, { color: textColor }]}>
+                  {currentItem.isKanaOnly && segment.isTarget && selectedAnswer
+                    ? currentItem.correctAnswer
+                    : segment.text}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
 
-        {/* Meaning (shown after answer) */}
-        {selectedAnswer && (
-          <ThemedText style={styles.meaningText}>{getMeaning()}</ThemedText>
-        )}
+        {/* Meaning */}
+        <ThemedText style={styles.meaningText} numberOfLines={2}>
+          {getMeaning()}
+        </ThemedText>
 
-        {/* Options */}
-        <View style={styles.optionsContainer}>
+        {/* Spacer */}
+        <View style={styles.spacer} />
+
+        {/* Options Grid (2 columns, 4 rows) */}
+        <View style={styles.optionsGrid}>
           {currentItem.options.map((option, index) => (
             <TouchableOpacity
               key={index}
               style={[styles.optionButton, getOptionStyle(option)]}
-              onPress={() => handleSelectReading(option)}
+              onPress={() => handleSelectAnswer(option)}
               disabled={!!selectedAnswer}
             >
-              <Text
-                style={[
-                  styles.optionText,
-                  { color: textColor },
-                  selectedAnswer &&
-                    option === currentItem.vocab.kanaExpression &&
-                    styles.optionTextCorrect,
-                  selectedAnswer &&
-                    option === selectedAnswer &&
-                    !isCorrectAnswer &&
-                    styles.optionTextIncorrect,
-                ]}
-              >
+              <Text style={[styles.optionText, getOptionTextStyle(option)]}>
                 {option}
               </Text>
             </TouchableOpacity>
@@ -407,32 +490,6 @@ export default function VocabReadingPracticeScreen() {
             />
           </View>
         )}
-      </View>
-
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <Text style={styles.statIcon}>✓</Text>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statIcon}>✗</Text>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statLabel}>
-            {Math.round(
-              (sessionStats.correct /
-                Math.max(sessionStats.correct + sessionStats.incorrect, 1)) *
-                100,
-            )}
-            %
-          </ThemedText>
-        </View>
       </View>
 
       {/* Banner Ad */}
@@ -469,100 +526,79 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 20,
   },
   wordContainer: {
     alignItems: "center",
     marginBottom: 8,
   },
+  wordRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
+  segmentContainer: {
+    alignItems: "center",
+  },
+  circleIndicator: {
+    fontSize: 16,
+    marginBottom: 2,
+  },
+  furigana: {
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  furiganaPlaceholder: {
+    fontSize: 14,
+    marginBottom: 2,
+  },
   wordText: {
-    fontSize: 36,
+    fontSize: 48,
     fontWeight: "300",
   },
   meaningText: {
-    fontSize: 14,
-    opacity: 0.7,
-    marginBottom: 12,
+    fontSize: 18,
+    opacity: 0.8,
     textAlign: "center",
+    paddingHorizontal: 20,
   },
-  furiganaContainer: {
+  spacer: {
+    flex: 1,
+  },
+  optionsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    alignItems: "flex-end",
-  },
-  furiganaSegment: {
-    alignItems: "center",
-  },
-  furiganaAnnotation: {
-    fontSize: 12,
-    marginBottom: 2,
-  },
-  furiganaText: {
-    fontSize: 36,
-    fontWeight: "300",
-  },
-  optionsContainer: {
-    width: "100%",
-    gap: 8,
-    marginTop: 8,
+    gap: 12,
+    marginBottom: 16,
   },
   optionButton: {
-    width: "100%",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: "#E5E7EB",
+    width: "42%",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 24,
     alignItems: "center",
+    justifyContent: "center",
   },
   optionCorrect: {
-    borderColor: "#22C55E",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#22C55E",
   },
   optionIncorrect: {
-    borderColor: "#EF4444",
-    backgroundColor: "#FEF2F2",
+    backgroundColor: "#EF4444",
   },
   optionText: {
-    fontSize: 18,
+    fontSize: 22,
   },
   optionTextCorrect: {
-    color: "#22C55E",
+    color: "#FFFFFF",
     fontWeight: "600",
   },
   optionTextIncorrect: {
-    color: "#EF4444",
+    color: "#FFFFFF",
   },
   srsContainer: {
-    width: "100%",
-    marginTop: 12,
-  },
-  statsBar: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 32,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
-  },
-  statItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  statIcon: {
-    fontSize: 16,
-  },
-  statValue: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  statLabel: {
-    fontSize: 16,
-    fontWeight: "600",
+    marginTop: 8,
   },
   adBanner: {
     paddingVertical: 4,

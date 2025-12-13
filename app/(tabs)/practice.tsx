@@ -1,12 +1,10 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
   Text,
   TouchableOpacity,
-  Modal,
-  Pressable,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -17,7 +15,13 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import { Card, Button, IconSymbol } from "@/components/ui";
+import {
+  Card,
+  Button,
+  IconSymbol,
+  PracticeTypePicker,
+  type PracticeType,
+} from "@/components/ui";
 import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
@@ -155,98 +159,8 @@ function CompletionRing({
   );
 }
 
-// Practice Type Picker component
-function PracticeTypePicker({
-  value,
-  onChange,
-  tintColor,
-  textColor,
-  backgroundColor,
-  t,
-}: {
-  value: 0 | 1;
-  onChange: (value: 0 | 1) => void;
-  tintColor: string;
-  textColor: string;
-  backgroundColor: string;
-  t: (key: string) => string;
-}) {
-  const [showPicker, setShowPicker] = useState(false);
-
-  const options = [
-    { value: 0 as const, label: t("practice.writing"), icon: "✏️" },
-    { value: 1 as const, label: t("practice.reading"), icon: "📖" },
-  ];
-
-  const selectedOption = options.find((o) => o.value === value) || options[0];
-
-  return (
-    <>
-      <TouchableOpacity
-        style={[styles.pickerButton, { borderColor: tintColor }]}
-        onPress={() => setShowPicker(true)}
-      >
-        <Text style={styles.pickerIcon}>{selectedOption.icon}</Text>
-        <Text style={[styles.pickerText, { color: textColor }]}>
-          {selectedOption.label}
-        </Text>
-        <Text style={[styles.pickerArrow, { color: textColor }]}>▼</Text>
-      </TouchableOpacity>
-
-      <Modal
-        visible={showPicker}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPicker(false)}
-      >
-        <Pressable
-          style={styles.pickerOverlay}
-          onPress={() => setShowPicker(false)}
-        >
-          <View style={[styles.pickerModal, { backgroundColor }]}>
-            <Text style={[styles.pickerTitle, { color: textColor }]}>
-              {t("practice.selectType")}
-            </Text>
-            {options.map((option) => (
-              <TouchableOpacity
-                key={option.value}
-                style={[
-                  styles.pickerOption,
-                  value === option.value && {
-                    backgroundColor: tintColor + "20",
-                  },
-                ]}
-                onPress={() => {
-                  onChange(option.value);
-                  setShowPicker(false);
-                }}
-              >
-                <Text style={styles.pickerOptionIcon}>{option.icon}</Text>
-                <Text
-                  style={[
-                    styles.pickerOptionText,
-                    { color: textColor },
-                    value === option.value && {
-                      color: tintColor,
-                      fontWeight: "600",
-                    },
-                  ]}
-                >
-                  {option.label}
-                </Text>
-                {value === option.value && (
-                  <Text style={[styles.pickerCheck, { color: tintColor }]}>
-                    ✓
-                  </Text>
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
-    </>
-  );
-}
+// Practice route mapping
+const VOCAB_PRACTICE_ROUTES = ["writing", "reading", "flashcard"] as const;
 
 // Format relative time
 function formatLastReview(
@@ -285,8 +199,8 @@ export default function PracticeScreen() {
   const [expandedVocabDeckId, setExpandedVocabDeckId] = useState<number | null>(
     null,
   );
-  const [practiceType, setPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
-  const [vocabPracticeType, setVocabPracticeType] = useState<0 | 1>(0); // 0 = writing, 1 = reading
+  const [practiceType, setPracticeType] = useState<PracticeType>(0);
+  const [vocabPracticeType, setVocabPracticeType] = useState<PracticeType>(0);
   const [activeTab, setActiveTab] = useState<"characters" | "vocab">(
     "characters",
   );
@@ -356,8 +270,9 @@ export default function PracticeScreen() {
   };
 
   const handleVocabChevronPress = (deckId: number) => {
-    const practiceTypeStr = vocabPracticeType === 0 ? "writing" : "reading";
-    router.push(`/deck/vocab/${deckId}?practiceType=${practiceTypeStr}`);
+    router.push(
+      `/deck/vocab/${deckId}?practiceType=${VOCAB_PRACTICE_ROUTES[vocabPracticeType]}`,
+    );
   };
 
   const handlePracticeByStatus = async (
@@ -455,13 +370,10 @@ export default function PracticeScreen() {
       if (filteredIds.length === 0) return;
 
       // Navigate to appropriate practice screen based on practice type
-      const practiceRoute =
-        vocabPracticeType === 0
-          ? "/practice/vocab/writing"
-          : "/practice/vocab/reading";
+      const practiceRoute = `/practice/vocab/${VOCAB_PRACTICE_ROUTES[vocabPracticeType]}`;
 
       router.push(
-        `${practiceRoute}${practiceRoute.includes("?") ? "&" : "?"}deckId=${deckId}&vocabIds=${encodeURIComponent(
+        `${practiceRoute}?deckId=${deckId}&vocabIds=${encodeURIComponent(
           filteredIds.join(","),
         )}`,
       );
@@ -538,10 +450,6 @@ export default function PracticeScreen() {
               <PracticeTypePicker
                 value={practiceType}
                 onChange={setPracticeType}
-                tintColor={tintColor}
-                textColor={textColor}
-                backgroundColor={backgroundColor}
-                t={t}
               />
             </View>
 
@@ -594,14 +502,12 @@ export default function PracticeScreen() {
                         onPress={() => handleChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
-                        <ThemedText style={[styles.detailText, { color: tintColor }]}>
+                        <ThemedText
+                          style={[styles.detailText, { color: tintColor }]}
+                        >
                           {t("common.detail")}
                         </ThemedText>
-                        <IconSymbol
-                          name="eye"
-                          size={14}
-                          color={tintColor}
-                        />
+                        <IconSymbol name="eye" size={14} color={tintColor} />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -799,10 +705,7 @@ export default function PracticeScreen() {
               <PracticeTypePicker
                 value={vocabPracticeType}
                 onChange={setVocabPracticeType}
-                tintColor={tintColor}
-                textColor={textColor}
-                backgroundColor={backgroundColor}
-                t={t}
+                types={[0, 1, 2]}
               />
             </View>
 
@@ -855,14 +758,12 @@ export default function PracticeScreen() {
                         onPress={() => handleVocabChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
-                        <ThemedText style={[styles.detailText, { color: tintColor }]}>
+                        <ThemedText
+                          style={[styles.detailText, { color: tintColor }]}
+                        >
                           {t("common.detail")}
                         </ThemedText>
-                        <IconSymbol
-                          name="eye"
-                          size={14}
-                          color={tintColor}
-                        />
+                        <IconSymbol name="eye" size={14} color={tintColor} />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -1062,11 +963,9 @@ export default function PracticeScreen() {
                   key={level}
                   style={[styles.jlptButton, { backgroundColor: cardBgColor }]}
                   onPress={() => {
-                    if (vocabPracticeType === 0) {
-                      router.push(`/practice/vocab/writing?jlptLevel=${level}`);
-                    } else {
-                      router.push(`/practice/vocab/reading?jlptLevel=${level}`);
-                    }
+                    router.push(
+                      `/practice/vocab/${VOCAB_PRACTICE_ROUTES[vocabPracticeType]}?jlptLevel=${level}`,
+                    );
                   }}
                 >
                   <Text style={[styles.jlptButtonText, { color: textColor }]}>

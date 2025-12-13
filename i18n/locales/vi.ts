@@ -50,7 +50,7 @@ export default {
     type: "Loại",
     selectType: "Chọn loại luyện tập",
     vocab: "Từ vựng",
-    vocabFlashcard: "Luyện Flashcard",
+    vocabFlashcard: "Đọc (Flashcard)",
     vocabFlashcardDesc: "Ôn tập từ với nghĩa và cách đọc",
     vocabReading: "Trắc nghiệm đọc",
     vocabReadingDesc: "Chọn cách đọc đúng cho mỗi từ",

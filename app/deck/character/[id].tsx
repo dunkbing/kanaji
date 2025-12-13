@@ -40,9 +40,8 @@ import type { LetterDeck, LetterDeckEntry } from "@/types";
 
 const GROUP_SIZE = 6;
 
-// Practice type: 0 = writing, 1 = reading
-const PRACTICE_TYPE_WRITING = 0;
-const PRACTICE_TYPE_READING = 1;
+// Practice route mapping (index corresponds to PracticeType: 0 = writing, 1 = reading)
+const CHARACTER_PRACTICE_ROUTES = ["writing", "reading"] as const;
 
 interface CharacterGroup {
   index: number;
@@ -66,7 +65,7 @@ export default function DeckPracticeScreen() {
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [practiceType, setPracticeType] = useState<PracticeType>(
-    initialPracticeType === "reading" ? "reading" : "writing",
+    initialPracticeType === "reading" ? 1 : 0,
   );
   const [srsStatusMap, setSrsStatusMap] = useState<
     Map<string, SrsDisplayStatus>
@@ -106,11 +105,7 @@ export default function DeckPracticeScreen() {
   const loadSrsStatus = useCallback(async () => {
     if (!entries.length) return;
     const characters = entries.map((e) => e.character);
-    const practiceTypeNum =
-      practiceType === "writing"
-        ? PRACTICE_TYPE_WRITING
-        : PRACTICE_TYPE_READING;
-    const statusMap = await getCharactersSrsStatus(characters, practiceTypeNum);
+    const statusMap = await getCharactersSrsStatus(characters, practiceType);
     setSrsStatusMap(statusMap);
   }, [entries, practiceType]);
 
@@ -148,8 +143,9 @@ export default function DeckPracticeScreen() {
   const startPractice = useCallback(
     (group: CharacterGroup) => {
       const charactersParam = encodeURIComponent(group.characters.join(","));
+      const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
       router.push(
-        `/practice/character/${practiceType}?characters=${charactersParam}`,
+        `/practice/character/${route}?characters=${charactersParam}`,
       );
     },
     [practiceType, router],
@@ -159,8 +155,9 @@ export default function DeckPracticeScreen() {
     const charactersParam = encodeURIComponent(
       entries.map((e) => e.character).join(","),
     );
+    const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
     router.push(
-      `/practice/character/${practiceType}?characters=${charactersParam}`,
+      `/practice/character/${route}?characters=${charactersParam}`,
     );
   }, [entries, practiceType, router]);
 

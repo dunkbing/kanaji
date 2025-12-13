@@ -50,7 +50,7 @@ export default {
     type: "Type",
     selectType: "Select Practice Type",
     vocab: "Vocabulary",
-    vocabFlashcard: "Flashcard Practice",
+    vocabFlashcard: "Reading (Flashcard)",
     vocabFlashcardDesc: "Review words with meaning and reading",
     vocabReading: "Reading Quiz",
     vocabReadingDesc: "Choose the correct reading for each word",

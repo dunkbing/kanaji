@@ -41,9 +41,8 @@ import type { VocabWord } from "@/db/repositories/vocabRepository";
 
 const GROUP_SIZE = 6;
 
-// Practice type: 0 = writing, 1 = reading
-const PRACTICE_TYPE_WRITING = 0;
-const PRACTICE_TYPE_READING = 1;
+// Vocab practice route mapping
+const VOCAB_PRACTICE_ROUTES = ["writing", "reading", "flashcard"] as const;
 
 interface VocabEntryWithData extends VocabDeckEntry {
   vocab: VocabWord | null;
@@ -71,7 +70,7 @@ export default function VocabDeckDetailScreen() {
   const [entries, setEntries] = useState<VocabEntryWithData[]>([]);
   const [loading, setLoading] = useState(true);
   const [practiceType, setPracticeType] = useState<PracticeType>(
-    initialPracticeType === "reading" ? "reading" : "writing",
+    initialPracticeType === "reading" ? 1 : initialPracticeType === "flashcard" ? 2 : 0,
   );
   const [srsStatusMap, setSrsStatusMap] = useState<
     Map<number, SrsDisplayStatus>
@@ -124,11 +123,7 @@ export default function VocabDeckDetailScreen() {
   const loadSrsStatus = useCallback(async () => {
     if (!entries.length) return;
     const expressionIds = entries.map((e) => e.expressionId);
-    const practiceTypeNum =
-      practiceType === "writing"
-        ? PRACTICE_TYPE_WRITING
-        : PRACTICE_TYPE_READING;
-    const statusMap = await getVocabSrsStatus(expressionIds, practiceTypeNum);
+    const statusMap = await getVocabSrsStatus(expressionIds, practiceType);
     setSrsStatusMap(statusMap);
   }, [entries, practiceType]);
 
@@ -164,14 +159,14 @@ export default function VocabDeckDetailScreen() {
   const startPractice = useCallback(
     (group: VocabGroup) => {
       const vocabIds = group.entries.map((e) => e.expressionId).join(",");
-      router.push(`/practice/vocab/${practiceType}?vocabIds=${vocabIds}`);
+      router.push(`/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`);
     },
     [practiceType, router],
   );
 
   const startAllPractice = useCallback(() => {
     const vocabIds = entries.map((e) => e.expressionId).join(",");
-    router.push(`/practice/vocab/${practiceType}?vocabIds=${vocabIds}`);
+    router.push(`/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`);
   }, [entries, practiceType, router]);
 
   const renderGroup = useCallback(
@@ -220,7 +215,7 @@ export default function VocabDeckDetailScreen() {
         {/* Practice Type Selection */}
         <View style={styles.pickerRow}>
           <ThemedText type="defaultSemiBold">{t("practice.type")}:</ThemedText>
-          <PracticeTypePicker value={practiceType} onChange={setPracticeType} />
+          <PracticeTypePicker value={practiceType} onChange={setPracticeType} types={[0, 1, 2]} />
         </View>
 
         {/* SRS Legend */}

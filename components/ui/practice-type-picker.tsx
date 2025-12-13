@@ -10,16 +10,32 @@ import {
 import { useTranslation } from "react-i18next";
 import { useThemeColor } from "@/hooks/use-theme-color";
 
-export type PracticeType = "writing" | "reading";
+// 0 = writing, 1 = reading, 2 = flashcard
+export type PracticeType = 0 | 1 | 2;
+
+interface PracticeTypeOption {
+  value: PracticeType;
+  labelKey: string;
+  icon: string;
+}
+
+const ALL_OPTIONS: PracticeTypeOption[] = [
+  { value: 0, labelKey: "practice.writing", icon: "✏️" },
+  { value: 1, labelKey: "practice.reading", icon: "📖" },
+  { value: 2, labelKey: "practice.vocabFlashcard", icon: "🎴" },
+];
 
 interface PracticeTypePickerProps {
   value: PracticeType;
   onChange: (value: PracticeType) => void;
+  /** Which practice types to show. Defaults to [0, 1] (writing, reading) */
+  types?: PracticeType[];
 }
 
 export function PracticeTypePicker({
   value,
   onChange,
+  types = [0, 1],
 }: PracticeTypePickerProps) {
   const { t } = useTranslation();
   const [showPicker, setShowPicker] = useState(false);
@@ -28,11 +44,7 @@ export function PracticeTypePicker({
   const textColor = useThemeColor({}, "text");
   const backgroundColor = useThemeColor({}, "background");
 
-  const options = [
-    { value: "writing" as const, label: t("practice.writing"), icon: "✏️" },
-    { value: "reading" as const, label: t("practice.reading"), icon: "📖" },
-  ];
-
+  const options = ALL_OPTIONS.filter((opt) => types.includes(opt.value));
   const selectedOption = options.find((o) => o.value === value) || options[0];
 
   return (
@@ -43,7 +55,7 @@ export function PracticeTypePicker({
       >
         <Text style={styles.pickerIcon}>{selectedOption.icon}</Text>
         <Text style={[styles.pickerText, { color: textColor }]}>
-          {selectedOption.label}
+          {t(selectedOption.labelKey)}
         </Text>
         <Text style={[styles.pickerArrow, { color: textColor }]}>▼</Text>
       </TouchableOpacity>
@@ -87,7 +99,7 @@ export function PracticeTypePicker({
                     },
                   ]}
                 >
-                  {option.label}
+                  {t(option.labelKey)}
                 </Text>
                 {value === option.value && (
                   <Text style={[styles.pickerCheck, { color: tintColor }]}>
