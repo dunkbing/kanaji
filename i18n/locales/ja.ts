@@ -225,6 +225,7 @@ export default {
     tipsTitle: "成功のコツ",
     tipsDesc:
       "最良の結果を得るために毎日練習しましょう。1日10〜15分でも良い習慣が身につきます。長時間の学習より継続性を重視しましょう。",
+    learnMore: "FSRSについて詳しく →",
   },
   paywall: {
     title: "プレミアムを解除",
@@ -232,7 +233,7 @@ export default {
     featureNoAds: "すべての広告を削除",
     featureUnlimitedDecks: "無制限のカスタムデッキ",
     featureAllFeatures: "すべての機能にアクセス",
-    featurePriorityUpdates: "優先アップデートとサポート",
+    featureSupportDev: "開発者にパンを買ってあげて（お腹すいてます）",
     lifetimePrice: "{{price}}で永久アクセス",
     purchaseButton: "今すぐ購入",
     purchasing: "購入中...",

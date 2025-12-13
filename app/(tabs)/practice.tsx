@@ -39,6 +39,8 @@ import {
 import { Colors } from "@/constants/theme";
 import type { LetterDeck, VocabDeck } from "@/types";
 
+const MAXIMUM_FREE_DECK = 4;
+
 interface DeckWithStats extends LetterDeck {
   characterCount: number;
   srsStats: DeckSrsStats | null;
@@ -159,7 +161,6 @@ function CompletionRing({
   );
 }
 
-// Practice route mapping
 const VOCAB_PRACTICE_ROUTES = ["writing", "reading", "flashcard"] as const;
 
 // Format relative time
@@ -984,7 +985,7 @@ export default function PracticeScreen() {
         onPress={() => {
           const currentDeckCount =
             activeTab === "characters" ? decks.length : vocabDecks.length;
-          if (!isPremium && currentDeckCount >= 6) {
+          if (!isPremium && currentDeckCount >= MAXIMUM_FREE_DECK) {
             setShowPaywall(true);
           } else {
             router.push(

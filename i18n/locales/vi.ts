@@ -225,6 +225,7 @@ export default {
     tipsTitle: "Mẹo để thành công",
     tipsDesc:
       "Luyện tập hàng ngày để có kết quả tốt nhất. Chỉ 10-15 phút mỗi ngày cũng tạo thói quen tốt. Tập trung vào sự đều đặn hơn là học dài.",
+    learnMore: "Tìm hiểu thêm về FSRS →",
   },
   paywall: {
     title: "Mở khóa Premium",
@@ -232,7 +233,7 @@ export default {
     featureNoAds: "Xóa tất cả quảng cáo",
     featureUnlimitedDecks: "Không giới hạn bộ thẻ tùy chỉnh",
     featureAllFeatures: "Truy cập tất cả tính năng",
-    featurePriorityUpdates: "Cập nhật và hỗ trợ ưu tiên",
+    featureSupportDev: "Nuôi dev",
     lifetimePrice: "Truy cập vĩnh viễn với {{price}}",
     purchaseButton: "Mua ngay",
     purchasing: "Đang xử lý...",
