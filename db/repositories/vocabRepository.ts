@@ -261,3 +261,65 @@ export const getVocabIdsByClassification = async (
 
   return results.map((r) => r.expression_id);
 };
+
+// Get vocabulary words by classification (category)
+export const getVocabByClassification = async (
+  classification: string,
+  limit = 10000,
+): Promise<VocabWord[]> => {
+  const db = await getAppDataDatabase();
+
+  const rows = await db.getAllAsync<{
+    expression_id: number;
+    expression: string | null;
+    kana_expression: string | null;
+    furigana: string | null;
+    meaning: string | null;
+    meaning_vi: string | null;
+  }>(
+    `WITH ids AS (
+       SELECT DISTINCT expression_id
+       FROM expression_classification
+       WHERE classification = ?
+       LIMIT ?
+     ),
+     best AS (
+       SELECT er.expression_id, er.expression, er.kana_expression, er.furigana
+       FROM expression_reading er
+       INNER JOIN (
+         SELECT expression_id, MIN(rank) as min_rank
+         FROM expression_reading
+         WHERE expression_id IN (SELECT expression_id FROM ids)
+         GROUP BY expression_id
+       ) best_rank
+       ON er.expression_id = best_rank.expression_id AND er.rank = best_rank.min_rank
+     )
+     SELECT best.expression_id, best.expression, best.kana_expression, best.furigana,
+            em.meaning, em.meaning_vi
+     FROM best
+     LEFT JOIN expression_meaning em ON em.expression_id = best.expression_id
+     ORDER BY best.expression_id, em.priority ASC`,
+    [classification, limit],
+  );
+
+  const vocabById = new Map<number, VocabWord>();
+  for (const row of rows) {
+    let vocab = vocabById.get(row.expression_id);
+    if (!vocab) {
+      vocab = {
+        id: row.expression_id,
+        expression: row.expression,
+        kanaExpression: row.kana_expression || "",
+        furigana: parseFurigana(row.furigana),
+        meanings: [],
+        meaningsVi: [],
+      };
+      vocabById.set(row.expression_id, vocab);
+    }
+
+    if (row.meaning) vocab.meanings.push(row.meaning);
+    if (row.meaning_vi) vocab.meaningsVi.push(row.meaning_vi);
+  }
+
+  return [...vocabById.values()];
+};
