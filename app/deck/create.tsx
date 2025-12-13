@@ -602,6 +602,15 @@ export default function CreateDeckScreen() {
   const renderVocabItem = useCallback(
     ({ item }: ListRenderItemInfo<VocabWord>) => {
       const isSelected = selectedVocabIds.has(item.id);
+
+      // Get the reading - prefer kanaExpression, fall back to constructing from furigana
+      const reading =
+        item.kanaExpression ||
+        item.furigana.map((f) => f.annotation || f.text).join("");
+
+      // Only show reading if expression exists and is different from reading
+      const showReading = item.expression && item.expression !== reading;
+
       return (
         <TouchableOpacity
           style={[
@@ -615,11 +624,13 @@ export default function CreateDeckScreen() {
           <View style={styles.vocabContent}>
             <View style={styles.vocabTopRow}>
               <ThemedText style={styles.vocabExpression} numberOfLines={1}>
-                {item.expression || item.kanaExpression}
+                {item.expression || reading}
               </ThemedText>
-              <ThemedText style={styles.vocabReadingInline} numberOfLines={1}>
-                {item.kanaExpression}
-              </ThemedText>
+              {showReading && (
+                <ThemedText style={styles.vocabReadingInline} numberOfLines={1}>
+                  {reading}
+                </ThemedText>
+              )}
             </View>
             <ThemedText style={styles.vocabMeaning} numberOfLines={1}>
               {item.meanings[0]}

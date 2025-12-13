@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   StyleSheet,
-  ScrollView,
+  FlatList,
+  type ListRenderItemInfo,
   View,
   TouchableOpacity,
   Alert,
@@ -29,7 +30,7 @@ import {
 import {
   getVocabDeck,
   getVocabDeckEntries,
-  getVocabById,
+  getVocabByIds,
   getVocabSrsStatus,
   deleteVocabDeck,
   type SrsDisplayStatus,
@@ -99,11 +100,16 @@ export default function VocabDeckDetailScreen() {
         ]);
         setDeck(deckData);
 
-        // Load vocab data for each entry
-        const entriesWithData: VocabEntryWithData[] = await Promise.all(
-          entriesData.map(async (entry) => {
-            const vocab = await getVocabById(entry.expressionId);
-            return { ...entry, vocab };
+        // Load vocab data in batch (avoids N+1 queries)
+        const expressionIds = entriesData.map((e) => e.expressionId);
+        const vocabList = await getVocabByIds(expressionIds);
+        const vocabById = new Map<number, VocabWord>();
+        for (const vocab of vocabList) vocabById.set(vocab.id, vocab);
+
+        const entriesWithData: VocabEntryWithData[] = entriesData.map(
+          (entry) => ({
+            ...entry,
+            vocab: vocabById.get(entry.expressionId) ?? null,
           }),
         );
         setEntries(entriesWithData);
@@ -147,20 +153,150 @@ export default function VocabDeckDetailScreen() {
     return result;
   }, [entries]);
 
-  const getSrsBorderColor = (expressionId: number): string => {
-    const status = srsStatusMap.get(expressionId) || "new";
-    return srsColors[status];
-  };
+  const getSrsBorderColor = useCallback(
+    (expressionId: number): string => {
+      const status = srsStatusMap.get(expressionId) || "new";
+      return srsColors[status];
+    },
+    [srsColors, srsStatusMap],
+  );
 
-  const startPractice = (group: VocabGroup) => {
-    const vocabIds = group.entries.map((e) => e.expressionId).join(",");
-    router.push(`/practice/vocab/${practiceType}?vocabIds=${vocabIds}`);
-  };
+  const startPractice = useCallback(
+    (group: VocabGroup) => {
+      const vocabIds = group.entries.map((e) => e.expressionId).join(",");
+      router.push(`/practice/vocab/${practiceType}?vocabIds=${vocabIds}`);
+    },
+    [practiceType, router],
+  );
 
-  const startAllPractice = () => {
+  const startAllPractice = useCallback(() => {
     const vocabIds = entries.map((e) => e.expressionId).join(",");
     router.push(`/practice/vocab/${practiceType}?vocabIds=${vocabIds}`);
-  };
+  }, [entries, practiceType, router]);
+
+  const renderGroup = useCallback(
+    ({ item, index }: ListRenderItemInfo<VocabGroup>) => (
+      <Card
+        variant="outlined"
+        style={[
+          styles.groupCard,
+          index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight,
+        ]}
+        onPress={() => startPractice(item)}
+      >
+        <View style={styles.groupHeader}>
+          <ThemedText type="defaultSemiBold" style={styles.groupTitle}>
+            {t("practice.group")} {item.index + 1}
+          </ThemedText>
+          <ThemedText style={styles.groupLabel}>({item.label})</ThemedText>
+        </View>
+
+        <View style={styles.vocabGrid}>
+          {item.entries.map((entry) => (
+            <View
+              key={entry.expressionId}
+              style={[
+                styles.vocabItem,
+                {
+                  borderColor: getSrsBorderColor(entry.expressionId),
+                  borderWidth: 2,
+                },
+              ]}
+            >
+              <ThemedText style={styles.vocabExpression} numberOfLines={1}>
+                {entry.vocab?.expression || entry.vocab?.kanaExpression}
+              </ThemedText>
+            </View>
+          ))}
+        </View>
+      </Card>
+    ),
+    [getSrsBorderColor, startPractice, t],
+  );
+
+  const header = useMemo(
+    () => (
+      <>
+        {/* Practice Type Selection */}
+        <View style={styles.pickerRow}>
+          <ThemedText type="defaultSemiBold">{t("practice.type")}:</ThemedText>
+          <PracticeTypePicker value={practiceType} onChange={setPracticeType} />
+        </View>
+
+        {/* SRS Legend */}
+        <View style={styles.legendContainer}>
+          <View style={styles.legendItem}>
+            <View
+              style={[styles.legendDot, { backgroundColor: srsColors.new }]}
+            />
+            <ThemedText style={styles.legendText}>
+              {t("stats.newKanji")}
+            </ThemedText>
+          </View>
+          <View style={styles.legendItem}>
+            <View
+              style={[
+                styles.legendDot,
+                { backgroundColor: srsColors.learning },
+              ]}
+            />
+            <ThemedText style={styles.legendText}>
+              {t("stats.learningKanji")}
+            </ThemedText>
+          </View>
+          <View style={styles.legendItem}>
+            <View
+              style={[styles.legendDot, { backgroundColor: srsColors.due }]}
+            />
+            <ThemedText style={styles.legendText}>
+              {t("stats.dueKanji")}
+            </ThemedText>
+          </View>
+          <View style={styles.legendItem}>
+            <View
+              style={[
+                styles.legendDot,
+                { backgroundColor: srsColors.mastered },
+              ]}
+            />
+            <ThemedText style={styles.legendText}>
+              {t("stats.masteredKanji")}
+            </ThemedText>
+          </View>
+        </View>
+
+        {/* Practice All Button */}
+        {entries.length > 0 && (
+          <Card variant="elevated" style={styles.allCard}>
+            <View style={styles.allCardContent}>
+              <View>
+                <ThemedText type="defaultSemiBold">
+                  {t("practice.practiceAll")}
+                </ThemedText>
+                <ThemedText style={styles.allCardSubtitle}>
+                  {entries.length} {t("practice.vocab").toLowerCase()}
+                </ThemedText>
+              </View>
+              <Button
+                title={t("practice.startSession")}
+                onPress={startAllPractice}
+                variant="primary"
+                size="small"
+              />
+            </View>
+          </Card>
+        )}
+
+        {/* Groups */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("practice.groups")}
+          </ThemedText>
+        </View>
+      </>
+    ),
+    [entries.length, practiceType, srsColors, startAllPractice, t],
+  );
 
   const handleDeleteDeck = () => {
     Alert.alert(t("decks.deleteDeck"), t("decks.confirmDelete"), [
@@ -225,148 +361,24 @@ export default function VocabDeckDetailScreen() {
         style={[styles.container, { backgroundColor }]}
         edges={["bottom"]}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.content}
-        >
-          {/* Practice Type Selection */}
-          <View style={styles.pickerRow}>
-            <ThemedText type="defaultSemiBold">
-              {t("practice.type")}:
-            </ThemedText>
-            <PracticeTypePicker
-              value={practiceType}
-              onChange={setPracticeType}
-            />
-          </View>
-
-          {/* SRS Legend */}
-          <View style={styles.legendContainer}>
-            <View style={styles.legendItem}>
-              <View
-                style={[styles.legendDot, { backgroundColor: srsColors.new }]}
-              />
-              <ThemedText style={styles.legendText}>
-                {t("stats.newKanji")}
+        <FlatList
+          data={groups}
+          keyExtractor={(item) => String(item.index)}
+          renderItem={renderGroup}
+          numColumns={2}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            <Card variant="outlined" style={styles.emptyCard}>
+              <ThemedText style={styles.emptyText}>
+                {t("decks.emptyDeck")}
               </ThemedText>
-            </View>
-            <View style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendDot,
-                  { backgroundColor: srsColors.learning },
-                ]}
-              />
-              <ThemedText style={styles.legendText}>
-                {t("stats.learningKanji")}
-              </ThemedText>
-            </View>
-            <View style={styles.legendItem}>
-              <View
-                style={[styles.legendDot, { backgroundColor: srsColors.due }]}
-              />
-              <ThemedText style={styles.legendText}>
-                {t("stats.dueKanji")}
-              </ThemedText>
-            </View>
-            <View style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendDot,
-                  { backgroundColor: srsColors.mastered },
-                ]}
-              />
-              <ThemedText style={styles.legendText}>
-                {t("stats.masteredKanji")}
-              </ThemedText>
-            </View>
-          </View>
-
-          {/* Practice All Button */}
-          {entries.length > 0 && (
-            <Card variant="elevated" style={styles.allCard}>
-              <View style={styles.allCardContent}>
-                <View>
-                  <ThemedText type="defaultSemiBold">
-                    {t("practice.practiceAll")}
-                  </ThemedText>
-                  <ThemedText style={styles.allCardSubtitle}>
-                    {entries.length} {t("practice.vocab").toLowerCase()}
-                  </ThemedText>
-                </View>
-                <Button
-                  title={t("practice.startSession")}
-                  onPress={startAllPractice}
-                  variant="primary"
-                  size="small"
-                />
-              </View>
             </Card>
-          )}
-
-          {/* Groups */}
-          <View style={styles.section}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              {t("practice.groups")}
-            </ThemedText>
-
-            {groups.length === 0 ? (
-              <Card variant="outlined" style={styles.emptyCard}>
-                <ThemedText style={styles.emptyText}>
-                  {t("decks.emptyDeck")}
-                </ThemedText>
-              </Card>
-            ) : (
-              <View style={styles.groupsGrid}>
-                {groups.map((group) => (
-                  <Card
-                    key={group.index}
-                    variant="outlined"
-                    style={styles.groupCard}
-                    onPress={() => startPractice(group)}
-                  >
-                    <View style={styles.groupHeader}>
-                      <ThemedText
-                        type="defaultSemiBold"
-                        style={styles.groupTitle}
-                      >
-                        {t("practice.group")} {group.index + 1}
-                      </ThemedText>
-                      <ThemedText style={styles.groupLabel}>
-                        ({group.label})
-                      </ThemedText>
-                    </View>
-
-                    <View style={styles.vocabGrid}>
-                      {group.entries.map((entry) => (
-                        <View
-                          key={entry.expressionId}
-                          style={[
-                            styles.vocabItem,
-                            {
-                              borderColor: getSrsBorderColor(
-                                entry.expressionId,
-                              ),
-                              borderWidth: 2,
-                            },
-                          ]}
-                        >
-                          <ThemedText
-                            style={styles.vocabExpression}
-                            numberOfLines={1}
-                          >
-                            {entry.vocab?.expression ||
-                              entry.vocab?.kanaExpression}
-                          </ThemedText>
-                        </View>
-                      ))}
-                    </View>
-                  </Card>
-                ))}
-              </View>
-            )}
-          </View>
-        </ScrollView>
+          }
+          contentContainerStyle={styles.content}
+          removeClippedSubviews
+          initialNumToRender={10}
+          windowSize={7}
+        />
       </SafeAreaView>
     </>
   );
@@ -383,9 +395,6 @@ const styles = StyleSheet.create({
   headerButtons: {
     flexDirection: "row",
     gap: 16,
-  },
-  scrollView: {
-    flex: 1,
   },
   content: {
     padding: 16,
@@ -444,14 +453,16 @@ const styles = StyleSheet.create({
   emptyText: {
     opacity: 0.7,
   },
-  groupsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
   groupCard: {
-    width: "47%",
+    flex: 1,
     padding: 12,
+    marginBottom: 12,
+  },
+  groupCardLeft: {
+    marginRight: 6,
+  },
+  groupCardRight: {
+    marginLeft: 6,
   },
   groupHeader: {
     marginBottom: 8,

@@ -323,3 +323,70 @@ export const getVocabByClassification = async (
 
   return [...vocabById.values()];
 };
+
+// Get multiple vocabulary words by IDs
+export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
+  if (ids.length === 0) return [];
+
+  const db = await getAppDataDatabase();
+  const placeholders = ids.map(() => "?").join(",");
+
+  // Get best reading for each expression (lowest rank)
+  const readings = await db.getAllAsync<{
+    expression_id: number;
+    expression: string | null;
+    kana_expression: string | null;
+    furigana: string | null;
+  }>(
+    `SELECT er.expression_id, er.expression, er.kana_expression, er.furigana
+     FROM expression_reading er
+     INNER JOIN (
+       SELECT expression_id, MIN(rank) as min_rank
+       FROM expression_reading
+       WHERE expression_id IN (${placeholders})
+       GROUP BY expression_id
+     ) best ON er.expression_id = best.expression_id AND er.rank = best.min_rank`,
+    ids,
+  );
+
+  // Get all meanings for these expressions
+  const meanings = await db.getAllAsync<{
+    expression_id: number;
+    meaning: string;
+    meaning_vi: string;
+  }>(
+    `SELECT expression_id, meaning, meaning_vi FROM expression_meaning
+     WHERE expression_id IN (${placeholders})
+     ORDER BY expression_id, priority ASC`,
+    ids,
+  );
+
+  // Group meanings by expression_id
+  const meaningsByExpressionId = new Map<
+    number,
+    { meaning: string; meaning_vi: string }[]
+  >();
+  for (const m of meanings) {
+    if (!meaningsByExpressionId.has(m.expression_id)) {
+      meaningsByExpressionId.set(m.expression_id, []);
+    }
+    meaningsByExpressionId.get(m.expression_id)!.push(m);
+  }
+
+  // Build vocab list
+  const vocabList: VocabWord[] = [];
+  for (const reading of readings) {
+    const expressionMeanings =
+      meaningsByExpressionId.get(reading.expression_id) || [];
+    vocabList.push({
+      id: reading.expression_id,
+      expression: reading.expression,
+      kanaExpression: reading.kana_expression || "",
+      furigana: parseFurigana(reading.furigana),
+      meanings: expressionMeanings.map((m) => m.meaning),
+      meaningsVi: expressionMeanings.map((m) => m.meaning_vi),
+    });
+  }
+
+  return vocabList;
+};
