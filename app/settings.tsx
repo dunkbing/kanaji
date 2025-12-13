@@ -5,8 +5,11 @@ import {
   Switch,
   TouchableOpacity,
   Text,
+  Linking,
+  Platform,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import Constants from "expo-constants";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -182,31 +185,77 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
-        {/* Data Management */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("settings.backup")}
-          </ThemedText>
-          <Card variant="outlined">
-            <SettingRow label={t("settings.exportData")} onPress={() => {}} />
-            <SettingRow label={t("settings.importData")} onPress={() => {}} />
-            <TouchableOpacity style={[styles.settingRow, styles.dangerRow]}>
-              <Text style={styles.dangerText}>
-                {t("settings.resetProgress")}
-              </Text>
-            </TouchableOpacity>
-          </Card>
-        </View>
-
         {/* About */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
             {t("settings.about")}
           </ThemedText>
           <Card variant="outlined">
-            <SettingRow label={t("settings.version")} value="1.0.0" />
+            <SettingRow
+              label={t("settings.version")}
+              value={`${Constants.expoConfig?.version ?? "1.0.0"} (${
+                Platform.OS === "ios"
+                  ? (Constants.expoConfig?.ios?.buildNumber ?? "1")
+                  : (Constants.expoConfig?.android?.versionCode ?? "1")
+              })`}
+            />
             <SettingRow label={t("settings.feedback")} onPress={() => {}} />
-            <SettingRow label={t("settings.rateApp")} onPress={() => {}} />
+            <SettingRow
+              label={t("settings.rateApp")}
+              onPress={() => {
+                if (Platform.OS === "ios") {
+                  Linking.openURL(
+                    "https://apps.apple.com/app/id6746691565?action=write-review",
+                  );
+                }
+              }}
+            />
+          </Card>
+        </View>
+
+        {/* Social Links */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.followMe")}
+          </ThemedText>
+          <Card variant="outlined">
+            <SettingRow
+              label="GitHub"
+              value="@dunkbing"
+              onPress={() => Linking.openURL("https://github.com/dunkbing")}
+            />
+            <SettingRow
+              label="Instagram"
+              value="@dunkbing"
+              onPress={() => Linking.openURL("https://instagram.com/dunkbing")}
+            />
+          </Card>
+        </View>
+
+        {/* Other Apps */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.otherApps")}
+          </ThemedText>
+          <Card variant="outlined">
+            <SettingRow
+              label="Tikim"
+              value={t("settings.tikimDesc")}
+              onPress={() =>
+                Linking.openURL(
+                  "https://apps.apple.com/app/id6727017255?pt=127348166&ct=kanaji&mt=8",
+                )
+              }
+            />
+            <SettingRow
+              label="KeyStaff"
+              value={t("settings.keystaffDesc")}
+              onPress={() =>
+                Linking.openURL(
+                  "https://apps.apple.com/app/keystaff/id6753950371?ct=kanaji&mt=8",
+                )
+              }
+            />
           </Card>
         </View>
       </ScrollView>

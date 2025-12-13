@@ -206,6 +206,10 @@ export default {
     confirmReset: "本当によろしいですか？すべての進捗が削除されます。",
     premium: "プレミアム",
     getPremium: "プレミアムを取得",
+    followMe: "フォローする",
+    otherApps: "他のアプリ",
+    tikimDesc: "支出管理",
+    keystaffDesc: "音符を学ぶ",
   },
   paywall: {
     title: "プレミアムを解除",

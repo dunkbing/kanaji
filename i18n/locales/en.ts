@@ -206,6 +206,10 @@ export default {
     confirmReset: "Are you sure? This will delete all your progress.",
     premium: "Premium",
     getPremium: "Get Premium",
+    followMe: "Follow Me",
+    otherApps: "Other Apps",
+    tikimDesc: "Expense tracker",
+    keystaffDesc: "Learn musical notes",
   },
   paywall: {
     title: "Unlock Premium",

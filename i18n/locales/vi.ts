@@ -206,6 +206,10 @@ export default {
     confirmReset: "Bạn có chắc không? Tất cả tiến độ sẽ bị xóa.",
     premium: "Cao cấp",
     getPremium: "Nâng cấp Premium",
+    followMe: "Theo dõi tôi",
+    otherApps: "Ứng dụng khác",
+    tikimDesc: "Quản lý chi tiêu",
+    keystaffDesc: "Học nốt nhạc",
   },
   paywall: {
     title: "Mở khóa Premium",
