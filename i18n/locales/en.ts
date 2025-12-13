@@ -211,6 +211,22 @@ export default {
     tikimDesc: "Expense tracker",
     keystaffDesc: "Learn musical notes",
   },
+  guide: {
+    title: "Learning Guide",
+    howToLearnTitle: "How to Learn",
+    howToLearnDesc:
+      "Create decks with characters you want to learn. Practice writing to memorize stroke order, and reading to recognize characters.",
+    srsTitle: "Spaced Repetition (SRS)",
+    srsDesc:
+      "The app uses FSRS algorithm to schedule reviews. Cards you struggle with appear more often, while mastered ones are spaced out over longer intervals.",
+    ratingsTitle: "Rating Your Answers",
+    ratingsDesc:
+      "After each card, rate yourself: Again (forgot), Hard (struggled), Good (correct with effort), Easy (instant recall). This helps optimize your review schedule.",
+    tipsTitle: "Tips for Success",
+    tipsDesc:
+      "Practice daily for best results. Even 10-15 minutes a day builds strong habits. Focus on consistency over long sessions.",
+    learnMore: "Learn more about FSRS →",
+  },
   paywall: {
     title: "Unlock Premium",
     subtitle: "Get the full Kanaji experience",

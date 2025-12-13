@@ -6,6 +6,7 @@ import {
   Text,
   RefreshControl,
   TouchableOpacity,
+  Linking,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -575,6 +576,68 @@ export default function HomeScreen() {
           </ScrollView>
         </View>
 
+        {/* Learning Guide */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("guide.title")}
+          </ThemedText>
+
+          <Card variant="outlined" style={styles.guideCard}>
+            <View style={styles.guideItem}>
+              <ThemedText type="defaultSemiBold">
+                {t("guide.howToLearnTitle")}
+              </ThemedText>
+              <ThemedText style={styles.guideText}>
+                {t("guide.howToLearnDesc")}
+              </ThemedText>
+            </View>
+
+            <View style={styles.guideDivider} />
+
+            <View style={styles.guideItem}>
+              <ThemedText type="defaultSemiBold">
+                {t("guide.srsTitle")}
+              </ThemedText>
+              <ThemedText style={styles.guideText}>
+                {t("guide.srsDesc")}
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() =>
+                  Linking.openURL(
+                    "https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS",
+                  )
+                }
+              >
+                <ThemedText style={[styles.guideLink, { color: tintColor }]}>
+                  {t("guide.learnMore")}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.guideDivider} />
+
+            <View style={styles.guideItem}>
+              <ThemedText type="defaultSemiBold">
+                {t("guide.ratingsTitle")}
+              </ThemedText>
+              <ThemedText style={styles.guideText}>
+                {t("guide.ratingsDesc")}
+              </ThemedText>
+            </View>
+
+            <View style={styles.guideDivider} />
+
+            <View style={styles.guideItem}>
+              <ThemedText type="defaultSemiBold">
+                {t("guide.tipsTitle")}
+              </ThemedText>
+              <ThemedText style={styles.guideText}>
+                {t("guide.tipsDesc")}
+              </ThemedText>
+            </View>
+          </Card>
+        </View>
+
         {/* Decks Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -891,5 +954,25 @@ const styles = StyleSheet.create({
   },
   adBanner: {
     marginTop: 8,
+  },
+  guideCard: {
+    padding: 16,
+  },
+  guideItem: {
+    gap: 4,
+  },
+  guideText: {
+    fontSize: 13,
+    opacity: 0.8,
+    lineHeight: 18,
+  },
+  guideLink: {
+    fontSize: 13,
+    marginTop: 4,
+  },
+  guideDivider: {
+    height: 1,
+    backgroundColor: "rgba(128, 128, 128, 0.2)",
+    marginVertical: 12,
   },
 });

@@ -32,7 +32,7 @@ export default {
   },
   home: {
     title: "Kanaji",
-    subtitle: "Học chữ Hán Nhật Bản",
+    subtitle: "Học Kanji",
     todayProgress: "Tiến độ hôm nay",
     reviewsDue: "Cần ôn tập",
     newItems: "Mục mới",
@@ -210,6 +210,21 @@ export default {
     otherApps: "Ứng dụng khác",
     tikimDesc: "Quản lý chi tiêu",
     keystaffDesc: "Học nốt nhạc",
+  },
+  guide: {
+    title: "Hướng dẫn học",
+    howToLearnTitle: "Cách học",
+    howToLearnDesc:
+      "Tạo bộ thẻ với các ký tự bạn muốn học. Luyện viết để nhớ thứ tự nét, và luyện đọc để nhận diện ký tự.",
+    srsTitle: "Lặp lại ngắt quãng (SRS)",
+    srsDesc:
+      "Ứng dụng sử dụng thuật toán FSRS để lên lịch ôn tập. Thẻ bạn gặp khó khăn sẽ xuất hiện thường xuyên hơn, trong khi thẻ đã thuộc sẽ được giãn cách lâu hơn.",
+    ratingsTitle: "Đánh giá câu trả lời",
+    ratingsDesc:
+      "Sau mỗi thẻ, tự đánh giá: Lại (quên), Khó (gặp khó), Tốt (đúng với nỗ lực), Dễ (nhớ ngay). Điều này giúp tối ưu lịch ôn tập.",
+    tipsTitle: "Mẹo để thành công",
+    tipsDesc:
+      "Luyện tập hàng ngày để có kết quả tốt nhất. Chỉ 10-15 phút mỗi ngày cũng tạo thói quen tốt. Tập trung vào sự đều đặn hơn là học dài.",
   },
   paywall: {
     title: "Mở khóa Premium",
