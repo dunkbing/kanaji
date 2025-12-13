@@ -20,6 +20,7 @@ export default {
     pause: "Tạm dừng",
     restart: "Bắt đầu lại",
     stroke: "Nét",
+    detail: "Chi tiết",
   },
   tabs: {
     home: "Trang chủ",

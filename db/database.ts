@@ -148,7 +148,6 @@ export const seedDefaultDecks = async (): Promise<void> => {
   const db = await getUserDatabase();
   const appDb = await getAppDataDatabase();
 
-  // Check if decks already exist
   const existingDecks = await db.getAllAsync<{ count: number }>(
     "SELECT COUNT(*) as count FROM letter_deck",
   );
@@ -168,20 +167,19 @@ export const seedDefaultDecks = async (): Promise<void> => {
 
     for (const deck of decksWithEntries) {
       if (deck.entry_count === 0) {
-        // Deck is empty, populate it
+        // empty, populate it
         await populateDeck(db, appDb, deck.id, deck.name);
       }
     }
     return;
   }
 
-  // Create and populate default decks
   const defaultDecks = [
     { name: "Hiragana", position: 0 },
     { name: "Katakana", position: 1 },
     { name: "JLPT N5", position: 2 },
-    { name: "JLPT N4", position: 3 },
-    { name: "JLPT N3", position: 4 },
+    // { name: "JLPT N4", position: 3 },
+    // { name: "JLPT N3", position: 4 },
   ];
 
   for (const deck of defaultDecks) {

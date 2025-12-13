@@ -590,15 +590,17 @@ export default function PracticeScreen() {
                         </Text>
                       </View>
                       <TouchableOpacity
-                        style={styles.chevronButton}
+                        style={styles.detailButton}
                         onPress={() => handleChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
+                        <ThemedText style={[styles.detailText, { color: tintColor }]}>
+                          {t("common.detail")}
+                        </ThemedText>
                         <IconSymbol
                           name="eye"
-                          size={18}
-                          color={textColor}
-                          style={styles.eyeIcon}
+                          size={14}
+                          color={tintColor}
                         />
                       </TouchableOpacity>
                     </View>
@@ -849,15 +851,17 @@ export default function PracticeScreen() {
                         </Text>
                       </View>
                       <TouchableOpacity
-                        style={styles.chevronButton}
+                        style={styles.detailButton}
                         onPress={() => handleVocabChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
+                        <ThemedText style={[styles.detailText, { color: tintColor }]}>
+                          {t("common.detail")}
+                        </ThemedText>
                         <IconSymbol
                           name="eye"
-                          size={18}
-                          color={textColor}
-                          style={styles.eyeIcon}
+                          size={14}
+                          color={tintColor}
                         />
                       </TouchableOpacity>
                     </View>
@@ -1229,9 +1233,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   deckRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: 4,
   },
   countBadges: {
     flexDirection: "row",
@@ -1245,11 +1249,14 @@ const styles = StyleSheet.create({
     color: "#8E8E93",
     marginHorizontal: 6,
   },
-  chevronButton: {
-    padding: 4,
+  detailButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 2,
   },
-  eyeIcon: {
-    opacity: 0.6,
+  detailText: {
+    fontSize: 12,
   },
   expandedContent: {
     paddingHorizontal: 16,

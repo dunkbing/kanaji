@@ -20,6 +20,7 @@ export default {
     pause: "Pause",
     restart: "Restart",
     stroke: "Stroke",
+    detail: "Detail",
   },
   tabs: {
     home: "Home",

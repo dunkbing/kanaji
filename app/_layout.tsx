@@ -20,14 +20,12 @@ import {
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 
-// Prevent splash screen from auto-hiding
 SplashScreen.preventAutoHideAsync();
 
 export const unstable_settings = {
   anchor: "(tabs)",
 };
 
-// Custom navigation themes using Japanese-inspired colors
 const LightNavigationTheme: Theme = {
   dark: false,
   colors: {
@@ -73,24 +71,23 @@ export default function RootLayout() {
   useEffect(() => {
     async function prepare() {
       try {
-        // Initialize i18n
         await initI18n();
 
-        // Initialize databases
+        // databases
         await Promise.all([initUserDatabase(), initAppDataDatabase()]);
 
         // Seed default decks with characters (after both DBs are ready)
-        await seedDefaultDecks();
+        void seedDefaultDecks();
 
-        // Initialize Mobile Ads SDK
+        // Ads SDK
         await mobileAds()
           .initialize()
           .then((adapterStatuses) => {
             console.log("ads initialized", { adapterStatuses });
           });
 
-        // Initialize RevenueCat purchases
-        await initializePurchases();
+        // RevenueCat
+        void initializePurchases();
 
         setInitialized(true);
       } catch (error) {

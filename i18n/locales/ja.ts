@@ -20,6 +20,7 @@ export default {
     pause: "一時停止",
     restart: "最初から",
     stroke: "画",
+    detail: "詳細",
   },
   tabs: {
     home: "ホーム",
