@@ -39,6 +39,7 @@ interface PracticeItem {
   character: string;
   strokes: string[];
   meanings: string[];
+  meaningsVi: string[];
   readings: { on: string[]; kun: string[] };
   words: ExpressionWord[];
 }
@@ -110,6 +111,7 @@ export default function WritingPracticeScreen() {
               character: char,
               strokes,
               meanings: kanji?.meanings || [char],
+              meaningsVi: kanji?.meaningsVi || [],
               readings: {
                 on: kanji?.onReadings || [],
                 kun: kanji?.kunReadings || [],
@@ -294,7 +296,12 @@ export default function WritingPracticeScreen() {
         {/* Character Info */}
         <View style={styles.characterInfo}>
           <ThemedText type="title" style={styles.meaning}>
-            {currentItem.meanings.slice(0, 3).join(", ")}
+            {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
+              ? currentItem.meaningsVi
+              : currentItem.meanings
+            )
+              .slice(0, 3)
+              .join(", ")}
           </ThemedText>
           <ThemedText style={styles.readings}>
             {currentItem.readings.on.join(", ")} /{" "}

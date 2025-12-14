@@ -8,7 +8,7 @@ export interface KanjiData {
 
 export interface KanjiReading {
   kanji: string;
-  readingType: 'on' | 'kun';
+  readingType: "on" | "kun";
   reading: string;
 }
 
@@ -21,7 +21,7 @@ export interface KanjiMeaning {
 
 export interface KanjiClassification {
   kanji: string;
-  classificationType: 'jlpt' | 'grade' | 'frequency';
+  classificationType: "jlpt" | "grade" | "frequency";
   classificationValue: string;
 }
 
@@ -88,17 +88,17 @@ export interface ExpressionClassification {
 export interface VocabWord {
   id: number;
   expression: string;
-  readings: Array<{
+  readings: {
     reading: string;
     furigana: string | null;
-  }>;
+  }[];
   meanings: string[];
   meaningsVi: string[];
   jlptLevel: number | null;
 }
 
 // Character types (hiragana, katakana, kanji)
-export type CharacterType = 'hiragana' | 'katakana' | 'kanji';
+export type CharacterType = "hiragana" | "katakana" | "kanji";
 
 export interface Character {
   character: string;
@@ -109,8 +109,8 @@ export interface Character {
 }
 
 // Practice types
-export type PracticeType = 'writing' | 'reading';
-export type VocabPracticeType = 'flashcard' | 'writing' | 'reading';
+export type PracticeType = "writing" | "reading";
+export type VocabPracticeType = "flashcard" | "writing" | "reading";
 
 // JLPT Levels
 export type JLPTLevel = 1 | 2 | 3 | 4 | 5;
