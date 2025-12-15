@@ -100,6 +100,7 @@ export default {
     deckName: "デッキ名",
     characters: "文字",
     addCharacters: "文字を追加",
+    addVocab: "語彙を追加",
     removeCharacter: "文字を削除",
     emptyDeck: "このデッキは空です",
     confirmDelete: "このデッキを削除してもよろしいですか？",
@@ -133,6 +134,7 @@ export default {
     byGrade: "学年から",
     noResults: "結果が見つかりません",
     recentSearches: "最近の検索",
+    typeToSearch: "語彙を検索...",
   },
   kanji: {
     meanings: "意味",

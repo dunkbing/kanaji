@@ -100,6 +100,7 @@ export default {
     deckName: "Deck Name",
     characters: "Characters",
     addCharacters: "Add Characters",
+    addVocab: "Add Vocabulary",
     removeCharacter: "Remove Character",
     emptyDeck: "This deck is empty",
     confirmDelete: "Are you sure you want to delete this deck?",
@@ -133,6 +134,7 @@ export default {
     byGrade: "By School Grade",
     noResults: "No results found",
     recentSearches: "Recent Searches",
+    typeToSearch: "Type to search vocabulary...",
   },
   kanji: {
     meanings: "Meanings",

@@ -100,6 +100,7 @@ export default {
     deckName: "Tên bộ thẻ",
     characters: "Ký tự",
     addCharacters: "Thêm ký tự",
+    addVocab: "Thêm từ vựng",
     removeCharacter: "Xóa ký tự",
     emptyDeck: "Bộ thẻ này trống",
     confirmDelete: "Bạn có chắc muốn xóa bộ thẻ này?",
@@ -133,6 +134,7 @@ export default {
     byGrade: "Theo lớp học",
     noResults: "Không tìm thấy kết quả",
     recentSearches: "Tìm kiếm gần đây",
+    typeToSearch: "Nhập để tìm từ vựng...",
   },
   kanji: {
     meanings: "Nghĩa",
