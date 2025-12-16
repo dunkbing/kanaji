@@ -22,6 +22,10 @@ export function FuriganaText({
     return null;
   }
 
+  // Calculate line height for consistent alignment
+  const textLineHeight = Math.round(textSize * 1.2);
+  const annotationLineHeight = Math.round(annotationSize * 1.2);
+
   return (
     <View style={styles.container}>
       {furigana.map((segment, index) => {
@@ -36,7 +40,11 @@ export function FuriganaText({
                 <Text
                   style={[
                     styles.annotation,
-                    { fontSize: annotationSize, color: textColor },
+                    {
+                      fontSize: annotationSize,
+                      lineHeight: annotationLineHeight,
+                      color: textColor,
+                    },
                   ]}
                 >
                   {segment.annotation}
@@ -44,7 +52,12 @@ export function FuriganaText({
                 <Text
                   style={[
                     styles.text,
-                    { fontSize: textSize, color: textColor },
+                    {
+                      fontSize: textSize,
+                      lineHeight: textLineHeight,
+                      height: textLineHeight,
+                      color: textColor,
+                    },
                   ]}
                 >
                   {displayText}
@@ -55,7 +68,11 @@ export function FuriganaText({
                 <Text
                   style={[
                     styles.annotation,
-                    { fontSize: annotationSize, color: "transparent" },
+                    {
+                      fontSize: annotationSize,
+                      lineHeight: annotationLineHeight,
+                      color: "transparent",
+                    },
                   ]}
                 >
                   {" "}
@@ -63,7 +80,12 @@ export function FuriganaText({
                 <Text
                   style={[
                     styles.text,
-                    { fontSize: textSize, color: textColor },
+                    {
+                      fontSize: textSize,
+                      lineHeight: textLineHeight,
+                      height: textLineHeight,
+                      color: textColor,
+                    },
                   ]}
                 >
                   {displayText}
