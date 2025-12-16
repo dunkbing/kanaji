@@ -378,6 +378,7 @@ function parseFurigana(furiganaJson: string | null): FuriganaSegment[] {
 
 // Expression/word type for words containing a character
 export interface ExpressionWord {
+  id: number;
   expression: string;
   reading: string;
   furigana: FuriganaSegment[];
@@ -393,13 +394,14 @@ export const getExpressionsContainingCharacter = async (
   const db = await getAppDataDatabase();
 
   const results = await db.getAllAsync<{
+    expression_id: number;
     expression: string;
     kana_expression: string | null;
     furigana: string | null;
     meaning: string;
     meaning_vi: string;
   }>(
-    `SELECT DISTINCT er.expression, er.kana_expression, er.furigana, em.meaning, em.meaning_vi
+    `SELECT DISTINCT er.expression_id, er.expression, er.kana_expression, er.furigana, em.meaning, em.meaning_vi
      FROM expression_reading er
      JOIN expression_meaning em ON er.expression_id = em.expression_id
      WHERE er.expression LIKE ? AND er.expression != ?
@@ -409,6 +411,7 @@ export const getExpressionsContainingCharacter = async (
   );
 
   return results.map((r) => ({
+    id: r.expression_id,
     expression: r.expression,
     reading: r.kana_expression || "",
     furigana: parseFurigana(r.furigana),

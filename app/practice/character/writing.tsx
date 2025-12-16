@@ -1,5 +1,13 @@
-import { useState, useEffect, useRef, useMemo } from "react";
-import { StyleSheet, View, Dimensions, TouchableOpacity } from "react-native";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import {
+  StyleSheet,
+  View,
+  Dimensions,
+  TouchableOpacity,
+  Modal,
+  Text,
+  Alert,
+} from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,11 +21,16 @@ import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
+import {
+  Button,
+  ProgressBar,
+  SrsRatingButtons,
+  IconSymbol,
+} from "@/components/ui";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
-import type { FsrsCard, FsrsRating } from "@/types";
+import type { FsrsCard, FsrsRating, VocabDeck } from "@/types";
 import {
   getLetterDeckEntries,
   getKanji,
@@ -26,6 +39,8 @@ import {
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
+  getAllVocabDecks,
+  addVocabDeckEntry,
   type ExpressionWord,
 } from "@/db";
 
@@ -73,6 +88,9 @@ export default function WritingPracticeScreen() {
     incorrect: 0,
   });
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
+  const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
+  const [selectedWord, setSelectedWord] = useState<ExpressionWord | null>(null);
+  const [showDeckModal, setShowDeckModal] = useState(false);
 
   // Bottom sheet snap points
   const snapPoints = useMemo(() => ["50%"], []);
@@ -80,6 +98,40 @@ export default function WritingPracticeScreen() {
     Date.now(),
   );
   const [repeatQueue, setRepeatQueue] = useState<PracticeItem[]>([]);
+
+  // Load vocab decks on mount
+  useEffect(() => {
+    const loadVocabDecks = async () => {
+      const decks = await getAllVocabDecks();
+      setVocabDecks(decks);
+    };
+    loadVocabDecks();
+  }, []);
+
+  const handleAddToDeck = useCallback((word: ExpressionWord) => {
+    setSelectedWord(word);
+    setShowDeckModal(true);
+  }, []);
+
+  const handleSelectDeck = useCallback(
+    async (deck: VocabDeck) => {
+      if (!selectedWord) return;
+
+      try {
+        await addVocabDeckEntry(deck.id, selectedWord.id);
+        setShowDeckModal(false);
+        setSelectedWord(null);
+        Alert.alert(
+          t("common.success"),
+          `${selectedWord.expression} ${t("decks.addedToDeck")} "${deck.name}"`,
+        );
+      } catch (error) {
+        console.error("Failed to add word to deck:", error);
+        Alert.alert(t("common.error"), t("common.tryAgain"));
+      }
+    },
+    [selectedWord, t],
+  );
 
   useEffect(() => {
     const loadPracticeData = async () => {
@@ -400,19 +452,30 @@ export default function WritingPracticeScreen() {
         <BottomSheetScrollView style={styles.sheetContent}>
           {currentItem.words.map((word, index) => (
             <View key={index} style={styles.wordItem}>
-              <FuriganaText
-                furigana={word.furigana}
-                textSize={20}
-                annotationSize={11}
-                hideCharacter={
-                  isCharacterComplete ? undefined : currentItem.character
-                }
-              />
-              <ThemedText style={styles.wordMeaning}>
-                {i18n.language === "vi" && word.meaningVi
-                  ? word.meaningVi
-                  : word.meaning}
-              </ThemedText>
+              <View style={styles.wordRow}>
+                <View style={styles.wordContent}>
+                  <FuriganaText
+                    furigana={word.furigana}
+                    textSize={20}
+                    annotationSize={11}
+                    hideCharacter={
+                      isCharacterComplete ? undefined : currentItem.character
+                    }
+                  />
+                  <ThemedText style={styles.wordMeaning}>
+                    {i18n.language === "vi" && word.meaningVi
+                      ? word.meaningVi
+                      : word.meaning}
+                  </ThemedText>
+                </View>
+                <TouchableOpacity
+                  style={styles.addButton}
+                  onPress={() => handleAddToDeck(word)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <IconSymbol name="plus.circle" size={24} color={tintColor} />
+                </TouchableOpacity>
+              </View>
             </View>
           ))}
         </BottomSheetScrollView>
@@ -420,6 +483,62 @@ export default function WritingPracticeScreen() {
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
+
+      {/* Deck Selection Modal */}
+      <Modal
+        visible={showDeckModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeckModal(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowDeckModal(false)}
+        >
+          <View
+            style={[styles.modalContent, { backgroundColor }]}
+            onStartShouldSetResponder={() => true}
+          >
+            <View style={styles.modalHeader}>
+              <ThemedText type="subtitle">
+                {t("practice.selectDeck")}
+              </ThemedText>
+              <TouchableOpacity onPress={() => setShowDeckModal(false)}>
+                <Text style={[styles.modalCloseText, { color: tintColor }]}>
+                  {t("common.cancel")}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {vocabDecks.length === 0 ? (
+              <View style={styles.emptyDecks}>
+                <ThemedText style={styles.emptyDecksText}>
+                  {t("decks.noVocabDecks")}
+                </ThemedText>
+              </View>
+            ) : (
+              vocabDecks.map((deck) => (
+                <TouchableOpacity
+                  key={deck.id}
+                  style={[
+                    styles.deckOption,
+                    { borderBottomColor: borderColor },
+                  ]}
+                  onPress={() => handleSelectDeck(deck)}
+                >
+                  <ThemedText style={styles.deckName}>{deck.name}</ThemedText>
+                  <IconSymbol
+                    name="chevron.right"
+                    size={16}
+                    color={tintColor}
+                  />
+                </TouchableOpacity>
+              ))
+            )}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -526,12 +645,71 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E5E7EB",
   },
+  wordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  wordContent: {
+    flex: 1,
+  },
   wordMeaning: {
     fontSize: 14,
     marginTop: 4,
     opacity: 0.7,
   },
+  addButton: {
+    padding: 4,
+    marginLeft: 12,
+  },
   adBanner: {
     paddingVertical: 8,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalContent: {
+    width: "85%",
+    maxHeight: "70%",
+    borderRadius: 16,
+    paddingVertical: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  modalCloseText: {
+    fontSize: 16,
+  },
+  emptyDecks: {
+    padding: 24,
+    alignItems: "center",
+  },
+  emptyDecksText: {
+    opacity: 0.6,
+  },
+  deckOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  deckName: {
+    fontSize: 16,
   },
 });

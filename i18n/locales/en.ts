@@ -111,6 +111,8 @@ export default {
     noCharactersFound: "No characters found for this category",
     noVocabFound: "No vocabulary found for this category",
     removeVocab: "Remove Vocabulary",
+    noVocabDecks: "No vocab decks. Create one first!",
+    addedToDeck: "added to",
     jlptN5: "JLPT N5",
     jlptN4: "JLPT N4",
     jlptN3: "JLPT N3",
