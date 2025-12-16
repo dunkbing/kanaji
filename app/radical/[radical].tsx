@@ -13,7 +13,12 @@ import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
 import i18n from "@/i18n";
-import { getKanjiByRadical, type KanjiSearchResult } from "@/db";
+import {
+  getKanjiByRadical,
+  getRadical,
+  type KanjiSearchResult,
+  type Radical,
+} from "@/db";
 
 export default function RadicalDetailScreen() {
   const { t } = useTranslation();
@@ -25,23 +30,35 @@ export default function RadicalDetailScreen() {
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
 
+  const [radicalData, setRadicalData] = useState<Radical | null>(null);
   const [kanjiList, setKanjiList] = useState<KanjiSearchResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadKanji = async () => {
+    const loadData = async () => {
       if (!decodedRadical) return;
       try {
-        const kanji = await getKanjiByRadical(decodedRadical, 9999);
+        const [radical, kanji] = await Promise.all([
+          getRadical(decodedRadical),
+          getKanjiByRadical(decodedRadical, 9999),
+        ]);
+        setRadicalData(radical);
         setKanjiList(kanji);
       } catch (error) {
-        console.error("Failed to load kanji by radical:", error);
+        console.error("Failed to load radical data:", error);
       } finally {
         setLoading(false);
       }
     };
-    loadKanji();
+    loadData();
   }, [decodedRadical]);
+
+  // Get the display meaning based on current language
+  const radicalMeaning = radicalData
+    ? i18n.language === "vi" && radicalData.meaningVi
+      ? radicalData.meaningVi
+      : radicalData.meaning
+    : undefined;
 
   const handleKanjiPress = (kanji: string) => {
     router.push(`/kanji/${encodeURIComponent(kanji)}`);
@@ -52,6 +69,7 @@ export default function RadicalDetailScreen() {
       <Stack.Screen
         options={{
           title: `${t("kanji.radicals")}: ${decodedRadical}`,
+          headerBackTitle: t("common.back"),
         }}
       />
       <ScrollView
@@ -63,6 +81,21 @@ export default function RadicalDetailScreen() {
           <Text style={[styles.radicalDisplay, { color: textColor }]}>
             {decodedRadical}
           </Text>
+          {radicalMeaning && (
+            <ThemedText style={styles.radicalMeaning}>
+              {radicalMeaning}
+            </ThemedText>
+          )}
+          {radicalData?.nameJa && (
+            <ThemedText style={styles.radicalNameJa}>
+              {radicalData.nameJa}
+            </ThemedText>
+          )}
+          {radicalData && (
+            <ThemedText style={styles.radicalStrokeCount}>
+              {radicalData.strokeCount} {t("kanji.strokes")}
+            </ThemedText>
+          )}
         </View>
 
         {/* Loading State */}
@@ -130,6 +163,21 @@ const styles = StyleSheet.create({
   },
   radicalDisplay: {
     fontSize: 80,
+  },
+  radicalMeaning: {
+    fontSize: 20,
+    fontWeight: "600",
+    marginTop: 8,
+  },
+  radicalNameJa: {
+    fontSize: 16,
+    opacity: 0.7,
+    marginTop: 4,
+  },
+  radicalStrokeCount: {
+    fontSize: 14,
+    opacity: 0.5,
+    marginTop: 4,
   },
   loadingContainer: {
     alignItems: "center",

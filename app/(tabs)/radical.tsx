@@ -88,6 +88,7 @@ export default function RadicalsScreen() {
           </View>
         </View>
       ))}
+      <View style={{ height: 30 }} />
     </ScrollView>
   );
 }

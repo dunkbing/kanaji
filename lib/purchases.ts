@@ -36,7 +36,7 @@ export async function initializePurchases(): Promise<void> {
       Purchases.setLogLevel(LOG_LEVEL.DEBUG);
     }
 
-    await Purchases.configure({ apiKey: REVENUECAT_API_KEY });
+    Purchases.configure({ apiKey: REVENUECAT_API_KEY });
     isConfigured = true;
   } catch (error) {
     console.error("Failed to initialize RevenueCat:", error);

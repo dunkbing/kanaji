@@ -640,6 +640,9 @@ export const getRandomKanji = async (
 export interface Radical {
   radical: string;
   strokeCount: number;
+  meaning?: string;
+  meaningVi?: string;
+  nameJa?: string;
 }
 
 // Get all radicals grouped by stroke count
@@ -649,8 +652,11 @@ export const getAllRadicals = async (): Promise<Map<number, Radical[]>> => {
   const results = await db.getAllAsync<{
     radical: string;
     strokesCount: number;
+    meaning: string | null;
+    meaning_vi: string | null;
+    name_ja: string | null;
   }>(
-    `SELECT radical, strokesCount FROM radical ORDER BY strokesCount ASC, radical ASC`,
+    `SELECT radical, strokesCount, meaning, meaning_vi, name_ja FROM radical ORDER BY strokesCount ASC, radical ASC`,
   );
 
   const grouped = new Map<number, Radical[]>();
@@ -663,10 +669,39 @@ export const getAllRadicals = async (): Promise<Map<number, Radical[]>> => {
     grouped.get(strokeCount)!.push({
       radical: row.radical,
       strokeCount,
+      meaning: row.meaning ?? undefined,
+      meaningVi: row.meaning_vi ?? undefined,
+      nameJa: row.name_ja ?? undefined,
     });
   }
 
   return grouped;
+};
+
+// Get a single radical by character
+export const getRadical = async (radical: string): Promise<Radical | null> => {
+  const db = await getAppDataDatabase();
+
+  const result = await db.getFirstAsync<{
+    radical: string;
+    strokesCount: number;
+    meaning: string | null;
+    meaning_vi: string | null;
+    name_ja: string | null;
+  }>(
+    `SELECT radical, strokesCount, meaning, meaning_vi, name_ja FROM radical WHERE radical = ?`,
+    [radical],
+  );
+
+  if (!result) return null;
+
+  return {
+    radical: result.radical,
+    strokeCount: result.strokesCount,
+    meaning: result.meaning ?? undefined,
+    meaningVi: result.meaning_vi ?? undefined,
+    nameJa: result.name_ja ?? undefined,
+  };
 };
 
 // Get kanji containing a specific radical
