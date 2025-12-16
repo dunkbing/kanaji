@@ -13,6 +13,7 @@ import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
 import { KanjiDisplay, AnimatedStrokeDisplay } from "@/components/kanji";
@@ -301,6 +302,9 @@ export default function KanjiDetailScreen() {
             />
           )}
         </View>
+
+        {/* Banner Ad */}
+        <AdBanner style={styles.adBanner} />
       </ScrollView>
 
       {/* Stroke Order Animation Modal */}
@@ -416,5 +420,8 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
+  },
+  adBanner: {
+    marginTop: 24,
   },
 });

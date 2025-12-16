@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
 import { useAppStore, type ThemeMode } from "@/store";
@@ -258,6 +259,9 @@ export default function SettingsScreen() {
             />
           </Card>
         </View>
+
+        {/* Banner Ad */}
+        <AdBanner style={styles.adBanner} />
       </ScrollView>
     </View>
   );
@@ -301,5 +305,8 @@ const styles = StyleSheet.create({
   },
   dangerText: {
     color: "#EF4444",
+  },
+  adBanner: {
+    marginTop: 16,
   },
 });

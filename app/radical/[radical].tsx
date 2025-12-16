@@ -10,6 +10,7 @@ import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
 import i18n from "@/i18n";
@@ -144,6 +145,9 @@ export default function RadicalDetailScreen() {
             </ThemedText>
           </View>
         )}
+
+        {/* Banner Ad */}
+        <AdBanner style={styles.adBanner} />
       </ScrollView>
     </>
   );
@@ -217,5 +221,8 @@ const styles = StyleSheet.create({
   },
   noResultsText: {
     opacity: 0.6,
+  },
+  adBanner: {
+    marginTop: 16,
   },
 });
