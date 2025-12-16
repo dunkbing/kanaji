@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdNative } from "@/components/ad-native";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { getAllRadicals, type Radical } from "@/db";
 
@@ -63,29 +64,35 @@ export default function RadicalsScreen() {
       style={[styles.container, { backgroundColor }]}
       contentContainerStyle={styles.content}
     >
-      {strokeGroups.map(([strokeCount, radicals]) => (
-        <View key={strokeCount} style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-              {strokeCount} {t("kanji.strokes")}
-            </ThemedText>
-            <ThemedText style={styles.sectionCount}>
-              ({radicals.length})
-            </ThemedText>
+      {strokeGroups.map(([strokeCount, radicals], index) => (
+        <View key={strokeCount}>
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
+                {strokeCount} {t("kanji.strokes")}
+              </ThemedText>
+              <ThemedText style={styles.sectionCount}>
+                ({radicals.length})
+              </ThemedText>
+            </View>
+            <View style={styles.radicalsGrid}>
+              {radicals.map((radical) => (
+                <TouchableOpacity
+                  key={radical.radical}
+                  style={[styles.radicalCard, { backgroundColor: cardBgColor }]}
+                  onPress={() => handleRadicalPress(radical.radical)}
+                >
+                  <Text style={[styles.radicalText, { color: textColor }]}>
+                    {radical.radical}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-          <View style={styles.radicalsGrid}>
-            {radicals.map((radical) => (
-              <TouchableOpacity
-                key={radical.radical}
-                style={[styles.radicalCard, { backgroundColor: cardBgColor }]}
-                onPress={() => handleRadicalPress(radical.radical)}
-              >
-                <Text style={[styles.radicalText, { color: textColor }]}>
-                  {radical.radical}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* Show native ad after every 4 sections */}
+          {(index + 1) % 4 === 0 && index < strokeGroups.length - 1 && (
+            <AdNative variant="card" style={styles.adContainer} />
+          )}
         </View>
       ))}
       <View style={{ height: 30 }} />
@@ -135,5 +142,9 @@ const styles = StyleSheet.create({
   },
   radicalText: {
     fontSize: 24,
+  },
+  adContainer: {
+    marginBottom: 16,
+    marginHorizontal: 0,
   },
 });

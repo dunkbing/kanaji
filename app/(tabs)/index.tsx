@@ -20,6 +20,7 @@ import {
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
 import { AdBanner } from "@/components/ad-banner";
+import { AdNative } from "@/components/ad-native";
 import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
@@ -637,6 +638,9 @@ export default function HomeScreen() {
             </View>
           </Card>
         </View>
+
+        {/* Native Ad */}
+        <AdNative variant="card" />
 
         {/* Decks Section */}
         <View style={styles.section}>

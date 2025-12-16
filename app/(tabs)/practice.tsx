@@ -22,6 +22,7 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
+import { AdNative } from "@/components/ad-native";
 import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
@@ -695,6 +696,9 @@ export default function PracticeScreen() {
                 </ThemedText>
               </Card>
             )}
+
+            {/* Native Ad */}
+            <AdNative variant="card" />
           </>
         ) : (
           <>
@@ -951,6 +955,9 @@ export default function PracticeScreen() {
                 </ThemedText>
               </Card>
             )}
+
+            {/* Native Ad */}
+            <AdNative variant="card" />
 
             {/* Quick Practice Section */}
             <ThemedText type="subtitle" style={styles.vocabSectionTitle}>

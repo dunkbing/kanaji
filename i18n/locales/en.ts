@@ -235,7 +235,7 @@ export default {
     featureNoAds: "Remove all ads",
     featureUnlimitedDecks: "Unlimited custom decks",
     featureAllFeatures: "Access all features",
-    featureSupportDev: "Buy the dev some bread (he's hungry)",
+    featureSupportDev: "Buy the dev some bread",
     lifetimePrice: "Lifetime access for {{price}}",
     purchaseButton: "Purchase Now",
     purchasing: "Purchasing...",

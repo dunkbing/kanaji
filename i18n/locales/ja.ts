@@ -235,7 +235,7 @@ export default {
     featureNoAds: "すべての広告を削除",
     featureUnlimitedDecks: "無制限のカスタムデッキ",
     featureAllFeatures: "すべての機能にアクセス",
-    featureSupportDev: "開発者にパンを買ってあげて（お腹すいてます）",
+    featureSupportDev: "開発者にパンを買ってあげて",
     lifetimePrice: "{{price}}で永久アクセス",
     purchaseButton: "今すぐ購入",
     purchasing: "購入中...",

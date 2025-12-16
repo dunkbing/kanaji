@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
@@ -269,6 +270,9 @@ export default function SearchScreen() {
             </View>
           </View>
         )}
+
+        {/* Banner Ad */}
+        <AdBanner style={styles.adBanner} />
       </ScrollView>
     </View>
   );
@@ -358,5 +362,8 @@ const styles = StyleSheet.create({
   browseItem: {
     marginRight: 4,
     marginBottom: 4,
+  },
+  adBanner: {
+    marginTop: 16,
   },
 });
