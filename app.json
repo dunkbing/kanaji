@@ -13,6 +13,11 @@
       "bundleIdentifier": "kanaji.db99.dev.kanajiIOS"
     },
     "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E0E994",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-icon.png"
+      },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "kanaji.db99.dev"
