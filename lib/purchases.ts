@@ -12,8 +12,7 @@ const REVENUECAT_API_KEY = Platform.select({
 
 const LIFETIME_PRODUCT_ID = "kanaji.db99.dev.kanajiIOS.Lifetime";
 
-// Free period end date - users get free access until this date
-const FREE_PERIOD_END_DATE = new Date(2025, 11, 31); // Dec 31, 2025
+const FREE_PERIOD_END_DATE = new Date(2026, 0, 7);
 
 export interface PurchaseResult {
   success: boolean;
