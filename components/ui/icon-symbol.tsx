@@ -26,6 +26,7 @@ const MAPPING = {
   "character.ja": "translate",
   "gearshape.fill": "settings",
   eye: "visibility",
+  xmark: "close",
 } as IconMapping;
 
 /**
