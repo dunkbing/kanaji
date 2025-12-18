@@ -199,6 +199,8 @@ export default {
     reminderTime: "Reminder Time",
     sound: "Sound Effects",
     haptics: "Haptic Feedback",
+    iCloudSync: "iCloud Sync",
+    iCloudSyncDesc: "Sync your progress across devices",
     backup: "Backup & Restore",
     exportData: "Export Data",
     importData: "Import Data",

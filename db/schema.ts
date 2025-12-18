@@ -1,6 +1,53 @@
 // Database schema definitions for Kanaji
 // Ported from kanaji-kt SQLDelight schemas
 
+// DB row types (snake_case to match SQLite columns)
+export interface LetterDeckRow {
+  id: number;
+  name: string;
+  position: number;
+}
+
+export interface LetterDeckEntryRow {
+  deck_id: number;
+  character: string;
+  position: number;
+}
+
+export interface VocabDeckRow {
+  id: number;
+  name: string;
+  position: number;
+}
+
+export interface VocabDeckEntryRow {
+  deck_id: number;
+  expression_id: number;
+  position: number;
+}
+
+export interface FsrsCardRow {
+  key: string;
+  practice_type: number;
+  status: number;
+  stability: number;
+  difficulty: number;
+  lapses: number;
+  repeats: number;
+  last_review: number | null;
+  interval: number;
+}
+
+export interface ReviewHistoryRow {
+  key: string;
+  practice_type: number;
+  timestamp: number;
+  duration: number;
+  grade: number;
+  mistakes: number;
+  deck_id: number | null;
+}
+
 // User Data Database Schema (practice progress)
 export const USER_DATA_SCHEMA = `
 -- Letter (kanji/kana) practice decks

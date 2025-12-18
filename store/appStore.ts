@@ -11,6 +11,7 @@ interface AppState {
   language: SupportedLanguage;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  iCloudSyncEnabled: boolean;
 
   // Daily limits
   newCardsPerDay: number;
@@ -25,6 +26,7 @@ interface AppState {
   setLanguage: (language: SupportedLanguage) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
+  setICloudSyncEnabled: (enabled: boolean) => void;
   setNewCardsPerDay: (count: number) => void;
   setReviewsPerDay: (count: number) => void;
   setInitialized: (initialized: boolean) => void;
@@ -39,6 +41,7 @@ export const useAppStore = create<AppState>()(
       language: 'en',
       soundEnabled: true,
       hapticsEnabled: true,
+      iCloudSyncEnabled: false,
       newCardsPerDay: 20,
       reviewsPerDay: 100,
       isInitialized: false,
@@ -49,6 +52,7 @@ export const useAppStore = create<AppState>()(
       setLanguage: (language) => set({ language }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
+      setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
       setReviewsPerDay: (reviewsPerDay) => set({ reviewsPerDay }),
       setInitialized: (isInitialized) => set({ isInitialized }),
@@ -62,6 +66,7 @@ export const useAppStore = create<AppState>()(
         language: state.language,
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
+        iCloudSyncEnabled: state.iCloudSyncEnabled,
         newCardsPerDay: state.newCardsPerDay,
         reviewsPerDay: state.reviewsPerDay,
       }),

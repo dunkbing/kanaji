@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -7,6 +8,7 @@ import {
   Text,
   Linking,
   Platform,
+  Alert,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
@@ -21,8 +23,10 @@ import {
   supportedLanguages,
   type SupportedLanguage,
 } from "@/i18n";
+import { performFullSync, isICloudSyncAvailable } from "@/lib/icloud-sync";
 
 export default function SettingsScreen() {
+  const [isSyncing, setIsSyncing] = useState(false);
   const { t } = useTranslation();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -32,12 +36,14 @@ export default function SettingsScreen() {
     language,
     soundEnabled,
     hapticsEnabled,
+    iCloudSyncEnabled,
     newCardsPerDay,
     reviewsPerDay,
     setTheme,
     setLanguage,
     setSoundEnabled,
     setHapticsEnabled,
+    setICloudSyncEnabled,
   } = useAppStore();
 
   const handleLanguageChange = async (lang: SupportedLanguage) => {
@@ -47,6 +53,46 @@ export default function SettingsScreen() {
 
   const handleThemeChange = (newTheme: ThemeMode) => {
     setTheme(newTheme);
+  };
+
+  const handleICloudSyncChange = async (enabled: boolean) => {
+    if (enabled) {
+      // Check if iCloud is available
+      const available = await isICloudSyncAvailable();
+      if (!available) {
+        Alert.alert(
+          t("settings.iCloudSync"),
+          "iCloud is not available. Please make sure you are signed in to iCloud in Settings.",
+          [{ text: "OK" }],
+        );
+        return;
+      }
+
+      setICloudSyncEnabled(true);
+      setIsSyncing(true);
+
+      try {
+        const success = await performFullSync();
+        if (success) {
+          Alert.alert(
+            t("settings.iCloudSync"),
+            "Your data has been synced with iCloud.",
+            [{ text: "OK" }],
+          );
+        }
+      } catch (error) {
+        console.error("[settings] iCloud sync error:", error);
+        Alert.alert(
+          t("settings.iCloudSync"),
+          "Failed to sync with iCloud. Please try again later.",
+          [{ text: "OK" }],
+        );
+      } finally {
+        setIsSyncing(false);
+      }
+    } else {
+      setICloudSyncEnabled(false);
+    }
   };
 
   const SettingRow = ({
@@ -183,6 +229,23 @@ export default function SettingsScreen() {
               value={hapticsEnabled}
               onValueChange={setHapticsEnabled}
             />
+            {Platform.OS === "ios" && (
+              <View style={styles.settingRow}>
+                <View>
+                  <ThemedText>{t("settings.iCloudSync")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
+                    {isSyncing ? "Syncing..." : t("settings.iCloudSyncDesc")}
+                  </ThemedText>
+                </View>
+                <Switch
+                  value={iCloudSyncEnabled}
+                  onValueChange={handleICloudSyncChange}
+                  trackColor={{ false: "#767577", true: tintColor }}
+                  thumbColor="#FFFFFF"
+                  disabled={isSyncing}
+                />
+              </View>
+            )}
           </Card>
         </View>
 
@@ -295,6 +358,11 @@ const styles = StyleSheet.create({
   },
   settingValue: {
     opacity: 0.7,
+  },
+  settingDesc: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 2,
   },
   checkmark: {
     fontSize: 18,

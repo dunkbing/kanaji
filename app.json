@@ -10,7 +10,15 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "kanaji.db99.dev.kanajiIOS"
+      "bundleIdentifier": "kanaji.db99.dev.kanajiIOS",
+      "usesIcloudStorage": true,
+      "entitlements": {
+        "com.apple.developer.icloud-container-identifiers": [
+          "iCloud.kanaji.db99.dev.kanajiIOS"
+        ],
+        "com.apple.developer.icloud-services": ["CloudKit"],
+        "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)kanaji.db99.dev.kanajiIOS"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,6 +36,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-document-picker",
       [
         "expo-splash-screen",
         {

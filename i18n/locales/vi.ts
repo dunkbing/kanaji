@@ -199,6 +199,8 @@ export default {
     reminderTime: "Giờ nhắc nhở",
     sound: "Âm thanh",
     haptics: "Phản hồi rung",
+    iCloudSync: "Đồng bộ iCloud",
+    iCloudSyncDesc: "Đồng bộ tiến độ giữa các thiết bị",
     backup: "Sao lưu & Khôi phục",
     exportData: "Xuất dữ liệu",
     importData: "Nhập dữ liệu",

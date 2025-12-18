@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -19,6 +20,7 @@ import {
 } from "@/db/database";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
+import { performFullSync } from "@/lib/icloud-sync";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -65,6 +67,7 @@ const DarkNavigationTheme: Theme = {
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const setInitialized = useAppStore((state) => state.setInitialized);
+  const iCloudSyncEnabled = useAppStore((state) => state.iCloudSyncEnabled);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
 
@@ -78,6 +81,13 @@ export default function RootLayout() {
 
         // Seed default decks with characters (after both DBs are ready)
         void seedDefaultDecks();
+
+        // iCloud sync on launch (if enabled)
+        if (Platform.OS === "ios" && iCloudSyncEnabled) {
+          void performFullSync().catch((error) => {
+            console.log("[icloud-sync] Initial sync failed:", error);
+          });
+        }
 
         // Ads SDK
         await mobileAds()
@@ -99,7 +109,26 @@ export default function RootLayout() {
     }
 
     prepare();
-  }, [setInitialized, initializePurchases]);
+  }, [setInitialized, initializePurchases, iCloudSyncEnabled]);
+
+  // Sync when app comes to foreground
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !iCloudSyncEnabled) {
+      return;
+    }
+
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
+      if (nextAppState === "active") {
+        void performFullSync().catch((error) => {
+          console.log("[icloud-sync] Background sync failed:", error);
+        });
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [iCloudSyncEnabled]);
 
   if (!isReady) {
     return null;

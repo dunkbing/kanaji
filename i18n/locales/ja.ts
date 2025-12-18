@@ -199,6 +199,8 @@ export default {
     reminderTime: "リマインダー時刻",
     sound: "効果音",
     haptics: "触覚フィードバック",
+    iCloudSync: "iCloud同期",
+    iCloudSyncDesc: "デバイス間で進捗を同期",
     backup: "バックアップと復元",
     exportData: "データをエクスポート",
     importData: "データをインポート",
