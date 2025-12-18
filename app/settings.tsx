@@ -58,7 +58,7 @@ export default function SettingsScreen() {
   const handleICloudSyncChange = async (enabled: boolean) => {
     if (enabled) {
       // Check if iCloud is available
-      const available = await isICloudSyncAvailable();
+      const available = isICloudSyncAvailable();
       if (!available) {
         Alert.alert(
           t("settings.iCloudSync"),

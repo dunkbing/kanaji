@@ -16,8 +16,8 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
                BuildableName = "Kanaji.app"
-               BlueprintName = "kanaji"
-               ReferencedContainer = "container:kanaji.xcodeproj">
+               BlueprintName = "Kanaji"
+               ReferencedContainer = "container:Kanaji.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "kanajiTests.xctest"
-               BlueprintName = "kanajiTests"
-               ReferencedContainer = "container:kanaji.xcodeproj">
+               BuildableName = "KanajiTests.xctest"
+               BlueprintName = "KanajiTests"
+               ReferencedContainer = "container:Kanaji.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -56,8 +56,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
             BuildableName = "Kanaji.app"
-            BlueprintName = "kanaji"
-            ReferencedContainer = "container:kanaji.xcodeproj">
+            BlueprintName = "Kanaji"
+            ReferencedContainer = "container:Kanaji.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -73,8 +73,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
             BuildableName = "Kanaji.app"
-            BlueprintName = "kanaji"
-            ReferencedContainer = "container:kanaji.xcodeproj">
+            BlueprintName = "Kanaji"
+            ReferencedContainer = "container:Kanaji.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

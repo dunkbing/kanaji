@@ -8,6 +8,7 @@ import type {
   FsrsCardRow,
   ReviewHistoryRow,
 } from "@/db/schema";
+import * as ICloudKvStore from "@/modules/icloud-kv-store";
 
 // Sync data structure
 interface SyncData {
@@ -23,30 +24,6 @@ interface SyncData {
 
 const SYNC_DATA_KEY = "kanaji_sync_data";
 const CURRENT_SYNC_VERSION = 1;
-
-// Dynamic import for CloudKit library (only available on iOS)
-let CloudStore: {
-  kvSync: () => Promise<void>;
-  kvGetItem: (key: string) => Promise<string | undefined>;
-  kvSetItem: (key: string, value: string) => Promise<void>;
-  kvRemoveItem: (key: string) => Promise<void>;
-} | null = null;
-
-const initCloudStore = async (): Promise<boolean> => {
-  if (Platform.OS !== "ios") {
-    return false;
-  }
-
-  try {
-    // Dynamically import react-native-cloud-store
-    const module = await import("react-native-cloud-store");
-    CloudStore = module;
-    return true;
-  } catch (error) {
-    console.log("[icloud-sync] CloudStore not available:", error);
-    return false;
-  }
-};
 
 // Export all user data to JSON
 export const exportUserData = async (): Promise<SyncData> => {
@@ -272,18 +249,12 @@ export const syncToICloud = async (): Promise<boolean> => {
     return false;
   }
 
-  const initialized = await initCloudStore();
-  if (!initialized || !CloudStore) {
-    console.log("[icloud-sync] CloudStore not available");
-    return false;
-  }
-
   try {
     const data = await exportUserData();
     const jsonData = JSON.stringify(data);
 
-    await CloudStore.kvSetItem(SYNC_DATA_KEY, jsonData);
-    await CloudStore.kvSync();
+    ICloudKvStore.setItem(SYNC_DATA_KEY, jsonData);
+    ICloudKvStore.sync();
 
     console.log("[icloud-sync] Data synced to iCloud");
     return true;
@@ -299,15 +270,9 @@ export const syncFromICloud = async (): Promise<boolean> => {
     return false;
   }
 
-  const initialized = await initCloudStore();
-  if (!initialized || !CloudStore) {
-    console.log("[icloud-sync] CloudStore not available");
-    return false;
-  }
-
   try {
-    await CloudStore.kvSync();
-    const jsonData = await CloudStore.kvGetItem(SYNC_DATA_KEY);
+    ICloudKvStore.sync();
+    const jsonData = ICloudKvStore.getItem(SYNC_DATA_KEY);
 
     if (!jsonData) {
       console.log("[icloud-sync] No data found in iCloud");
@@ -346,10 +311,10 @@ export const performFullSync = async (): Promise<boolean> => {
 };
 
 // Check if iCloud sync is available
-export const isICloudSyncAvailable = async (): Promise<boolean> => {
+export const isICloudSyncAvailable = (): boolean => {
   if (Platform.OS !== "ios") {
     return false;
   }
 
-  return initCloudStore();
+  return ICloudKvStore.isAvailable();
 };
