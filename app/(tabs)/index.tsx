@@ -21,7 +21,7 @@ import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
 import { AdBanner } from "@/components/ad-banner";
 import { AdNative } from "@/components/ad-native";
-import { usePurchaseStore } from "@/store";
+import { useAppStore, usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
   getAllVocabDecks,
@@ -47,6 +47,7 @@ const QUICK_CRAM_CHARACTER_LIMIT = 30;
 const QUICK_CRAM_VOCAB_LIMIT = 20;
 const QUICK_CRAM_CHARACTER_PRACTICE_TYPE = 1;
 const QUICK_CRAM_VOCAB_PRACTICE_TYPE = 1;
+const TODAY_PLAN_PRACTICE_TYPE = 0;
 
 const pickRandomItems = <T,>(items: T[], limit: number): T[] => {
   const shuffled = [...items].sort(() => Math.random() - 0.5);
@@ -71,6 +72,7 @@ export default function HomeScreen() {
   const pendingColor = "#FF9800";
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
+  const reviewsPerDay = useAppStore((state) => state.reviewsPerDay);
 
   const [decks, setDecks] = useState<LetterDeck[]>([]);
   const [stats, setStats] = useState({
@@ -101,6 +103,12 @@ export default function HomeScreen() {
     vocabIds: [] as number[],
     characterCount: 0,
     vocabCount: 0,
+  });
+  const [todayPlan, setTodayPlan] = useState({
+    characters: [] as string[],
+    dueCount: 0,
+    masteredCount: 0,
+    target: 0,
   });
 
   const loadData = useCallback(async () => {
@@ -148,10 +156,12 @@ export default function HomeScreen() {
       setDaysPracticedYear(yearDays);
       const cramData = await buildQuickCram(deckList, vocabDeckList);
       setQuickCram(cramData);
+      const planData = await buildTodayPlan(deckList, reviewsPerDay);
+      setTodayPlan(planData);
     } catch (error) {
       console.error("Failed to load home data:", error);
     }
-  }, []);
+  }, [reviewsPerDay]);
 
   useEffect(() => {
     loadData();
@@ -321,6 +331,58 @@ export default function HomeScreen() {
     };
   };
 
+  const buildTodayPlan = async (
+    letterDecks: LetterDeck[],
+    targetPerDay: number,
+  ) => {
+    const letterEntries = await Promise.all(
+      letterDecks.map((deck) => getLetterDeckEntries(deck.id)),
+    );
+    const characters = Array.from(
+      new Set(
+        letterEntries.flatMap((entries) => entries.map((e) => e.character)),
+      ),
+    );
+
+    if (characters.length === 0) {
+      return {
+        characters: [],
+        dueCount: 0,
+        masteredCount: 0,
+        target: targetPerDay,
+      };
+    }
+
+    const statusMap = await getCharactersSrsStatus(
+      characters,
+      TODAY_PLAN_PRACTICE_TYPE,
+    );
+
+    const dueCharacters = characters.filter((char) => {
+      const status = statusMap.get(char);
+      return status === "due" || status === "learning";
+    });
+    const masteredCharacters = characters.filter(
+      (char) => statusMap.get(char) === "mastered",
+    );
+
+    const target = Math.max(10, targetPerDay);
+    const masteredLimit = Math.max(5, Math.floor(target * 0.2));
+    const plannedDue = dueCharacters.slice(0, target);
+    const remaining = Math.max(0, target - plannedDue.length);
+    const plannedMastered = pickRandomItems(
+      masteredCharacters,
+      Math.min(remaining, masteredLimit),
+    );
+
+    return {
+      characters: [...plannedDue, ...plannedMastered],
+      dueCount: plannedDue.length,
+      masteredCount: plannedMastered.length,
+      target,
+    };
+  };
+
   const handleQuickCramCharacters = () => {
     if (quickCram.characters.length === 0) return;
     router.push(
@@ -335,6 +397,15 @@ export default function HomeScreen() {
     router.push(
       `/practice/vocab/reading?vocabIds=${encodeURIComponent(
         quickCram.vocabIds.join(","),
+      )}`,
+    );
+  };
+
+  const handleStartTodayPlan = () => {
+    if (todayPlan.characters.length === 0) return;
+    router.push(
+      `/practice/character/writing?characters=${encodeURIComponent(
+        todayPlan.characters.join(","),
       )}`,
     );
   };
@@ -439,15 +510,96 @@ export default function HomeScreen() {
           </ThemedText>
         </Card>
 
-        {/* Quick Actions */}
-        <View style={styles.actionsRow}>
-          <Button
-            title={t("home.startPractice")}
-            onPress={() => router.push("/(tabs)/practice")}
-            variant="primary"
-            size="large"
-            style={styles.actionButton}
-          />
+        {/* Today's Plan */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("home.todayPlanTitle")}
+          </ThemedText>
+          <Card variant="elevated" style={styles.planCard}>
+            <ThemedText style={styles.planDescription}>
+              {t("home.todayPlanDescription")}
+            </ThemedText>
+            {todayPlan.characters.length === 0 ? (
+              <ThemedText style={styles.planEmpty}>
+                {t("home.todayPlanEmpty")}
+              </ThemedText>
+            ) : (
+              <View style={styles.planStatsRow}>
+                <View style={styles.planStat}>
+                  <ThemedText
+                    type="title"
+                    style={[styles.planStatNumber, { color: tintColor }]}
+                  >
+                    {todayPlan.dueCount}
+                  </ThemedText>
+                  <ThemedText style={styles.planStatLabel}>
+                    {t("home.todayPlanDue")}
+                  </ThemedText>
+                </View>
+                <View
+                  style={[
+                    styles.planStatDivider,
+                    { backgroundColor: borderColor },
+                  ]}
+                />
+                <View style={styles.planStat}>
+                  <ThemedText
+                    type="title"
+                    style={[styles.planStatNumber, { color: tintColor }]}
+                  >
+                    {todayPlan.masteredCount}
+                  </ThemedText>
+                  <ThemedText style={styles.planStatLabel}>
+                    {t("home.todayPlanMastered")}
+                  </ThemedText>
+                </View>
+              </View>
+            )}
+            <Button
+              title={t("home.todayPlanStart")}
+              onPress={handleStartTodayPlan}
+              variant="primary"
+              size="medium"
+              disabled={todayPlan.characters.length === 0}
+            />
+          </Card>
+        </View>
+
+        {/* Decks Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ThemedText type="subtitle">{t("decks.myDecks")}</ThemedText>
+            <Button
+              title={t("decks.createDeck")}
+              onPress={() => router.push("/deck/create")}
+              variant="outline"
+              size="small"
+            />
+          </View>
+
+          {decks.length === 0 ? (
+            <Card variant="outlined">
+              <ThemedText style={styles.emptyText}>
+                {t("decks.emptyDeck")}
+              </ThemedText>
+            </Card>
+          ) : (
+            decks.slice(0, 5).map((deck) => (
+              <Card
+                key={deck.id}
+                variant="outlined"
+                style={styles.deckCard}
+                onPress={() => router.push(`/deck/character/${deck.id}`)}
+              >
+                <View style={styles.deckRow}>
+                  <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>
+                  <ThemedText style={styles.deckCount}>
+                    {/* Character count would go here */}
+                  </ThemedText>
+                </View>
+              </Card>
+            ))
+          )}
         </View>
 
         {/* Quick Cram */}
@@ -804,43 +956,6 @@ export default function HomeScreen() {
         {/* Native Ad */}
         <AdNative variant="card" />
 
-        {/* Decks Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="subtitle">{t("decks.myDecks")}</ThemedText>
-            <Button
-              title={t("decks.createDeck")}
-              onPress={() => router.push("/deck/create")}
-              variant="outline"
-              size="small"
-            />
-          </View>
-
-          {decks.length === 0 ? (
-            <Card variant="outlined">
-              <ThemedText style={styles.emptyText}>
-                {t("decks.emptyDeck")}
-              </ThemedText>
-            </Card>
-          ) : (
-            decks.slice(0, 5).map((deck) => (
-              <Card
-                key={deck.id}
-                variant="outlined"
-                style={styles.deckCard}
-                onPress={() => router.push(`/deck/character/${deck.id}`)}
-              >
-                <View style={styles.deckRow}>
-                  <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>
-                  <ThemedText style={styles.deckCount}>
-                    {/* Character count would go here */}
-                  </ThemedText>
-                </View>
-              </Card>
-            ))
-          )}
-        </View>
-
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
       </ScrollView>
@@ -931,8 +1046,40 @@ const styles = StyleSheet.create({
   actionsRow: {
     marginBottom: 24,
   },
-  actionButton: {
-    width: "100%",
+  planCard: {
+    gap: 12,
+  },
+  planDescription: {
+    fontSize: 13,
+    opacity: 0.7,
+  },
+  planEmpty: {
+    fontSize: 13,
+    opacity: 0.7,
+  },
+  planStatsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  planStat: {
+    flex: 1,
+    alignItems: "center",
+  },
+  planStatNumber: {
+    fontSize: 24,
+    fontWeight: "bold",
+  },
+  planStatLabel: {
+    fontSize: 12,
+    opacity: 0.7,
+    marginTop: 4,
+    textAlign: "center",
+  },
+  planStatDivider: {
+    width: 1,
+    height: 36,
+    marginHorizontal: 12,
+    opacity: 0.6,
   },
   cramCard: {
     gap: 12,
