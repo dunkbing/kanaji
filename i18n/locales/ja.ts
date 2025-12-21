@@ -41,6 +41,12 @@ export default {
     continueReview: "復習を続ける",
     noReviewsDue: "復習予定なし",
     greatJob: "お疲れ様！また後で来てね。",
+    quickCramTitle: "クイック詰め込み",
+    quickCramDescription: "学習済み項目の短時間セッション。",
+    learnedCharacters: "学習済み文字",
+    learnedWords: "学習済み単語",
+    cramCharacters: "文字を詰め込む",
+    cramWords: "単語を詰め込む",
   },
   practice: {
     title: "練習",

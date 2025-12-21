@@ -41,6 +41,12 @@ export default {
     continueReview: "Tiếp tục ôn tập",
     noReviewsDue: "Không có bài ôn tập",
     greatJob: "Tuyệt vời! Hãy quay lại sau.",
+    quickCramTitle: "Ôn nhanh",
+    quickCramDescription: "Phiên ngắn từ các mục đã học.",
+    learnedCharacters: "Ký tự đã học",
+    learnedWords: "Từ đã học",
+    cramCharacters: "Ôn ký tự",
+    cramWords: "Ôn từ",
   },
   practice: {
     title: "Luyện tập",

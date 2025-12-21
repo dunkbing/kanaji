@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -24,6 +24,7 @@ import { AdNative } from "@/components/ad-native";
 import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
+  getAllVocabDecks,
   getTodayReviewCount,
   getReviewStreak,
   getAccuracy,
@@ -34,9 +35,23 @@ import {
   getMonthlyCalendarData,
   getYearlyActivityData,
   getDaysPracticedThisYear,
+  getLetterDeckEntries,
+  getVocabDeckEntries,
+  getCharactersSrsStatus,
+  getVocabSrsStatus,
   type LearningProgressStats,
 } from "@/db";
-import type { LetterDeck } from "@/types";
+import type { LetterDeck, VocabDeck } from "@/types";
+
+const QUICK_CRAM_CHARACTER_LIMIT = 30;
+const QUICK_CRAM_VOCAB_LIMIT = 20;
+const QUICK_CRAM_CHARACTER_PRACTICE_TYPE = 1;
+const QUICK_CRAM_VOCAB_PRACTICE_TYPE = 1;
+
+const pickRandomItems = <T,>(items: T[], limit: number): T[] => {
+  const shuffled = [...items].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, limit);
+};
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -46,6 +61,10 @@ export default function HomeScreen() {
   const tintColor = useThemeColor({}, "tint");
   const cardBgColor = useThemeColor(
     { light: "#F3F4F6", dark: "#1F2937" },
+    "background",
+  );
+  const borderColor = useThemeColor(
+    { light: "#E5E7EB", dark: "#374151" },
     "background",
   );
   const successColor = Colors[colorScheme].success;
@@ -77,11 +96,18 @@ export default function HomeScreen() {
   );
   const [daysPracticedYear, setDaysPracticedYear] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [quickCram, setQuickCram] = useState({
+    characters: [] as string[],
+    vocabIds: [] as number[],
+    characterCount: 0,
+    vocabCount: 0,
+  });
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [
         deckList,
+        vocabDeckList,
         total,
         today,
         streak,
@@ -94,6 +120,7 @@ export default function HomeScreen() {
         yearDays,
       ] = await Promise.all([
         getAllLetterDecks(),
+        getAllVocabDecks(),
         getTotalReviewCount(),
         getTodayReviewCount(),
         getReviewStreak(),
@@ -119,14 +146,16 @@ export default function HomeScreen() {
       setMonthlyCalendar(monthCalendar);
       setYearlyActivity(yearActivity);
       setDaysPracticedYear(yearDays);
+      const cramData = await buildQuickCram(deckList, vocabDeckList);
+      setQuickCram(cramData);
     } catch (error) {
       console.error("Failed to load home data:", error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -237,6 +266,79 @@ export default function HomeScreen() {
     [stats, learningProgress, t],
   );
 
+  const buildQuickCram = async (
+    letterDecks: LetterDeck[],
+    vocabDecks: VocabDeck[],
+  ) => {
+    const letterEntries = await Promise.all(
+      letterDecks.map((deck) => getLetterDeckEntries(deck.id)),
+    );
+    const characters = Array.from(
+      new Set(
+        letterEntries.flatMap((entries) => entries.map((e) => e.character)),
+      ),
+    );
+
+    let masteredCharacters: string[] = [];
+    if (characters.length > 0) {
+      const statusMap = await getCharactersSrsStatus(
+        characters,
+        QUICK_CRAM_CHARACTER_PRACTICE_TYPE,
+      );
+      masteredCharacters = characters.filter(
+        (char) => statusMap.get(char) === "mastered",
+      );
+    }
+
+    const vocabEntries = await Promise.all(
+      vocabDecks.map((deck) => getVocabDeckEntries(deck.id)),
+    );
+    const vocabIds = Array.from(
+      new Set(
+        vocabEntries.flatMap((entries) => entries.map((e) => e.expressionId)),
+      ),
+    );
+
+    let masteredVocabIds: number[] = [];
+    if (vocabIds.length > 0) {
+      const statusMap = await getVocabSrsStatus(
+        vocabIds,
+        QUICK_CRAM_VOCAB_PRACTICE_TYPE,
+      );
+      masteredVocabIds = vocabIds.filter(
+        (id) => statusMap.get(id) === "mastered",
+      );
+    }
+
+    return {
+      characters: pickRandomItems(
+        masteredCharacters,
+        QUICK_CRAM_CHARACTER_LIMIT,
+      ),
+      vocabIds: pickRandomItems(masteredVocabIds, QUICK_CRAM_VOCAB_LIMIT),
+      characterCount: masteredCharacters.length,
+      vocabCount: masteredVocabIds.length,
+    };
+  };
+
+  const handleQuickCramCharacters = () => {
+    if (quickCram.characters.length === 0) return;
+    router.push(
+      `/practice/character/reading?characters=${encodeURIComponent(
+        quickCram.characters.join(","),
+      )}`,
+    );
+  };
+
+  const handleQuickCramVocab = () => {
+    if (quickCram.vocabIds.length === 0) return;
+    router.push(
+      `/practice/vocab/reading?vocabIds=${encodeURIComponent(
+        quickCram.vocabIds.join(","),
+      )}`,
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
@@ -346,6 +448,66 @@ export default function HomeScreen() {
             size="large"
             style={styles.actionButton}
           />
+        </View>
+
+        {/* Quick Cram */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("home.quickCramTitle")}
+          </ThemedText>
+          <Card variant="elevated" style={styles.cramCard}>
+            <ThemedText style={styles.cramDescription}>
+              {t("home.quickCramDescription")}
+            </ThemedText>
+            <View style={styles.cramRow}>
+              <View style={styles.cramStat}>
+                <ThemedText
+                  type="title"
+                  style={[styles.cramStatNumber, { color: tintColor }]}
+                >
+                  {quickCram.characterCount}
+                </ThemedText>
+                <ThemedText style={styles.cramStatLabel}>
+                  {t("home.learnedCharacters")}
+                </ThemedText>
+              </View>
+              <View
+                style={[
+                  styles.cramStatDivider,
+                  { backgroundColor: borderColor },
+                ]}
+              />
+              <View style={styles.cramStat}>
+                <ThemedText
+                  type="title"
+                  style={[styles.cramStatNumber, { color: tintColor }]}
+                >
+                  {quickCram.vocabCount}
+                </ThemedText>
+                <ThemedText style={styles.cramStatLabel}>
+                  {t("home.learnedWords")}
+                </ThemedText>
+              </View>
+            </View>
+            <View style={styles.cramButtons}>
+              <Button
+                title={t("home.cramCharacters")}
+                onPress={handleQuickCramCharacters}
+                variant="primary"
+                size="medium"
+                style={styles.cramButton}
+                disabled={quickCram.characters.length === 0}
+              />
+              <Button
+                title={t("home.cramWords")}
+                onPress={handleQuickCramVocab}
+                variant="outline"
+                size="medium"
+                style={styles.cramButton}
+                disabled={quickCram.vocabIds.length === 0}
+              />
+            </View>
+          </Card>
         </View>
 
         {/* Overview Stats */}
@@ -771,6 +933,44 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     width: "100%",
+  },
+  cramCard: {
+    gap: 12,
+  },
+  cramDescription: {
+    fontSize: 13,
+    opacity: 0.7,
+  },
+  cramRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  cramStat: {
+    flex: 1,
+    alignItems: "center",
+  },
+  cramStatNumber: {
+    fontSize: 24,
+    fontWeight: "bold",
+  },
+  cramStatLabel: {
+    fontSize: 12,
+    opacity: 0.7,
+    marginTop: 4,
+    textAlign: "center",
+  },
+  cramStatDivider: {
+    width: 1,
+    height: 36,
+    marginHorizontal: 12,
+    opacity: 0.6,
+  },
+  cramButtons: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  cramButton: {
+    flex: 1,
   },
   section: {
     marginBottom: 24,

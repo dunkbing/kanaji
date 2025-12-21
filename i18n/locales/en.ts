@@ -41,6 +41,12 @@ export default {
     continueReview: "Continue Review",
     noReviewsDue: "No reviews due",
     greatJob: "Great job! Come back later.",
+    quickCramTitle: "Quick cram",
+    quickCramDescription: "Bite-sized sessions from your learned items.",
+    learnedCharacters: "Learned characters",
+    learnedWords: "Learned words",
+    cramCharacters: "Cram characters",
+    cramWords: "Cram words",
   },
   practice: {
     title: "Practice",
