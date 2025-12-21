@@ -1,4 +1,5 @@
 import { requireNativeModule } from "expo-modules-core";
+import { Platform } from "react-native";
 
 declare class IcloudKvStoreModuleType {
   sync(): boolean;
@@ -9,4 +10,16 @@ declare class IcloudKvStoreModuleType {
   getAllKeys(): string[];
 }
 
-export default requireNativeModule<IcloudKvStoreModuleType>("IcloudKvStore");
+const IcloudKvStoreModule =
+  Platform.OS === "ios"
+    ? requireNativeModule<IcloudKvStoreModuleType>("IcloudKvStore")
+    : ({
+        sync: () => false,
+        getItem: () => null,
+        setItem: () => {},
+        removeItem: () => {},
+        isAvailable: () => false,
+        getAllKeys: () => [],
+      } as IcloudKvStoreModuleType);
+
+export default IcloudKvStoreModule;
