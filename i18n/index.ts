@@ -1,4 +1,7 @@
-import i18n from "i18next";
+import i18n, {
+  changeLanguage as i18nChangeLanguage,
+  use as loadModule,
+} from "i18next";
 import { initReactI18next } from "react-i18next";
 import * as Localization from "expo-localization";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -55,7 +58,7 @@ export const initI18n = async (): Promise<void> => {
   const storedLanguage = await getStoredLanguage();
   const initialLanguage = storedLanguage || getDeviceLanguage();
 
-  await i18n.use(initReactI18next).init({
+  await loadModule(initReactI18next).init({
     resources,
     lng: initialLanguage,
     fallbackLng: "en",
@@ -71,7 +74,7 @@ export const initI18n = async (): Promise<void> => {
 export const changeLanguage = async (
   language: SupportedLanguage,
 ): Promise<void> => {
-  await i18n.changeLanguage(language);
+  await i18nChangeLanguage(language);
   await setStoredLanguage(language);
 };
 

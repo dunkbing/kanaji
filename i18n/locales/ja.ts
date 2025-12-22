@@ -256,4 +256,19 @@ export default {
     purchaseButton: "今すぐ購入",
     purchasing: "購入中...",
   },
+  bugReport: {
+    title: "バグを報告",
+    submit: "送信",
+    issueTitle: "タイトル",
+    issueTitlePlaceholder: "問題の簡単な説明",
+    description: "説明",
+    descriptionPlaceholder:
+      "バグの詳細を説明してください。何が起こりましたか？何を期待していましたか？",
+    titleRequired: "バグ報告のタイトルを入力してください。",
+    success: "ありがとうございます！",
+    successMessage:
+      "バグ報告が送信されました。フィードバックに感謝いたします！",
+    failedMessage: "バグ報告の送信に失敗しました。後でもう一度お試しください。",
+    note: "デバイス情報は問題のデバッグに役立てるため自動的に含まれます。",
+  },
 };

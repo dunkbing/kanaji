@@ -42,6 +42,7 @@ import {
   type LearningProgressStats,
 } from "@/db";
 import type { LetterDeck, VocabDeck } from "@/types";
+import { BugReportModal } from "@/components/bug-report-modal";
 
 const QUICK_CRAM_CHARACTER_LIMIT = 30;
 const QUICK_CRAM_VOCAB_LIMIT = 20;
@@ -112,6 +113,7 @@ export default function HomeScreen() {
   });
 
   const yearActivityScrollRef = useRef<ScrollView>(null);
+  const [showBugReportModal, setShowBugReportModal] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -483,6 +485,12 @@ export default function HomeScreen() {
                 </ThemedText>
               </TouchableOpacity>
             )}
+            <TouchableOpacity
+              style={styles.settingsButton}
+              onPress={() => setShowBugReportModal(true)}
+            >
+              <IconSymbol name="ladybug.fill" size={22} color={tintColor} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.settingsButton}
               onPress={() => router.push("/settings")}
@@ -1069,6 +1077,11 @@ export default function HomeScreen() {
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
       </ScrollView>
+
+      <BugReportModal
+        visible={showBugReportModal}
+        onClose={() => setShowBugReportModal(false)}
+      />
     </View>
   );
 }

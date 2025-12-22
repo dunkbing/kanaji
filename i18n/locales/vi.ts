@@ -256,4 +256,18 @@ export default {
     purchaseButton: "Mua ngay",
     purchasing: "Đang xử lý...",
   },
+  bugReport: {
+    title: "Báo lỗi",
+    submit: "Gửi",
+    issueTitle: "Tiêu đề",
+    issueTitlePlaceholder: "Mô tả ngắn gọn về lỗi",
+    description: "Mô tả chi tiết",
+    descriptionPlaceholder:
+      "Vui lòng mô tả chi tiết lỗi. Điều gì đã xảy ra? Bạn mong đợi điều gì?",
+    titleRequired: "Vui lòng nhập tiêu đề cho báo cáo lỗi.",
+    success: "Cảm ơn bạn!",
+    successMessage: "Báo cáo lỗi của bạn đã được gửi. Cảm ơn phản hồi của bạn!",
+    failedMessage: "Không thể gửi báo cáo lỗi. Vui lòng thử lại sau.",
+    note: "Thông tin thiết bị sẽ được tự động bao gồm để giúp chúng tôi gỡ lỗi.",
+  },
 };

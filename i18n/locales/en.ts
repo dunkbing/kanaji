@@ -256,4 +256,19 @@ export default {
     purchaseButton: "Purchase Now",
     purchasing: "Purchasing...",
   },
+  bugReport: {
+    title: "Report a Bug",
+    submit: "Submit",
+    issueTitle: "Title",
+    issueTitlePlaceholder: "Brief description of the issue",
+    description: "Description",
+    descriptionPlaceholder:
+      "Please describe the bug in detail. What happened? What did you expect to happen?",
+    titleRequired: "Please enter a title for the bug report.",
+    success: "Thank you!",
+    successMessage:
+      "Your bug report has been submitted. We appreciate your feedback!",
+    failedMessage: "Failed to submit bug report. Please try again later.",
+    note: "Device info will be automatically included to help us debug the issue.",
+  },
 };
