@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   StyleSheet,
-  ScrollView,
+  FlatList,
   View,
   Text,
   ActivityIndicator,
@@ -20,6 +20,8 @@ import {
   type KanjiSearchResult,
   type Radical,
 } from "@/db";
+
+const NUM_COLUMNS = 3;
 
 export default function RadicalDetailScreen() {
   const { t } = useTranslation();
@@ -61,22 +63,39 @@ export default function RadicalDetailScreen() {
       : radicalData.meaning
     : undefined;
 
-  const handleKanjiPress = (kanji: string) => {
-    router.push(`/kanji/${encodeURIComponent(kanji)}`);
-  };
+  const handleKanjiPress = useCallback(
+    (kanji: string) => {
+      router.push(`/kanji/${encodeURIComponent(kanji)}`);
+    },
+    [router],
+  );
 
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          title: `${t("kanji.radicals")}: ${decodedRadical}`,
-          headerBackTitle: t("common.back"),
-        }}
-      />
-      <ScrollView
-        style={[styles.container, { backgroundColor }]}
-        contentContainerStyle={styles.content}
+  const renderKanjiItem = useCallback(
+    ({ item }: { item: KanjiSearchResult }) => (
+      <Card
+        variant="outlined"
+        style={styles.kanjiCard}
+        onPress={() => handleKanjiPress(item.kanji)}
       >
+        <Text style={[styles.kanjiText, { color: textColor }]}>
+          {item.kanji}
+        </Text>
+        <ThemedText style={styles.meaningText} numberOfLines={1}>
+          {i18n.language === "vi" && item.meaningsVi.length > 0
+            ? item.meaningsVi[0]
+            : item.meanings[0] || ""}
+        </ThemedText>
+        <ThemedText style={styles.readingText} numberOfLines={1}>
+          {item.readings[0] || ""}
+        </ThemedText>
+      </Card>
+    ),
+    [textColor, handleKanjiPress],
+  );
+
+  const ListHeaderComponent = useCallback(
+    () => (
+      <>
         {/* Radical Display */}
         <View style={styles.radicalHeader}>
           <Text style={[styles.radicalDisplay, { color: textColor }]}>
@@ -106,35 +125,11 @@ export default function RadicalDetailScreen() {
           </View>
         )}
 
-        {/* Kanji List */}
+        {/* Section Title */}
         {!loading && kanjiList.length > 0 && (
-          <View style={styles.section}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
-              {t("kanji.words")} ({kanjiList.length})
-            </ThemedText>
-            <View style={styles.kanjiGrid}>
-              {kanjiList.map((result) => (
-                <Card
-                  key={result.kanji}
-                  variant="outlined"
-                  style={styles.kanjiCard}
-                  onPress={() => handleKanjiPress(result.kanji)}
-                >
-                  <Text style={[styles.kanjiText, { color: textColor }]}>
-                    {result.kanji}
-                  </Text>
-                  <ThemedText style={styles.meaningText} numberOfLines={1}>
-                    {i18n.language === "vi" && result.meaningsVi.length > 0
-                      ? result.meaningsVi[0]
-                      : result.meanings[0] || ""}
-                  </ThemedText>
-                  <ThemedText style={styles.readingText} numberOfLines={1}>
-                    {result.readings[0] || ""}
-                  </ThemedText>
-                </Card>
-              ))}
-            </View>
-          </View>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("kanji.words")} ({kanjiList.length})
+          </ThemedText>
         )}
 
         {/* No Results */}
@@ -145,10 +140,44 @@ export default function RadicalDetailScreen() {
             </ThemedText>
           </View>
         )}
+      </>
+    ),
+    [
+      textColor,
+      decodedRadical,
+      radicalMeaning,
+      radicalData,
+      t,
+      loading,
+      tintColor,
+      kanjiList.length,
+    ],
+  );
 
-        {/* Banner Ad */}
-        <AdBanner style={styles.adBanner} />
-      </ScrollView>
+  const ListFooterComponent = useCallback(
+    () => <AdBanner style={styles.adBanner} />,
+    [],
+  );
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: `${t("kanji.radicals")}: ${decodedRadical}`,
+          headerBackTitle: t("common.back"),
+        }}
+      />
+      <FlatList
+        data={kanjiList}
+        keyExtractor={(item) => item.kanji}
+        renderItem={renderKanjiItem}
+        numColumns={NUM_COLUMNS}
+        columnWrapperStyle={styles.columnWrapper}
+        style={[styles.container, { backgroundColor }]}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={ListHeaderComponent}
+        ListFooterComponent={ListFooterComponent}
+      />
     </>
   );
 }
@@ -187,19 +216,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 32,
   },
-  section: {
-    marginBottom: 24,
-  },
   sectionTitle: {
     marginBottom: 12,
   },
-  kanjiGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  columnWrapper: {
     gap: 12,
+    marginBottom: 12,
   },
   kanjiCard: {
-    width: "30%",
+    flex: 1,
     alignItems: "center",
     paddingVertical: 12,
   },

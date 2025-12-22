@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   StyleSheet,
-  ScrollView,
+  FlatList,
   View,
   TouchableOpacity,
   Text,
@@ -14,6 +14,11 @@ import { AdNative } from "@/components/ad-native";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { getAllRadicals, type Radical } from "@/db";
 
+interface StrokeGroup {
+  strokeCount: number;
+  radicals: Radical[];
+}
+
 export default function RadicalsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -24,16 +29,17 @@ export default function RadicalsScreen() {
     "background",
   );
 
-  const [radicalsMap, setRadicalsMap] = useState<Map<number, Radical[]>>(
-    new Map(),
-  );
+  const [strokeGroups, setStrokeGroups] = useState<StrokeGroup[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadRadicals = async () => {
       try {
-        const radicals = await getAllRadicals();
-        setRadicalsMap(radicals);
+        const radicalsMap = await getAllRadicals();
+        const groups = Array.from(radicalsMap.entries())
+          .sort(([a], [b]) => a - b)
+          .map(([strokeCount, radicals]) => ({ strokeCount, radicals }));
+        setStrokeGroups(groups);
       } catch (error) {
         console.error("Failed to load radicals:", error);
       } finally {
@@ -43,12 +49,45 @@ export default function RadicalsScreen() {
     loadRadicals();
   }, []);
 
-  const handleRadicalPress = (radical: string) => {
-    router.push(`/radical/${encodeURIComponent(radical)}`);
-  };
+  const handleRadicalPress = useCallback(
+    (radical: string) => {
+      router.push(`/radical/${encodeURIComponent(radical)}`);
+    },
+    [router],
+  );
 
-  const strokeGroups = Array.from(radicalsMap.entries()).sort(
-    ([a], [b]) => a - b,
+  const renderItem = useCallback(
+    ({ item, index }: { item: StrokeGroup; index: number }) => (
+      <View>
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
+              {item.strokeCount} {t("kanji.strokes")}
+            </ThemedText>
+            <ThemedText style={styles.sectionCount}>
+              ({item.radicals.length})
+            </ThemedText>
+          </View>
+          <View style={styles.radicalsGrid}>
+            {item.radicals.map((radical) => (
+              <TouchableOpacity
+                key={radical.radical}
+                style={[styles.radicalCard, { backgroundColor: cardBgColor }]}
+                onPress={() => handleRadicalPress(radical.radical)}
+              >
+                <Text style={[styles.radicalText, { color: textColor }]}>
+                  {radical.radical}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+        {(index + 1) % 4 === 0 && index < strokeGroups.length - 1 && (
+          <AdNative variant="card" style={styles.adContainer} />
+        )}
+      </View>
+    ),
+    [t, cardBgColor, textColor, handleRadicalPress, strokeGroups.length],
   );
 
   if (loading) {
@@ -60,43 +99,14 @@ export default function RadicalsScreen() {
   }
 
   return (
-    <ScrollView
+    <FlatList
+      data={strokeGroups}
+      keyExtractor={(item) => item.strokeCount.toString()}
+      renderItem={renderItem}
       style={[styles.container, { backgroundColor }]}
       contentContainerStyle={styles.content}
-    >
-      {strokeGroups.map(([strokeCount, radicals], index) => (
-        <View key={strokeCount}>
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-                {strokeCount} {t("kanji.strokes")}
-              </ThemedText>
-              <ThemedText style={styles.sectionCount}>
-                ({radicals.length})
-              </ThemedText>
-            </View>
-            <View style={styles.radicalsGrid}>
-              {radicals.map((radical) => (
-                <TouchableOpacity
-                  key={radical.radical}
-                  style={[styles.radicalCard, { backgroundColor: cardBgColor }]}
-                  onPress={() => handleRadicalPress(radical.radical)}
-                >
-                  <Text style={[styles.radicalText, { color: textColor }]}>
-                    {radical.radical}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-          {/* Show native ad after every 4 sections */}
-          {(index + 1) % 4 === 0 && index < strokeGroups.length - 1 && (
-            <AdNative variant="card" style={styles.adContainer} />
-          )}
-        </View>
-      ))}
-      <View style={{ height: 30 }} />
-    </ScrollView>
+      ListFooterComponent={<View style={{ height: 30 }} />}
+    />
   );
 }
 
