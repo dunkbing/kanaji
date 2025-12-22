@@ -10,6 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
+      "buildNumber": "7",
       "bundleIdentifier": "kanaji.db99.dev.kanajiIOS",
       "usesIcloudStorage": true,
       "entitlements": {
@@ -42,7 +43,8 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
-          "resizeMode": "contain"
+          "resizeMode": "contain",
+          "backgroundColor": "#E0E994"
         }
       ],
       [
