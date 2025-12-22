@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -111,6 +111,8 @@ export default function HomeScreen() {
     target: 0,
   });
 
+  const yearActivityScrollRef = useRef<ScrollView>(null);
+
   const loadData = useCallback(async () => {
     try {
       const [
@@ -211,7 +213,8 @@ export default function HomeScreen() {
 
   // Generate yearly activity grid (GitHub-style)
   const yearlyGridData = useMemo(() => {
-    const weeks: { date: string; count: number }[][] = [];
+    const weeks: { date: string; count: number; month: number }[][] = [];
+    const monthLabels: { weekIndex: number; label: string }[] = [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -223,20 +226,54 @@ export default function HomeScreen() {
     startDate.setDate(startDate.getDate() - dayOfWeek);
 
     let currentDate = new Date(startDate);
+    let lastMonth = -1;
+
+    // Helper to format date as YYYY-MM-DD in local time (matches database format)
+    const formatLocalDate = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    };
+
+    const monthNames = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
 
     for (let week = 0; week < 53; week++) {
-      const weekData: { date: string; count: number }[] = [];
+      const weekData: { date: string; count: number; month: number }[] = [];
       for (let day = 0; day < 7; day++) {
-        const dateStr = currentDate.toISOString().split("T")[0];
+        const dateStr = formatLocalDate(currentDate);
         const count = yearlyActivity.get(dateStr) || 0;
-        weekData.push({ date: dateStr, count });
+        const month = currentDate.getMonth();
+
+        // Track month changes (check first day of each week)
+        if (day === 0 && month !== lastMonth) {
+          monthLabels.push({ weekIndex: week, label: monthNames[month] });
+          lastMonth = month;
+        }
+
+        weekData.push({ date: dateStr, count, month });
         currentDate.setDate(currentDate.getDate() + 1);
       }
       weeks.push(weekData);
     }
 
-    return weeks;
+    return { weeks, monthLabels };
   }, [yearlyActivity]);
+
+  const weekDayLabels = ["", "Mon", "", "Wed", "", "Fri", ""];
 
   // Calculate progress percentages
   const progressTotal = learningProgress.total || 1;
@@ -788,35 +825,108 @@ export default function HomeScreen() {
           </ThemedText>
 
           <Card variant="outlined" style={styles.yearActivityCard}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.yearGrid}>
-                {yearlyGridData.map((week, weekIndex) => (
-                  <View key={weekIndex} style={styles.yearWeekColumn}>
-                    {week.map((day, dayIndex) => {
-                      const intensity =
-                        day.count > 0 ? Math.min(day.count / 10, 1) : 0;
-                      const bgColor =
-                        day.count > 0
-                          ? `rgba(139, 90, 43, ${0.3 + intensity * 0.7})`
-                          : cardBgColor;
-
-                      return (
-                        <View
-                          key={`${weekIndex}-${dayIndex}`}
-                          style={[
-                            styles.yearDayCell,
-                            { backgroundColor: bgColor },
-                          ]}
-                        />
-                      );
-                    })}
-                  </View>
+            <View style={styles.yearGridContainer}>
+              {/* Week day labels on the left */}
+              <View style={styles.weekDayLabels}>
+                {weekDayLabels.map((label, index) => (
+                  <ThemedText key={index} style={styles.weekDayLabel}>
+                    {label}
+                  </ThemedText>
                 ))}
               </View>
-            </ScrollView>
-            <ThemedText style={styles.yearDaysPracticed}>
-              {t("stats.daysPracticed")}: {daysPracticedYear}/365
-            </ThemedText>
+
+              <ScrollView
+                ref={yearActivityScrollRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                onContentSizeChange={(contentWidth) => {
+                  // Scroll to show current month (grid ends at today)
+                  // Each week is 12px (10px cell + 2px gap), show last ~3 months
+                  const scrollPosition = Math.max(0, contentWidth - 200);
+                  yearActivityScrollRef.current?.scrollTo({
+                    x: scrollPosition,
+                    animated: false,
+                  });
+                }}
+              >
+                <View>
+                  {/* Month labels on top */}
+                  <View style={styles.monthLabelsRow}>
+                    {yearlyGridData.monthLabels.map((item, index) => (
+                      <ThemedText
+                        key={index}
+                        style={[
+                          styles.monthLabel,
+                          { left: item.weekIndex * 12 },
+                        ]}
+                      >
+                        {item.label}
+                      </ThemedText>
+                    ))}
+                  </View>
+
+                  {/* Activity grid */}
+                  <View style={styles.yearGrid}>
+                    {yearlyGridData.weeks.map((week, weekIndex) => (
+                      <View key={weekIndex} style={styles.yearWeekColumn}>
+                        {week.map((day, dayIndex) => {
+                          const intensity =
+                            day.count > 0 ? Math.min(day.count / 10, 1) : 0;
+                          const bgColor =
+                            day.count > 0
+                              ? `rgba(139, 90, 43, ${0.3 + intensity * 0.7})`
+                              : cardBgColor;
+
+                          return (
+                            <View
+                              key={`${weekIndex}-${dayIndex}`}
+                              style={[
+                                styles.yearDayCell,
+                                { backgroundColor: bgColor },
+                              ]}
+                            />
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </ScrollView>
+            </View>
+
+            <View style={styles.yearFooter}>
+              <ThemedText style={styles.yearDaysPracticed}>
+                {t("stats.daysPracticed")}: {daysPracticedYear}/365
+              </ThemedText>
+              <View style={styles.yearLegend}>
+                <ThemedText style={styles.yearLegendText}>Less</ThemedText>
+                <View
+                  style={[
+                    styles.yearLegendCell,
+                    { backgroundColor: cardBgColor },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.yearLegendCell,
+                    { backgroundColor: "rgba(139, 90, 43, 0.3)" },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.yearLegendCell,
+                    { backgroundColor: "rgba(139, 90, 43, 0.6)" },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.yearLegendCell,
+                    { backgroundColor: "rgba(139, 90, 43, 1)" },
+                  ]}
+                />
+                <ThemedText style={styles.yearLegendText}>More</ThemedText>
+              </View>
+            </View>
           </Card>
         </View>
 
@@ -1285,6 +1395,31 @@ const styles = StyleSheet.create({
   yearActivityCard: {
     padding: 12,
   },
+  yearGridContainer: {
+    flexDirection: "row",
+  },
+  weekDayLabels: {
+    marginRight: 4,
+    marginTop: 18,
+  },
+  weekDayLabel: {
+    fontSize: 9,
+    height: 12,
+    lineHeight: 12,
+    opacity: 0.7,
+  },
+  monthLabelsRow: {
+    height: 20,
+    flexDirection: "row",
+    position: "relative",
+    marginBottom: 4,
+  },
+  monthLabel: {
+    fontSize: 10,
+    opacity: 0.7,
+    position: "absolute",
+    paddingRight: 8,
+  },
   yearGrid: {
     flexDirection: "row",
     gap: 2,
@@ -1298,10 +1433,29 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 2,
   },
-  yearDaysPracticed: {
+  yearFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 12,
+  },
+  yearDaysPracticed: {
     fontSize: 12,
     opacity: 0.7,
+  },
+  yearLegend: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  yearLegendText: {
+    fontSize: 10,
+    opacity: 0.7,
+  },
+  yearLegendCell: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
   },
   adBanner: {
     marginTop: 8,
