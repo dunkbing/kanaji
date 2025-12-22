@@ -90,7 +90,7 @@ export default function RootLayout() {
         }
 
         // Ads SDK
-        await mobileAds()
+        void mobileAds()
           .initialize()
           .then((adapterStatuses) => {
             console.log("ads initialized", { adapterStatuses });

@@ -5,6 +5,7 @@ import Constants from "expo-constants";
 import { USER_DATA_SCHEMA } from "./schema";
 
 const APP_VERSION_KEY = "app_data_db_version";
+const HAS_SEEDED_DECKS_KEY = "has_seeded_decks";
 
 // Database singletons
 let userDb: SQLite.SQLiteDatabase | null = null;
@@ -181,15 +182,23 @@ export const initUserDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
 
 // Seed default decks with characters (call after both DBs are initialized)
 export const seedDefaultDecks = async (): Promise<void> => {
-  const db = await getUserDatabase();
-  const appDb = await getAppDataDatabase();
+  const hasSeeded = await AsyncStorage.getItem(HAS_SEEDED_DECKS_KEY);
+  if (hasSeeded === "true") {
+    return;
+  }
+
+  const [db, appDb] = await Promise.all([
+    getUserDatabase(),
+    getAppDataDatabase(),
+  ]);
 
   const existingDecks = await db.getAllAsync<{ count: number }>(
     "SELECT COUNT(*) as count FROM letter_deck",
   );
 
   if (existingDecks[0]?.count > 0) {
-    // Decks exist, check if they need to be populated
+    await AsyncStorage.setItem(HAS_SEEDED_DECKS_KEY, "true");
+
     const decksWithEntries = await db.getAllAsync<{
       id: number;
       name: string;
@@ -214,8 +223,6 @@ export const seedDefaultDecks = async (): Promise<void> => {
     { name: "Hiragana", position: 0 },
     { name: "Katakana", position: 1 },
     { name: "JLPT N5", position: 2 },
-    // { name: "JLPT N4", position: 3 },
-    // { name: "JLPT N3", position: 4 },
   ];
 
   for (const deck of defaultDecks) {
@@ -226,6 +233,9 @@ export const seedDefaultDecks = async (): Promise<void> => {
     const deckId = result.lastInsertRowId;
     await populateDeck(db, appDb, deckId, deck.name);
   }
+
+  // Mark as seeded so we don't recreate if user deletes all decks
+  await AsyncStorage.setItem(HAS_SEEDED_DECKS_KEY, "true");
 
   console.log("[database] Default decks created and populated");
 };
