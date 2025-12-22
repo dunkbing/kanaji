@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -132,6 +133,50 @@ export default function SettingsScreen() {
         thumbColor="#FFFFFF"
       />
     </View>
+  );
+
+  const SocialLinkRow = ({
+    username,
+    platform,
+    icon,
+    onPress,
+  }: {
+    username: string;
+    platform: string;
+    icon: React.ComponentProps<typeof Ionicons>["name"];
+    onPress: () => void;
+  }) => (
+    <TouchableOpacity style={styles.linkRow} onPress={onPress}>
+      <View style={styles.linkContent}>
+        <Ionicons
+          name={icon}
+          size={20}
+          color={tintColor}
+          style={styles.linkIcon}
+        />
+        <Text style={[styles.linkText, { color: tintColor }]}>{username}</Text>
+        <ThemedText style={styles.socialPlatform}>· {platform}</ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={16} color={tintColor} />
+    </TouchableOpacity>
+  );
+
+  const AppLinkRow = ({
+    name,
+    description,
+    onPress,
+  }: {
+    name: string;
+    description: string;
+    onPress: () => void;
+  }) => (
+    <TouchableOpacity style={styles.linkRow} onPress={onPress}>
+      <View style={styles.appLinkContent}>
+        <Text style={[styles.linkText, { color: tintColor }]}>{name}</Text>
+        <ThemedText style={styles.appDescription}>{description}</ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={16} color={tintColor} />
+    </TouchableOpacity>
   );
 
   return (
@@ -283,14 +328,16 @@ export default function SettingsScreen() {
             {t("settings.followMe")}
           </ThemedText>
           <Card variant="outlined">
-            <SettingRow
-              label="GitHub"
-              value="@dunkbing"
+            <SocialLinkRow
+              username="@dunkbing"
+              platform="GitHub"
+              icon="logo-github"
               onPress={() => Linking.openURL("https://github.com/dunkbing")}
             />
-            <SettingRow
-              label="Instagram"
-              value="@dunkbing"
+            <SocialLinkRow
+              username="@dunkbing"
+              platform="Instagram"
+              icon="logo-instagram"
               onPress={() => Linking.openURL("https://instagram.com/dunkbing")}
             />
           </Card>
@@ -302,18 +349,18 @@ export default function SettingsScreen() {
             {t("settings.otherApps")}
           </ThemedText>
           <Card variant="outlined">
-            <SettingRow
-              label="Tikim"
-              value={t("settings.tikimDesc")}
+            <AppLinkRow
+              name="Tikim"
+              description={t("settings.tikimDesc")}
               onPress={() =>
                 Linking.openURL(
                   "https://apps.apple.com/app/id6727017255?pt=127348166&ct=kanaji&mt=8",
                 )
               }
             />
-            <SettingRow
-              label="KeyStaff"
-              value={t("settings.keystaffDesc")}
+            <AppLinkRow
+              name="KeyStaff"
+              description={t("settings.keystaffDesc")}
               onPress={() =>
                 Linking.openURL(
                   "https://apps.apple.com/app/keystaff/id6753950371?ct=kanaji&mt=8",
@@ -376,5 +423,39 @@ const styles = StyleSheet.create({
   },
   adBanner: {
     marginTop: 16,
+  },
+  linkRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  linkContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
+  linkIcon: {
+    marginRight: 12,
+  },
+  linkText: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  socialPlatform: {
+    fontSize: 14,
+    opacity: 0.6,
+    marginLeft: 6,
+  },
+  appLinkContent: {
+    flex: 1,
+  },
+  appDescription: {
+    fontSize: 12,
+    opacity: 0.6,
+    marginTop: 2,
   },
 });

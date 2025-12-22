@@ -46,7 +46,7 @@ export default {
     todayPlanEmpty: "No items ready yet.",
     todayPlanDue: "Due",
     todayPlanMastered: "Mastered",
-    todayPlanStart: "Start today",
+    todayPlanStart: "Start",
     quickCramTitle: "Quick cram",
     quickCramDescription: "Bite-sized sessions from your learned items.",
     learnedCharacters: "Learned characters",

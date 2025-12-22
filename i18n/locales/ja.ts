@@ -46,7 +46,7 @@ export default {
     todayPlanEmpty: "まだ準備できていません。",
     todayPlanDue: "復習予定",
     todayPlanMastered: "復習済み",
-    todayPlanStart: "今日を始める",
+    todayPlanStart: "始める",
     quickCramTitle: "クイック詰め込み",
     quickCramDescription: "学習済み項目の短時間セッション。",
     learnedCharacters: "学習済み文字",

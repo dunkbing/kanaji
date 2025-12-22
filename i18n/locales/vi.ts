@@ -46,7 +46,7 @@ export default {
     todayPlanEmpty: "Chưa có mục nào sẵn sàng.",
     todayPlanDue: "Đến hạn",
     todayPlanMastered: "Đã nắm",
-    todayPlanStart: "Bắt đầu hôm nay",
+    todayPlanStart: "Bắt đầu",
     quickCramTitle: "Ôn nhanh",
     quickCramDescription: "Phiên ngắn từ các mục đã học.",
     learnedCharacters: "Ký tự đã học",
