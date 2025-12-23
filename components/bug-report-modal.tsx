@@ -111,7 +111,13 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={[styles.container, { backgroundColor, paddingTop: insets.top }]}
+        style={[
+          styles.container,
+          {
+            backgroundColor,
+            paddingTop: Platform.OS === "ios" ? 0 : insets.top,
+          },
+        ]}
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={handleClose}>
