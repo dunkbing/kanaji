@@ -27,7 +27,7 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
-import { KanjiThumbnail } from "@/components/kanji";
+import { PracticeGroupCard } from "@/components/practice-group-card";
 import {
   getLetterDeck,
   getLetterDeckEntries,
@@ -144,9 +144,7 @@ export default function DeckPracticeScreen() {
     (group: CharacterGroup) => {
       const charactersParam = encodeURIComponent(group.characters.join(","));
       const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
-      router.push(
-        `/practice/character/${route}?characters=${charactersParam}`,
-      );
+      router.push(`/practice/character/${route}?characters=${charactersParam}`);
     },
     [practiceType, router],
   );
@@ -156,57 +154,37 @@ export default function DeckPracticeScreen() {
       entries.map((e) => e.character).join(","),
     );
     const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
-    router.push(
-      `/practice/character/${route}?characters=${charactersParam}`,
-    );
+    router.push(`/practice/character/${route}?characters=${charactersParam}`);
   }, [entries, practiceType, router]);
+
+  const handleCharacterPress = useCallback(
+    (char: string) => {
+      router.push(`/kanji/${encodeURIComponent(char)}`);
+    },
+    [router],
+  );
 
   const renderGroup = useCallback(
     ({ item, index }: ListRenderItemInfo<CharacterGroup>) => {
-      const emptySlots = Math.max(0, 3 - (item.characters.length % 3 || 3));
-      return (
-        <Card
-          variant="outlined"
-          style={[
-            styles.groupCard,
-            index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight,
-          ]}
-          onPress={() => startPractice(item)}
-        >
-          <View style={styles.groupHeader}>
-            <ThemedText type="defaultSemiBold" style={styles.groupTitle}>
-              {t("practice.group")} {item.index + 1}
-            </ThemedText>
-            <ThemedText style={styles.groupLabel}>({item.label})</ThemedText>
-          </View>
+      const items = item.characters.map((char) => ({
+        id: char,
+        displayText: char,
+        borderColor: getSrsBorderColor(char),
+      }));
 
-          <View style={styles.charactersGrid}>
-            {item.characters.map((char) => (
-              <View
-                key={char}
-                style={[
-                  styles.characterWrapper,
-                  {
-                    borderColor: getSrsBorderColor(char),
-                    borderWidth: 2,
-                    borderRadius: 6,
-                  },
-                ]}
-              >
-                <KanjiThumbnail character={char} size={32} />
-              </View>
-            ))}
-            {Array.from({ length: emptySlots }).map((_, i) => (
-              <View
-                key={`empty-${item.index}-${i}`}
-                style={[styles.characterWrapper, styles.emptySlot]}
-              />
-            ))}
-          </View>
-        </Card>
+      return (
+        <PracticeGroupCard
+          groupIndex={item.index}
+          label={item.label}
+          items={items}
+          onPractice={() => startPractice(item)}
+          onItemPress={(itemData) => handleCharacterPress(itemData.displayText)}
+          variant="character"
+          style={index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight}
+        />
       );
     },
-    [getSrsBorderColor, startPractice, t],
+    [getSrsBorderColor, startPractice, handleCharacterPress],
   );
 
   const header = useMemo(
@@ -448,39 +426,10 @@ const styles = StyleSheet.create({
   emptyText: {
     opacity: 0.7,
   },
-  groupCard: {
-    flex: 1,
-    padding: 12,
-    marginBottom: 12,
-  },
   groupCardLeft: {
     marginRight: 6,
   },
   groupCardRight: {
     marginLeft: 6,
-  },
-  groupHeader: {
-    marginBottom: 8,
-  },
-  groupTitle: {
-    fontSize: 13,
-  },
-  groupLabel: {
-    fontSize: 11,
-    opacity: 0.6,
-  },
-  charactersGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 4,
-  },
-  characterWrapper: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptySlot: {
-    opacity: 0,
   },
 });

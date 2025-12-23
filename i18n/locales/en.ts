@@ -256,6 +256,11 @@ export default {
     purchaseButton: "Purchase Now",
     purchasing: "Purchasing...",
   },
+  vocab: {
+    examples: "Example Sentences",
+    partOfSpeech: "Part of Speech",
+    noExamples: "No example sentences available",
+  },
   bugReport: {
     title: "Report a Bug",
     submit: "Submit",

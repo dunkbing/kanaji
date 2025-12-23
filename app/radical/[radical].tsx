@@ -43,6 +43,7 @@ export default function RadicalDetailScreen() {
       try {
         const [radical, kanji] = await Promise.all([
           getRadical(decodedRadical),
+          // [],
           getKanjiByRadical(decodedRadical, 9999),
         ]);
         setRadicalData(radical);

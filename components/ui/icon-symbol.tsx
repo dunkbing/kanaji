@@ -27,6 +27,7 @@ const MAPPING = {
   "gearshape.fill": "settings",
   eye: "visibility",
   xmark: "close",
+  "ladybug.fill": "bug-report",
 } as IconMapping;
 
 /**

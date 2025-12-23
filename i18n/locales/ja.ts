@@ -256,6 +256,11 @@ export default {
     purchaseButton: "今すぐ購入",
     purchasing: "購入中...",
   },
+  vocab: {
+    examples: "例文",
+    partOfSpeech: "品詞",
+    noExamples: "例文がありません",
+  },
   bugReport: {
     title: "バグを報告",
     submit: "送信",

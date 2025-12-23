@@ -11,6 +11,7 @@ import {
   Linking,
   ScrollView,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 
@@ -29,6 +30,7 @@ interface BugReportModalProps {
 
 export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const cardBgColor = useThemeColor(
@@ -109,7 +111,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={[styles.container, { backgroundColor }]}
+        style={[styles.container, { backgroundColor, paddingTop: insets.top }]}
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={handleClose}>

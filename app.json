@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kanaji",
     "slug": "kanaji",
-    "version": "1.1.3",
+    "version": "1.1.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "7",
+      "buildNumber": "1",
       "bundleIdentifier": "kanaji.db99.dev.kanajiIOS",
       "usesIcloudStorage": true,
       "entitlements": {

@@ -1,10 +1,11 @@
 import * as SQLite from "expo-sqlite";
 import { File, Paths } from "expo-file-system";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Constants from "expo-constants";
 import { USER_DATA_SCHEMA } from "./schema";
 
-const APP_VERSION_KEY = "app_data_db_version";
+// Increment this when database schema changes to force reimport
+const DB_SCHEMA_VERSION = 6; // v6: Added expression_reading/expression_meaning tables
+const DB_VERSION_KEY = "app_data_db_schema_version";
 const HAS_SEEDED_DECKS_KEY = "has_seeded_decks";
 
 // Database singletons
@@ -122,43 +123,28 @@ export const initAppDataDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   }
 
   const dbFile = new File(Paths.document, "SQLite", APP_DATA_DB_NAME);
-  const currentAppVersion = Constants.expoConfig?.version ?? "1.0.0";
 
-  // Check if we need to reimport the database
-  let needsReimport = false;
+  // Check if we need to reimport the database based on schema version
+  const storedVersion = await AsyncStorage.getItem(DB_VERSION_KEY);
+  const storedVersionNum = storedVersion ? parseInt(storedVersion, 10) : 0;
 
-  try {
-    if (dbFile.exists) {
-      // Check stored app version
-      const storedVersion = await AsyncStorage.getItem(APP_VERSION_KEY);
-      if (storedVersion !== currentAppVersion) {
-        console.log(
-          `[database] App version changed: ${storedVersion} -> ${currentAppVersion}, reimporting database...`,
-        );
-        needsReimport = true;
-        // Delete old database
-        dbFile.delete();
-      }
-    }
-  } catch (error) {
-    console.log("[database] Error checking database version:", error);
-    needsReimport = true;
+  if (storedVersionNum < DB_SCHEMA_VERSION && dbFile.exists) {
+    console.log(
+      `[database] Schema version changed: ${storedVersionNum} -> ${DB_SCHEMA_VERSION}, reimporting database...`,
+    );
+    dbFile.delete();
   }
 
-  // Import the database from assets
+  // Import the database from assets (only imports if file doesn't exist)
   await SQLite.importDatabaseFromAssetAsync(APP_DATA_DB_NAME, {
     assetId: require("../assets/kanaji_data.db"),
   });
 
-  // Store the current app version
-  void AsyncStorage.setItem(APP_VERSION_KEY, currentAppVersion);
+  // Store the current schema version
+  await AsyncStorage.setItem(DB_VERSION_KEY, String(DB_SCHEMA_VERSION));
 
-  // Then open it
+  // Open the database
   appDataDb = await SQLite.openDatabaseAsync(APP_DATA_DB_NAME);
-
-  if (needsReimport) {
-    console.log("[database] App data database reimported successfully");
-  }
 
   return appDataDb;
 };

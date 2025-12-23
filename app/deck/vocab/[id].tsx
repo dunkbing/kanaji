@@ -27,6 +27,7 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
+import { PracticeGroupCard } from "@/components/practice-group-card";
 import {
   getVocabDeck,
   getVocabDeckEntries,
@@ -70,7 +71,11 @@ export default function VocabDeckDetailScreen() {
   const [entries, setEntries] = useState<VocabEntryWithData[]>([]);
   const [loading, setLoading] = useState(true);
   const [practiceType, setPracticeType] = useState<PracticeType>(
-    initialPracticeType === "reading" ? 1 : initialPracticeType === "flashcard" ? 2 : 0,
+    initialPracticeType === "reading"
+      ? 1
+      : initialPracticeType === "flashcard"
+        ? 2
+        : 0,
   );
   const [srsStatusMap, setSrsStatusMap] = useState<
     Map<number, SrsDisplayStatus>
@@ -159,54 +164,49 @@ export default function VocabDeckDetailScreen() {
   const startPractice = useCallback(
     (group: VocabGroup) => {
       const vocabIds = group.entries.map((e) => e.expressionId).join(",");
-      router.push(`/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`);
+      router.push(
+        `/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`,
+      );
     },
     [practiceType, router],
   );
 
   const startAllPractice = useCallback(() => {
     const vocabIds = entries.map((e) => e.expressionId).join(",");
-    router.push(`/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`);
+    router.push(
+      `/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`,
+    );
   }, [entries, practiceType, router]);
 
-  const renderGroup = useCallback(
-    ({ item, index }: ListRenderItemInfo<VocabGroup>) => (
-      <Card
-        variant="outlined"
-        style={[
-          styles.groupCard,
-          index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight,
-        ]}
-        onPress={() => startPractice(item)}
-      >
-        <View style={styles.groupHeader}>
-          <ThemedText type="defaultSemiBold" style={styles.groupTitle}>
-            {t("practice.group")} {item.index + 1}
-          </ThemedText>
-          <ThemedText style={styles.groupLabel}>({item.label})</ThemedText>
-        </View>
+  const handleVocabPress = useCallback(
+    (expressionId: number) => {
+      router.push(`/vocab/${expressionId}`);
+    },
+    [router],
+  );
 
-        <View style={styles.vocabGrid}>
-          {item.entries.map((entry) => (
-            <View
-              key={entry.expressionId}
-              style={[
-                styles.vocabItem,
-                {
-                  borderColor: getSrsBorderColor(entry.expressionId),
-                  borderWidth: 2,
-                },
-              ]}
-            >
-              <ThemedText style={styles.vocabExpression} numberOfLines={1}>
-                {entry.vocab?.expression || entry.vocab?.kanaExpression}
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      </Card>
-    ),
-    [getSrsBorderColor, startPractice, t],
+  const renderGroup = useCallback(
+    ({ item, index }: ListRenderItemInfo<VocabGroup>) => {
+      const items = item.entries.map((entry) => ({
+        id: entry.expressionId,
+        displayText:
+          entry.vocab?.expression || entry.vocab?.kanaExpression || "",
+        borderColor: getSrsBorderColor(entry.expressionId),
+      }));
+
+      return (
+        <PracticeGroupCard
+          groupIndex={item.index}
+          label={item.label}
+          items={items}
+          onPractice={() => startPractice(item)}
+          onItemPress={(itemData) => handleVocabPress(itemData.id as number)}
+          variant="vocab"
+          style={index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight}
+        />
+      );
+    },
+    [getSrsBorderColor, startPractice, handleVocabPress],
   );
 
   const header = useMemo(
@@ -215,7 +215,11 @@ export default function VocabDeckDetailScreen() {
         {/* Practice Type Selection */}
         <View style={styles.pickerRow}>
           <ThemedText type="defaultSemiBold">{t("practice.type")}:</ThemedText>
-          <PracticeTypePicker value={practiceType} onChange={setPracticeType} types={[0, 1, 2]} />
+          <PracticeTypePicker
+            value={practiceType}
+            onChange={setPracticeType}
+            types={[0, 1, 2]}
+          />
         </View>
 
         {/* SRS Legend */}
@@ -448,39 +452,10 @@ const styles = StyleSheet.create({
   emptyText: {
     opacity: 0.7,
   },
-  groupCard: {
-    flex: 1,
-    padding: 12,
-    marginBottom: 12,
-  },
   groupCardLeft: {
     marginRight: 6,
   },
   groupCardRight: {
     marginLeft: 6,
-  },
-  groupHeader: {
-    marginBottom: 8,
-  },
-  groupTitle: {
-    fontSize: 13,
-  },
-  groupLabel: {
-    fontSize: 11,
-    opacity: 0.6,
-  },
-  vocabGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 4,
-  },
-  vocabItem: {
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  vocabExpression: {
-    fontSize: 13,
-    fontWeight: "500",
   },
 });

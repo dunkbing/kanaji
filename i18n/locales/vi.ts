@@ -256,6 +256,11 @@ export default {
     purchaseButton: "Mua ngay",
     purchasing: "Đang xử lý...",
   },
+  vocab: {
+    examples: "Câu ví dụ",
+    partOfSpeech: "Từ loại",
+    noExamples: "Không có câu ví dụ",
+  },
   bugReport: {
     title: "Báo lỗi",
     submit: "Gửi",

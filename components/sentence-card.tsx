@@ -1,0 +1,81 @@
+import { StyleSheet, View, Text } from "react-native";
+
+import { ThemedText } from "@/components/themed-text";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import type { VocabSentence } from "@/db";
+
+interface SentenceCardProps {
+  sentence: VocabSentence;
+  style?: object;
+}
+
+export function SentenceCard({ sentence, style }: SentenceCardProps) {
+  const textColor = useThemeColor({}, "text");
+  const tintColor = useThemeColor({}, "tint");
+  const mutedColor = useThemeColor(
+    { light: "#6B7280", dark: "#9CA3AF" },
+    "text",
+  );
+
+  return (
+    <View style={[styles.container, style]}>
+      {/* Japanese sentence with furigana */}
+      <View style={styles.japaneseContainer}>
+        {sentence.furigana.length > 0 ? (
+          <View style={styles.furiganaRow}>
+            {sentence.furigana.map((segment, index) => (
+              <View key={index} style={styles.furiganaSegment}>
+                {segment.annotation && (
+                  <Text style={[styles.annotation, { color: tintColor }]}>
+                    {segment.annotation}
+                  </Text>
+                )}
+                <Text style={[styles.japaneseText, { color: textColor }]}>
+                  {segment.text}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <ThemedText style={styles.japaneseText}>
+            {sentence.japanese}
+          </ThemedText>
+        )}
+      </View>
+
+      {/* English translation */}
+      <ThemedText style={[styles.translation, { color: mutedColor }]}>
+        {sentence.translation}
+      </ThemedText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingVertical: 8,
+  },
+  japaneseContainer: {
+    marginBottom: 4,
+  },
+  furiganaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-end",
+  },
+  furiganaSegment: {
+    alignItems: "center",
+  },
+  annotation: {
+    fontSize: 10,
+    marginBottom: 1,
+  },
+  japaneseText: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  translation: {
+    fontSize: 14,
+    fontStyle: "italic",
+  },
+});

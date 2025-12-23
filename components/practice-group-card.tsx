@@ -1,0 +1,137 @@
+import { StyleSheet, View, TouchableOpacity } from "react-native";
+import { useTranslation } from "react-i18next";
+
+import { ThemedText } from "@/components/themed-text";
+import { Card, Button } from "@/components/ui";
+import { KanjiThumbnail } from "@/components/kanji";
+
+interface BaseItem {
+  id: string | number;
+  displayText: string;
+  borderColor: string;
+}
+
+interface PracticeGroupCardProps {
+  groupIndex: number;
+  label: string;
+  items: BaseItem[];
+  onPractice: () => void;
+  onItemPress: (item: BaseItem) => void;
+  variant?: "character" | "vocab";
+  style?: object;
+}
+
+export function PracticeGroupCard({
+  groupIndex,
+  label,
+  items,
+  onPractice,
+  onItemPress,
+  variant = "character",
+  style,
+}: PracticeGroupCardProps) {
+  const { t } = useTranslation();
+
+  // Calculate empty slots to maintain grid alignment (3 items per row)
+  const emptySlots =
+    variant === "character" ? Math.max(0, 3 - (items.length % 3 || 3)) : 0;
+
+  return (
+    <Card variant="outlined" style={[styles.card, style]}>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <ThemedText type="defaultSemiBold" style={styles.title}>
+            {t("practice.group")} {groupIndex + 1}
+          </ThemedText>
+          <ThemedText style={styles.label}>({label})</ThemedText>
+        </View>
+        <Button
+          title={t("home.todayPlanStart")}
+          onPress={onPractice}
+          variant="outline"
+          size="small"
+        />
+      </View>
+
+      <View style={styles.grid}>
+        {items.map((item) => (
+          <TouchableOpacity
+            key={item.id}
+            style={[
+              variant === "character" ? styles.characterItem : styles.vocabItem,
+              {
+                borderColor: item.borderColor,
+                borderWidth: 2,
+              },
+            ]}
+            onPress={() => onItemPress(item)}
+            activeOpacity={0.7}
+          >
+            {variant === "character" ? (
+              <KanjiThumbnail character={item.displayText} size={32} />
+            ) : (
+              <ThemedText style={styles.vocabText} numberOfLines={1}>
+                {item.displayText}
+              </ThemedText>
+            )}
+          </TouchableOpacity>
+        ))}
+        {variant === "character" &&
+          Array.from({ length: emptySlots }).map((_, i) => (
+            <View
+              key={`empty-${groupIndex}-${i}`}
+              style={[styles.characterItem, styles.emptySlot]}
+            />
+          ))}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flex: 1,
+    padding: 12,
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  headerText: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 13,
+  },
+  label: {
+    fontSize: 11,
+    opacity: 0.6,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+  characterItem: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 6,
+  },
+  vocabItem: {
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  vocabText: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  emptySlot: {
+    opacity: 0,
+  },
+});

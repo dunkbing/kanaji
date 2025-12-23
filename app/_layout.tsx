@@ -212,6 +212,13 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="vocab/[id]"
+                options={{
+                  title: "Vocabulary",
+                  presentation: "card",
+                }}
+              />
+              <Stack.Screen
                 name="deck/create"
                 options={{
                   title: "Create Deck",
