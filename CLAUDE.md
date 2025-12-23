@@ -30,7 +30,7 @@ kanaji/
 │   ├── radical/           # Radical detail screens
 │   └── settings.tsx       # Settings modal screen
 ├── assets/
-│   └── kanaji_data.db     # Bundled SQLite database with kanji data
+│   └── kanaji_data.db     # Bundled SQLite database with kanji data, use sqlite3 command to explore (read only)
 ├── components/
 │   ├── kanji/             # StrokeCanvas, KanjiDisplay, AnimatedStrokeDisplay
 │   ├── ui/                # Button, Card, ProgressBar, etc.
