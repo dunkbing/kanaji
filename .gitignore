@@ -45,3 +45,6 @@ app-example
 *.apk
 
 .env
+
+assets/kanaji_data.db
+assets/kanaji_data_old.db
