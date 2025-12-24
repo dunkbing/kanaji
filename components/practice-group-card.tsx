@@ -2,8 +2,10 @@ import { StyleSheet, View, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
-import { Card, Button } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 interface BaseItem {
   id: string | number;
@@ -31,6 +33,7 @@ export function PracticeGroupCard({
   style,
 }: PracticeGroupCardProps) {
   const { t } = useTranslation();
+  const tintColor = useThemeColor({}, "tint");
 
   // Calculate empty slots to maintain grid alignment (3 items per row)
   const emptySlots =
@@ -45,12 +48,15 @@ export function PracticeGroupCard({
           </ThemedText>
           <ThemedText style={styles.label}>({label})</ThemedText>
         </View>
-        <Button
-          title={t("home.todayPlanStart")}
+        <TouchableOpacity
           onPress={onPractice}
-          variant="outline"
-          size="small"
-        />
+          activeOpacity={0.7}
+          style={[styles.iconButton, { backgroundColor: tintColor }]}
+          accessibilityRole="button"
+          accessibilityLabel={t("home.todayPlanStart")}
+        >
+          <IconSymbol name="play.fill" size={16} color="#FFFFFF" />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.grid}>
@@ -102,6 +108,9 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
   },
   title: {
     fontSize: 13,
@@ -109,6 +118,14 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     opacity: 0.6,
+    marginLeft: 6,
+  },
+  iconButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
   grid: {
     flexDirection: "row",

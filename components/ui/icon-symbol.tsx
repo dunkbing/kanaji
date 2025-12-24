@@ -28,6 +28,7 @@ const MAPPING = {
   eye: "visibility",
   xmark: "close",
   "ladybug.fill": "bug-report",
+  "play.fill": "play-arrow",
 } as IconMapping;
 
 /**
