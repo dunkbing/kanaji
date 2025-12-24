@@ -169,6 +169,19 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
 
           <ThemedText style={styles.note}>{t("bugReport.note")}</ThemedText>
 
+          <TouchableOpacity
+            onPress={() =>
+              Linking.openURL(
+                `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues`,
+              )
+            }
+            style={styles.githubLink}
+          >
+            <ThemedText style={[styles.githubLinkText, { color: tintColor }]}>
+              View existing issues →
+            </ThemedText>
+          </TouchableOpacity>
+
           <Button
             title={submitting ? t("common.loading") : t("bugReport.submit")}
             onPress={handleSubmit}
@@ -229,6 +242,14 @@ const styles = StyleSheet.create({
     opacity: 0.6,
     marginTop: 8,
     lineHeight: 18,
+  },
+  githubLink: {
+    marginTop: 16,
+    alignItems: "center",
+  },
+  githubLinkText: {
+    fontSize: 14,
+    fontWeight: "500",
   },
   submitButton: {
     marginTop: 24,
