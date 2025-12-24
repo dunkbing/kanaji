@@ -15,6 +15,7 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { PosChips } from "@/components/pos-chips";
 import { SentenceCard } from "@/components/sentence-card";
+import { FuriganaText } from "@/components/furigana-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
 import {
@@ -31,7 +32,6 @@ export default function VocabDetailScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "border");
 
   const [loading, setLoading] = useState(true);
@@ -129,20 +129,11 @@ export default function VocabDetailScreen() {
         {/* Expression Display */}
         <View style={styles.expressionSection}>
           {hasFurigana ? (
-            <View style={styles.furiganaContainer}>
-              {vocab.furigana.map((segment, index) => (
-                <View key={index} style={styles.furiganaSegment}>
-                  {segment.annotation && (
-                    <Text style={[styles.annotation, { color: tintColor }]}>
-                      {segment.annotation}
-                    </Text>
-                  )}
-                  <Text style={[styles.segmentText, { color: textColor }]}>
-                    {segment.text}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            <FuriganaText
+              furigana={vocab.furigana}
+              textSize={48}
+              annotationSize={14}
+            />
           ) : (
             <Text style={[styles.expression, { color: textColor }]}>
               {displayExpression}
@@ -154,11 +145,6 @@ export default function VocabDetailScreen() {
             </ThemedText>
           )}
         </View>
-
-        {/* Part of Speech */}
-        {vocab.partsOfSpeech.length > 0 && (
-          <PosChips partsOfSpeech={vocab.partsOfSpeech} style={styles.posChips} />
-        )}
 
         {/* Senses with Meanings */}
         {vocab.senses.length > 0 && (
@@ -173,12 +159,13 @@ export default function VocabDetailScreen() {
               return (
                 <View key={sense.id} style={styles.senseBlock}>
                   {/* Show sense-specific POS if different from main */}
-                  {sense.partsOfSpeech.length > 0 && vocab.senses.length > 1 && (
-                    <PosChips
-                      partsOfSpeech={sense.partsOfSpeech}
-                      style={styles.sensePosChips}
-                    />
-                  )}
+                  {sense.partsOfSpeech.length > 0 &&
+                    vocab.senses.length > 1 && (
+                      <PosChips
+                        partsOfSpeech={sense.partsOfSpeech}
+                        style={styles.sensePosChips}
+                      />
+                    )}
                   <View style={styles.meaningsList}>
                     {meanings.map((meaning, index) => (
                       <View key={index} style={styles.meaningItem}>
@@ -222,7 +209,9 @@ export default function VocabDetailScreen() {
               <View key={index}>
                 <SentenceCard sentence={sentence} />
                 {index < sentences.length - 1 && (
-                  <View style={[styles.divider, { backgroundColor: borderColor }]} />
+                  <View
+                    style={[styles.divider, { backgroundColor: borderColor }]}
+                  />
                 )}
               </View>
             ))}
@@ -276,21 +265,6 @@ const styles = StyleSheet.create({
   expressionSection: {
     alignItems: "center",
     marginBottom: 16,
-  },
-  furiganaContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-  },
-  furiganaSegment: {
-    alignItems: "center",
-  },
-  annotation: {
-    fontSize: 14,
-    marginBottom: 2,
-  },
-  segmentText: {
-    fontSize: 48,
   },
   expression: {
     fontSize: 48,
