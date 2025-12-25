@@ -8,6 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
+  type FlatList as FlatListType,
 } from "react-native";
 import { useRouter, Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -183,6 +184,7 @@ export default function CreateDeckScreen() {
   const vocabCacheRef = useRef(new Map<VocabCategory, VocabWord[]>());
   const pendingImmediateRef = useRef<number | undefined>(undefined);
   const loadRequestIdRef = useRef(0);
+  const flatListRef = useRef<FlatListType>(null);
 
   useEffect(() => {
     return () => {
@@ -217,6 +219,14 @@ export default function CreateDeckScreen() {
       }
       return next;
     });
+  }, []);
+
+  const scrollToSelection = useCallback(() => {
+    // Scroll to end of header (where selection section starts)
+    // Using a small delay to ensure the layout has updated
+    setTimeout(() => {
+      flatListRef.current?.scrollToOffset({ offset: 400, animated: true });
+    }, 80);
   }, []);
 
   const loadCharactersForCategory = useCallback(
@@ -356,11 +366,12 @@ export default function CreateDeckScreen() {
       }
 
       setLoadingCharacters(true);
+      scrollToSelection();
       pendingImmediateRef.current = setImmediate(() => {
         void loadCharactersForCategory(category, requestId);
       });
     },
-    [loadCharactersForCategory, selectedCharacterCategory],
+    [loadCharactersForCategory, scrollToSelection, selectedCharacterCategory],
   );
 
   const handleSelectVocabCategory = useCallback(
@@ -384,11 +395,12 @@ export default function CreateDeckScreen() {
       }
 
       setLoadingCharacters(true);
+      scrollToSelection();
       pendingImmediateRef.current = setImmediate(() => {
         void loadVocabForCategory(category, requestId);
       });
     },
-    [loadVocabForCategory, selectedVocabCategory],
+    [loadVocabForCategory, scrollToSelection, selectedVocabCategory],
   );
 
   const handleCreate = async () => {
@@ -693,6 +705,7 @@ export default function CreateDeckScreen() {
       >
         {isVocabMode ? (
           <FlatList
+            ref={flatListRef}
             data={showSelection ? availableVocab : []}
             keyExtractor={(item) => String(item.id)}
             renderItem={renderVocabItem}
@@ -714,6 +727,7 @@ export default function CreateDeckScreen() {
           />
         ) : (
           <FlatList
+            ref={flatListRef}
             data={showSelection ? availableCharacters : []}
             keyExtractor={(item) => item}
             renderItem={renderCharacterItem}
