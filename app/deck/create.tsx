@@ -222,8 +222,6 @@ export default function CreateDeckScreen() {
   }, []);
 
   const scrollToSelection = useCallback(() => {
-    // Scroll to end of header (where selection section starts)
-    // Using a small delay to ensure the layout has updated
     setTimeout(() => {
       flatListRef.current?.scrollToOffset({ offset: 400, animated: true });
     }, 80);
@@ -236,6 +234,7 @@ export default function CreateDeckScreen() {
         if (loadRequestIdRef.current !== requestId) return;
         setAvailableCharacters(cached);
         setLoadingCharacters(false);
+        scrollToSelection();
         return;
       }
 
@@ -267,8 +266,9 @@ export default function CreateDeckScreen() {
       }
       if (loadRequestIdRef.current !== requestId) return;
       setLoadingCharacters(false);
+      scrollToSelection();
     },
-    [],
+    [scrollToSelection],
   );
 
   const loadVocabForCategory = useCallback(
@@ -278,6 +278,7 @@ export default function CreateDeckScreen() {
         if (loadRequestIdRef.current !== requestId) return;
         setAvailableVocab(cached);
         setLoadingCharacters(false);
+        scrollToSelection();
         return;
       }
 
@@ -307,8 +308,9 @@ export default function CreateDeckScreen() {
       }
       if (loadRequestIdRef.current !== requestId) return;
       setLoadingCharacters(false);
+      scrollToSelection();
     },
-    [],
+    [scrollToSelection],
   );
 
   const handleToggleCharacter = useCallback((character: string) => {
@@ -366,12 +368,11 @@ export default function CreateDeckScreen() {
       }
 
       setLoadingCharacters(true);
-      scrollToSelection();
       pendingImmediateRef.current = setImmediate(() => {
         void loadCharactersForCategory(category, requestId);
       });
     },
-    [loadCharactersForCategory, scrollToSelection, selectedCharacterCategory],
+    [loadCharactersForCategory, selectedCharacterCategory],
   );
 
   const handleSelectVocabCategory = useCallback(
@@ -395,12 +396,11 @@ export default function CreateDeckScreen() {
       }
 
       setLoadingCharacters(true);
-      scrollToSelection();
       pendingImmediateRef.current = setImmediate(() => {
         void loadVocabForCategory(category, requestId);
       });
     },
-    [loadVocabForCategory, scrollToSelection, selectedVocabCategory],
+    [loadVocabForCategory, selectedVocabCategory],
   );
 
   const handleCreate = async () => {
