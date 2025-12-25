@@ -43,5 +43,6 @@ app-example
 /android
 *.aab
 *.apk
+*.ipa
 
 .env
