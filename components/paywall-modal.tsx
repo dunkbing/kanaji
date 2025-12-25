@@ -81,7 +81,7 @@ export function PaywallModal() {
       animationType="fade"
       onRequestClose={handleClose}
     >
-      <BlurView intensity={20} tint={colorScheme} style={styles.blurContainer}>
+      <BlurView intensity={40} tint={colorScheme} style={styles.blurContainer}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor }]}>
             <ScrollView
@@ -179,6 +179,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: "hidden",
     maxHeight: "90%",
+    // Shadow for iOS
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    // Shadow for Android
+    elevation: 16,
   },
   scrollContent: {
     padding: 24,
@@ -199,6 +206,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
   },
   titleContainer: {
     alignItems: "center",
