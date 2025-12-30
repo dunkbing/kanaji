@@ -29,6 +29,7 @@ export default {
     search: "Tìm kiếm",
     stats: "Thống kê",
     settings: "Cài đặt",
+    random: "Ngẫu nhiên",
   },
   home: {
     title: "Kanaji",

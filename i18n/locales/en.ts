@@ -29,6 +29,7 @@ export default {
     search: "Search",
     stats: "Stats",
     settings: "Settings",
+    random: "Random",
   },
   home: {
     title: "Kanaji",

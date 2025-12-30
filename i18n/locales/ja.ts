@@ -29,6 +29,7 @@ export default {
     search: "検索",
     stats: "統計",
     settings: "設定",
+    random: "発見",
   },
   home: {
     title: "Kanaji",

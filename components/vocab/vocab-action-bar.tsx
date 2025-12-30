@@ -1,0 +1,99 @@
+import React from "react";
+import { StyleSheet, View, TouchableOpacity, Share } from "react-native";
+import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import type { VocabWord } from "@/db";
+import i18n from "@/i18n";
+
+interface VocabActionBarProps {
+  vocab: VocabWord;
+  onAddToDeck: () => void;
+}
+
+export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
+  const router = useRouter();
+  const iconColor = useThemeColor({}, "text");
+
+  const handleSharePress = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    const expression = vocab.expression || vocab.kanaExpression;
+    const reading = vocab.kanaExpression;
+    const meanings =
+      i18n.language === "vi" && vocab.meaningsVi.length > 0
+        ? vocab.meaningsVi
+        : vocab.meanings;
+
+    const shareText = [
+      expression,
+      reading !== expression ? `(${reading})` : "",
+      meanings.slice(0, 3).join(", "),
+    ]
+      .filter(Boolean)
+      .join(" - ");
+
+    try {
+      await Share.share({
+        message: shareText,
+      });
+    } catch (error) {
+      console.log({ error });
+    }
+  };
+
+  const handleAddToDeckPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onAddToDeck();
+  };
+
+  const handlePracticePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(`/practice/vocab/reading?vocabIds=${vocab.id}`);
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Practice */}
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handlePracticePress}
+        activeOpacity={0.7}
+      >
+        <IconSymbol name="pencil.and.outline" size={28} color={iconColor} />
+      </TouchableOpacity>
+
+      {/* Share */}
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handleSharePress}
+        activeOpacity={0.7}
+      >
+        <IconSymbol name="square.and.arrow.up" size={28} color={iconColor} />
+      </TouchableOpacity>
+
+      {/* Add to Deck */}
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handleAddToDeckPress}
+        activeOpacity={0.7}
+      >
+        <IconSymbol name="bookmark" size={28} color={iconColor} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  button: {
+    padding: 12,
+  },
+});

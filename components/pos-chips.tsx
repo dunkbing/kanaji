@@ -35,8 +35,8 @@ export function PosChips({ partsOfSpeech, style }: PosChipsProps) {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "column",
+    alignItems: "center",
     gap: 6,
   },
   chip: {
