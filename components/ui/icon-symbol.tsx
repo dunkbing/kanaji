@@ -29,6 +29,7 @@ const MAPPING = {
   xmark: "close",
   "ladybug.fill": "bug-report",
   "play.fill": "play-arrow",
+  sparkles: "auto-awesome",
 } as IconMapping;
 
 /**

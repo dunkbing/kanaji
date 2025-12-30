@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 190,
   },
   pickerRow: {
     flexDirection: "row",
@@ -1239,7 +1239,7 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    bottom: 100,
+    bottom: 135,
     right: 20,
     width: 56,
     height: 56,
