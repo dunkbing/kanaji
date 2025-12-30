@@ -30,6 +30,8 @@ const MAPPING = {
   "ladybug.fill": "bug-report",
   "play.fill": "play-arrow",
   sparkles: "auto-awesome",
+  "square.and.arrow.up": "share",
+  bookmark: "bookmark",
 } as IconMapping;
 
 /**

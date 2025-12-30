@@ -453,6 +453,20 @@ export default function PracticeScreen() {
                 value={practiceType}
                 onChange={setPracticeType}
               />
+              <View style={styles.pickerSpacer} />
+              <TouchableOpacity
+                style={[styles.addButton, { backgroundColor: tintColor }]}
+                onPress={() => {
+                  if (!isPremium && decks.length >= MAXIMUM_FREE_DECK) {
+                    setShowPaywall(true);
+                  } else {
+                    router.push("/deck/create?type=character");
+                  }
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.addButtonText}>+</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Deck List */}
@@ -712,6 +726,20 @@ export default function PracticeScreen() {
                 onChange={setVocabPracticeType}
                 types={[0, 1, 2]}
               />
+              <View style={styles.pickerSpacer} />
+              <TouchableOpacity
+                style={[styles.addButton, { backgroundColor: tintColor }]}
+                onPress={() => {
+                  if (!isPremium && vocabDecks.length >= MAXIMUM_FREE_DECK) {
+                    setShowPaywall(true);
+                  } else {
+                    router.push("/deck/create?type=vocab");
+                  }
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.addButtonText}>+</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Vocab Deck List */}
@@ -985,25 +1013,6 @@ export default function PracticeScreen() {
           </>
         )}
       </ScrollView>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        style={[styles.fab, { backgroundColor: tintColor }]}
-        onPress={() => {
-          const currentDeckCount =
-            activeTab === "characters" ? decks.length : vocabDecks.length;
-          if (!isPremium && currentDeckCount >= MAXIMUM_FREE_DECK) {
-            setShowPaywall(true);
-          } else {
-            router.push(
-              `/deck/create?type=${activeTab === "characters" ? "character" : "vocab"}`,
-            );
-          }
-        }}
-        activeOpacity={0.8}
-      >
-        <Text style={styles.fabIcon}>+</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -1041,7 +1050,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 190,
+    paddingBottom: 100,
   },
   pickerRow: {
     flexDirection: "row",
@@ -1052,6 +1061,22 @@ const styles = StyleSheet.create({
   pickerLabel: {
     fontSize: 14,
     opacity: 0.7,
+  },
+  pickerSpacer: {
+    flex: 1,
+  },
+  addButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  addButtonText: {
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "400",
+    marginTop: -2,
   },
   pickerButton: {
     flexDirection: "row",
@@ -1236,26 +1261,6 @@ const styles = StyleSheet.create({
   emptyText: {
     textAlign: "center",
     opacity: 0.7,
-  },
-  fab: {
-    position: "absolute",
-    bottom: 135,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  fabIcon: {
-    color: "#FFFFFF",
-    fontSize: 28,
-    fontWeight: "300",
   },
   vocabSection: {
     marginTop: 24,
