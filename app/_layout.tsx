@@ -22,6 +22,9 @@ import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { performFullSync } from "@/lib/icloud-sync";
 
+SplashScreen.setOptions({
+  fade: true,
+});
 SplashScreen.preventAutoHideAsync();
 
 export const unstable_settings = {
@@ -104,12 +107,17 @@ export default function RootLayout() {
         console.error("Initialization error:", error);
       } finally {
         setIsReady(true);
-        await SplashScreen.hideAsync();
       }
     }
 
     prepare();
   }, [setInitialized, initializePurchases, iCloudSyncEnabled]);
+
+  useEffect(() => {
+    if (isReady) {
+      SplashScreen.hide();
+    }
+  }, [isReady]);
 
   // Sync when app comes to foreground
   useEffect(() => {
