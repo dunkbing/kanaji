@@ -40,20 +40,20 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="random"
-        options={{
-          title: t("tabs.random"),
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="sparkles" color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="practice"
         options={{
           title: t("tabs.practice"),
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="pencil.and.outline" color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="random"
+        options={{
+          title: t("tabs.random"),
+          tabBarIcon: ({ color }) => (
+            <IconSymbol size={28} name="sparkles" color={color} />
           ),
         }}
       />
