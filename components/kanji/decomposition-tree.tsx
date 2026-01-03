@@ -5,6 +5,7 @@ import {
   Text,
   TouchableOpacity,
   LayoutChangeEvent,
+  ScrollView,
 } from "react-native";
 import Svg, { Line } from "react-native-svg";
 import { useRouter } from "expo-router";
@@ -142,73 +143,94 @@ export function DecompositionTree({
 
   const treeWidth = calculateTreeWidth(decomposition);
   const treeDepth = getTreeDepth(decomposition);
-  const treeHeight = treeDepth * (NODE_SIZE + VERTICAL_GAP) - VERTICAL_GAP;
+
+  // Add padding to prevent edge clipping
+  const PADDING = NODE_SIZE / 2 + 8;
+  const contentWidth = treeWidth + PADDING * 2;
+  // Height = node size + gaps between levels
+  const contentHeight = NODE_SIZE + (treeDepth - 1) * VERTICAL_GAP;
 
   const positions = calculatePositions(
     decomposition,
-    Math.max(containerWidth, treeWidth) / 2,
+    contentWidth / 2,
     NODE_SIZE / 2,
   );
   const allPositions = flattenPositions(positions);
   const lines = getLines(positions);
 
+  // Calculate initial scroll offset to center the tree
+  const initialScrollX = Math.max(0, (contentWidth - containerWidth) / 2);
+
   return (
     <View
-      style={[styles.container, { height: treeHeight + NODE_SIZE }]}
+      style={[styles.container, { height: contentHeight }]}
       onLayout={handleLayout}
     >
-      <Svg
-        style={StyleSheet.absoluteFill}
-        width={Math.max(containerWidth, treeWidth)}
-        height={treeHeight + NODE_SIZE}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { minWidth: containerWidth },
+        ]}
+        contentOffset={{ x: initialScrollX, y: 0 }}
       >
-        {lines.map((line, index) => (
-          <Line
-            key={index}
-            x1={line.x1}
-            y1={line.y1}
-            x2={line.x2}
-            y2={line.y2}
-            stroke={lineColor}
-            strokeWidth={2}
-          />
-        ))}
-      </Svg>
-      {allPositions.map((pos, index) => {
-        const isRoot = pos.character === rootCharacter && index === 0;
-        return (
-          <TouchableOpacity
-            key={`${pos.character}-${index}`}
-            style={[
-              styles.node,
-              {
-                backgroundColor: isRoot ? rootBgColor : backgroundColor,
-                left: pos.x - NODE_SIZE / 2,
-                top: pos.y - NODE_SIZE / 2,
-              },
-            ]}
-            onPress={() => handleNodePress(pos.character)}
-            disabled={isRoot}
+        <View style={{ width: contentWidth, height: contentHeight }}>
+          <Svg
+            style={StyleSheet.absoluteFill}
+            width={contentWidth}
+            height={contentHeight}
           >
-            <Text
-              style={[
-                styles.nodeText,
-                { color: isRoot ? "#FFFFFF" : textColor },
-              ]}
-            >
-              {pos.character}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
+            {lines.map((line, index) => (
+              <Line
+                key={index}
+                x1={line.x1}
+                y1={line.y1}
+                x2={line.x2}
+                y2={line.y2}
+                stroke={lineColor}
+                strokeWidth={2}
+              />
+            ))}
+          </Svg>
+          {allPositions.map((pos, index) => {
+            const isRoot = pos.character === rootCharacter && index === 0;
+            return (
+              <TouchableOpacity
+                key={`${pos.character}-${index}`}
+                style={[
+                  styles.node,
+                  {
+                    backgroundColor: isRoot ? rootBgColor : backgroundColor,
+                    left: pos.x - NODE_SIZE / 2,
+                    top: pos.y - NODE_SIZE / 2,
+                  },
+                ]}
+                onPress={() => handleNodePress(pos.character)}
+                disabled={isRoot}
+              >
+                <Text
+                  style={[
+                    styles.nodeText,
+                    { color: isRoot ? "#FFFFFF" : textColor },
+                  ]}
+                >
+                  {pos.character}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    position: "relative",
     minHeight: NODE_SIZE,
+  },
+  scrollContent: {
     alignItems: "center",
   },
   node: {
