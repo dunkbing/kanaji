@@ -20,7 +20,6 @@ import {
 import { useResponsive } from "@/hooks/use-responsive";
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
-import { AdBanner } from "@/components/ad-banner";
 import { AdNative } from "@/components/ad-native";
 import { useAppStore, usePurchaseStore } from "@/store";
 import {
@@ -1087,9 +1086,6 @@ export default function HomeScreen() {
 
         {/* Native Ad */}
         <AdNative variant="card" />
-
-        {/* Banner Ad */}
-        <AdBanner style={styles.adBanner} />
       </ScrollView>
 
       <BugReportModal
@@ -1485,9 +1481,6 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 2,
-  },
-  adBanner: {
-    marginTop: 8,
   },
   guideCard: {
     padding: 16,
