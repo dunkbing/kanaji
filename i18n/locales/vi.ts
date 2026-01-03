@@ -165,6 +165,7 @@ export default {
     examples: "Từ ví dụ",
     words: "Từ vựng",
     expressions: "Từ ghép",
+    decomposition: "Cấu tạo",
     addToDeck: "Thêm vào bộ thẻ",
     practiceThis: "Luyện tập",
   },

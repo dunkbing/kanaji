@@ -165,6 +165,7 @@ export default {
     examples: "Example Words",
     words: "Words",
     expressions: "Expressions",
+    decomposition: "Decomposition",
     addToDeck: "Add to Deck",
     practiceThis: "Practice This",
   },

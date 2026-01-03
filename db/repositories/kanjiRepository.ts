@@ -707,6 +707,121 @@ export const getRadical = async (radical: string): Promise<Radical | null> => {
   };
 };
 
+// Decomposition node for tree visualization
+export interface DecompositionNode {
+  character: string;
+  children: DecompositionNode[];
+}
+
+interface KanjiRadicalRow {
+  kanji: string;
+  radical: string;
+  start_stroke: number;
+  strokes_count: number;
+}
+
+// Get kanji decomposition as a tree structure
+export const getKanjiDecomposition = async (
+  character: string,
+  maxDepth = 4,
+): Promise<DecompositionNode> => {
+  const db = await getAppDataDatabase();
+
+  const buildTree = async (
+    char: string,
+    depth: number,
+    visited: Set<string>,
+  ): Promise<DecompositionNode> => {
+    // Prevent infinite recursion and limit depth
+    if (depth >= maxDepth || visited.has(char)) {
+      return { character: char, children: [] };
+    }
+
+    visited.add(char);
+
+    // Get all radicals for this character
+    const radicals = await db.getAllAsync<KanjiRadicalRow>(
+      `SELECT kanji, radical, start_stroke, strokes_count
+       FROM kanji_radical
+       WHERE kanji = ? AND radical != ?
+       ORDER BY start_stroke ASC`,
+      [char, char], // Exclude the character itself as a radical
+    );
+
+    if (radicals.length === 0) {
+      return { character: char, children: [] };
+    }
+
+    // Find direct children (non-overlapping maximal components)
+    const directChildren: KanjiRadicalRow[] = [];
+    const seenRadicals = new Set<string>(); // Track unique radical characters
+
+    for (const radical of radicals) {
+      // Skip if we've already added this radical character
+      if (seenRadicals.has(radical.radical)) {
+        continue;
+      }
+
+      const radicalEnd = radical.start_stroke + radical.strokes_count;
+
+      // Check if this radical is contained within another radical
+      let isContained = false;
+      for (const other of radicals) {
+        if (other === radical || other.radical === radical.radical) continue;
+        const otherEnd = other.start_stroke + other.strokes_count;
+
+        // Check if radical is strictly contained in other
+        if (
+          radical.start_stroke >= other.start_stroke &&
+          radicalEnd <= otherEnd &&
+          radical.strokes_count < other.strokes_count
+        ) {
+          isContained = true;
+          break;
+        }
+      }
+
+      if (!isContained) {
+        // Check if this doesn't overlap with already selected children
+        let overlaps = false;
+        for (const selected of directChildren) {
+          const selectedEnd = selected.start_stroke + selected.strokes_count;
+          // Check for overlap
+          if (
+            !(radicalEnd <= selected.start_stroke || radical.start_stroke >= selectedEnd)
+          ) {
+            // They overlap - keep the larger one
+            if (radical.strokes_count > selected.strokes_count) {
+              const idx = directChildren.indexOf(selected);
+              seenRadicals.delete(selected.radical);
+              directChildren.splice(idx, 1);
+            } else {
+              overlaps = true;
+            }
+            break;
+          }
+        }
+
+        if (!overlaps) {
+          directChildren.push(radical);
+          seenRadicals.add(radical.radical);
+        }
+      }
+    }
+
+    // Build children recursively
+    const children: DecompositionNode[] = [];
+    for (const child of directChildren) {
+      const childNode = await buildTree(child.radical, depth + 1, new Set(visited));
+      children.push(childNode);
+    }
+
+    return { character: char, children };
+  };
+
+  return buildTree(character, 0, new Set());
+};
+
 // Get kanji containing a specific radical
 export const getKanjiByRadical = async (
   radical: string,

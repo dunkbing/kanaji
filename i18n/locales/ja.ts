@@ -165,6 +165,7 @@ export default {
     examples: "例文",
     words: "単語",
     expressions: "熟語",
+    decomposition: "構成",
     addToDeck: "デッキに追加",
     practiceThis: "これを練習",
   },

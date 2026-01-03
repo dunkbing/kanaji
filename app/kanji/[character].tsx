@@ -16,12 +16,18 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
-import { KanjiDisplay, AnimatedStrokeDisplay } from "@/components/kanji";
+import {
+  KanjiDisplay,
+  AnimatedStrokeDisplay,
+  DecompositionTree,
+} from "@/components/kanji";
 import {
   getKanji,
   getCharacterStrokes,
   getExpressionsContainingCharacter,
+  getKanjiDecomposition,
   type ExpressionWord,
+  type DecompositionNode,
 } from "@/db";
 import type { Kanji } from "@/types";
 
@@ -44,6 +50,9 @@ export default function KanjiDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [kanjiData, setKanjiData] = useState<KanjiDetailData | null>(null);
   const [expressions, setExpressions] = useState<ExpressionWord[]>([]);
+  const [decomposition, setDecomposition] = useState<DecompositionNode | null>(
+    null,
+  );
   const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
 
   const decodedCharacter = decodeURIComponent(character || "");
@@ -56,13 +65,16 @@ export default function KanjiDetailScreen() {
 
     setLoading(true);
     try {
-      const [kanji, strokes, words] = await Promise.all([
+      const [kanji, strokes, words, decomp] = await Promise.all([
         getKanji(decodedCharacter),
         getCharacterStrokes(decodedCharacter),
         getExpressionsContainingCharacter(decodedCharacter, 10),
+        getKanjiDecomposition(decodedCharacter),
       ]);
 
       setExpressions(words);
+      // Only show decomposition if it has children (actual breakdown)
+      setDecomposition(decomp.children.length > 0 ? decomp : null);
 
       if (kanji) {
         setKanjiData({
@@ -250,6 +262,19 @@ export default function KanjiDetailScreen() {
             )}
           </View>
         </Card>
+
+        {/* Decomposition */}
+        {decomposition && (
+          <Card variant="outlined" style={styles.card}>
+            <ThemedText type="subtitle" style={styles.cardTitle}>
+              {t("kanji.decomposition")}
+            </ThemedText>
+            <DecompositionTree
+              decomposition={decomposition}
+              rootCharacter={kanjiData.character}
+            />
+          </Card>
+        )}
 
         {/* Words containing this character */}
         {expressions.length > 0 && (
