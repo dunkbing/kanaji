@@ -21,6 +21,7 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import {
   Card,
   Button,
@@ -57,6 +58,8 @@ export default function DeckPracticeScreen() {
     practiceType?: string;
   }>();
   const colorScheme = useEffectiveColorScheme();
+  const { deckGridColumns, contentPadding, practiceGroupItemsPerRow } =
+    useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -172,6 +175,10 @@ export default function DeckPracticeScreen() {
         borderColor: getSrsBorderColor(char),
       }));
 
+      // Calculate margin based on position in row
+      const isFirstInRow = index % deckGridColumns === 0;
+      const isLastInRow = index % deckGridColumns === deckGridColumns - 1;
+
       return (
         <PracticeGroupCard
           groupIndex={item.index}
@@ -180,11 +187,21 @@ export default function DeckPracticeScreen() {
           onPractice={() => startPractice(item)}
           onItemPress={(itemData) => handleCharacterPress(itemData.displayText)}
           variant="character"
-          style={index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight}
+          itemsPerRow={practiceGroupItemsPerRow}
+          style={{
+            marginLeft: isFirstInRow ? 0 : 6,
+            marginRight: isLastInRow ? 0 : 6,
+          }}
         />
       );
     },
-    [getSrsBorderColor, startPractice, handleCharacterPress],
+    [
+      getSrsBorderColor,
+      startPractice,
+      handleCharacterPress,
+      deckGridColumns,
+      practiceGroupItemsPerRow,
+    ],
   );
 
   const header = useMemo(
@@ -335,10 +352,11 @@ export default function DeckPracticeScreen() {
         edges={["bottom"]}
       >
         <FlatList
+          key={`deck-list-${deckGridColumns}`}
           data={groups}
           keyExtractor={(item) => String(item.index)}
           renderItem={renderGroup}
-          numColumns={2}
+          numColumns={deckGridColumns}
           ListHeaderComponent={header}
           ListEmptyComponent={
             <Card variant="outlined" style={styles.emptyCard}>
@@ -347,7 +365,7 @@ export default function DeckPracticeScreen() {
               </ThemedText>
             </Card>
           }
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { padding: contentPadding }]}
           removeClippedSubviews
           initialNumToRender={10}
           windowSize={7}
@@ -370,7 +388,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   content: {
-    padding: 16,
     paddingBottom: 40,
   },
   section: {
@@ -425,11 +442,5 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     opacity: 0.7,
-  },
-  groupCardLeft: {
-    marginRight: 6,
-  },
-  groupCardRight: {
-    marginLeft: 6,
   },
 });

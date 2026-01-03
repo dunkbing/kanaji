@@ -1,17 +1,33 @@
-import { Tabs } from "expo-router";
+import { Tabs, Slot } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { Platform, View, StyleSheet } from "react-native";
 
 import { HapticTab } from "@/components/haptic-tab";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { Sidebar } from "@/components/navigation/sidebar";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 
 export default function TabLayout() {
   const { t } = useTranslation();
+  const { isTablet, sidebarWidth } = useResponsive();
   const tintColor = useThemeColor({}, "tint");
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
 
+  // Tablet: Use sidebar navigation
+  if (isTablet) {
+    return (
+      <View style={styles.tabletContainer}>
+        <Sidebar width={sidebarWidth} />
+        <View style={[styles.tabletContent, { backgroundColor }]}>
+          <Slot />
+        </View>
+      </View>
+    );
+  }
+
+  // Phone: Use bottom tabs
   return (
     <Tabs
       screenOptions={{
@@ -78,3 +94,13 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabletContainer: {
+    flex: 1,
+    flexDirection: "row",
+  },
+  tabletContent: {
+    flex: 1,
+  },
+});

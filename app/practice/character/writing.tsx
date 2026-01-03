@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   StyleSheet,
   View,
-  Dimensions,
   TouchableOpacity,
   Modal,
   Text,
@@ -21,6 +20,7 @@ import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import {
   Button,
   ProgressBar,
@@ -44,9 +44,6 @@ import {
   type ExpressionWord,
 } from "@/db";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 300);
-
 // Practice type constant
 const PRACTICE_TYPE_WRITING = 0;
 
@@ -67,6 +64,7 @@ export default function WritingPracticeScreen() {
     character?: string;
     characters?: string;
   }>();
+  const { canvasSize } = useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -367,7 +365,7 @@ export default function WritingPracticeScreen() {
           key={`${currentItem.character}-${currentIndex}`}
           strokes={currentItem.strokes}
           character={currentItem.character}
-          size={CANVAS_SIZE}
+          size={canvasSize}
           onComplete={handleCharacterComplete}
           showHintButton={!isCharacterComplete}
           showAnswerButton={!isCharacterComplete}

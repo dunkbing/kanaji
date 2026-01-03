@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { AdNative } from "@/components/ad-native";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import { getAllRadicals, type Radical } from "@/db";
 
 interface StrokeGroup {
@@ -22,6 +23,7 @@ interface StrokeGroup {
 export default function RadicalsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { radicalGridItemSize, contentPadding } = useResponsive();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const cardBgColor = useThemeColor(
@@ -72,10 +74,22 @@ export default function RadicalsScreen() {
             {item.radicals.map((radical) => (
               <TouchableOpacity
                 key={radical.radical}
-                style={[styles.radicalCard, { backgroundColor: cardBgColor }]}
+                style={[
+                  styles.radicalCard,
+                  {
+                    backgroundColor: cardBgColor,
+                    width: radicalGridItemSize,
+                    height: radicalGridItemSize,
+                  },
+                ]}
                 onPress={() => handleRadicalPress(radical.radical)}
               >
-                <Text style={[styles.radicalText, { color: textColor }]}>
+                <Text
+                  style={[
+                    styles.radicalText,
+                    { color: textColor, fontSize: radicalGridItemSize / 2 },
+                  ]}
+                >
                   {radical.radical}
                 </Text>
               </TouchableOpacity>
@@ -87,7 +101,14 @@ export default function RadicalsScreen() {
         )}
       </View>
     ),
-    [t, cardBgColor, textColor, handleRadicalPress, strokeGroups.length],
+    [
+      t,
+      cardBgColor,
+      textColor,
+      handleRadicalPress,
+      strokeGroups.length,
+      radicalGridItemSize,
+    ],
   );
 
   if (loading) {
@@ -104,7 +125,7 @@ export default function RadicalsScreen() {
       keyExtractor={(item) => item.strokeCount.toString()}
       renderItem={renderItem}
       style={[styles.container, { backgroundColor }]}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { padding: contentPadding }]}
       ListFooterComponent={<View style={{ height: 30 }} />}
     />
   );
@@ -119,7 +140,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   content: {
-    padding: 16,
     paddingBottom: 40,
   },
   section: {
@@ -144,15 +164,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   radicalCard: {
-    width: 48,
-    height: 48,
     borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
   },
-  radicalText: {
-    fontSize: 24,
-  },
+  radicalText: {},
   adContainer: {
     marginBottom: 16,
     marginHorizontal: 0,

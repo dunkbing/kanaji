@@ -16,6 +16,7 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
 import { searchKanji, getRandomKanji, type KanjiSearchResult } from "@/db";
@@ -26,6 +27,7 @@ const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"] as const;
 export default function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { searchGridColumns, contentPadding } = useResponsive();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const placeholderColor = useThemeColor(
@@ -37,6 +39,9 @@ export default function SearchScreen() {
     "background",
   );
   const tintColor = useThemeColor({}, "tint");
+
+  // Calculate responsive card width based on columns (accounting for gap)
+  const resultCardWidth = `${Math.floor(100 / searchGridColumns) - 2}%` as const;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<KanjiSearchResult[]>([]);
@@ -120,7 +125,7 @@ export default function SearchScreen() {
     <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { padding: contentPadding }]}
         keyboardShouldPersistTaps="handled"
       >
         {/* Search Input */}
@@ -222,7 +227,7 @@ export default function SearchScreen() {
                 <Card
                   key={result.kanji}
                   variant="outlined"
-                  style={styles.resultCard}
+                  style={[styles.resultCard, { width: resultCardWidth }]}
                   onPress={() => handleKanjiPress(result.kanji)}
                 >
                   <Text style={[styles.resultKanji, { color: textColor }]}>
@@ -286,7 +291,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
     paddingBottom: 100,
   },
   searchContainer: {
@@ -331,7 +335,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   resultCard: {
-    width: "30%",
     alignItems: "center",
     paddingVertical: 12,
   },

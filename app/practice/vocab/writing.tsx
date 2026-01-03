@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { StyleSheet, View, Text, Dimensions } from "react-native";
+import { StyleSheet, View, Text } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
@@ -23,9 +24,6 @@ import {
   getVocabDeckEntries,
   type VocabWord,
 } from "@/db";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CANVAS_SIZE = Math.min(SCREEN_WIDTH - 64, 260);
 
 // Practice type constant for vocab writing
 const PRACTICE_TYPE_VOCAB_WRITING = 0;
@@ -44,6 +42,7 @@ export default function VocabWritingPracticeScreen() {
     vocabIds?: string;
     jlptLevel?: string;
   }>();
+  const { canvasSize } = useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
@@ -410,7 +409,12 @@ export default function VocabWritingPracticeScreen() {
         <View style={styles.canvasContainer}>
           {!hasStrokes ? (
             // No strokes for this character - show it and auto-advance
-            <View style={styles.noStrokesContainer}>
+            <View
+              style={[
+                styles.noStrokesContainer,
+                { width: canvasSize, height: canvasSize },
+              ]}
+            >
               <Text style={[styles.noStrokesChar, { color: textColor }]}>
                 {currentCharacter}
               </Text>
@@ -438,7 +442,7 @@ export default function VocabWritingPracticeScreen() {
               key={`${currentCharacter}-${currentCharIndex}`}
               strokes={currentStrokes}
               character={currentCharacter}
-              size={CANVAS_SIZE}
+              size={canvasSize}
               onComplete={handleCharacterComplete}
               showHintButton={!isCharacterComplete}
               showAnswerButton={!isCharacterComplete}
@@ -571,8 +575,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   noStrokesContainer: {
-    width: CANVAS_SIZE,
-    height: CANVAS_SIZE,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,

@@ -17,6 +17,7 @@ import {
   useEffectiveColorScheme,
   useThemeColor,
 } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
 import { AdBanner } from "@/components/ad-banner";
@@ -58,6 +59,7 @@ const pickRandomItems = <T,>(items: T[], limit: number): T[] => {
 export default function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { isTablet, contentPadding } = useResponsive();
   const colorScheme = useEffectiveColorScheme();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -453,7 +455,7 @@ export default function HomeScreen() {
     <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { padding: contentPadding }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
@@ -713,7 +715,10 @@ export default function HomeScreen() {
             {t("stats.overview")}
           </ThemedText>
           <View style={styles.statsGrid}>
-            <Card variant="elevated" style={styles.statCard}>
+            <Card
+              variant="elevated"
+              style={[styles.statCard, isTablet && styles.statCardTablet]}
+            >
               <ThemedText style={styles.statLabel}>
                 {t("stats.totalReviews")}
               </ThemedText>
@@ -725,7 +730,10 @@ export default function HomeScreen() {
               </ThemedText>
             </Card>
 
-            <Card variant="elevated" style={styles.statCard}>
+            <Card
+              variant="elevated"
+              style={[styles.statCard, isTablet && styles.statCardTablet]}
+            >
               <ThemedText style={styles.statLabel}>
                 {t("stats.weekReviews")}
               </ThemedText>
@@ -737,7 +745,10 @@ export default function HomeScreen() {
               </ThemedText>
             </Card>
 
-            <Card variant="elevated" style={styles.statCard}>
+            <Card
+              variant="elevated"
+              style={[styles.statCard, isTablet && styles.statCardTablet]}
+            >
               <ThemedText style={styles.statLabel}>
                 {t("stats.monthReviews")}
               </ThemedText>
@@ -749,7 +760,10 @@ export default function HomeScreen() {
               </ThemedText>
             </Card>
 
-            <Card variant="elevated" style={styles.statCard}>
+            <Card
+              variant="elevated"
+              style={[styles.statCard, isTablet && styles.statCardTablet]}
+            >
               <ThemedText style={styles.statLabel}>
                 {t("stats.accuracy")}
               </ThemedText>
@@ -1094,7 +1108,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
     paddingBottom: 100,
   },
   header: {
@@ -1291,6 +1304,9 @@ const styles = StyleSheet.create({
     width: "47%",
     alignItems: "center",
     paddingVertical: 16,
+  },
+  statCardTablet: {
+    width: "23%",
   },
   statValue: {
     fontSize: 24,

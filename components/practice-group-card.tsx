@@ -21,6 +21,8 @@ interface PracticeGroupCardProps {
   onItemPress: (item: BaseItem) => void;
   variant?: "character" | "vocab";
   style?: object;
+  itemsPerRow?: number;
+  itemSize?: number;
 }
 
 export function PracticeGroupCard({
@@ -31,13 +33,17 @@ export function PracticeGroupCard({
   onItemPress,
   variant = "character",
   style,
+  itemsPerRow = 3,
+  itemSize = 36,
 }: PracticeGroupCardProps) {
   const { t } = useTranslation();
   const tintColor = useThemeColor({}, "tint");
 
-  // Calculate empty slots to maintain grid alignment (3 items per row)
+  // Calculate empty slots to maintain grid alignment
   const emptySlots =
-    variant === "character" ? Math.max(0, 3 - (items.length % 3 || 3)) : 0;
+    variant === "character"
+      ? Math.max(0, itemsPerRow - (items.length % itemsPerRow || itemsPerRow))
+      : 0;
 
   return (
     <Card variant="outlined" style={[styles.card, style]}>
@@ -64,7 +70,9 @@ export function PracticeGroupCard({
           <TouchableOpacity
             key={item.id}
             style={[
-              variant === "character" ? styles.characterItem : styles.vocabItem,
+              variant === "character"
+                ? [styles.characterItem, { width: itemSize, height: itemSize }]
+                : styles.vocabItem,
               {
                 borderColor: item.borderColor,
                 borderWidth: 2,
@@ -74,7 +82,7 @@ export function PracticeGroupCard({
             activeOpacity={0.7}
           >
             {variant === "character" ? (
-              <KanjiThumbnail character={item.displayText} size={32} />
+              <KanjiThumbnail character={item.displayText} size={itemSize - 4} />
             ) : (
               <ThemedText style={styles.vocabText} numberOfLines={1}>
                 {item.displayText}
@@ -86,7 +94,11 @@ export function PracticeGroupCard({
           Array.from({ length: emptySlots }).map((_, i) => (
             <View
               key={`empty-${groupIndex}-${i}`}
-              style={[styles.characterItem, styles.emptySlot]}
+              style={[
+                styles.characterItem,
+                styles.emptySlot,
+                { width: itemSize, height: itemSize },
+              ]}
             />
           ))}
       </View>
@@ -133,8 +145,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   characterItem: {
-    width: 36,
-    height: 36,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 6,

@@ -6,7 +6,7 @@ Kanaji is a React Native/Expo app for learning Japanese characters (hiragana, ka
 
 ## Tech Stack
 
-- **Framework**: React Native with Expo (SDK 52)
+- **Framework**: React Native with Expo (SDK 54)
 - **Router**: Expo Router (file-based routing)
 - **Database**: expo-sqlite with bundled app data + user data
 - **State**: Zustand
