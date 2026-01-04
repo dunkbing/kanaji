@@ -277,5 +277,6 @@ export default {
       "Your bug report has been submitted. We appreciate your feedback!",
     failedMessage: "Failed to submit bug report. Please try again later.",
     note: "Device info will be automatically included to help us debug the issue.",
+    chatWithMe: "Or chat with me directly",
   },
 };

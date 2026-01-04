@@ -338,7 +338,7 @@ export default function SettingsScreen() {
               username="@dunkbing"
               platform="Instagram"
               icon="logo-instagram"
-              onPress={() => Linking.openURL("https://instagram.com/dunkbing")}
+              onPress={() => Linking.openURL("https://instagram.com/dunkbingg")}
             />
           </Card>
         </View>

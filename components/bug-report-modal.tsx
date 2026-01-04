@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -169,7 +170,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
 
           <ThemedText style={styles.note}>{t("bugReport.note")}</ThemedText>
 
-          <TouchableOpacity
+          {/*<TouchableOpacity
             onPress={() =>
               Linking.openURL(
                 `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues`,
@@ -180,7 +181,32 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
             <ThemedText style={[styles.githubLinkText, { color: tintColor }]}>
               View existing issues →
             </ThemedText>
-          </TouchableOpacity>
+          </TouchableOpacity>*/}
+
+          {/* SNS Contact Section */}
+          <View style={styles.snsSection}>
+            <ThemedText style={styles.snsTitle}>
+              {t("bugReport.chatWithMe")}
+            </ThemedText>
+            <View style={styles.snsButtons}>
+              <TouchableOpacity
+                style={[styles.snsButton, { backgroundColor: "#25D366" }]}
+                onPress={() => Linking.openURL("https://wa.me/84393631923")}
+              >
+                <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
+                <ThemedText style={styles.snsButtonText}>WhatsApp</ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.snsButton, { backgroundColor: "#E4405F" }]}
+                onPress={() =>
+                  Linking.openURL("https://instagram.com/dunkbingg")
+                }
+              >
+                <Ionicons name="logo-instagram" size={20} color="#FFFFFF" />
+                <ThemedText style={styles.snsButtonText}>Instagram</ThemedText>
+              </TouchableOpacity>
+            </View>
+          </View>
 
           <Button
             title={submitting ? t("common.loading") : t("bugReport.submit")}
@@ -253,5 +279,31 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: 24,
+  },
+  snsSection: {
+    marginTop: 24,
+    alignItems: "center",
+  },
+  snsTitle: {
+    fontSize: 14,
+    fontWeight: "500",
+    marginBottom: 12,
+  },
+  snsButtons: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  snsButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    gap: 8,
+  },
+  snsButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
