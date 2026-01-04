@@ -10,7 +10,7 @@ import { useResponsive } from "@/hooks/use-responsive";
 
 export default function TabLayout() {
   const { t } = useTranslation();
-  const { isTablet, sidebarWidth } = useResponsive();
+  const { isTablet, sidebarWidth, tabletTopPadding } = useResponsive();
   const tintColor = useThemeColor({}, "tint");
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
@@ -20,7 +20,12 @@ export default function TabLayout() {
     return (
       <View style={styles.tabletContainer}>
         <Sidebar width={sidebarWidth} />
-        <View style={[styles.tabletContent, { backgroundColor }]}>
+        <View
+          style={[
+            styles.tabletContent,
+            { backgroundColor, paddingTop: tabletTopPadding },
+          ]}
+        >
           <Slot />
         </View>
       </View>

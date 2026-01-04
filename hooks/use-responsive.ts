@@ -17,6 +17,7 @@ export interface ResponsiveConfig {
   canvasSize: number;
   // Spacing
   contentPadding: number;
+  tabletTopPadding: number;
   // Navigation
   sidebarWidth: number;
 }
@@ -42,6 +43,7 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
       : Math.min(width - 64, 300),
     // Spacing
     contentPadding: isTablet ? 24 : 16,
+    tabletTopPadding: isTablet ? 24 : 0,
     // Navigation
     sidebarWidth: SIDEBAR_WIDTH,
   };

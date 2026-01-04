@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Dimensions, View, Platform } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -9,9 +9,12 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const TAB_BAR_HEIGHT = Platform.OS === "ios" ? 85 : 60;
-const CARD_HEIGHT = SCREEN_HEIGHT - TAB_BAR_HEIGHT;
+
+function getCardHeight() {
+  const { height } = Dimensions.get("window");
+  return height - TAB_BAR_HEIGHT;
+}
 
 // Spring config for snappy TikTok-like feel
 const SPRING_CONFIG = {
@@ -22,7 +25,6 @@ const SPRING_CONFIG = {
 
 // Thresholds for snap decision
 const VELOCITY_THRESHOLD = 500;
-const DISTANCE_THRESHOLD = CARD_HEIGHT * 0.25;
 
 interface VocabPagerProps<T> {
   data: T[];
@@ -41,15 +43,38 @@ export function VocabPager<T>({
   renderItem,
   keyExtractor,
 }: VocabPagerProps<T>) {
-  const translateY = useSharedValue(-currentIndex * CARD_HEIGHT);
+  const [cardHeight, setCardHeight] = useState(getCardHeight);
+
+  // Shared values for worklet access
+  const cardHeightShared = useSharedValue(getCardHeight());
+  const distanceThreshold = useSharedValue(getCardHeight() * 0.25);
+
+  const translateY = useSharedValue(-currentIndex * cardHeightShared.value);
   const startY = useSharedValue(0);
   const activeIndex = useSharedValue(currentIndex);
 
+  // Listen for dimension changes (rotation)
+  useEffect(() => {
+    const subscription = Dimensions.addEventListener("change", () => {
+      const newHeight = getCardHeight();
+      setCardHeight(newHeight);
+      cardHeightShared.value = newHeight;
+      distanceThreshold.value = newHeight * 0.25;
+      // Snap to current index with new height
+      translateY.value = -currentIndex * newHeight;
+    });
+
+    return () => subscription.remove();
+  }, [currentIndex, translateY, cardHeightShared, distanceThreshold]);
+
   // Sync with external index changes
   useEffect(() => {
-    translateY.value = withSpring(-currentIndex * CARD_HEIGHT, SPRING_CONFIG);
+    translateY.value = withSpring(
+      -currentIndex * cardHeightShared.value,
+      SPRING_CONFIG,
+    );
     activeIndex.value = currentIndex;
-  }, [currentIndex, translateY, activeIndex]);
+  }, [currentIndex, translateY, activeIndex, cardHeightShared]);
 
   const triggerHaptic = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -76,6 +101,7 @@ export function VocabPager<T>({
     .onUpdate((event) => {
       "worklet";
       const newY = startY.value + event.translationY;
+      const height = cardHeightShared.value;
 
       // Add resistance at edges
       if (activeIndex.value === 0 && newY > 0) {
@@ -83,11 +109,11 @@ export function VocabPager<T>({
         translateY.value = newY * 0.3;
       } else if (
         activeIndex.value === data.length - 1 &&
-        newY < -activeIndex.value * CARD_HEIGHT
+        newY < -activeIndex.value * height
       ) {
         // Bottom edge - rubber band effect
-        const overflow = newY - -activeIndex.value * CARD_HEIGHT;
-        translateY.value = -activeIndex.value * CARD_HEIGHT + overflow * 0.3;
+        const overflow = newY - -activeIndex.value * height;
+        translateY.value = -activeIndex.value * height + overflow * 0.3;
       } else {
         translateY.value = newY;
       }
@@ -96,23 +122,22 @@ export function VocabPager<T>({
       "worklet";
       const velocity = event.velocityY;
       const distance = event.translationY;
+      const height = cardHeightShared.value;
+      const threshold = distanceThreshold.value;
 
       let targetIndex = activeIndex.value;
 
       // Determine direction based on velocity or distance
-      if (velocity < -VELOCITY_THRESHOLD || distance < -DISTANCE_THRESHOLD) {
+      if (velocity < -VELOCITY_THRESHOLD || distance < -threshold) {
         // Swipe up - next word
         targetIndex = Math.min(activeIndex.value + 1, data.length - 1);
-      } else if (
-        velocity > VELOCITY_THRESHOLD ||
-        distance > DISTANCE_THRESHOLD
-      ) {
+      } else if (velocity > VELOCITY_THRESHOLD || distance > threshold) {
         // Swipe down - previous word
         targetIndex = Math.max(activeIndex.value - 1, 0);
       }
 
       // Animate to target position
-      translateY.value = withSpring(-targetIndex * CARD_HEIGHT, SPRING_CONFIG);
+      translateY.value = withSpring(-targetIndex * height, SPRING_CONFIG);
 
       if (targetIndex !== activeIndex.value) {
         activeIndex.value = targetIndex;
@@ -142,7 +167,7 @@ export function VocabPager<T>({
                 key={keyExtractor(item, index)}
                 style={[
                   styles.card,
-                  { top: index * CARD_HEIGHT, height: CARD_HEIGHT },
+                  { top: index * cardHeight, height: cardHeight },
                 ]}
               />
             );
@@ -153,7 +178,7 @@ export function VocabPager<T>({
               key={keyExtractor(item, index)}
               style={[
                 styles.card,
-                { top: index * CARD_HEIGHT, height: CARD_HEIGHT },
+                { top: index * cardHeight, height: cardHeight },
               ]}
             >
               {renderItem(item, index)}

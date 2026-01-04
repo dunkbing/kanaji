@@ -1,5 +1,5 @@
 import { StyleSheet, View, TouchableOpacity, Animated } from "react-native";
-import { usePathname, useRouter } from "expo-router";
+import { Route, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useRef, useEffect } from "react";
@@ -23,7 +23,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: "pencil.and.outline",
     labelKey: "tabs.practice",
   },
-  { name: "random", path: "/random", icon: "sparkles", labelKey: "tabs.random" },
+  {
+    name: "random",
+    path: "/random",
+    icon: "sparkles",
+    labelKey: "tabs.random",
+  },
   {
     name: "search",
     path: "/search",
@@ -58,7 +63,7 @@ export function Sidebar({ width }: SidebarProps) {
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const borderColor = useThemeColor(
     { light: "#E5E7EB", dark: "#374151" },
-    "background"
+    "background",
   );
 
   useEffect(() => {
@@ -77,7 +82,7 @@ export function Sidebar({ width }: SidebarProps) {
   };
 
   const handlePress = (item: NavItem) => {
-    router.push(item.path as `/${string}`);
+    router.push(item.path as Route);
   };
 
   const toggleSidebar = () => {
