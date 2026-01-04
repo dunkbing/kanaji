@@ -42,7 +42,7 @@ export default function VocabWritingPracticeScreen() {
     vocabIds?: string;
     jlptLevel?: string;
   }>();
-  const { canvasSize } = useResponsive();
+  const { canvasSize, tabletTopPadding, tabletSpacing } = useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
@@ -306,7 +306,7 @@ export default function VocabWritingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
@@ -316,7 +316,7 @@ export default function VocabWritingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <ThemedText>{t("search.noResults")}</ThemedText>
         <Button
@@ -331,7 +331,7 @@ export default function VocabWritingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -351,7 +351,7 @@ export default function VocabWritingPracticeScreen() {
       {/* Main Content */}
       <View style={styles.content}>
         {/* Vocab Info */}
-        <View style={styles.vocabInfo}>
+        <View style={[styles.vocabInfo, { marginBottom: 8 + tabletSpacing }]}>
           <FuriganaText
             furigana={currentItem.vocab.furigana}
             textSize={24}
@@ -362,7 +362,7 @@ export default function VocabWritingPracticeScreen() {
         </View>
 
         {/* Character Progress Indicator */}
-        <View style={styles.charProgressContainer}>
+        <View style={[styles.charProgressContainer, { marginBottom: 8 + tabletSpacing }]}>
           {currentItem.characters.map((char, index) => {
             const isCurrentChar = index === currentCharIndex;
             const isCompleted = index < currentCharIndex;

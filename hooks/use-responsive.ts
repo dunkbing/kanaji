@@ -18,6 +18,7 @@ export interface ResponsiveConfig {
   // Spacing
   contentPadding: number;
   tabletTopPadding: number;
+  tabletSpacing: number;
   // Navigation
   sidebarWidth: number;
 }
@@ -44,6 +45,7 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
     // Spacing
     contentPadding: isTablet ? 24 : 16,
     tabletTopPadding: isTablet ? 24 : 0,
+    tabletSpacing: isTablet ? 24 : 0,
     // Navigation
     sidebarWidth: SIDEBAR_WIDTH,
   };

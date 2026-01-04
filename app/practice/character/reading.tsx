@@ -19,6 +19,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import i18n from "@/i18n";
 import { fsrs } from "@/lib/fsrs";
@@ -65,6 +66,7 @@ export default function ReadingPracticeScreen() {
     { light: "#F3F4F6", dark: "#374151" },
     "background",
   );
+  const { tabletTopPadding, tabletSpacing } = useResponsive();
 
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ["50%"], []);
@@ -229,7 +231,7 @@ export default function ReadingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
@@ -239,7 +241,7 @@ export default function ReadingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <ThemedText>No practice items available</ThemedText>
         <Button
@@ -259,7 +261,7 @@ export default function ReadingPracticeScreen() {
       : currentItem.meanings;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -282,7 +284,7 @@ export default function ReadingPracticeScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         {/* Character Display */}
-        <View style={styles.characterContainer}>
+        <View style={[styles.characterContainer, { marginVertical: 20 + tabletSpacing }]}>
           <Text style={[styles.character, { color: textColor }]}>
             {currentItem.character}
           </Text>
@@ -290,7 +292,7 @@ export default function ReadingPracticeScreen() {
 
         {/* Answer Section */}
         {showAnswer && (
-          <View style={styles.answerSection}>
+          <View style={[styles.answerSection, { marginBottom: 16 + tabletSpacing }]}>
             {/* Meanings */}
             <ThemedText style={styles.meaningsText}>
               {displayMeanings.slice(0, 4).join(", ")}

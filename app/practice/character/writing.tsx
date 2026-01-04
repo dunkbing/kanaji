@@ -64,7 +64,7 @@ export default function WritingPracticeScreen() {
     character?: string;
     characters?: string;
   }>();
-  const { canvasSize } = useResponsive();
+  const { canvasSize, tabletTopPadding, tabletSpacing } = useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -299,7 +299,7 @@ export default function WritingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
@@ -309,7 +309,7 @@ export default function WritingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <ThemedText>No practice items available</ThemedText>
         <Button
@@ -324,7 +324,7 @@ export default function WritingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -344,7 +344,7 @@ export default function WritingPracticeScreen() {
       {/* Main Content */}
       <View style={styles.content}>
         {/* Character Info */}
-        <View style={styles.characterInfo}>
+        <View style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}>
           <ThemedText type="title" style={styles.meaning}>
             {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
               ? currentItem.meaningsVi
@@ -360,22 +360,24 @@ export default function WritingPracticeScreen() {
         </View>
 
         {/* Writing Canvas with Stroke Evaluator */}
-        <StrokeEvaluator
-          ref={evaluatorRef}
-          key={`${currentItem.character}-${currentIndex}`}
-          strokes={currentItem.strokes}
-          character={currentItem.character}
-          size={canvasSize}
-          onComplete={handleCharacterComplete}
-          showHintButton={!isCharacterComplete}
-          showAnswerButton={!isCharacterComplete}
-        />
+        <View style={{ marginBottom: tabletSpacing }}>
+          <StrokeEvaluator
+            ref={evaluatorRef}
+            key={`${currentItem.character}-${currentIndex}`}
+            strokes={currentItem.strokes}
+            character={currentItem.character}
+            size={canvasSize}
+            onComplete={handleCharacterComplete}
+            showHintButton={!isCharacterComplete}
+            showAnswerButton={!isCharacterComplete}
+          />
+        </View>
 
         {/* Words Button */}
         {currentItem.words.length > 0 && (
           <TouchableOpacity
             onPress={() => bottomSheetRef.current?.snapToIndex(0)}
-            style={styles.wordsButton}
+            style={[styles.wordsButton, { marginTop: tabletSpacing }]}
           >
             <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
               {t("kanji.words")} ({currentItem.words.length})
@@ -385,7 +387,7 @@ export default function WritingPracticeScreen() {
 
         {/* SRS Rating Buttons */}
         {isCharacterComplete && (
-          <View style={styles.srsContainer}>
+          <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
             <Button
               title={t("common.retry")}
               onPress={handleRetry}

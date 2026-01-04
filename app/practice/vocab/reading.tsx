@@ -9,6 +9,7 @@ import * as wanakana from "wanakana";
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import { useAppStore } from "@/store";
 import { fsrs } from "@/lib/fsrs";
@@ -162,6 +163,7 @@ export default function VocabReadingPracticeScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
+  const { tabletTopPadding, tabletSpacing } = useResponsive();
 
   const [practiceData, setPracticeData] = useState<VocabPracticeItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -365,7 +367,7 @@ export default function VocabReadingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("common.loading")}</ThemedText>
@@ -376,7 +378,7 @@ export default function VocabReadingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor }]}
+        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("search.noResults")}</ThemedText>
@@ -392,7 +394,7 @@ export default function VocabReadingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
       <Stack.Screen
         options={{
           title: t("practice.vocab"),
@@ -419,7 +421,7 @@ export default function VocabReadingPracticeScreen() {
       {/* Main Content */}
       <View style={styles.content}>
         {/* Word Display */}
-        <View style={styles.wordContainer}>
+        <View style={[styles.wordContainer, { marginBottom: 8 + tabletSpacing }]}>
           <View style={styles.wordRow}>
             {currentItem.displaySegments.map((segment, idx) => (
               <View key={idx} style={styles.segmentContainer}>
@@ -464,7 +466,7 @@ export default function VocabReadingPracticeScreen() {
         <View style={styles.spacer} />
 
         {/* Options Grid (2 columns, 4 rows) */}
-        <View style={styles.optionsGrid}>
+        <View style={[styles.optionsGrid, { marginBottom: 16 + tabletSpacing }]}>
           {currentItem.options.map((option, index) => (
             <TouchableOpacity
               key={index}
