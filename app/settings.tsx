@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -9,14 +9,19 @@ import {
   Linking,
   Platform,
   Alert,
+  Modal,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import {
+  useThemeColor,
+  useEffectiveColorScheme,
+} from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
 import { useAppStore, type ThemeMode } from "@/store";
 import {
@@ -25,12 +30,24 @@ import {
   type SupportedLanguage,
 } from "@/i18n";
 import { performFullSync, isICloudSyncAvailable } from "@/lib/icloud-sync";
+import {
+  requestNotificationPermissions,
+  scheduleDailyReminder,
+  cancelDailyReminder,
+  formatTime,
+} from "@/lib/notifications";
 
 export default function SettingsScreen() {
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const { t } = useTranslation();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const colorScheme = useEffectiveColorScheme();
+  const cardBgColor = useThemeColor(
+    { light: "#FFFFFF", dark: "#1C1C1E" },
+    "background",
+  );
 
   const {
     theme,
@@ -38,6 +55,9 @@ export default function SettingsScreen() {
     soundEnabled,
     hapticsEnabled,
     iCloudSyncEnabled,
+    notificationsEnabled,
+    reminderHour,
+    reminderMinute,
     newCardsPerDay,
     reviewsPerDay,
     setTheme,
@@ -45,7 +65,21 @@ export default function SettingsScreen() {
     setSoundEnabled,
     setHapticsEnabled,
     setICloudSyncEnabled,
+    setNotificationsEnabled,
+    setReminderTime,
   } = useAppStore();
+
+  // Schedule/cancel notification when settings change
+  useEffect(() => {
+    if (notificationsEnabled) {
+      scheduleDailyReminder(
+        reminderHour,
+        reminderMinute,
+        t("settings.notificationTitle"),
+        t("settings.notificationBody"),
+      );
+    }
+  }, [notificationsEnabled, reminderHour, reminderMinute, t]);
 
   const handleLanguageChange = async (lang: SupportedLanguage) => {
     setLanguage(lang);
@@ -93,6 +127,55 @@ export default function SettingsScreen() {
       }
     } else {
       setICloudSyncEnabled(false);
+    }
+  };
+
+  const handleNotificationsChange = async (enabled: boolean) => {
+    if (enabled) {
+      const granted = await requestNotificationPermissions();
+      if (!granted) {
+        Alert.alert(
+          t("settings.notifications"),
+          t("settings.notificationPermissionDenied"),
+          [{ text: "OK" }],
+        );
+        return;
+      }
+
+      setNotificationsEnabled(true);
+      await scheduleDailyReminder(
+        reminderHour,
+        reminderMinute,
+        t("settings.notificationTitle"),
+        t("settings.notificationBody"),
+      );
+    } else {
+      setNotificationsEnabled(false);
+      await cancelDailyReminder();
+    }
+  };
+
+  const handleTimeChange = async (
+    _event: unknown,
+    selectedDate: Date | undefined,
+  ) => {
+    if (Platform.OS === "android") {
+      setShowTimePicker(false);
+    }
+
+    if (selectedDate) {
+      const hour = selectedDate.getHours();
+      const minute = selectedDate.getMinutes();
+      setReminderTime(hour, minute);
+
+      if (notificationsEnabled) {
+        await scheduleDailyReminder(
+          hour,
+          minute,
+          t("settings.notificationTitle"),
+          t("settings.notificationBody"),
+        );
+      }
     }
   };
 
@@ -257,6 +340,97 @@ export default function SettingsScreen() {
             />
           </Card>
         </View>
+
+        {/* Notifications */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.notifications")}
+          </ThemedText>
+          <Card variant="outlined">
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.notifications")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.notificationsDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={notificationsEnabled}
+                onValueChange={handleNotificationsChange}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            {notificationsEnabled && (
+              <TouchableOpacity
+                style={styles.settingRow}
+                onPress={() => setShowTimePicker(true)}
+              >
+                <ThemedText>{t("settings.reminderTime")}</ThemedText>
+                <ThemedText style={[styles.settingValue, { color: tintColor }]}>
+                  {formatTime(reminderHour, reminderMinute)}
+                </ThemedText>
+              </TouchableOpacity>
+            )}
+          </Card>
+        </View>
+
+        {/* Time Picker Modal for iOS */}
+        {Platform.OS === "ios" && (
+          <Modal
+            visible={showTimePicker}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setShowTimePicker(false)}
+          >
+            <View style={styles.pickerModalOverlay}>
+              <View
+                style={[
+                  styles.pickerModalContent,
+                  { backgroundColor: cardBgColor },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.pickerModalHeader,
+                    {
+                      borderBottomColor:
+                        colorScheme === "dark" ? "#3A3A3C" : "#E5E7EB",
+                    },
+                  ]}
+                >
+                  <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                    <Text
+                      style={[styles.pickerModalButton, { color: tintColor }]}
+                    >
+                      {t("common.done")}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
+                  mode="time"
+                  display="spinner"
+                  onChange={handleTimeChange}
+                  themeVariant={colorScheme}
+                  accentColor={tintColor}
+                />
+              </View>
+            </View>
+          </Modal>
+        )}
+
+        {/* Time Picker for Android */}
+        {Platform.OS === "android" && showTimePicker && (
+          <DateTimePicker
+            value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
+            mode="time"
+            display="default"
+            onChange={handleTimeChange}
+            themeVariant={colorScheme}
+            accentColor={tintColor}
+          />
+        )}
 
         {/* Preferences */}
         <View style={styles.section}>
@@ -457,5 +631,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     opacity: 0.6,
     marginTop: 2,
+  },
+  settingLabelContainer: {
+    flex: 1,
+  },
+  pickerModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
+  },
+  pickerModalContent: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingBottom: 34,
+  },
+  pickerModalHeader: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  pickerModalButton: {
+    fontSize: 17,
+    fontWeight: "600",
   },
 });

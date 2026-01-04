@@ -13,6 +13,11 @@ interface AppState {
   hapticsEnabled: boolean;
   iCloudSyncEnabled: boolean;
 
+  // Notification settings
+  notificationsEnabled: boolean;
+  reminderHour: number;
+  reminderMinute: number;
+
   // Daily limits
   newCardsPerDay: number;
   reviewsPerDay: number;
@@ -27,6 +32,8 @@ interface AppState {
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setICloudSyncEnabled: (enabled: boolean) => void;
+  setNotificationsEnabled: (enabled: boolean) => void;
+  setReminderTime: (hour: number, minute: number) => void;
   setNewCardsPerDay: (count: number) => void;
   setReviewsPerDay: (count: number) => void;
   setInitialized: (initialized: boolean) => void;
@@ -42,6 +49,9 @@ export const useAppStore = create<AppState>()(
       soundEnabled: true,
       hapticsEnabled: true,
       iCloudSyncEnabled: false,
+      notificationsEnabled: false,
+      reminderHour: 20, // Default: 8:00 PM
+      reminderMinute: 0,
       newCardsPerDay: 20,
       reviewsPerDay: 100,
       isInitialized: false,
@@ -53,6 +63,8 @@ export const useAppStore = create<AppState>()(
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
+      setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
+      setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
       setReviewsPerDay: (reviewsPerDay) => set({ reviewsPerDay }),
       setInitialized: (isInitialized) => set({ isInitialized }),
@@ -67,6 +79,9 @@ export const useAppStore = create<AppState>()(
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
         iCloudSyncEnabled: state.iCloudSyncEnabled,
+        notificationsEnabled: state.notificationsEnabled,
+        reminderHour: state.reminderHour,
+        reminderMinute: state.reminderMinute,
         newCardsPerDay: state.newCardsPerDay,
         reviewsPerDay: state.reviewsPerDay,
       }),
