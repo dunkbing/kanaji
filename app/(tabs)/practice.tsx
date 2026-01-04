@@ -6,7 +6,7 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Route, useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle } from "react-native-svg";
 
@@ -22,7 +22,6 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
-import { AdNative } from "@/components/ad-native";
 import { usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
@@ -377,7 +376,7 @@ export default function PracticeScreen() {
       router.push(
         `${practiceRoute}?deckId=${deckId}&vocabIds=${encodeURIComponent(
           filteredIds.join(","),
-        )}`,
+        )}` as Route,
       );
     } catch (error) {
       console.error("Failed to start vocab practice:", error);
@@ -710,9 +709,6 @@ export default function PracticeScreen() {
                 </ThemedText>
               </Card>
             )}
-
-            {/* Native Ad */}
-            <AdNative variant="card" />
           </>
         ) : (
           <>
@@ -983,9 +979,6 @@ export default function PracticeScreen() {
                 </ThemedText>
               </Card>
             )}
-
-            {/* Native Ad */}
-            <AdNative variant="card" />
 
             {/* Quick Practice Section */}
             <ThemedText type="subtitle" style={styles.vocabSectionTitle}>

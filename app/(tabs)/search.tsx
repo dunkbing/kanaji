@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
 
 import { ThemedText } from "@/components/themed-text";
-import { AdBanner } from "@/components/ad-banner";
 import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
@@ -41,7 +40,8 @@ export default function SearchScreen() {
   const tintColor = useThemeColor({}, "tint");
 
   // Calculate responsive card width based on columns (accounting for gap)
-  const resultCardWidth = `${Math.floor(100 / searchGridColumns) - 2}%` as const;
+  const resultCardWidth =
+    `${Math.floor(100 / searchGridColumns) - 2}%` as const;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<KanjiSearchResult[]>([]);
@@ -275,9 +275,6 @@ export default function SearchScreen() {
             </View>
           </View>
         )}
-
-        {/* Banner Ad */}
-        <AdBanner style={styles.adBanner} />
       </ScrollView>
     </View>
   );
