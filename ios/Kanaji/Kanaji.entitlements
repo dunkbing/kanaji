@@ -18,5 +18,9 @@
     </array>
     <key>com.apple.developer.ubiquity-kvstore-identifier</key>
     <string>$(TeamIdentifierPrefix)kanaji.db99.dev.kanajiIOS</string>
+    <key>com.apple.security.application-groups</key>
+    <array>
+      <string>group.kanaji.db99.dev.kanajiIOS</string>
+    </array>
   </dict>
 </plist>

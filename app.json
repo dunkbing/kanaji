@@ -10,6 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
+      "appleTeamId": "2SY55TFJ22",
       "buildNumber": "1",
       "bundleIdentifier": "kanaji.db99.dev.kanajiIOS",
       "usesIcloudStorage": true,
@@ -18,7 +19,10 @@
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
         "com.apple.developer.icloud-services": ["CloudKit"],
-        "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)kanaji.db99.dev.kanajiIOS"
+        "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)kanaji.db99.dev.kanajiIOS",
+        "com.apple.security.application-groups": [
+          "group.kanaji.db99.dev.kanajiIOS"
+        ]
       }
     },
     "android": {
@@ -114,7 +118,8 @@
         }
       ],
       "expo-asset",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,
