@@ -7,6 +7,7 @@ import {
   Image,
   ActivityIndicator,
   ViewStyle,
+  Platform,
 } from "react-native";
 import {
   NativeAd,
@@ -22,7 +23,9 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 
 const NATIVE_AD_UNIT_ID = __DEV__
   ? TestIds.NATIVE
-  : "ca-app-pub-5895413516232256/2757053448";
+  : Platform.OS === "android"
+    ? "ca-app-pub-5895413516232256/3193994105"
+    : "ca-app-pub-5895413516232256/2757053448";
 
 interface AdNativeProps {
   variant?: "default" | "card";

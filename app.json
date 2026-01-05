@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kanaji",
     "slug": "kanaji",
-    "version": "1.1.6",
+    "version": "1.1.7",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
@@ -50,7 +50,7 @@
       [
         "react-native-google-mobile-ads",
         {
-          "androidAppId": "ca-app-pub-5895413516232256~6704284734",
+          "androidAppId": "ca-app-pub-5895413516232256~2608010051",
           "iosAppId": "ca-app-pub-5895413516232256~6704284734",
           "skAdNetworkItems": [
             "cstr6suwn9.skadnetwork",

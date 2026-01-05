@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import {
   BannerAd,
   BannerAdSize,
@@ -8,7 +8,9 @@ import { usePurchaseStore } from "@/store";
 
 const BANNER_AD_UNIT_ID = __DEV__
   ? TestIds.ADAPTIVE_BANNER
-  : "ca-app-pub-5895413516232256/8368989693";
+  : Platform.OS === "android"
+    ? "ca-app-pub-5895413516232256/9111523433"
+    : "ca-app-pub-5895413516232256/8368989693";
 
 interface AdBannerProps {
   style?: object;
