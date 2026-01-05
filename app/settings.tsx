@@ -490,6 +490,10 @@ export default function SettingsScreen() {
                   Linking.openURL(
                     "https://apps.apple.com/app/id6746691565?action=write-review",
                   );
+                } else if (Platform.OS === "android") {
+                  Linking.openURL(
+                    "https://play.google.com/store/apps/details?id=kanaji.db99.dev",
+                  );
                 }
               }}
             />
