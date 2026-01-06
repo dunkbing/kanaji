@@ -21,6 +21,7 @@ import {
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { performFullSync } from "@/lib/icloud-sync";
+import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
 
 SplashScreen.setOptions({
   fade: true,
@@ -84,6 +85,11 @@ export default function RootLayout() {
 
         // Seed default decks with characters (after both DBs are ready)
         void seedDefaultDecks();
+
+        // Sync database to App Group for widget (iOS only)
+        if (Platform.OS === "ios") {
+          void syncWidgetDatabase();
+        }
 
         // iCloud sync on launch (if enabled)
         if (Platform.OS === "ios" && iCloudSyncEnabled) {
