@@ -398,13 +398,16 @@ export const getExpressionsContainingCharacter = async (
     expression: string;
     kana_expression: string | null;
     furigana: string | null;
-    meaning: string;
-    meaning_vi: string;
+    meanings: string;
+    meanings_vi: string;
   }>(
-    `SELECT DISTINCT er.expression_id, er.expression, er.kana_expression, er.furigana, em.meaning, em.meaning_vi
+    `SELECT er.expression_id, er.expression, er.kana_expression, er.furigana,
+            GROUP_CONCAT(em.meaning, '; ') as meanings,
+            GROUP_CONCAT(em.meaning_vi, '; ') as meanings_vi
      FROM expression_reading er
      JOIN expression_meaning em ON er.expression_id = em.expression_id
      WHERE er.expression LIKE ? AND er.expression != ?
+     GROUP BY er.expression_id
      ORDER BY LENGTH(er.expression) ASC
      LIMIT ?`,
     [`%${character}%`, character, limit],
@@ -415,8 +418,8 @@ export const getExpressionsContainingCharacter = async (
     expression: r.expression,
     reading: r.kana_expression || "",
     furigana: parseFurigana(r.furigana),
-    meaning: r.meaning,
-    meaningVi: r.meaning_vi,
+    meaning: r.meanings,
+    meaningVi: r.meanings_vi,
   }));
 };
 
@@ -788,7 +791,10 @@ export const getKanjiDecomposition = async (
           const selectedEnd = selected.start_stroke + selected.strokes_count;
           // Check for overlap
           if (
-            !(radicalEnd <= selected.start_stroke || radical.start_stroke >= selectedEnd)
+            !(
+              radicalEnd <= selected.start_stroke ||
+              radical.start_stroke >= selectedEnd
+            )
           ) {
             // They overlap - keep the larger one
             if (radical.strokes_count > selected.strokes_count) {
@@ -812,7 +818,11 @@ export const getKanjiDecomposition = async (
     // Build children recursively
     const children: DecompositionNode[] = [];
     for (const child of directChildren) {
-      const childNode = await buildTree(child.radical, depth + 1, new Set(visited));
+      const childNode = await buildTree(
+        child.radical,
+        depth + 1,
+        new Set(visited),
+      );
       children.push(childNode);
     }
 

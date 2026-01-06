@@ -13,6 +13,7 @@ import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
+import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
@@ -180,6 +181,30 @@ export default function KanjiDetailScreen() {
               <ThemedText>▶ {t("practice.strokeOrder")}</ThemedText>
             </TouchableOpacity>
           )}
+
+          {/* Actions */}
+          <View style={styles.actions}>
+            <Button
+              title={t("kanji.addToDeck")}
+              onPress={() => {}}
+              variant="outline"
+              size="medium"
+              style={styles.actionButton}
+            />
+            {kanjiData.strokes.length > 0 && (
+              <Button
+                title={t("kanji.practiceThis")}
+                onPress={() =>
+                  router.push(
+                    `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
+                  )
+                }
+                variant="primary"
+                size="medium"
+                style={styles.actionButton}
+              />
+            )}
+          </View>
         </View>
 
         {/* Meanings */}
@@ -284,16 +309,24 @@ export default function KanjiDetailScreen() {
             </ThemedText>
             {expressions.map((word, index) => (
               <View key={index} style={styles.wordItem}>
-                <View style={styles.wordRow}>
-                  <Text style={[styles.wordExpression, { color: textColor }]}>
-                    {word.expression}
-                  </Text>
-                  {word.reading && (
-                    <ThemedText style={styles.wordReading}>
-                      {word.reading}
-                    </ThemedText>
-                  )}
-                </View>
+                {word.furigana ? (
+                  <FuriganaText
+                    furigana={word.furigana}
+                    textSize={18}
+                    annotationSize={10}
+                  />
+                ) : (
+                  <View style={styles.wordRow}>
+                    <Text style={[styles.wordExpression, { color: textColor }]}>
+                      {word.expression}
+                    </Text>
+                    {word.reading && (
+                      <ThemedText style={styles.wordReading}>
+                        {word.reading}
+                      </ThemedText>
+                    )}
+                  </View>
+                )}
                 <ThemedText style={styles.wordMeaning}>
                   {i18n.language === "vi" && word.meaningVi
                     ? word.meaningVi
@@ -303,30 +336,6 @@ export default function KanjiDetailScreen() {
             ))}
           </Card>
         )}
-
-        {/* Actions */}
-        <View style={styles.actions}>
-          <Button
-            title={t("kanji.addToDeck")}
-            onPress={() => {}}
-            variant="outline"
-            size="medium"
-            style={styles.actionButton}
-          />
-          {kanjiData.strokes.length > 0 && (
-            <Button
-              title={t("kanji.practiceThis")}
-              onPress={() =>
-                router.push(
-                  `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
-                )
-              }
-              variant="primary"
-              size="medium"
-              style={styles.actionButton}
-            />
-          )}
-        </View>
 
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
@@ -441,7 +450,8 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     gap: 12,
-    marginTop: 8,
+    marginTop: 16,
+    width: "100%",
   },
   actionButton: {
     flex: 1,
