@@ -470,22 +470,6 @@ export default function HomeScreen() {
             </ThemedText>
           </View>
           <View style={styles.headerButtons}>
-            {!isPremium && (
-              <TouchableOpacity
-                style={[
-                  styles.premiumButton,
-                  { backgroundColor: `${tintColor}15` },
-                ]}
-                onPress={() => setShowPaywall(true)}
-              >
-                <Text style={styles.premiumButtonIcon}>⭐</Text>
-                <ThemedText
-                  style={[styles.premiumButtonText, { color: tintColor }]}
-                >
-                  {t("settings.getPremium")}
-                </ThemedText>
-              </TouchableOpacity>
-            )}
             <TouchableOpacity
               style={styles.settingsButton}
               onPress={() => setShowBugReportModal(true)}
@@ -500,6 +484,24 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Get Premium Button */}
+        {!isPremium && (
+          <TouchableOpacity
+            style={[
+              styles.premiumButton,
+              { backgroundColor: `${tintColor}15` },
+            ]}
+            onPress={() => setShowPaywall(true)}
+          >
+            <Text style={styles.premiumButtonIcon}>⭐</Text>
+            <ThemedText
+              style={[styles.premiumButtonText, { color: tintColor }]}
+            >
+              {t("settings.getPremium")}
+            </ThemedText>
+          </TouchableOpacity>
+        )}
 
         {/* Today's Progress */}
         <Card variant="elevated" style={styles.progressCard}>
@@ -1120,10 +1122,12 @@ const styles = StyleSheet.create({
   premiumButton: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    gap: 4,
+    paddingVertical: 12,
+    borderRadius: 12,
+    gap: 6,
+    marginBottom: 16,
   },
   premiumButtonIcon: {
     fontSize: 14,
