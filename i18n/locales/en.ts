@@ -214,7 +214,8 @@ export default {
     reminderTime: "Reminder Time",
     notificationTitle: "Time to practice!",
     notificationBody: "Don't break your streak. Take a few minutes to review.",
-    notificationPermissionDenied: "Please enable notifications in Settings to receive reminders.",
+    notificationPermissionDenied:
+      "Please enable notifications in Settings to receive reminders.",
     sound: "Sound Effects",
     haptics: "Haptic Feedback",
     iCloudSync: "iCloud Sync",
@@ -254,9 +255,8 @@ export default {
   paywall: {
     title: "Unlock Premium",
     subtitle: "Get the full Kanaji experience",
-    featureNoAds: "Remove all ads",
+    featureNoAds: "Remove banner ads",
     featureUnlimitedDecks: "Unlimited custom decks",
-    featureAllFeatures: "Access all features",
     featureSupportDev: "Buy the dev some bread",
     lifetimePrice: "Lifetime access for {{price}}",
     purchaseButton: "Purchase Now",

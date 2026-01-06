@@ -118,7 +118,6 @@ export function PaywallModal() {
                   icon="📚"
                   text={t("paywall.featureUnlimitedDecks")}
                 />
-                <FeatureItem icon="📊" text={t("paywall.featureAllFeatures")} />
                 <FeatureItem icon="🍞" text={t("paywall.featureSupportDev")} />
               </View>
 

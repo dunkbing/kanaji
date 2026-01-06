@@ -214,7 +214,8 @@ export default {
     reminderTime: "Giờ nhắc nhở",
     notificationTitle: "Đến giờ luyện tập!",
     notificationBody: "Đừng bỏ lỡ chuỗi ngày. Dành vài phút để ôn tập.",
-    notificationPermissionDenied: "Vui lòng bật thông báo trong Cài đặt để nhận nhắc nhở.",
+    notificationPermissionDenied:
+      "Vui lòng bật thông báo trong Cài đặt để nhận nhắc nhở.",
     sound: "Âm thanh",
     haptics: "Phản hồi rung",
     iCloudSync: "Đồng bộ iCloud",
@@ -254,9 +255,8 @@ export default {
   paywall: {
     title: "Mở khóa Premium",
     subtitle: "Trải nghiệm đầy đủ Kanaji",
-    featureNoAds: "Xóa tất cả quảng cáo",
+    featureNoAds: "Xóa banner quảng cáo",
     featureUnlimitedDecks: "Không giới hạn bộ thẻ tùy chỉnh",
-    featureAllFeatures: "Truy cập tất cả tính năng",
     featureSupportDev: "Nuôi dev",
     lifetimePrice: "Truy cập vĩnh viễn với {{price}}",
     purchaseButton: "Mua ngay",

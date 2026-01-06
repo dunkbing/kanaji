@@ -214,7 +214,8 @@ export default {
     reminderTime: "リマインダー時刻",
     notificationTitle: "練習の時間です！",
     notificationBody: "連続記録を途切れさせないで。数分だけ復習しましょう。",
-    notificationPermissionDenied: "リマインダーを受け取るには、設定で通知を有効にしてください。",
+    notificationPermissionDenied:
+      "リマインダーを受け取るには、設定で通知を有効にしてください。",
     sound: "効果音",
     haptics: "触覚フィードバック",
     iCloudSync: "iCloud同期",
@@ -256,7 +257,6 @@ export default {
     subtitle: "Kanajiの完全な体験を得る",
     featureNoAds: "すべての広告を削除",
     featureUnlimitedDecks: "無制限のカスタムデッキ",
-    featureAllFeatures: "すべての機能にアクセス",
     featureSupportDev: "開発者にパンを買ってあげて",
     lifetimePrice: "{{price}}で永久アクセス",
     purchaseButton: "今すぐ購入",
