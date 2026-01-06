@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -10,6 +10,8 @@ import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -21,22 +23,36 @@ import { Card, Button } from "@/components/ui";
 import {
   getVocabById,
   getVocabSentences,
+  getAllVocabDecks,
+  addVocabDeckEntry,
   type VocabWord,
   type VocabSentence,
 } from "@/db";
+import type { VocabDeck } from "@/types";
 
 export default function VocabDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
+  const bottomSheetRef = useRef<BottomSheet>(null);
+
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const borderColor = useThemeColor({}, "border");
+  const sheetBgColor = useThemeColor(
+    { light: "#FFFFFF", dark: "#1F2937" },
+    "background",
+  );
+  const handleColor = useThemeColor(
+    { light: "#D1D5DB", dark: "#4B5563" },
+    "background",
+  );
 
   const [loading, setLoading] = useState(true);
   const [vocab, setVocab] = useState<VocabWord | null>(null);
   const [sentences, setSentences] = useState<VocabSentence[]>([]);
+  const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
 
   const loadVocabData = useCallback(async () => {
     if (!id) {
@@ -64,6 +80,28 @@ export default function VocabDetailScreen() {
   useEffect(() => {
     loadVocabData();
   }, [loadVocabData]);
+
+  // Open deck picker
+  const handleAddToDeck = useCallback(async () => {
+    const decks = await getAllVocabDecks();
+    setVocabDecks(decks);
+    bottomSheetRef.current?.expand();
+  }, []);
+
+  // Add to deck
+  const handleDeckSelect = useCallback(
+    async (deckId: number) => {
+      if (!vocab) return;
+
+      try {
+        await addVocabDeckEntry(deckId, vocab.id);
+        bottomSheetRef.current?.close();
+      } catch (error) {
+        console.error("Failed to add to deck:", error);
+      }
+    },
+    [vocab],
+  );
 
   if (loading) {
     return (
@@ -115,7 +153,7 @@ export default function VocabDetailScreen() {
   };
 
   return (
-    <>
+    <GestureHandlerRootView style={[styles.container, { backgroundColor }]}>
       <Stack.Screen
         options={{
           title: displayExpression,
@@ -123,7 +161,7 @@ export default function VocabDetailScreen() {
         }}
       />
       <ScrollView
-        style={[styles.container, { backgroundColor }]}
+        style={styles.container}
         contentContainerStyle={styles.content}
       >
         {/* Expression Display */}
@@ -144,6 +182,26 @@ export default function VocabDetailScreen() {
               {vocab.kanaExpression}
             </ThemedText>
           )}
+
+          {/* Actions */}
+          <View style={styles.actions}>
+            <Button
+              title={t("kanji.addToDeck")}
+              onPress={handleAddToDeck}
+              variant="outline"
+              size="medium"
+              style={styles.actionButton}
+            />
+            <Button
+              title={t("kanji.practiceThis")}
+              onPress={() =>
+                router.push(`/practice/vocab/reading?vocabIds=${vocab.id}`)
+              }
+              variant="primary"
+              size="medium"
+              style={styles.actionButton}
+            />
+          </View>
         </View>
 
         {/* Senses with Meanings */}
@@ -218,30 +276,56 @@ export default function VocabDetailScreen() {
           </Card>
         )}
 
-        {/* Actions */}
-        <View style={styles.actions}>
-          <Button
-            title={t("kanji.addToDeck")}
-            onPress={() => {}}
-            variant="outline"
-            size="medium"
-            style={styles.actionButton}
-          />
-          <Button
-            title={t("kanji.practiceThis")}
-            onPress={() =>
-              router.push(`/practice/vocab/reading?vocabIds=${vocab.id}`)
-            }
-            variant="primary"
-            size="medium"
-            style={styles.actionButton}
-          />
-        </View>
-
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
       </ScrollView>
-    </>
+
+      {/* Deck Picker Bottom Sheet */}
+      <BottomSheet
+        ref={bottomSheetRef}
+        index={-1}
+        snapPoints={["50%"]}
+        enablePanDownToClose
+        backgroundStyle={{ backgroundColor: sheetBgColor }}
+        handleIndicatorStyle={{ backgroundColor: handleColor }}
+      >
+        <View style={styles.sheetHeader}>
+          <ThemedText style={styles.sheetTitle}>
+            {t("kanji.addToDeck")}
+          </ThemedText>
+        </View>
+        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+          {vocabDecks.length === 0 ? (
+            <View style={styles.emptyDecks}>
+              <ThemedText style={styles.emptyDecksText}>
+                {t("decks.noVocabDecks")}
+              </ThemedText>
+              <Button
+                title={t("decks.createDeck")}
+                onPress={() => {
+                  bottomSheetRef.current?.close();
+                  router.push("/deck/create?type=vocab");
+                }}
+                variant="outline"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
+            </View>
+          ) : (
+            vocabDecks.map((deck) => (
+              <Button
+                key={deck.id}
+                title={deck.name}
+                onPress={() => handleDeckSelect(deck.id)}
+                variant="ghost"
+                size="medium"
+                style={styles.deckButton}
+              />
+            ))
+          )}
+        </BottomSheetScrollView>
+      </BottomSheet>
+    </GestureHandlerRootView>
   );
 }
 
@@ -323,12 +407,37 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     gap: 12,
-    marginTop: 8,
+    marginTop: 16,
+    width: "100%",
   },
   actionButton: {
     flex: 1,
   },
   adBanner: {
     marginTop: 24,
+  },
+  sheetHeader: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  sheetContent: {
+    padding: 16,
+  },
+  emptyDecks: {
+    alignItems: "center",
+    paddingVertical: 20,
+  },
+  emptyDecksText: {
+    opacity: 0.7,
+  },
+  deckButton: {
+    marginBottom: 8,
   },
 });

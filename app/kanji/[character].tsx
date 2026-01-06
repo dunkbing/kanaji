@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -11,6 +11,8 @@ import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
@@ -27,10 +29,12 @@ import {
   getCharacterStrokes,
   getExpressionsContainingCharacter,
   getKanjiDecomposition,
+  getAllLetterDecks,
+  addLetterDeckEntry,
   type ExpressionWord,
   type DecompositionNode,
 } from "@/db";
-import type { Kanji } from "@/types";
+import type { Kanji, LetterDeck } from "@/types";
 
 interface KanjiDetailData extends Kanji {
   strokes: string[];
@@ -41,10 +45,20 @@ export default function KanjiDetailScreen() {
   const router = useRouter();
   const { character } = useLocalSearchParams<{ character: string }>();
 
+  const bottomSheetRef = useRef<BottomSheet>(null);
+
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const cardBgColor = useThemeColor(
     { light: "#F3F4F6", dark: "#1F2937" },
+    "background",
+  );
+  const sheetBgColor = useThemeColor(
+    { light: "#FFFFFF", dark: "#1F2937" },
+    "background",
+  );
+  const handleColor = useThemeColor(
+    { light: "#D1D5DB", dark: "#4B5563" },
     "background",
   );
 
@@ -55,6 +69,7 @@ export default function KanjiDetailScreen() {
     null,
   );
   const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
+  const [letterDecks, setLetterDecks] = useState<LetterDeck[]>([]);
 
   const decodedCharacter = decodeURIComponent(character || "");
 
@@ -107,6 +122,28 @@ export default function KanjiDetailScreen() {
     loadKanjiData();
   }, [loadKanjiData]);
 
+  // Open deck picker
+  const handleAddToDeck = useCallback(async () => {
+    const decks = await getAllLetterDecks();
+    setLetterDecks(decks);
+    bottomSheetRef.current?.expand();
+  }, []);
+
+  // Add to deck
+  const handleDeckSelect = useCallback(
+    async (deckId: number) => {
+      if (!kanjiData) return;
+
+      try {
+        await addLetterDeckEntry(deckId, kanjiData.character);
+        bottomSheetRef.current?.close();
+      } catch (error) {
+        console.error("Failed to add to deck:", error);
+      }
+    },
+    [kanjiData],
+  );
+
   if (loading) {
     return (
       <SafeAreaView
@@ -154,7 +191,7 @@ export default function KanjiDetailScreen() {
   const hasMeanings = kanjiData.meanings.length > 0;
 
   return (
-    <>
+    <GestureHandlerRootView style={[styles.container, { backgroundColor }]}>
       <Stack.Screen
         options={{
           title: kanjiData.character,
@@ -162,7 +199,7 @@ export default function KanjiDetailScreen() {
         }}
       />
       <ScrollView
-        style={[styles.container, { backgroundColor }]}
+        style={styles.container}
         contentContainerStyle={styles.content}
       >
         {/* Kanji Display */}
@@ -186,7 +223,7 @@ export default function KanjiDetailScreen() {
           <View style={styles.actions}>
             <Button
               title={t("kanji.addToDeck")}
-              onPress={() => {}}
+              onPress={handleAddToDeck}
               variant="outline"
               size="medium"
               style={styles.actionButton}
@@ -350,7 +387,53 @@ export default function KanjiDetailScreen() {
           onClose={() => setShowStrokeAnimation(false)}
         />
       )}
-    </>
+
+      {/* Deck Picker Bottom Sheet */}
+      <BottomSheet
+        ref={bottomSheetRef}
+        index={-1}
+        snapPoints={["50%"]}
+        enablePanDownToClose
+        backgroundStyle={{ backgroundColor: sheetBgColor }}
+        handleIndicatorStyle={{ backgroundColor: handleColor }}
+      >
+        <View style={styles.sheetHeader}>
+          <ThemedText style={styles.sheetTitle}>
+            {t("kanji.addToDeck")}
+          </ThemedText>
+        </View>
+        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+          {letterDecks.length === 0 ? (
+            <View style={styles.emptyDecks}>
+              <ThemedText style={styles.emptyDecksText}>
+                {t("decks.emptyDeck")}
+              </ThemedText>
+              <Button
+                title={t("decks.createDeck")}
+                onPress={() => {
+                  bottomSheetRef.current?.close();
+                  router.push("/deck/create");
+                }}
+                variant="outline"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
+            </View>
+          ) : (
+            letterDecks.map((deck) => (
+              <Button
+                key={deck.id}
+                title={deck.name}
+                onPress={() => handleDeckSelect(deck.id)}
+                variant="ghost"
+                size="medium"
+                style={styles.deckButton}
+              />
+            ))
+          )}
+        </BottomSheetScrollView>
+      </BottomSheet>
+    </GestureHandlerRootView>
   );
 }
 
@@ -458,5 +541,29 @@ const styles = StyleSheet.create({
   },
   adBanner: {
     marginTop: 24,
+  },
+  sheetHeader: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  sheetContent: {
+    padding: 16,
+  },
+  emptyDecks: {
+    alignItems: "center",
+    paddingVertical: 20,
+  },
+  emptyDecksText: {
+    opacity: 0.7,
+  },
+  deckButton: {
+    marginBottom: 8,
   },
 });
