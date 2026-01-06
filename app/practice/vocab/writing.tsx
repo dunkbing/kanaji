@@ -193,14 +193,14 @@ export default function VocabWritingPracticeScreen() {
   const handleCharacterComplete = (totalMistakes: number) => {
     setMistakes((prev) => prev + totalMistakes);
     setIsCharacterComplete(true);
-  };
 
-  // Move to next character in the word
-  const handleNextCharacter = () => {
-    if (currentCharIndex < currentItem.characters.length - 1) {
-      setCurrentCharIndex((prev) => prev + 1);
-      setIsCharacterComplete(false);
-      evaluatorRef.current?.clear();
+    // Auto-advance to next character after a short delay (if not the last character)
+    if (currentCharIndex < (currentItem?.characters.length || 0) - 1) {
+      setTimeout(() => {
+        setCurrentCharIndex((prev) => prev + 1);
+        setIsCharacterComplete(false);
+        evaluatorRef.current?.clear();
+      }, 600);
     }
   };
 
@@ -306,7 +306,11 @@ export default function VocabWritingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
@@ -316,7 +320,11 @@ export default function VocabWritingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <ThemedText>{t("search.noResults")}</ThemedText>
         <Button
@@ -331,7 +339,12 @@ export default function VocabWritingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor, paddingTop: tabletTopPadding },
+      ]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -362,7 +375,12 @@ export default function VocabWritingPracticeScreen() {
         </View>
 
         {/* Character Progress Indicator */}
-        <View style={[styles.charProgressContainer, { marginBottom: 8 + tabletSpacing }]}>
+        <View
+          style={[
+            styles.charProgressContainer,
+            { marginBottom: 8 + tabletSpacing },
+          ]}
+        >
           {currentItem.characters.map((char, index) => {
             const isCurrentChar = index === currentCharIndex;
             const isCompleted = index < currentCharIndex;
@@ -450,35 +468,23 @@ export default function VocabWritingPracticeScreen() {
           )}
         </View>
 
-        {/* Next Character / SRS Buttons */}
-        {hasStrokes && isCharacterComplete && (
-          <>
-            {currentCharIndex < currentItem.characters.length - 1 ? (
-              <Button
-                title={t("common.next")}
-                onPress={handleNextCharacter}
-                variant="primary"
-                size="small"
-                style={{ marginTop: 8 }}
-              />
-            ) : (
-              <View style={styles.srsContainer}>
-                <Button
-                  title={t("common.retry")}
-                  onPress={handleRetry}
-                  variant="ghost"
-                  size="small"
-                  style={styles.retryButton}
-                />
-                <SrsRatingButtons
-                  character={`vocab_${currentItem.vocab.id}`}
-                  practiceType={PRACTICE_TYPE_VOCAB_WRITING}
-                  onRatingSelect={handleRatingSelect}
-                  card={currentCard}
-                />
-              </View>
-            )}
-          </>
+        {/* SRS Buttons (only shown after last character is complete) */}
+        {hasStrokes && isVocabComplete && (
+          <View style={styles.srsContainer}>
+            <Button
+              title={t("common.retry")}
+              onPress={handleRetry}
+              variant="ghost"
+              size="small"
+              style={styles.retryButton}
+            />
+            <SrsRatingButtons
+              character={`vocab_${currentItem.vocab.id}`}
+              practiceType={PRACTICE_TYPE_VOCAB_WRITING}
+              onRatingSelect={handleRatingSelect}
+              card={currentCard}
+            />
+          </View>
         )}
       </View>
 
