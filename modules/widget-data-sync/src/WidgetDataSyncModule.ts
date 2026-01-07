@@ -1,3 +1,21 @@
 import { requireNativeModule } from "expo-modules-core";
+import { Platform } from "react-native";
 
-export default requireNativeModule("WidgetDataSync");
+declare class WidgetDataSyncModuleType {
+  syncDatabase(): Promise<boolean>;
+  refreshWidget(): void;
+  isDatabaseSynced(): boolean;
+  getAppGroupPath(): string | null;
+}
+
+const WidgetDataSyncModule =
+  Platform.OS === "ios"
+    ? requireNativeModule<WidgetDataSyncModuleType>("WidgetDataSync")
+    : ({
+        syncDatabase: async () => false,
+        refreshWidget: () => {},
+        isDatabaseSynced: () => false,
+        getAppGroupPath: () => null,
+      } as WidgetDataSyncModuleType);
+
+export default WidgetDataSyncModule;
