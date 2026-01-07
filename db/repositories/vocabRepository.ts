@@ -161,6 +161,35 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
   };
 };
 
+// Get vocabulary word by expression (kanji form)
+export const getVocabByExpression = async (
+  expression: string,
+): Promise<{ id: number } | null> => {
+  const db = await getAppDataDatabase();
+
+  // Look up by kanji reading first
+  const kanjiMatch = await db.getFirstAsync<{ entry_id: number }>(
+    `SELECT entry_id FROM vocab_kanji_element WHERE reading = ? LIMIT 1`,
+    [expression],
+  );
+
+  if (kanjiMatch) {
+    return { id: kanjiMatch.entry_id };
+  }
+
+  // Fall back to kana reading
+  const kanaMatch = await db.getFirstAsync<{ entry_id: number }>(
+    `SELECT entry_id FROM vocab_kana_element WHERE reading = ? LIMIT 1`,
+    [expression],
+  );
+
+  if (kanaMatch) {
+    return { id: kanaMatch.entry_id };
+  }
+
+  return null;
+};
+
 // Get example sentences for a vocabulary word
 export const getVocabSentences = async (
   vocabId: number,

@@ -11,7 +11,6 @@ import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -19,40 +18,33 @@ import { PosChips } from "@/components/pos-chips";
 import { SentenceCard } from "@/components/sentence-card";
 import { FuriganaText } from "@/components/furigana-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Card, Button } from "@/components/ui";
+import {
+  Card,
+  Button,
+  DeckPickerBottomSheet,
+  type DeckPickerBottomSheetRef,
+} from "@/components/ui";
 import {
   getVocabById,
   getVocabSentences,
-  getAllVocabDecks,
-  addVocabDeckEntry,
   type VocabWord,
   type VocabSentence,
 } from "@/db";
-import type { VocabDeck } from "@/types";
 
 export default function VocabDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const borderColor = useThemeColor({}, "border");
-  const sheetBgColor = useThemeColor(
-    { light: "#FFFFFF", dark: "#1F2937" },
-    "background",
-  );
-  const handleColor = useThemeColor(
-    { light: "#D1D5DB", dark: "#4B5563" },
-    "background",
-  );
 
   const [loading, setLoading] = useState(true);
   const [vocab, setVocab] = useState<VocabWord | null>(null);
   const [sentences, setSentences] = useState<VocabSentence[]>([]);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
 
   const loadVocabData = useCallback(async () => {
     if (!id) {
@@ -82,26 +74,10 @@ export default function VocabDetailScreen() {
   }, [loadVocabData]);
 
   // Open deck picker
-  const handleAddToDeck = useCallback(async () => {
-    const decks = await getAllVocabDecks();
-    setVocabDecks(decks);
-    bottomSheetRef.current?.expand();
-  }, []);
-
-  // Add to deck
-  const handleDeckSelect = useCallback(
-    async (deckId: number) => {
-      if (!vocab) return;
-
-      try {
-        await addVocabDeckEntry(deckId, vocab.id);
-        bottomSheetRef.current?.close();
-      } catch (error) {
-        console.error("Failed to add to deck:", error);
-      }
-    },
-    [vocab],
-  );
+  const handleAddToDeck = useCallback(() => {
+    if (!vocab) return;
+    deckPickerRef.current?.openForVocab(vocab.id);
+  }, [vocab]);
 
   if (loading) {
     return (
@@ -281,50 +257,7 @@ export default function VocabDetailScreen() {
       </ScrollView>
 
       {/* Deck Picker Bottom Sheet */}
-      <BottomSheet
-        ref={bottomSheetRef}
-        index={-1}
-        snapPoints={["50%"]}
-        enablePanDownToClose
-        backgroundStyle={{ backgroundColor: sheetBgColor }}
-        handleIndicatorStyle={{ backgroundColor: handleColor }}
-      >
-        <View style={styles.sheetHeader}>
-          <ThemedText style={styles.sheetTitle}>
-            {t("kanji.addToDeck")}
-          </ThemedText>
-        </View>
-        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
-          {vocabDecks.length === 0 ? (
-            <View style={styles.emptyDecks}>
-              <ThemedText style={styles.emptyDecksText}>
-                {t("decks.noVocabDecks")}
-              </ThemedText>
-              <Button
-                title={t("decks.createDeck")}
-                onPress={() => {
-                  bottomSheetRef.current?.close();
-                  router.push("/deck/create?type=vocab");
-                }}
-                variant="outline"
-                size="small"
-                style={{ marginTop: 12 }}
-              />
-            </View>
-          ) : (
-            vocabDecks.map((deck) => (
-              <Button
-                key={deck.id}
-                title={deck.name}
-                onPress={() => handleDeckSelect(deck.id)}
-                variant="ghost"
-                size="medium"
-                style={styles.deckButton}
-              />
-            ))
-          )}
-        </BottomSheetScrollView>
-      </BottomSheet>
+      <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
   );
 }
@@ -415,29 +348,5 @@ const styles = StyleSheet.create({
   },
   adBanner: {
     marginTop: 24,
-  },
-  sheetHeader: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  sheetContent: {
-    padding: 16,
-  },
-  emptyDecks: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  emptyDecksText: {
-    opacity: 0.7,
-  },
-  deckButton: {
-    marginBottom: 8,
   },
 });

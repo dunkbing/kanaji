@@ -12,13 +12,18 @@ import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Card, Button } from "@/components/ui";
+import {
+  Card,
+  Button,
+  DeckPickerBottomSheet,
+  type DeckPickerBottomSheetRef,
+} from "@/components/ui";
 import {
   KanjiDisplay,
   AnimatedStrokeDisplay,
@@ -29,12 +34,11 @@ import {
   getCharacterStrokes,
   getExpressionsContainingCharacter,
   getKanjiDecomposition,
-  getAllLetterDecks,
-  addLetterDeckEntry,
+  getVocabByExpression,
   type ExpressionWord,
   type DecompositionNode,
 } from "@/db";
-import type { Kanji, LetterDeck } from "@/types";
+import type { Kanji } from "@/types";
 
 interface KanjiDetailData extends Kanji {
   strokes: string[];
@@ -45,20 +49,13 @@ export default function KanjiDetailScreen() {
   const router = useRouter();
   const { character } = useLocalSearchParams<{ character: string }>();
 
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
+  const tintColor = useThemeColor({}, "tint");
   const cardBgColor = useThemeColor(
     { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
-  const sheetBgColor = useThemeColor(
-    { light: "#FFFFFF", dark: "#1F2937" },
-    "background",
-  );
-  const handleColor = useThemeColor(
-    { light: "#D1D5DB", dark: "#4B5563" },
     "background",
   );
 
@@ -69,7 +66,6 @@ export default function KanjiDetailScreen() {
     null,
   );
   const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
-  const [letterDecks, setLetterDecks] = useState<LetterDeck[]>([]);
 
   const decodedCharacter = decodeURIComponent(character || "");
 
@@ -122,27 +118,22 @@ export default function KanjiDetailScreen() {
     loadKanjiData();
   }, [loadKanjiData]);
 
-  // Open deck picker
-  const handleAddToDeck = useCallback(async () => {
-    const decks = await getAllLetterDecks();
-    setLetterDecks(decks);
-    bottomSheetRef.current?.expand();
-  }, []);
+  // Open deck picker for character
+  const handleAddToDeck = useCallback(() => {
+    if (!kanjiData) return;
+    deckPickerRef.current?.openForCharacter(kanjiData.character);
+  }, [kanjiData]);
 
-  // Add to deck
-  const handleDeckSelect = useCallback(
-    async (deckId: number) => {
-      if (!kanjiData) return;
-
-      try {
-        await addLetterDeckEntry(deckId, kanjiData.character);
-        bottomSheetRef.current?.close();
-      } catch (error) {
-        console.error("Failed to add to deck:", error);
+  // Add word to vocab deck
+  const handleAddWordToDeck = useCallback((word: ExpressionWord) => {
+    return async () => {
+      // Try to find the vocab ID for this expression
+      const vocab = await getVocabByExpression(word.expression);
+      if (vocab) {
+        deckPickerRef.current?.openForVocab(vocab.id);
       }
-    },
-    [kanjiData],
-  );
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -346,24 +337,41 @@ export default function KanjiDetailScreen() {
             </ThemedText>
             {expressions.map((word, index) => (
               <View key={index} style={styles.wordItem}>
-                {word.furigana ? (
-                  <FuriganaText
-                    furigana={word.furigana}
-                    textSize={18}
-                    annotationSize={10}
-                  />
-                ) : (
-                  <View style={styles.wordRow}>
-                    <Text style={[styles.wordExpression, { color: textColor }]}>
-                      {word.expression}
-                    </Text>
-                    {word.reading && (
-                      <ThemedText style={styles.wordReading}>
-                        {word.reading}
-                      </ThemedText>
+                <View style={styles.wordHeader}>
+                  <View style={styles.wordContent}>
+                    {word.furigana ? (
+                      <FuriganaText
+                        furigana={word.furigana}
+                        textSize={18}
+                        annotationSize={10}
+                      />
+                    ) : (
+                      <View style={styles.wordRow}>
+                        <Text
+                          style={[styles.wordExpression, { color: textColor }]}
+                        >
+                          {word.expression}
+                        </Text>
+                        {word.reading && (
+                          <ThemedText style={styles.wordReading}>
+                            {word.reading}
+                          </ThemedText>
+                        )}
+                      </View>
                     )}
                   </View>
-                )}
+                  <TouchableOpacity
+                    style={styles.addWordButton}
+                    onPress={handleAddWordToDeck(word)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name="add-circle-outline"
+                      size={24}
+                      color={tintColor}
+                    />
+                  </TouchableOpacity>
+                </View>
                 <ThemedText style={styles.wordMeaning}>
                   {i18n.language === "vi" && word.meaningVi
                     ? word.meaningVi
@@ -389,50 +397,7 @@ export default function KanjiDetailScreen() {
       )}
 
       {/* Deck Picker Bottom Sheet */}
-      <BottomSheet
-        ref={bottomSheetRef}
-        index={-1}
-        snapPoints={["50%"]}
-        enablePanDownToClose
-        backgroundStyle={{ backgroundColor: sheetBgColor }}
-        handleIndicatorStyle={{ backgroundColor: handleColor }}
-      >
-        <View style={styles.sheetHeader}>
-          <ThemedText style={styles.sheetTitle}>
-            {t("kanji.addToDeck")}
-          </ThemedText>
-        </View>
-        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
-          {letterDecks.length === 0 ? (
-            <View style={styles.emptyDecks}>
-              <ThemedText style={styles.emptyDecksText}>
-                {t("decks.emptyDeck")}
-              </ThemedText>
-              <Button
-                title={t("decks.createDeck")}
-                onPress={() => {
-                  bottomSheetRef.current?.close();
-                  router.push("/deck/create");
-                }}
-                variant="outline"
-                size="small"
-                style={{ marginTop: 12 }}
-              />
-            </View>
-          ) : (
-            letterDecks.map((deck) => (
-              <Button
-                key={deck.id}
-                title={deck.name}
-                onPress={() => handleDeckSelect(deck.id)}
-                variant="ghost"
-                size="medium"
-                style={styles.deckButton}
-              />
-            ))
-          )}
-        </BottomSheetScrollView>
-      </BottomSheet>
+      <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
   );
 }
@@ -513,6 +478,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E5E7EB",
   },
+  wordHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  wordContent: {
+    flex: 1,
+  },
   wordRow: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -530,6 +503,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     opacity: 0.7,
   },
+  addWordButton: {
+    padding: 4,
+  },
   actions: {
     flexDirection: "row",
     gap: 12,
@@ -541,29 +517,5 @@ const styles = StyleSheet.create({
   },
   adBanner: {
     marginTop: 24,
-  },
-  sheetHeader: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  sheetContent: {
-    padding: 16,
-  },
-  emptyDecks: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  emptyDecksText: {
-    opacity: 0.7,
-  },
-  deckButton: {
-    marginBottom: 8,
   },
 });

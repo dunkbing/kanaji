@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { StyleSheet, View, ActivityIndicator } from "react-native";
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import {
@@ -11,17 +10,18 @@ import {
   VocabDiscoveryCard,
   VocabActionBar,
 } from "@/components/vocab";
-import { Button } from "@/components/ui";
+import {
+  Button,
+  DeckPickerBottomSheet,
+  type DeckPickerBottomSheetRef,
+} from "@/components/ui";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   getRandomVocab,
   getVocabSentences,
-  getAllVocabDecks,
-  addVocabDeckEntry,
   type VocabWord,
   type VocabSentence,
 } from "@/db";
-import type { VocabDeck } from "@/types";
 
 const INITIAL_LOAD_COUNT = 10;
 const LOAD_MORE_COUNT = 5;
@@ -33,26 +33,15 @@ interface DiscoverWord {
 
 export default function DiscoverScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
-  const sheetBgColor = useThemeColor(
-    { light: "#FFFFFF", dark: "#1F2937" },
-    "background",
-  );
-  const handleColor = useThemeColor(
-    { light: "#D1D5DB", dark: "#4B5563" },
-    "background",
-  );
 
   const [words, setWords] = useState<DiscoverWord[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
-  const [selectedVocabId, setSelectedVocabId] = useState<number | null>(null);
 
   // Track loaded vocab IDs to avoid duplicates
   const loadedIdsRef = useRef<Set<number>>(new Set());
@@ -153,27 +142,9 @@ export default function DiscoverScreen() {
   );
 
   // Open deck picker
-  const handleAddToDeck = useCallback(async (vocabId: number) => {
-    setSelectedVocabId(vocabId);
-    const decks = await getAllVocabDecks();
-    setVocabDecks(decks);
-    bottomSheetRef.current?.expand();
+  const handleAddToDeck = useCallback((vocabId: number) => {
+    deckPickerRef.current?.openForVocab(vocabId);
   }, []);
-
-  // Add to deck
-  const handleDeckSelect = useCallback(
-    async (deckId: number) => {
-      if (selectedVocabId === null) return;
-
-      try {
-        await addVocabDeckEntry(deckId, selectedVocabId);
-        bottomSheetRef.current?.close();
-      } catch (error) {
-        console.error("Failed to add to deck:", error);
-      }
-    },
-    [selectedVocabId],
-  );
 
   useEffect(() => {
     loadInitialWords();
@@ -233,51 +204,7 @@ export default function DiscoverScreen() {
         )}
       />
 
-      {/* Deck Picker Bottom Sheet */}
-      <BottomSheet
-        ref={bottomSheetRef}
-        index={-1}
-        snapPoints={["50%"]}
-        enablePanDownToClose
-        backgroundStyle={{ backgroundColor: sheetBgColor }}
-        handleIndicatorStyle={{ backgroundColor: handleColor }}
-      >
-        <View style={styles.sheetHeader}>
-          <ThemedText style={styles.sheetTitle}>
-            {t("kanji.addToDeck")}
-          </ThemedText>
-        </View>
-        <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
-          {vocabDecks.length === 0 ? (
-            <View style={styles.emptyDecks}>
-              <ThemedText style={styles.emptyDecksText}>
-                {t("decks.noVocabDecks")}
-              </ThemedText>
-              <Button
-                title={t("decks.createDeck")}
-                onPress={() => {
-                  bottomSheetRef.current?.close();
-                  router.push("/deck/create?type=vocab");
-                }}
-                variant="outline"
-                size="small"
-                style={{ marginTop: 12 }}
-              />
-            </View>
-          ) : (
-            vocabDecks.map((deck) => (
-              <Button
-                key={deck.id}
-                title={deck.name}
-                onPress={() => handleDeckSelect(deck.id)}
-                variant="ghost"
-                size="medium"
-                style={styles.deckButton}
-              />
-            ))
-          )}
-        </BottomSheetScrollView>
-      </BottomSheet>
+      <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
   );
 }
@@ -297,29 +224,5 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     opacity: 0.7,
-  },
-  sheetHeader: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  sheetContent: {
-    padding: 16,
-  },
-  emptyDecks: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  emptyDecksText: {
-    opacity: 0.7,
-  },
-  deckButton: {
-    marginBottom: 8,
   },
 });
