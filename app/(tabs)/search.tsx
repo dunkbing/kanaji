@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -11,6 +11,7 @@ import {
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
+import { Ionicons } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/themed-text";
 import i18n from "@/i18n";
@@ -18,7 +19,15 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
-import { searchKanji, getRandomKanji, type KanjiSearchResult } from "@/db";
+import {
+  searchKanji,
+  getRandomKanji,
+  searchVocab,
+  type KanjiSearchResult,
+  type VocabWord,
+} from "@/db";
+
+type SearchMode = "kanji" | "vocab";
 
 const JLPT_LEVELS = [5, 4, 3, 2, 1];
 const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"] as const;
@@ -37,14 +46,17 @@ export default function SearchScreen() {
   const resultCardWidth =
     `${Math.floor(100 / searchGridColumns) - 2}%` as const;
 
+  const [searchMode, setSearchMode] = useState<SearchMode>("kanji");
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<KanjiSearchResult[]>([]);
+  const [kanjiResults, setKanjiResults] = useState<KanjiSearchResult[]>([]);
+  const [vocabResults, setVocabResults] = useState<VocabWord[]>([]);
   const [browseKanji, setBrowseKanji] = useState<KanjiSearchResult[]>([]);
   const [selectedJlpt, setSelectedJlpt] = useState<number | null>(null);
   const [selectedStrokeCount, setSelectedStrokeCount] = useState<
     number | null | "11+"
   >(null);
   const [isSearching, setIsSearching] = useState(false);
+  const searchInputRef = useRef<TextInput>(null);
 
   // Load random kanji for browse section on mount
   useEffect(() => {
@@ -55,68 +67,200 @@ export default function SearchScreen() {
     loadBrowseKanji();
   }, []);
 
-  const performSearch = useCallback(
-    debounce(
-      async (
-        query: string,
-        jlpt: number | null,
-        strokes: number | null | "11+",
-      ) => {
-        // If no query and no filters, clear results
-        if (!query.trim() && !jlpt && strokes === null) {
-          setSearchResults([]);
+  // Create debounced kanji search function
+  const debouncedKanjiSearch = useMemo(
+    () =>
+      debounce(
+        async (
+          query: string,
+          jlpt: number | null,
+          strokes: number | null | "11+",
+          lang: string,
+        ) => {
+          if (!query.trim() && !jlpt && strokes === null) {
+            setKanjiResults([]);
+            setIsSearching(false);
+            return;
+          }
+
+          setIsSearching(true);
+          try {
+            const results = await searchKanji({
+              query: query.trim() || undefined,
+              jlptLevel: jlpt || undefined,
+              strokeCount:
+                strokes === "11+"
+                  ? null
+                  : strokes === null
+                    ? undefined
+                    : strokes,
+              limit: 50,
+              language: lang as "en" | "vi" | "ja",
+            });
+            setKanjiResults(results);
+          } catch (error) {
+            console.error("Kanji search error:", error);
+            setKanjiResults([]);
+          } finally {
+            setIsSearching(false);
+          }
+        },
+        300,
+      ),
+    [],
+  );
+
+  // Create debounced vocab search function
+  const debouncedVocabSearch = useMemo(
+    () =>
+      debounce(async (query: string) => {
+        if (!query.trim()) {
+          setVocabResults([]);
           setIsSearching(false);
           return;
         }
 
         setIsSearching(true);
         try {
-          const results = await searchKanji({
-            query: query.trim() || undefined,
-            jlptLevel: jlpt || undefined,
-            strokeCount:
-              strokes === "11+" ? null : strokes === null ? undefined : strokes,
-            limit: 50,
-          });
-          setSearchResults(results);
+          const results = await searchVocab(query.trim(), 50);
+          setVocabResults(results);
         } catch (error) {
-          console.error("Search error:", error);
-          setSearchResults([]);
+          console.error("Vocab search error:", error);
+          setVocabResults([]);
         } finally {
           setIsSearching(false);
         }
-      },
-      300,
-    ),
+      }, 300),
     [],
+  );
+
+  // Cleanup debounce on unmount
+  useEffect(() => {
+    return () => {
+      debouncedKanjiSearch.cancel();
+      debouncedVocabSearch.cancel();
+    };
+  }, [debouncedKanjiSearch, debouncedVocabSearch]);
+
+  const performKanjiSearch = useCallback(
+    (query: string, jlpt: number | null, strokes: number | null | "11+") => {
+      debouncedKanjiSearch(query, jlpt, strokes, i18n.language);
+    },
+    [debouncedKanjiSearch],
+  );
+
+  const performVocabSearch = useCallback(
+    (query: string) => {
+      debouncedVocabSearch(query);
+    },
+    [debouncedVocabSearch],
   );
 
   const handleSearchChange = (text: string) => {
     setSearchQuery(text);
-    performSearch(text, selectedJlpt, selectedStrokeCount);
+    if (searchMode === "kanji") {
+      performKanjiSearch(text, selectedJlpt, selectedStrokeCount);
+    } else {
+      performVocabSearch(text);
+    }
+  };
+
+  const handleModeChange = (mode: SearchMode) => {
+    if (mode === searchMode) return;
+    setSearchMode(mode);
+    // Clear results when switching modes
+    setKanjiResults([]);
+    setVocabResults([]);
+    // Re-search with current query in new mode
+    if (searchQuery.trim()) {
+      if (mode === "kanji") {
+        performKanjiSearch(searchQuery, selectedJlpt, selectedStrokeCount);
+      } else {
+        performVocabSearch(searchQuery);
+      }
+    }
   };
 
   const handleJlptSelect = (level: number) => {
     const newJlpt = selectedJlpt === level ? null : level;
     setSelectedJlpt(newJlpt);
-    performSearch(searchQuery, newJlpt, selectedStrokeCount);
+    performKanjiSearch(searchQuery, newJlpt, selectedStrokeCount);
   };
 
   const handleStrokeCountSelect = (count: number | "11+") => {
     const newStroke = selectedStrokeCount === count ? null : count;
     setSelectedStrokeCount(newStroke);
-    performSearch(searchQuery, selectedJlpt, newStroke);
+    performKanjiSearch(searchQuery, selectedJlpt, newStroke);
   };
 
   const handleKanjiPress = (kanji: string) => {
     router.push(`/kanji/${encodeURIComponent(kanji)}`);
   };
 
+  const handleVocabPress = (vocabId: number) => {
+    router.push(`/vocab/${vocabId}`);
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setKanjiResults([]);
+    setVocabResults([]);
+    debouncedKanjiSearch.cancel();
+    debouncedVocabSearch.cancel();
+    searchInputRef.current?.focus();
+  };
+
   const hasActiveFilters =
     searchQuery.trim() || selectedJlpt || selectedStrokeCount !== null;
 
+  const currentResults = searchMode === "kanji" ? kanjiResults : vocabResults;
+
   return (
     <View style={[styles.container, { backgroundColor }]}>
+      {/* Top-level Tab Switch */}
+      <View style={[styles.topTabsContainer, { backgroundColor }]}>
+        <TouchableOpacity
+          style={[
+            styles.topTab,
+            searchMode === "kanji" && [
+              styles.topTabActive,
+              { borderBottomColor: tintColor },
+            ],
+          ]}
+          onPress={() => handleModeChange("kanji")}
+        >
+          <Text
+            style={[
+              styles.topTabText,
+              { color: searchMode === "kanji" ? tintColor : textColor },
+              searchMode === "kanji" && styles.topTabTextActive,
+            ]}
+          >
+            {t("search.kanji")}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.topTab,
+            searchMode === "vocab" && [
+              styles.topTabActive,
+              { borderBottomColor: tintColor },
+            ],
+          ]}
+          onPress={() => handleModeChange("vocab")}
+        >
+          <Text
+            style={[
+              styles.topTabText,
+              { color: searchMode === "vocab" ? tintColor : textColor },
+              searchMode === "vocab" && styles.topTabTextActive,
+            ]}
+          >
+            {t("search.vocab")}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.content, { padding: contentPadding }]}
@@ -124,84 +268,110 @@ export default function SearchScreen() {
       >
         {/* Search Input */}
         <View style={styles.searchContainer}>
-          <TextInput
-            style={[
-              styles.searchInput,
-              { backgroundColor: inputBgColor, color: textColor },
-            ]}
-            placeholder={t("search.placeholder")}
-            placeholderTextColor={placeholderColor}
-            value={searchQuery}
-            onChangeText={handleSearchChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+          <View style={styles.searchInputWrapper}>
+            <TextInput
+              ref={searchInputRef}
+              style={[
+                styles.searchInput,
+                { backgroundColor: inputBgColor, color: textColor },
+              ]}
+              placeholder={
+                searchMode === "kanji"
+                  ? t("search.placeholder")
+                  : t("search.placeholderVocab")
+              }
+              placeholderTextColor={placeholderColor}
+              value={searchQuery}
+              onChangeText={handleSearchChange}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity
+                style={styles.clearButton}
+                onPress={handleClearSearch}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color={placeholderColor}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
-        {/* Filter Options */}
-        <View style={styles.section}>
-          <ThemedText type="defaultSemiBold" style={styles.filterTitle}>
-            {t("search.byJLPT")}
-          </ThemedText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={styles.filterRow}>
-              {JLPT_LEVELS.map((level) => (
-                <TouchableOpacity
-                  key={level}
-                  style={[
-                    styles.filterChip,
-                    { backgroundColor: inputBgColor },
-                    selectedJlpt === level && { backgroundColor: tintColor },
-                  ]}
-                  onPress={() => handleJlptSelect(level)}
-                >
-                  <Text
-                    style={[
-                      styles.filterChipText,
-                      { color: textColor },
-                      selectedJlpt === level && { color: "#FFFFFF" },
-                    ]}
-                  >
-                    N{level}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+        {/* Filter Options (Kanji mode only) */}
+        {searchMode === "kanji" && (
+          <>
+            <View style={styles.section}>
+              <ThemedText type="defaultSemiBold" style={styles.filterTitle}>
+                {t("search.byJLPT")}
+              </ThemedText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={styles.filterRow}>
+                  {JLPT_LEVELS.map((level) => (
+                    <TouchableOpacity
+                      key={level}
+                      style={[
+                        styles.filterChip,
+                        { backgroundColor: inputBgColor },
+                        selectedJlpt === level && {
+                          backgroundColor: tintColor,
+                        },
+                      ]}
+                      onPress={() => handleJlptSelect(level)}
+                    >
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          { color: textColor },
+                          selectedJlpt === level && { color: "#FFFFFF" },
+                        ]}
+                      >
+                        N{level}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
             </View>
-          </ScrollView>
-        </View>
 
-        <View style={styles.section}>
-          <ThemedText type="defaultSemiBold" style={styles.filterTitle}>
-            {t("search.byStrokeCount")}
-          </ThemedText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={styles.filterRow}>
-              {STROKE_COUNTS.map((count) => (
-                <TouchableOpacity
-                  key={count}
-                  style={[
-                    styles.filterChip,
-                    { backgroundColor: inputBgColor },
-                    selectedStrokeCount === count && {
-                      backgroundColor: tintColor,
-                    },
-                  ]}
-                  onPress={() => handleStrokeCountSelect(count)}
-                >
-                  <Text
-                    style={[
-                      styles.filterChipText,
-                      { color: textColor },
-                      selectedStrokeCount === count && { color: "#FFFFFF" },
-                    ]}
-                  >
-                    {count}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View style={styles.section}>
+              <ThemedText type="defaultSemiBold" style={styles.filterTitle}>
+                {t("search.byStrokeCount")}
+              </ThemedText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={styles.filterRow}>
+                  {STROKE_COUNTS.map((count) => (
+                    <TouchableOpacity
+                      key={count}
+                      style={[
+                        styles.filterChip,
+                        { backgroundColor: inputBgColor },
+                        selectedStrokeCount === count && {
+                          backgroundColor: tintColor,
+                        },
+                      ]}
+                      onPress={() => handleStrokeCountSelect(count)}
+                    >
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          { color: textColor },
+                          selectedStrokeCount === count && { color: "#FFFFFF" },
+                        ]}
+                      >
+                        {count}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
             </View>
-          </ScrollView>
-        </View>
+          </>
+        )}
 
         {/* Loading Indicator */}
         {isSearching && (
@@ -210,14 +380,14 @@ export default function SearchScreen() {
           </View>
         )}
 
-        {/* Search Results */}
-        {searchResults.length > 0 && (
+        {/* Kanji Search Results */}
+        {searchMode === "kanji" && kanjiResults.length > 0 && (
           <View style={styles.section}>
             <ThemedText type="subtitle" style={styles.sectionTitle}>
-              {t("search.title")} ({searchResults.length})
+              {t("search.title")} ({kanjiResults.length})
             </ThemedText>
             <View style={styles.resultsGrid}>
-              {searchResults.map((result) => (
+              {kanjiResults.map((result) => (
                 <Card
                   key={result.kanji}
                   variant="outlined"
@@ -241,34 +411,83 @@ export default function SearchScreen() {
           </View>
         )}
 
-        {/* No Results Message */}
-        {hasActiveFilters && !isSearching && searchResults.length === 0 && (
-          <View style={styles.noResultsContainer}>
-            <ThemedText style={styles.noResultsText}>
-              {t("search.noResults")}
-            </ThemedText>
-          </View>
-        )}
-
-        {/* Browse Kanji (only show when no active search/filters) */}
-        {!hasActiveFilters && browseKanji.length > 0 && (
+        {/* Vocab Search Results */}
+        {searchMode === "vocab" && vocabResults.length > 0 && (
           <View style={styles.section}>
             <ThemedText type="subtitle" style={styles.sectionTitle}>
-              Browse Kanji
+              {t("search.title")} ({vocabResults.length})
             </ThemedText>
-            <View style={styles.browseGrid}>
-              {browseKanji.map((k) => (
-                <TouchableOpacity
-                  key={k.kanji}
-                  style={styles.browseItem}
-                  onPress={() => handleKanjiPress(k.kanji)}
+            <View style={styles.vocabResultsList}>
+              {vocabResults.map((vocab) => (
+                <Card
+                  key={vocab.id}
+                  variant="outlined"
+                  style={styles.vocabResultCard}
+                  onPress={() => handleVocabPress(vocab.id)}
                 >
-                  <KanjiThumbnail character={k.kanji} size={50} />
-                </TouchableOpacity>
+                  <View style={styles.vocabResultContent}>
+                    <View style={styles.vocabMainRow}>
+                      <Text
+                        style={[styles.vocabExpression, { color: textColor }]}
+                      >
+                        {vocab.expression || vocab.kanaExpression}
+                      </Text>
+                      {vocab.expression && (
+                        <Text
+                          style={[
+                            styles.vocabReading,
+                            { color: placeholderColor },
+                          ]}
+                        >
+                          {vocab.kanaExpression}
+                        </Text>
+                      )}
+                    </View>
+                    <ThemedText style={styles.vocabMeaning} numberOfLines={2}>
+                      {i18n.language === "vi" && vocab.meaningsVi.length > 0
+                        ? vocab.meaningsVi.slice(0, 3).join("; ")
+                        : vocab.meanings.slice(0, 3).join("; ")}
+                    </ThemedText>
+                  </View>
+                </Card>
               ))}
             </View>
           </View>
         )}
+
+        {/* No Results Message */}
+        {((searchMode === "kanji" && hasActiveFilters) ||
+          (searchMode === "vocab" && searchQuery.trim())) &&
+          !isSearching &&
+          currentResults.length === 0 && (
+            <View style={styles.noResultsContainer}>
+              <ThemedText style={styles.noResultsText}>
+                {t("search.noResults")}
+              </ThemedText>
+            </View>
+          )}
+
+        {/* Browse Kanji (only show in kanji mode when no active search/filters) */}
+        {searchMode === "kanji" &&
+          !hasActiveFilters &&
+          browseKanji.length > 0 && (
+            <View style={styles.section}>
+              <ThemedText type="subtitle" style={styles.sectionTitle}>
+                {t("search.browseKanji")}
+              </ThemedText>
+              <View style={styles.browseGrid}>
+                {browseKanji.map((k) => (
+                  <TouchableOpacity
+                    key={k.kanji}
+                    style={styles.browseItem}
+                    onPress={() => handleKanjiPress(k.kanji)}
+                  >
+                    <KanjiThumbnail character={k.kanji} size={50} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
       </ScrollView>
     </View>
   );
@@ -277,6 +496,30 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  topTabsContainer: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(128, 128, 128, 0.2)",
+  },
+  topTab: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  topTabActive: {
+    borderBottomWidth: 2,
+  },
+  topTabText: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  topTabTextActive: {
+    fontWeight: "600",
   },
   scrollView: {
     flex: 1,
@@ -287,11 +530,23 @@ const styles = StyleSheet.create({
   searchContainer: {
     marginBottom: 16,
   },
+  searchInputWrapper: {
+    position: "relative",
+  },
   searchInput: {
     height: 48,
     borderRadius: 12,
     paddingHorizontal: 16,
+    paddingRight: 44,
     fontSize: 16,
+  },
+  clearButton: {
+    position: "absolute",
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
   },
   section: {
     marginBottom: 24,
@@ -340,6 +595,32 @@ const styles = StyleSheet.create({
   resultReading: {
     fontSize: 10,
     opacity: 0.5,
+  },
+  vocabResultsList: {
+    gap: 8,
+  },
+  vocabResultCard: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  vocabResultContent: {
+    gap: 4,
+  },
+  vocabMainRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+  },
+  vocabExpression: {
+    fontSize: 20,
+    fontWeight: "500",
+  },
+  vocabReading: {
+    fontSize: 14,
+  },
+  vocabMeaning: {
+    fontSize: 13,
+    opacity: 0.7,
   },
   noResultsContainer: {
     alignItems: "center",

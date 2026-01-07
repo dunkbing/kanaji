@@ -143,6 +143,7 @@ export default {
   search: {
     title: "Tìm kiếm",
     placeholder: "Tìm chữ Hán, nghĩa, cách đọc...",
+    placeholderVocab: "Tìm từ vựng...",
     byRadical: "Theo bộ thủ",
     byStrokeCount: "Theo số nét",
     byJLPT: "Theo cấp JLPT",
@@ -150,6 +151,9 @@ export default {
     noResults: "Không tìm thấy kết quả",
     recentSearches: "Tìm kiếm gần đây",
     typeToSearch: "Nhập để tìm từ vựng...",
+    browseKanji: "Khám phá Kanji",
+    kanji: "Kanji",
+    vocab: "Từ vựng",
   },
   kanji: {
     meanings: "Nghĩa",

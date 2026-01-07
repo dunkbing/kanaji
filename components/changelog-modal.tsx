@@ -21,6 +21,16 @@ interface ChangelogEntry {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.1.9",
+    date: "2026-01-07",
+    changes: [
+      "Added vocabulary search with Kanji/Vocab toggle",
+      "Improved search performance",
+      "Added clear button for search input",
+      "Search now respects app language for meanings",
+    ],
+  },
+  {
     version: "1.1.8",
     date: "2026-01-08",
     changes: [

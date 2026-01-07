@@ -143,6 +143,7 @@ export default {
   search: {
     title: "Search",
     placeholder: "Search kanji, meanings, readings...",
+    placeholderVocab: "Search vocabulary...",
     byRadical: "By Radical",
     byStrokeCount: "By Stroke Count",
     byJLPT: "By JLPT Level",
@@ -150,6 +151,9 @@ export default {
     noResults: "No results found",
     recentSearches: "Recent Searches",
     typeToSearch: "Type to search vocabulary...",
+    browseKanji: "Browse Kanji",
+    kanji: "Kanji",
+    vocab: "Vocabulary",
   },
   kanji: {
     meanings: "Meanings",

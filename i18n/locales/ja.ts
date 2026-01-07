@@ -143,6 +143,7 @@ export default {
   search: {
     title: "検索",
     placeholder: "漢字、意味、読み方を検索...",
+    placeholderVocab: "語彙を検索...",
     byRadical: "部首から",
     byStrokeCount: "画数から",
     byJLPT: "JLPTレベルから",
@@ -150,6 +151,9 @@ export default {
     noResults: "結果が見つかりません",
     recentSearches: "最近の検索",
     typeToSearch: "語彙を検索...",
+    browseKanji: "漢字を探す",
+    kanji: "漢字",
+    vocab: "語彙",
   },
   kanji: {
     meanings: "意味",

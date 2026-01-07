@@ -433,160 +433,179 @@ export interface KanjiSearchResult {
   jlptLevel?: number;
 }
 
-// Advanced search with filters
+// Advanced search with filters - optimized with batch queries
 export const searchKanji = async (options: {
   query?: string;
   jlptLevel?: number;
   strokeCount?: number | null; // null for 11+
   limit?: number;
+  language?: "en" | "vi" | "ja"; // search meaning by language
 }): Promise<KanjiSearchResult[]> => {
   const db = await getAppDataDatabase();
-  const { query, jlptLevel, strokeCount, limit = 50 } = options;
-
-  let kanjiSet = new Set<string>();
-  let hasFilter = false;
-
-  // Filter by JLPT level
-  if (jlptLevel) {
-    hasFilter = true;
-    const jlptResults = await db.getAllAsync<{ kanji: string }>(
-      `SELECT DISTINCT kanji FROM kanji_classification WHERE class = ?`,
-      [`n${jlptLevel}`],
-    );
-    jlptResults.forEach((r) => kanjiSet.add(r.kanji));
-  }
-
-  // Filter by stroke count
-  if (strokeCount !== undefined) {
-    hasFilter = true;
-    let strokeResults: { character: string }[];
-
-    if (strokeCount === null) {
-      // 11+ strokes
-      strokeResults = await db.getAllAsync<{ character: string }>(
-        `SELECT character FROM character_stroke
-         GROUP BY character
-         HAVING COUNT(*) >= 11`,
-      );
-    } else {
-      strokeResults = await db.getAllAsync<{ character: string }>(
-        `SELECT character FROM character_stroke
-         GROUP BY character
-         HAVING COUNT(*) = ?`,
-        [strokeCount],
-      );
-    }
-
-    const strokeSet = new Set(strokeResults.map((r) => r.character));
-
-    if (jlptLevel) {
-      // Intersect with JLPT results
-      kanjiSet = new Set([...kanjiSet].filter((k) => strokeSet.has(k)));
-    } else {
-      kanjiSet = strokeSet;
-    }
-  }
-
-  // Search by query
-  if (query && query.trim()) {
-    const q = query.trim();
-    let queryResults: string[] = [];
-
-    // Exact character match
-    if (q.length === 1) {
-      const exact = await db.getFirstAsync<{ kanji: string }>(
-        `SELECT kanji FROM kanji_data WHERE kanji = ?`,
-        [q],
-      );
-      if (exact) {
-        queryResults.push(exact.kanji);
-      }
-    }
-
-    // Search in meanings
-    const meaningResults = await db.getAllAsync<{ kanji: string }>(
-      `SELECT DISTINCT kanji FROM kanji_meaning
-       WHERE meaning LIKE ? OR meaning_vi LIKE ?`,
-      [`%${q}%`, `%${q}%`],
-    );
-    meaningResults.forEach((r) => {
-      if (!queryResults.includes(r.kanji)) {
-        queryResults.push(r.kanji);
-      }
-    });
-
-    // Search in readings
-    const readingResults = await db.getAllAsync<{ kanji: string }>(
-      `SELECT DISTINCT kanji FROM kanji_reading WHERE reading LIKE ?`,
-      [`%${q}%`],
-    );
-    readingResults.forEach((r) => {
-      if (!queryResults.includes(r.kanji)) {
-        queryResults.push(r.kanji);
-      }
-    });
-
-    if (hasFilter) {
-      // Intersect with filter results
-      kanjiSet = new Set(queryResults.filter((k) => kanjiSet.has(k)));
-    } else {
-      kanjiSet = new Set(queryResults);
-    }
-  }
+  const {
+    query,
+    jlptLevel,
+    strokeCount,
+    limit = 50,
+    language = "en",
+  } = options;
 
   // If no filters and no query, return empty
-  if (!hasFilter && (!query || !query.trim())) {
+  if (!jlptLevel && strokeCount === undefined && (!query || !query.trim())) {
     return [];
   }
 
-  // Get full info for each kanji
-  const results: KanjiSearchResult[] = [];
-  const kanjiList = Array.from(kanjiSet).slice(0, limit);
+  // Build dynamic query with all filters
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
 
-  for (const kanji of kanjiList) {
-    // Get meanings
-    const meanings = await db.getAllAsync<{
+  // Base query with stroke counts
+  let baseQuery = `
+    WITH stroke_counts AS (
+      SELECT character, COUNT(*) as stroke_count
+      FROM character_stroke
+      GROUP BY character
+    )
+    SELECT DISTINCT kd.kanji
+    FROM kanji_data kd
+    INNER JOIN stroke_counts sc ON kd.kanji = sc.character
+  `;
+
+  // Add JLPT filter join
+  if (jlptLevel) {
+    baseQuery += ` INNER JOIN kanji_classification kc ON kd.kanji = kc.kanji AND kc.class = ?`;
+    params.push(`n${jlptLevel}`);
+  }
+
+  // Add stroke count filter
+  if (strokeCount !== undefined) {
+    if (strokeCount === null) {
+      conditions.push("sc.stroke_count >= 11");
+    } else {
+      conditions.push("sc.stroke_count = ?");
+      params.push(strokeCount);
+    }
+  }
+
+  // Add query filter (search in meanings by language and readings)
+  if (query && query.trim()) {
+    const q = query.trim();
+    const meaningColumn = language === "vi" ? "meaning_vi" : "meaning";
+
+    if (q.length === 1) {
+      // For single character, prioritize exact match
+      conditions.push(`(
+        kd.kanji = ? OR
+        kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningColumn} LIKE ?) OR
+        kd.kanji IN (SELECT kanji FROM kanji_reading WHERE reading LIKE ?)
+      )`);
+      params.push(q, `%${q}%`, `%${q}%`);
+    } else {
+      conditions.push(`(
+        kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningColumn} LIKE ?) OR
+        kd.kanji IN (SELECT kanji FROM kanji_reading WHERE reading LIKE ?)
+      )`);
+      params.push(`%${q}%`, `%${q}%`);
+    }
+  }
+
+  if (conditions.length > 0) {
+    baseQuery += ` WHERE ${conditions.join(" AND ")}`;
+  }
+
+  baseQuery += ` LIMIT ?`;
+  params.push(limit);
+
+  const kanjiList = await db.getAllAsync<{ kanji: string }>(baseQuery, params);
+
+  if (kanjiList.length === 0) {
+    return [];
+  }
+
+  // Batch queries to avoid N+1
+  const kanjiChars = kanjiList.map((k) => k.kanji);
+  const placeholders = kanjiChars.map(() => "?").join(",");
+
+  const [allMeanings, allReadings, allStrokes, allJlpt] = await Promise.all([
+    db.getAllAsync<{
+      kanji: string;
       meaning: string;
       meaning_vi: string | null;
+      priority: number;
     }>(
-      `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
-      [kanji],
-    );
+      `SELECT kanji, meaning, meaning_vi, priority FROM kanji_meaning
+       WHERE kanji IN (${placeholders}) ORDER BY kanji, priority ASC`,
+      kanjiChars,
+    ),
+    db.getAllAsync<{ kanji: string; reading: string }>(
+      `SELECT kanji, reading FROM kanji_reading WHERE kanji IN (${placeholders})`,
+      kanjiChars,
+    ),
+    db.getAllAsync<{ character: string; count: number }>(
+      `SELECT character, COUNT(*) as count FROM character_stroke
+       WHERE character IN (${placeholders}) GROUP BY character`,
+      kanjiChars,
+    ),
+    db.getAllAsync<{ kanji: string; class: string }>(
+      `SELECT kanji, class FROM kanji_classification
+       WHERE kanji IN (${placeholders}) AND class LIKE 'n%'`,
+      kanjiChars,
+    ),
+  ]);
 
-    // Get readings
-    const readings = await db.getAllAsync<{ reading: string }>(
-      `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
-      [kanji],
-    );
+  // Group data by kanji
+  const meaningsByKanji = new Map<
+    string,
+    { meaning: string; meaning_vi: string | null }[]
+  >();
+  const readingsByKanji = new Map<string, string[]>();
+  const strokesByKanji = new Map<string, number>();
+  const jlptByKanji = new Map<string, number>();
 
-    // Get stroke count
-    const strokeData = await db.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
-      [kanji],
-    );
+  for (const m of allMeanings) {
+    if (!meaningsByKanji.has(m.kanji)) {
+      meaningsByKanji.set(m.kanji, []);
+    }
+    const arr = meaningsByKanji.get(m.kanji)!;
+    if (arr.length < 3) {
+      arr.push({ meaning: m.meaning, meaning_vi: m.meaning_vi });
+    }
+  }
 
-    // Get JLPT level
-    const jlpt = await db.getFirstAsync<{ class: string }>(
-      `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
-      [kanji],
-    );
+  for (const r of allReadings) {
+    if (!readingsByKanji.has(r.kanji)) {
+      readingsByKanji.set(r.kanji, []);
+    }
+    const arr = readingsByKanji.get(r.kanji)!;
+    if (arr.length < 4) {
+      arr.push(r.reading);
+    }
+  }
 
-    results.push({
+  for (const s of allStrokes) {
+    strokesByKanji.set(s.character, s.count);
+  }
+
+  for (const j of allJlpt) {
+    jlptByKanji.set(j.kanji, parseInt(j.class.replace("n", ""), 10));
+  }
+
+  return kanjiList.map(({ kanji }) => {
+    const meanings = meaningsByKanji.get(kanji) || [];
+    return {
       kanji,
       meanings: meanings.map((m) => m.meaning),
       meaningsVi: meanings
         .filter((m) => m.meaning_vi)
         .map((m) => m.meaning_vi!),
-      readings: readings.map((r) => r.reading),
-      strokeCount: strokeData?.count || 0,
-      jlptLevel: jlpt ? parseInt(jlpt.class.replace("n", ""), 10) : undefined,
-    });
-  }
-
-  return results;
+      readings: readingsByKanji.get(kanji) || [],
+      strokeCount: strokesByKanji.get(kanji) || 0,
+      jlptLevel: jlptByKanji.get(kanji),
+    };
+  });
 };
 
-// Get random kanji for browse section
+// Get random kanji for browse section - optimized with batch queries
 export const getRandomKanji = async (
   count = 12,
 ): Promise<KanjiSearchResult[]> => {
@@ -601,45 +620,91 @@ export const getRandomKanji = async (
     [count],
   );
 
-  const results: KanjiSearchResult[] = [];
+  if (kanjiList.length === 0) {
+    return [];
+  }
 
-  for (const { kanji } of kanjiList) {
-    const meanings = await db.getAllAsync<{
+  // Batch queries to avoid N+1
+  const kanjiChars = kanjiList.map((k) => k.kanji);
+  const placeholders = kanjiChars.map(() => "?").join(",");
+
+  const [allMeanings, allReadings, allStrokes, allJlpt] = await Promise.all([
+    db.getAllAsync<{
+      kanji: string;
       meaning: string;
       meaning_vi: string | null;
+      priority: number;
     }>(
-      `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
-      [kanji],
-    );
+      `SELECT kanji, meaning, meaning_vi, priority FROM kanji_meaning
+       WHERE kanji IN (${placeholders}) ORDER BY kanji, priority ASC`,
+      kanjiChars,
+    ),
+    db.getAllAsync<{ kanji: string; reading: string }>(
+      `SELECT kanji, reading FROM kanji_reading WHERE kanji IN (${placeholders})`,
+      kanjiChars,
+    ),
+    db.getAllAsync<{ character: string; count: number }>(
+      `SELECT character, COUNT(*) as count FROM character_stroke
+       WHERE character IN (${placeholders}) GROUP BY character`,
+      kanjiChars,
+    ),
+    db.getAllAsync<{ kanji: string; class: string }>(
+      `SELECT kanji, class FROM kanji_classification
+       WHERE kanji IN (${placeholders}) AND class LIKE 'n%'`,
+      kanjiChars,
+    ),
+  ]);
 
-    const readings = await db.getAllAsync<{ reading: string }>(
-      `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
-      [kanji],
-    );
+  // Group data by kanji
+  const meaningsByKanji = new Map<
+    string,
+    { meaning: string; meaning_vi: string | null }[]
+  >();
+  const readingsByKanji = new Map<string, string[]>();
+  const strokesByKanji = new Map<string, number>();
+  const jlptByKanji = new Map<string, number>();
 
-    const strokeData = await db.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
-      [kanji],
-    );
+  for (const m of allMeanings) {
+    if (!meaningsByKanji.has(m.kanji)) {
+      meaningsByKanji.set(m.kanji, []);
+    }
+    const arr = meaningsByKanji.get(m.kanji)!;
+    if (arr.length < 3) {
+      arr.push({ meaning: m.meaning, meaning_vi: m.meaning_vi });
+    }
+  }
 
-    const jlpt = await db.getFirstAsync<{ class: string }>(
-      `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
-      [kanji],
-    );
+  for (const r of allReadings) {
+    if (!readingsByKanji.has(r.kanji)) {
+      readingsByKanji.set(r.kanji, []);
+    }
+    const arr = readingsByKanji.get(r.kanji)!;
+    if (arr.length < 4) {
+      arr.push(r.reading);
+    }
+  }
 
-    results.push({
+  for (const s of allStrokes) {
+    strokesByKanji.set(s.character, s.count);
+  }
+
+  for (const j of allJlpt) {
+    jlptByKanji.set(j.kanji, parseInt(j.class.replace("n", ""), 10));
+  }
+
+  return kanjiList.map(({ kanji }) => {
+    const meanings = meaningsByKanji.get(kanji) || [];
+    return {
       kanji,
       meanings: meanings.map((m) => m.meaning),
       meaningsVi: meanings
         .filter((m) => m.meaning_vi)
         .map((m) => m.meaning_vi!),
-      readings: readings.map((r) => r.reading),
-      strokeCount: strokeData?.count || 0,
-      jlptLevel: jlpt ? parseInt(jlpt.class.replace("n", ""), 10) : undefined,
-    });
-  }
-
-  return results;
+      readings: readingsByKanji.get(kanji) || [],
+      strokeCount: strokesByKanji.get(kanji) || 0,
+      jlptLevel: jlptByKanji.get(kanji),
+    };
+  });
 };
 
 // Radical type

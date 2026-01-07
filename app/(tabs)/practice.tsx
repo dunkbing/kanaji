@@ -421,7 +421,7 @@ export default function PracticeScreen() {
               activeTab === "characters" && styles.topTabTextActive,
             ]}
           >
-            {t("practice.characters")}
+            {t("search.kanji")}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -441,7 +441,7 @@ export default function PracticeScreen() {
               activeTab === "vocab" && styles.topTabTextActive,
             ]}
           >
-            {t("practice.vocab")}
+            {t("search.vocab")}
           </Text>
         </TouchableOpacity>
       </View>
