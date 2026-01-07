@@ -32,6 +32,7 @@ const MAPPING = {
   sparkles: "auto-awesome",
   "square.and.arrow.up": "share",
   bookmark: "bookmark",
+  "doc.text.fill": "description",
 } as IconMapping;
 
 /**

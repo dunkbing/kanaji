@@ -43,6 +43,7 @@ import {
 } from "@/db";
 import type { LetterDeck, VocabDeck } from "@/types";
 import { BugReportModal } from "@/components/bug-report-modal";
+import { ChangelogModal } from "@/components/changelog-modal";
 
 const QUICK_CRAM_CHARACTER_LIMIT = 30;
 const QUICK_CRAM_VOCAB_LIMIT = 20;
@@ -115,6 +116,7 @@ export default function HomeScreen() {
 
   const yearActivityScrollRef = useRef<ScrollView>(null);
   const [showBugReportModal, setShowBugReportModal] = useState(false);
+  const [showChangelogModal, setShowChangelogModal] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -284,38 +286,6 @@ export default function HomeScreen() {
   const learningProgressValue = learningProgress.learning / progressTotal;
   const newProgress = learningProgress.newCount / progressTotal;
 
-  // Calculate achievements based on stats
-  const achievements = useMemo(
-    () => [
-      {
-        icon: "🔥",
-        title: t("stats.achievement7Day"),
-        unlocked: stats.currentStreak >= 7,
-      },
-      {
-        icon: "📚",
-        title: t("stats.achievement100Reviews"),
-        unlocked: stats.totalReviews >= 100,
-      },
-      {
-        icon: "⭐",
-        title: t("stats.achievementFirstKanji"),
-        unlocked: learningProgress.mastered >= 1,
-      },
-      {
-        icon: "🏆",
-        title: t("stats.achievement30Day"),
-        unlocked: stats.currentStreak >= 30,
-      },
-      {
-        icon: "🎯",
-        title: t("stats.achievement90Accuracy"),
-        unlocked: stats.accuracy >= 90,
-      },
-    ],
-    [stats, learningProgress, t],
-  );
-
   const buildQuickCram = async (
     letterDecks: LetterDeck[],
     vocabDecks: VocabDeck[],
@@ -470,6 +440,12 @@ export default function HomeScreen() {
             </ThemedText>
           </View>
           <View style={styles.headerButtons}>
+            <TouchableOpacity
+              style={styles.settingsButton}
+              onPress={() => setShowChangelogModal(true)}
+            >
+              <IconSymbol name="doc.text.fill" size={20} color={tintColor} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.settingsButton}
               onPress={() => setShowBugReportModal(true)}
@@ -995,35 +971,6 @@ export default function HomeScreen() {
           </Card>
         </View>
 
-        {/* Achievements */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("stats.achievements")}
-          </ThemedText>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={styles.achievementsRow}>
-              {achievements.map((achievement, index) => (
-                <Card
-                  key={index}
-                  variant="outlined"
-                  style={[
-                    styles.achievementCard,
-                    !achievement.unlocked
-                      ? styles.lockedAchievement
-                      : undefined,
-                  ]}
-                >
-                  <Text style={styles.achievementIcon}>{achievement.icon}</Text>
-                  <ThemedText style={styles.achievementTitle}>
-                    {achievement.title}
-                  </ThemedText>
-                </Card>
-              ))}
-            </View>
-          </ScrollView>
-        </View>
-
         {/* Learning Guide */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
@@ -1093,6 +1040,11 @@ export default function HomeScreen() {
       <BugReportModal
         visible={showBugReportModal}
         onClose={() => setShowBugReportModal(false)}
+      />
+
+      <ChangelogModal
+        visible={showChangelogModal}
+        onClose={() => setShowChangelogModal(false)}
       />
     </View>
   );
@@ -1352,27 +1304,6 @@ const styles = StyleSheet.create({
   },
   progressValue: {
     fontWeight: "600",
-  },
-  achievementsRow: {
-    flexDirection: "row",
-    gap: 12,
-    paddingRight: 16,
-  },
-  achievementCard: {
-    width: 100,
-    alignItems: "center",
-    paddingVertical: 16,
-  },
-  lockedAchievement: {
-    opacity: 0.5,
-  },
-  achievementIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  achievementTitle: {
-    fontSize: 11,
-    textAlign: "center",
   },
   calendarHeader: {
     flexDirection: "row",

@@ -224,6 +224,7 @@ export default {
     exportData: "Xuất dữ liệu",
     importData: "Nhập dữ liệu",
     about: "Về ứng dụng",
+    changelog: "Có gì mới",
     version: "Phiên bản",
     feedback: "Gửi phản hồi",
     rateApp: "Đánh giá ứng dụng",

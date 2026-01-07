@@ -224,6 +224,7 @@ export default {
     exportData: "データをエクスポート",
     importData: "データをインポート",
     about: "アプリについて",
+    changelog: "新機能",
     version: "バージョン",
     feedback: "フィードバックを送る",
     rateApp: "アプリを評価",

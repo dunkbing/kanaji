@@ -224,6 +224,7 @@ export default {
     exportData: "Export Data",
     importData: "Import Data",
     about: "About",
+    changelog: "What's New",
     version: "Version",
     feedback: "Send Feedback",
     rateApp: "Rate the App",
