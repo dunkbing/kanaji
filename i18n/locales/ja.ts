@@ -226,7 +226,7 @@ export default {
     about: "アプリについて",
     changelog: "新機能",
     version: "バージョン",
-    feedback: "フィードバックを送る",
+    shareApp: "アプリをシェア",
     rateApp: "アプリを評価",
     resetProgress: "進捗をリセット",
     confirmReset: "本当によろしいですか？すべての進捗が削除されます。",

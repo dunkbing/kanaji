@@ -226,7 +226,7 @@ export default {
     about: "Về ứng dụng",
     changelog: "Có gì mới",
     version: "Phiên bản",
-    feedback: "Gửi phản hồi",
+    shareApp: "Chia sẻ ứng dụng",
     rateApp: "Đánh giá ứng dụng",
     resetProgress: "Đặt lại tiến độ",
     confirmReset: "Bạn có chắc không? Tất cả tiến độ sẽ bị xóa.",

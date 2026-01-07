@@ -226,7 +226,7 @@ export default {
     about: "About",
     changelog: "What's New",
     version: "Version",
-    feedback: "Send Feedback",
+    shareApp: "Share App",
     rateApp: "Rate the App",
     resetProgress: "Reset Progress",
     confirmReset: "Are you sure? This will delete all your progress.",

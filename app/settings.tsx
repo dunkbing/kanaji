@@ -10,6 +10,7 @@ import {
   Platform,
   Alert,
   Modal,
+  Share,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
@@ -479,7 +480,18 @@ export default function SettingsScreen() {
                   : (Constants.expoConfig?.android?.versionCode ?? "1")
               })`}
             />
-            <SettingRow label={t("settings.feedback")} onPress={() => {}} />
+            <SettingRow
+              label={t("settings.shareApp")}
+              onPress={() => {
+                const appUrl =
+                  Platform.OS === "ios"
+                    ? "https://apps.apple.com/app/id6746691565"
+                    : "https://play.google.com/store/apps/details?id=kanaji.db99.dev";
+                Share.share({
+                  message: appUrl,
+                });
+              }}
+            />
             <SettingRow
               label={t("settings.rateApp")}
               onPress={() => {
