@@ -58,14 +58,8 @@ export default function ReadingPracticeScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
-  const borderColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
-  const chipBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#374151" },
-    "background",
-  );
+  const borderColor = useThemeColor({}, "divider");
+  const chipBgColor = useThemeColor({}, "chip");
   const { tabletTopPadding, tabletSpacing } = useResponsive();
 
   const bottomSheetRef = useRef<BottomSheet>(null);

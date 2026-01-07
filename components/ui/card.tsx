@@ -15,14 +15,8 @@ export function Card({
   onPress,
   variant = 'default',
 }: CardProps) {
-  const backgroundColor = useThemeColor(
-    { light: '#FFFFFF', dark: '#1E1E1E' },
-    'background'
-  );
-  const borderColor = useThemeColor(
-    { light: '#E5E7EB', dark: '#374151' },
-    'icon'
-  );
+  const backgroundColor = useThemeColor({}, 'card');
+  const borderColor = useThemeColor({}, 'divider');
 
   const cardStyle: StyleProp<ViewStyle> = [
     styles.card,

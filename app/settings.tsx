@@ -44,10 +44,7 @@ export default function SettingsScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const colorScheme = useEffectiveColorScheme();
-  const cardBgColor = useThemeColor(
-    { light: "#FFFFFF", dark: "#1C1C1E" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "sheetBackground");
 
   const {
     theme,

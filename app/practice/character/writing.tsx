@@ -68,10 +68,7 @@ export default function WritingPracticeScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
-  const borderColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
+  const borderColor = useThemeColor({}, "divider");
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);

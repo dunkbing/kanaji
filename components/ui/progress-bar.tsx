@@ -27,10 +27,7 @@ export function ProgressBar({
   style,
 }: ProgressBarProps) {
   const tintColor = useThemeColor({}, "tint");
-  const defaultBgColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "icon",
-  );
+  const defaultBgColor = useThemeColor({}, "divider");
   const textColor = useThemeColor({}, "text");
 
   const actualColor = color || tintColor;
@@ -79,10 +76,7 @@ export function CircularProgress({
   backgroundColor,
   children,
 }: CircularProgressProps) {
-  const defaultBgColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "icon",
-  );
+  const defaultBgColor = useThemeColor({}, "divider");
 
   const actualBgColor = backgroundColor || defaultBgColor;
 

@@ -54,10 +54,7 @@ export default function KanjiDetailScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
 
   const [loading, setLoading] = useState(true);
   const [kanjiData, setKanjiData] = useState<KanjiDetailData | null>(null);

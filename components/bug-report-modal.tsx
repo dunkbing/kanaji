@@ -34,10 +34,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

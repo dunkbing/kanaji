@@ -148,14 +148,8 @@ export default function CreateDeckScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const textColor = useThemeColor({}, "text");
-  const inputBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
-  const cardBgColor = useThemeColor(
-    { light: "#FFFFFF", dark: "#1E1E1E" },
-    "background",
-  );
+  const inputBgColor = useThemeColor({}, "inputBackground");
+  const cardBgColor = useThemeColor({}, "card");
 
   const [deckName, setDeckName] = useState("");
   const [selectedCharacterCategory, setSelectedCharacterCategory] =

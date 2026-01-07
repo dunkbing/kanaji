@@ -33,19 +33,13 @@ export function DecompositionTree({
   rootCharacter,
 }: DecompositionTreeProps) {
   const router = useRouter();
-  const backgroundColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
+  const backgroundColor = useThemeColor({}, "chip");
   const rootBgColor = useThemeColor(
     { light: "#3B82F6", dark: "#2563EB" },
     "tint",
   );
   const textColor = useThemeColor({}, "text");
-  const lineColor = useThemeColor(
-    { light: "#9CA3AF", dark: "#6B7280" },
-    "text",
-  );
+  const lineColor = useThemeColor({}, "placeholder");
 
   const [containerWidth, setContainerWidth] = useState(0);
 

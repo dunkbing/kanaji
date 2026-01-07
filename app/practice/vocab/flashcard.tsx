@@ -90,11 +90,7 @@ export default function VocabFlashcardScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const tintColor = useThemeColor({}, "tint");
-  const borderColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
+  const borderColor = useThemeColor({}, "divider");
   const { tabletTopPadding, tabletSpacing } = useResponsive();
 
   const [practiceData, setPracticeData] = useState<FlashcardItem[]>([]);
@@ -249,7 +245,11 @@ export default function VocabFlashcardScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("common.loading")}</ThemedText>
@@ -260,7 +260,11 @@ export default function VocabFlashcardScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("search.noResults")}</ThemedText>
@@ -281,7 +285,12 @@ export default function VocabFlashcardScreen() {
     currentItem.vocab.expression || currentItem.vocab.kanaExpression;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor, paddingTop: tabletTopPadding },
+      ]}
+    >
       <Stack.Screen
         options={{
           title: t("practice.vocab"),
@@ -311,7 +320,9 @@ export default function VocabFlashcardScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         {/* Word Display */}
-        <View style={[styles.wordContainer, { marginBottom: 24 + tabletSpacing }]}>
+        <View
+          style={[styles.wordContainer, { marginBottom: 24 + tabletSpacing }]}
+        >
           {currentItem.vocab.furigana.length > 0 && showAnswer ? (
             <FuriganaDisplay
               segments={currentItem.vocab.furigana}
@@ -334,7 +345,9 @@ export default function VocabFlashcardScreen() {
             )}
 
             {/* Meanings */}
-            <View style={[styles.meaningsContainer, { marginTop: tabletSpacing }]}>
+            <View
+              style={[styles.meaningsContainer, { marginTop: tabletSpacing }]}
+            >
               {meanings.slice(0, 5).map((meaning, index) => (
                 <ThemedText key={index} style={styles.meaningText}>
                   {index + 1}. {meaning}

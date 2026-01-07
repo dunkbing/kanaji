@@ -12,10 +12,7 @@ interface SentenceCardProps {
 export function SentenceCard({ sentence, style }: SentenceCardProps) {
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
-  const mutedColor = useThemeColor(
-    { light: "#6B7280", dark: "#9CA3AF" },
-    "text",
-  );
+  const mutedColor = useThemeColor({}, "muted");
 
   return (
     <View style={[styles.container, style]}>

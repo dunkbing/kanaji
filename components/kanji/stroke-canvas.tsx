@@ -62,10 +62,7 @@ export function StrokeCanvas({
 }: StrokeCanvasProps) {
   const backgroundColor = useThemeColor({}, "background");
   const defaultStrokeColor = useThemeColor({}, "text");
-  const gridColor = useThemeColor(
-    { light: "#E0E0E0", dark: "#333333" },
-    "icon",
-  );
+  const gridColor = useThemeColor({}, "grid");
   const hintColor = "#FF9800";
 
   const actualStrokeColor = strokeColor || defaultStrokeColor;

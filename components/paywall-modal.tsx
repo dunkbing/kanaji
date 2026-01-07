@@ -37,10 +37,7 @@ export function PaywallModal() {
   const { t } = useTranslation();
   const colorScheme = useEffectiveColorScheme();
   const backgroundColor = useThemeColor({}, "background");
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
   const tintColor = useThemeColor({}, "tint");
 
   const {

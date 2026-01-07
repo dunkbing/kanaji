@@ -188,10 +188,7 @@ export default function PracticeScreen() {
   const textColor = useThemeColor({}, "text");
   const colorScheme = useEffectiveColorScheme();
   const successColor = Colors[colorScheme].success;
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
 

@@ -41,14 +41,8 @@ export const DeckPickerBottomSheet = forwardRef<
   const router = useRouter();
   const bottomSheetRef = useRef<BottomSheet>(null);
 
-  const sheetBgColor = useThemeColor(
-    { light: "#FFFFFF", dark: "#1F2937" },
-    "background",
-  );
-  const handleColor = useThemeColor(
-    { light: "#D1D5DB", dark: "#4B5563" },
-    "background",
-  );
+  const sheetBgColor = useThemeColor({}, "sheetBackground");
+  const handleColor = useThemeColor({}, "sheetHandle");
 
   const [deckType, setDeckType] = useState<DeckType>("letter");
   const [letterDecks, setLetterDecks] = useState<LetterDeck[]>([]);

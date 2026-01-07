@@ -30,7 +30,7 @@ export function KanjiDisplay({
 }: KanjiDisplayProps) {
   const backgroundColor = useThemeColor({}, 'background');
   const defaultStrokeColor = useThemeColor({}, 'text');
-  const gridColor = useThemeColor({ light: '#E0E0E0', dark: '#333333' }, 'icon');
+  const gridColor = useThemeColor({}, 'grid');
 
   const actualStrokeColor = strokeColor || defaultStrokeColor;
 

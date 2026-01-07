@@ -72,14 +72,8 @@ export function ChangelogModal({ visible, onClose }: ChangelogModalProps) {
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
-  const borderColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
+  const borderColor = useThemeColor({}, "divider");
 
   return (
     <Modal

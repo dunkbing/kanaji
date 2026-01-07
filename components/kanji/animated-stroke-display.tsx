@@ -37,14 +37,8 @@ export function AnimatedStrokeDisplay({
 }: AnimatedStrokeDisplayProps) {
   const { t } = useTranslation();
   const tintColor = useThemeColor({}, "tint");
-  const gridColor = useThemeColor(
-    { light: "#E0E0E0", dark: "#333333" },
-    "icon",
-  );
-  const cardBg = useThemeColor(
-    { light: "#FFFFFF", dark: "#1E1E1E" },
-    "background",
-  );
+  const gridColor = useThemeColor({}, "grid");
+  const cardBg = useThemeColor({}, "card");
   const textColor = useThemeColor({}, "text");
 
   const [completedStrokes, setCompletedStrokes] = useState<string[]>([]);

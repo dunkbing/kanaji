@@ -23,18 +23,9 @@ export function VocabDiscoveryCard({
   const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const mutedColor = useThemeColor(
-    { light: "#6B7280", dark: "#9CA3AF" },
-    "text",
-  );
-  const dividerColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
-  const readingBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const mutedColor = useThemeColor({}, "muted");
+  const dividerColor = useThemeColor({}, "divider");
+  const readingBgColor = useThemeColor({}, "cardBackground");
 
   const expression = vocab.expression || vocab.kanaExpression;
   const reading = vocab.kanaExpression;

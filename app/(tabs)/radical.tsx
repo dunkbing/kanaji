@@ -26,10 +26,7 @@ export default function RadicalsScreen() {
   const { radicalGridItemSize, contentPadding } = useResponsive();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
 
   const [strokeGroups, setStrokeGroups] = useState<StrokeGroup[]>([]);
   const [loading, setLoading] = useState(true);

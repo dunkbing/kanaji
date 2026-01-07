@@ -29,14 +29,8 @@ export default function SearchScreen() {
   const { searchGridColumns, contentPadding } = useResponsive();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
-  const placeholderColor = useThemeColor(
-    { light: "#9CA3AF", dark: "#6B7280" },
-    "icon",
-  );
-  const inputBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const placeholderColor = useThemeColor({}, "placeholder");
+  const inputBgColor = useThemeColor({}, "inputBackground");
   const tintColor = useThemeColor({}, "tint");
 
   // Calculate responsive card width based on columns (accounting for gap)

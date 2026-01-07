@@ -96,6 +96,16 @@ export const Colors = {
     srsLearning: "#D4A574", // Warm amber - Calcifer glow
     srsDue: lightColors.due,
     srsMastered: lightColors.success,
+    // UI element colors
+    cardBackground: "#F3F4F6",
+    inputBackground: "#F3F4F6",
+    sheetBackground: "#FFFFFF",
+    sheetHandle: "#D1D5DB",
+    divider: "#E5E7EB",
+    grid: "#E0E0E0",
+    muted: "#6B7280",
+    placeholder: "#9CA3AF",
+    chip: "#E5E7EB",
   },
   dark: {
     text: darkColors.onSurface,
@@ -116,9 +126,19 @@ export const Colors = {
     cardBorder: darkColors.outlineVariant,
     // SRS status colors
     srsNew: darkColors.new,
-    srsLearning: '#FFB74D', // Light orange
+    srsLearning: "#FFB74D", // Light orange
     srsDue: darkColors.due,
     srsMastered: darkColors.success,
+    // UI element colors
+    cardBackground: "#1F2937",
+    inputBackground: "#1F2937",
+    sheetBackground: "#1F2937",
+    sheetHandle: "#4B5563",
+    divider: "#374151",
+    grid: "#333333",
+    muted: "#9CA3AF",
+    placeholder: "#6B7280",
+    chip: "#374151",
   },
 };
 

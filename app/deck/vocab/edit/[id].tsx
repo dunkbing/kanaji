@@ -37,10 +37,7 @@ export default function EditVocabDeckScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const textColor = useThemeColor({}, "text");
-  const inputBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
+  const inputBgColor = useThemeColor({}, "inputBackground");
 
   const [deck, setDeck] = useState<VocabDeck | null>(null);
   const [entries, setEntries] = useState<VocabEntryWithData[]>([]);

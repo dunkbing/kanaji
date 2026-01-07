@@ -63,14 +63,8 @@ export default function HomeScreen() {
   const colorScheme = useEffectiveColorScheme();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
-  const cardBgColor = useThemeColor(
-    { light: "#F3F4F6", dark: "#1F2937" },
-    "background",
-  );
-  const borderColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
+  const cardBgColor = useThemeColor({}, "cardBackground");
+  const borderColor = useThemeColor({}, "divider");
   const successColor = Colors[colorScheme].success;
   const pendingColor = "#FF9800";
 
