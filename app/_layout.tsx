@@ -8,7 +8,7 @@ import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import mobileAds from "react-native-google-mobile-ads";
+import mobileAds, { MaxAdContentRating } from "react-native-google-mobile-ads";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
 import { Colors } from "@/constants/theme";
@@ -98,9 +98,17 @@ export default function RootLayout() {
           });
         }
 
-        // Ads SDK
+        // Ads SDK - Configure for Families policy compliance
         void mobileAds()
-          .initialize()
+          .setRequestConfiguration({
+            // COPPA compliance - treats all users as children
+            tagForChildDirectedTreatment: true,
+            // EU consent compliance - treats users as under consent age
+            tagForUnderAgeOfConsent: true,
+            // Only show G-rated (family-friendly) ads
+            maxAdContentRating: MaxAdContentRating.G,
+          })
+          .then(() => mobileAds().initialize())
           .then((adapterStatuses) => {
             console.log("ads initialized", { adapterStatuses });
           });

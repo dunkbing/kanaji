@@ -10,7 +10,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
-import { AdNative } from "@/components/ad-native";
+import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { getAllRadicals, type Radical } from "@/db";
@@ -56,56 +56,44 @@ export default function RadicalsScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: StrokeGroup; index: number }) => (
-      <View>
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-              {item.strokeCount} {t("kanji.strokes")}
-            </ThemedText>
-            <ThemedText style={styles.sectionCount}>
-              ({item.radicals.length})
-            </ThemedText>
-          </View>
-          <View style={styles.radicalsGrid}>
-            {item.radicals.map((radical) => (
-              <TouchableOpacity
-                key={radical.radical}
-                style={[
-                  styles.radicalCard,
-                  {
-                    backgroundColor: cardBgColor,
-                    width: radicalGridItemSize,
-                    height: radicalGridItemSize,
-                  },
-                ]}
-                onPress={() => handleRadicalPress(radical.radical)}
-              >
-                <Text
-                  style={[
-                    styles.radicalText,
-                    { color: textColor, fontSize: radicalGridItemSize / 2 },
-                  ]}
-                >
-                  {radical.radical}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+    ({ item }: { item: StrokeGroup }) => (
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
+            {item.strokeCount} {t("kanji.strokes")}
+          </ThemedText>
+          <ThemedText style={styles.sectionCount}>
+            ({item.radicals.length})
+          </ThemedText>
         </View>
-        {(index + 1) % 4 === 0 && index < strokeGroups.length - 1 && (
-          <AdNative variant="card" style={styles.adContainer} />
-        )}
+        <View style={styles.radicalsGrid}>
+          {item.radicals.map((radical) => (
+            <TouchableOpacity
+              key={radical.radical}
+              style={[
+                styles.radicalCard,
+                {
+                  backgroundColor: cardBgColor,
+                  width: radicalGridItemSize,
+                  height: radicalGridItemSize,
+                },
+              ]}
+              onPress={() => handleRadicalPress(radical.radical)}
+            >
+              <Text
+                style={[
+                  styles.radicalText,
+                  { color: textColor, fontSize: radicalGridItemSize / 2 },
+                ]}
+              >
+                {radical.radical}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
     ),
-    [
-      t,
-      cardBgColor,
-      textColor,
-      handleRadicalPress,
-      strokeGroups.length,
-      radicalGridItemSize,
-    ],
+    [t, cardBgColor, textColor, handleRadicalPress, radicalGridItemSize],
   );
 
   if (loading) {
@@ -123,7 +111,11 @@ export default function RadicalsScreen() {
       renderItem={renderItem}
       style={[styles.container, { backgroundColor }]}
       contentContainerStyle={[styles.content, { padding: contentPadding }]}
-      ListFooterComponent={<View style={{ height: 30 }} />}
+      ListFooterComponent={
+        <View style={styles.footer}>
+          <AdBanner />
+        </View>
+      }
     />
   );
 }
@@ -166,8 +158,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   radicalText: {},
-  adContainer: {
-    marginBottom: 16,
-    marginHorizontal: 0,
+  footer: {
+    marginTop: 16,
+    marginBottom: 30,
   },
 });

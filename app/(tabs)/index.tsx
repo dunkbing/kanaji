@@ -20,7 +20,7 @@ import {
 import { useResponsive } from "@/hooks/use-responsive";
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
-import { AdNative } from "@/components/ad-native";
+import { AdBanner } from "@/components/ad-banner";
 import { useAppStore, usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
@@ -1027,8 +1027,8 @@ export default function HomeScreen() {
           </Card>
         </View>
 
-        {/* Native Ad */}
-        <AdNative variant="card" />
+        {/* Banner Ad */}
+        <AdBanner style={{ marginTop: 8 }} />
       </ScrollView>
 
       <BugReportModal
