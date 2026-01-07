@@ -5,6 +5,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  RefreshControl,
 } from "react-native";
 import { Route, useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -205,6 +206,7 @@ export default function PracticeScreen() {
   const [activeTab, setActiveTab] = useState<"characters" | "vocab">(
     "characters",
   );
+  const [refreshing, setRefreshing] = useState(false);
 
   const loadDecks = useCallback(async () => {
     try {
@@ -256,6 +258,16 @@ export default function PracticeScreen() {
       loadVocabDecks();
     }, [loadDecks, loadVocabDecks]),
   );
+
+  // Pull to refresh handler
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([loadDecks(), loadVocabDecks()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadDecks, loadVocabDecks]);
 
   const handleDeckPress = (deckId: number) => {
     setExpandedDeckId(expandedDeckId === deckId ? null : deckId);
@@ -440,6 +452,13 @@ export default function PracticeScreen() {
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={tintColor}
+          />
+        }
       >
         {activeTab === "characters" ? (
           <>
