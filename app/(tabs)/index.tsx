@@ -528,20 +528,16 @@ export default function HomeScreen() {
           </ThemedText>
         </Card>
 
-        {/* Today's Plan */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("home.todayPlanTitle")}
-          </ThemedText>
-          <Card variant="elevated" style={styles.planCard}>
-            <ThemedText style={styles.planDescription}>
-              {t("home.todayPlanDescription")}
+        {/* Today's Plan - only show if there are characters to practice */}
+        {todayPlan.characters.length > 0 && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("home.todayPlanTitle")}
             </ThemedText>
-            {todayPlan.characters.length === 0 ? (
-              <ThemedText style={styles.planEmpty}>
-                {t("home.todayPlanEmpty")}
+            <Card variant="elevated" style={styles.planCard}>
+              <ThemedText style={styles.planDescription}>
+                {t("home.todayPlanDescription")}
               </ThemedText>
-            ) : (
               <View style={styles.planStatsRow}>
                 <View style={styles.planStat}>
                   <ThemedText
@@ -572,16 +568,15 @@ export default function HomeScreen() {
                   </ThemedText>
                 </View>
               </View>
-            )}
-            <Button
-              title={t("home.todayPlanStart")}
-              onPress={handleStartTodayPlan}
-              variant="primary"
-              size="medium"
-              disabled={todayPlan.characters.length === 0}
-            />
-          </Card>
-        </View>
+              <Button
+                title={t("home.todayPlanStart")}
+                onPress={handleStartTodayPlan}
+                variant="primary"
+                size="medium"
+              />
+            </Card>
+          </View>
+        )}
 
         {/* Decks Section */}
         <View style={styles.section}>
@@ -598,7 +593,7 @@ export default function HomeScreen() {
           {decks.length === 0 ? (
             <Card variant="outlined">
               <ThemedText style={styles.emptyText}>
-                {t("decks.emptyDeck")}
+                {t("decks.noVocabDecks")}
               </ThemedText>
             </Card>
           ) : (
@@ -1132,10 +1127,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   planDescription: {
-    fontSize: 13,
-    opacity: 0.7,
-  },
-  planEmpty: {
     fontSize: 13,
     opacity: 0.7,
   },

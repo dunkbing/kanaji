@@ -16,7 +16,7 @@ const REVENUECAT_API_KEY = Platform.select({
 
 const LIFETIME_PRODUCT_ID = "kanaji.db99.dev.kanajiIOS.Lifetime";
 
-const FREE_PERIOD_END_DATE = new Date(2026, 0, 7);
+const FREE_PERIOD_END_DATE = new Date(2026, 0, 8);
 
 export interface PurchaseResult {
   success: boolean;

@@ -26,7 +26,6 @@ const CHANGELOG: ChangelogEntry[] = [
     changes: [
       "Added iOS widget for quick access",
       "Added pull-to-refresh on practice screen",
-      "Added generic deck picker bottom sheet",
       "Added plus button to add words to deck from kanji detail",
       "Fixed Android crash with WidgetDataSync module",
     ],
