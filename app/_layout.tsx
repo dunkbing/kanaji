@@ -9,6 +9,7 @@ import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import mobileAds, { MaxAdContentRating } from "react-native-google-mobile-ads";
+import { vexo } from "vexo-analytics";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
 import { Colors } from "@/constants/theme";
@@ -22,6 +23,10 @@ import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { performFullSync } from "@/lib/icloud-sync";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
+
+if (!__DEV__) {
+  vexo(process.env.EXPO_PUBLIC_VEXO_TOKEN ?? "");
+}
 
 SplashScreen.setOptions({
   fade: true,
