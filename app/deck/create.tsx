@@ -151,7 +151,7 @@ export default function CreateDeckScreen() {
   const inputBgColor = useThemeColor({}, "inputBackground");
   const cardBgColor = useThemeColor({}, "card");
 
-  const [deckName, setDeckName] = useState("");
+  const [deckName, setDeckName] = useState("New Deck");
   const [selectedCharacterCategory, setSelectedCharacterCategory] =
     useState<CharacterCategory>("empty");
   const [selectedVocabCategory, setSelectedVocabCategory] =
@@ -227,6 +227,7 @@ export default function CreateDeckScreen() {
       if (cached) {
         if (loadRequestIdRef.current !== requestId) return;
         setAvailableCharacters(cached);
+        setSelectedCharacters(new Set(cached));
         setLoadingCharacters(false);
         scrollToSelection();
         return;
@@ -253,6 +254,7 @@ export default function CreateDeckScreen() {
         if (loadRequestIdRef.current !== requestId) return;
         characterCacheRef.current.set(category, characters);
         setAvailableCharacters(characters);
+        setSelectedCharacters(new Set(characters));
       } catch (error) {
         console.error("Failed to load characters:", error);
         if (loadRequestIdRef.current !== requestId) return;
@@ -271,6 +273,7 @@ export default function CreateDeckScreen() {
       if (cached) {
         if (loadRequestIdRef.current !== requestId) return;
         setAvailableVocab(cached);
+        setSelectedVocabIds(new Set(cached.map((v) => v.id)));
         setLoadingCharacters(false);
         scrollToSelection();
         return;
@@ -295,6 +298,7 @@ export default function CreateDeckScreen() {
         if (loadRequestIdRef.current !== requestId) return;
         vocabCacheRef.current.set(category, vocabList);
         setAvailableVocab(vocabList);
+        setSelectedVocabIds(new Set(vocabList.map((v) => v.id)));
       } catch (error) {
         console.error("Failed to load vocab:", error);
         if (loadRequestIdRef.current !== requestId) return;
