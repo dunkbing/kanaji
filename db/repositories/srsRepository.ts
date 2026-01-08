@@ -722,6 +722,120 @@ export const getVocabDeckSrsStats = async (
   };
 };
 
+// Daily limits tracking
+
+export interface DailyProgress {
+  newCardsToday: number;
+  reviewsToday: number;
+}
+
+/**
+ * Get today's practice progress for daily limits
+ * - newCardsToday: count of cards reviewed for the first time today
+ * - reviewsToday: count of cards that were already known and reviewed today
+ */
+export const getTodayProgress = async (
+  practiceType?: number,
+): Promise<DailyProgress> => {
+  const db = await getUserDatabase();
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const startTimestamp = startOfDay.getTime();
+
+  // Query to get new cards (first review) and reviews (repeat reviews) today
+  // A "new card" is one where this is the first review ever (no earlier review exists)
+  // A "review" is one where the card was reviewed before today
+
+  const practiceTypeFilter = practiceType !== undefined
+    ? "AND practice_type = ?"
+    : "";
+  const params: (number | string)[] = practiceType !== undefined
+    ? [startTimestamp, practiceType, startTimestamp, practiceType]
+    : [startTimestamp, startTimestamp];
+
+  // Get cards reviewed today that had no review before today (new cards)
+  const newCardsQuery = practiceType !== undefined
+    ? `SELECT COUNT(DISTINCT key) as count
+       FROM review_history r1
+       WHERE timestamp >= ?
+       AND practice_type = ?
+       AND NOT EXISTS (
+         SELECT 1 FROM review_history r2
+         WHERE r2.key = r1.key
+         AND r2.practice_type = r1.practice_type
+         AND r2.timestamp < ?
+       )`
+    : `SELECT COUNT(DISTINCT key || '_' || practice_type) as count
+       FROM review_history r1
+       WHERE timestamp >= ?
+       AND NOT EXISTS (
+         SELECT 1 FROM review_history r2
+         WHERE r2.key = r1.key
+         AND r2.practice_type = r1.practice_type
+         AND r2.timestamp < ?
+       )`;
+
+  const newCardsParams = practiceType !== undefined
+    ? [startTimestamp, practiceType, startTimestamp]
+    : [startTimestamp, startTimestamp];
+
+  const newCardsResult = await db.getFirstAsync<{ count: number }>(
+    newCardsQuery,
+    newCardsParams,
+  );
+
+  // Get cards reviewed today that had a review before today (review cards)
+  const reviewsQuery = practiceType !== undefined
+    ? `SELECT COUNT(DISTINCT key) as count
+       FROM review_history r1
+       WHERE timestamp >= ?
+       AND practice_type = ?
+       AND EXISTS (
+         SELECT 1 FROM review_history r2
+         WHERE r2.key = r1.key
+         AND r2.practice_type = r1.practice_type
+         AND r2.timestamp < ?
+       )`
+    : `SELECT COUNT(DISTINCT key || '_' || practice_type) as count
+       FROM review_history r1
+       WHERE timestamp >= ?
+       AND EXISTS (
+         SELECT 1 FROM review_history r2
+         WHERE r2.key = r1.key
+         AND r2.practice_type = r1.practice_type
+         AND r2.timestamp < ?
+       )`;
+
+  const reviewsParams = practiceType !== undefined
+    ? [startTimestamp, practiceType, startTimestamp]
+    : [startTimestamp, startTimestamp];
+
+  const reviewsResult = await db.getFirstAsync<{ count: number }>(
+    reviewsQuery,
+    reviewsParams,
+  );
+
+  return {
+    newCardsToday: newCardsResult?.count ?? 0,
+    reviewsToday: reviewsResult?.count ?? 0,
+  };
+};
+
+/**
+ * Get remaining daily allowance based on limits
+ */
+export const getRemainingDailyAllowance = async (
+  newCardsLimit: number,
+  reviewsLimit: number,
+  practiceType?: number,
+): Promise<{ newCardsRemaining: number; reviewsRemaining: number }> => {
+  const progress = await getTodayProgress(practiceType);
+  return {
+    newCardsRemaining: Math.max(0, newCardsLimit - progress.newCardsToday),
+    reviewsRemaining: Math.max(0, reviewsLimit - progress.reviewsToday),
+  };
+};
+
 // Get SRS status for vocab items (using vocab_${id} keys)
 export const getVocabSrsStatus = async (
   expressionIds: number[],

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -7,13 +7,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import {
+  PracticeSummary,
+  type SessionResultItem,
+} from "@/components/practice-summary";
+import {
+  useThemeColor,
+  useEffectiveColorScheme,
+} from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
-import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
+import { Button, SrsRatingButtons } from "@/components/ui";
+import { Colors } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
-import type { FsrsCard, FsrsRating } from "@/types";
+import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
   getCharacterStrokes,
   getFsrsCard,
@@ -37,6 +45,7 @@ interface VocabPracticeItem {
 export default function VocabWritingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const colorScheme = useEffectiveColorScheme();
   const { deckId, vocabIds, jlptLevel } = useLocalSearchParams<{
     deckId?: string;
     vocabIds?: string;
@@ -48,6 +57,7 @@ export default function VocabWritingPracticeScreen() {
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
+  const mutedColor = useThemeColor({}, "muted");
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
 
@@ -63,7 +73,27 @@ export default function VocabWritingPracticeScreen() {
   });
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
   const [vocabStartTime, setVocabStartTime] = useState<number>(Date.now());
-  const [repeatQueue, setRepeatQueue] = useState<VocabPracticeItem[]>([]);
+
+  // Repeat queue with scheduled times
+  interface QueuedItem {
+    item: VocabPracticeItem;
+    dueTime: number;
+  }
+  const [repeatQueue, setRepeatQueue] = useState<QueuedItem[]>([]);
+
+  // Summary screen state
+  const [showSummary, setShowSummary] = useState(false);
+  const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
+  const [sessionStartTime] = useState(Date.now());
+
+  // Track stroke accuracy for summary
+  const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
+
+  // Track if user has reviewed the vocab in this session (for first-time flow)
+  const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
+
+  // Track if current vocab is first-time practice
+  const isFirstTimePractice = currentCard?.status === "new" || !currentCard?.lastReview;
 
   // Get characters from vocab expression (kanji or kana)
   const getCharactersFromVocab = (vocab: VocabWord): string[] => {
@@ -158,37 +188,30 @@ export default function VocabWritingPracticeScreen() {
         );
         setCurrentCard(card);
         setVocabStartTime(Date.now());
+        setHasReviewedInSession(false);
       }
     };
     loadCard();
   }, [currentVocabIndex, currentItem]);
 
-  // Calculate overall progress
-  const calculateProgress = () => {
-    if (practiceData.length === 0) return 0;
-
-    let totalChars = 0;
-    let completedChars = 0;
-
-    for (let i = 0; i < practiceData.length; i++) {
-      const item = practiceData[i];
-      const numChars = item.characters.length;
-      totalChars += numChars;
-
-      if (i < currentVocabIndex) {
-        completedChars += numChars;
-      } else if (i === currentVocabIndex) {
-        completedChars += currentCharIndex + (isCharacterComplete ? 1 : 0);
-      }
+  // Calculate SRS status counts
+  const srsStatusCounts = useMemo(() => {
+    const counts = { new: 0, learning: 0, mastered: 0 };
+    if (!currentCard || currentCard.status === "new" || !currentCard.lastReview) {
+      counts.new = practiceData.length - currentVocabIndex;
+    } else if (currentCard.status === "learning" || currentCard.status === "relearning") {
+      counts.learning = 1;
+      counts.new = Math.max(0, practiceData.length - currentVocabIndex - 1);
+    } else {
+      counts.mastered = 1;
+      counts.new = Math.max(0, practiceData.length - currentVocabIndex - 1);
     }
+    return counts;
+  }, [currentCard, practiceData.length, currentVocabIndex]);
 
-    return totalChars > 0 ? completedChars / totalChars : 0;
-  };
-
-  const progress = calculateProgress();
-
-  const handleCharacterComplete = (totalMistakes: number) => {
+  const handleCharacterComplete = (totalMistakes: number, totalStrokes: number) => {
     setMistakes((prev) => prev + totalMistakes);
+    setCurrentTotalStrokes((prev) => prev + totalStrokes);
     setIsCharacterComplete(true);
 
     // Auto-advance to next character after a short delay (if not the last character)
@@ -203,6 +226,16 @@ export default function VocabWritingPracticeScreen() {
 
   const handleEndSession = () => {
     router.back();
+  };
+
+  // Handle "Review" button for first-time practice
+  const handleReview = () => {
+    setCurrentCharIndex(0);
+    setIsCharacterComplete(false);
+    setMistakes(0);
+    setCurrentTotalStrokes(0);
+    setHasReviewedInSession(true);
+    evaluatorRef.current?.clear();
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
@@ -247,39 +280,85 @@ export default function VocabWritingPracticeScreen() {
       incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
     }));
 
-    // If "Again" was selected, add to repeat queue
-    if (rating === "again") {
-      setRepeatQueue((prev) => [...prev, currentItem]);
+    // Add to session results
+    setSessionResults((prev) => [
+      ...prev,
+      {
+        key: `vocab_${currentItem.vocab.id}`,
+        displayText: currentItem.vocab.expression || currentItem.vocab.kanaExpression,
+        furigana: currentItem.vocab.furigana,
+        card: updatedCard,
+        mistakes,
+        totalStrokes: currentTotalStrokes,
+        duration,
+      },
+    ]);
+
+    // Keep practicing until card reaches "review" status (mastered/green)
+    // Cards in "learning" or "relearning" need more practice with Anki-like timing
+    if (updatedCard.status === "learning" || updatedCard.status === "relearning") {
+      let delayMs: number;
+      if (rating === "again") {
+        delayMs = 60 * 1000; // 1 minute
+      } else if (rating === "hard") {
+        delayMs = 5 * 60 * 1000; // 5 minutes
+      } else {
+        delayMs = 10 * 60 * 1000; // 10 minutes
+      }
+
+      const dueTime = Date.now() + delayMs;
+      setRepeatQueue((prev) => {
+        const newQueue = [...prev, { item: currentItem, dueTime }];
+        return newQueue.sort((a, b) => a.dueTime - b.dueTime);
+      });
     }
 
     // Move to next vocab word
+    moveToNextVocab(updatedCard.status);
+  };
+
+  // Process expired items from queue
+  const processExpiredFromQueue = useCallback(() => {
+    const now = Date.now();
+    const expiredItems = repeatQueue.filter((q) => q.dueTime <= now);
+
+    if (expiredItems.length === 0) {
+      // No expired items, show summary
+      setShowSummary(true);
+      return;
+    }
+
+    // Add expired item to practice data and remove from queue
+    const expiredItem = expiredItems[0];
+    setRepeatQueue((prev) => prev.filter((q) => q !== expiredItem));
+    setPracticeData((prev) => [...prev, expiredItem.item]);
+    setCurrentVocabIndex((prev) => prev + 1);
+    setCurrentCharIndex(0);
+    setIsCharacterComplete(false);
+    setMistakes(0);
+    setCurrentTotalStrokes(0);
+    evaluatorRef.current?.clear();
+  }, [repeatQueue]);
+
+  const moveToNextVocab = (cardStatus?: FsrsCardStatus) => {
     const moveToNext = () => {
       setCurrentCharIndex(0);
       setIsCharacterComplete(false);
       setMistakes(0);
+      setCurrentTotalStrokes(0);
       evaluatorRef.current?.clear();
     };
+
+    const needsRepeat = cardStatus === "learning" || cardStatus === "relearning";
 
     if (currentVocabIndex < practiceData.length - 1) {
       setCurrentVocabIndex((prev) => prev + 1);
       moveToNext();
-    } else if (repeatQueue.length > 0 || rating === "again") {
-      const newRepeatQueue =
-        rating === "again" ? [...repeatQueue, currentItem] : repeatQueue;
-
-      if (newRepeatQueue.length > 0) {
-        const nextItem = newRepeatQueue[0];
-        const remainingQueue = newRepeatQueue.slice(1);
-
-        setPracticeData((prev) => [...prev, nextItem]);
-        setRepeatQueue(remainingQueue);
-        setCurrentVocabIndex((prev) => prev + 1);
-        moveToNext();
-      } else {
-        router.back();
-      }
+    } else if (repeatQueue.length > 0 || needsRepeat) {
+      // Check repeat queue for expired items
+      processExpiredFromQueue();
     } else {
-      router.back();
+      setShowSummary(true);
     }
   };
 
@@ -335,6 +414,17 @@ export default function VocabWritingPracticeScreen() {
     );
   }
 
+  // Show summary screen when session is complete
+  if (showSummary) {
+    return (
+      <PracticeSummary
+        results={sessionResults}
+        totalDuration={Date.now() - sessionStartTime}
+        onClose={() => router.back()}
+      />
+    );
+  }
+
   return (
     <SafeAreaView
       style={[
@@ -342,7 +432,7 @@ export default function VocabWritingPracticeScreen() {
         { backgroundColor, paddingTop: tabletTopPadding },
       ]}
     >
-      {/* Header */}
+      {/* Header with SRS Status */}
       <View style={styles.header}>
         <Button
           title={t("common.close")}
@@ -350,8 +440,40 @@ export default function VocabWritingPracticeScreen() {
           variant="ghost"
           size="small"
         />
-        <View style={styles.progressContainer}>
-          <ProgressBar progress={progress} height={6} />
+        <View style={styles.srsStatusContainer}>
+          <View style={styles.srsStatusItem}>
+            <View
+              style={[
+                styles.srsStatusDot,
+                { backgroundColor: Colors[colorScheme].srsNew },
+              ]}
+            />
+            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
+              {srsStatusCounts.new}
+            </ThemedText>
+          </View>
+          <View style={styles.srsStatusItem}>
+            <View
+              style={[
+                styles.srsStatusDot,
+                { backgroundColor: Colors[colorScheme].srsLearning },
+              ]}
+            />
+            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
+              {srsStatusCounts.learning}
+            </ThemedText>
+          </View>
+          <View style={styles.srsStatusItem}>
+            <View
+              style={[
+                styles.srsStatusDot,
+                { backgroundColor: Colors[colorScheme].srsMastered },
+              ]}
+            />
+            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
+              {srsStatusCounts.mastered}
+            </ThemedText>
+          </View>
         </View>
         <ThemedText style={styles.progressText}>
           {currentVocabIndex + 1} / {practiceData.length}
@@ -461,26 +583,48 @@ export default function VocabWritingPracticeScreen() {
               onComplete={handleCharacterComplete}
               showHintButton={!isCharacterComplete}
               showAnswerButton={!isCharacterComplete}
+              hintMode={isFirstTimePractice && !hasReviewedInSession ? "always" : "onMistakes"}
             />
           )}
         </View>
 
-        {/* SRS Buttons (only shown after last character is complete) */}
+        {/* Completion Buttons (only shown after last character is complete) */}
         {hasStrokes && isVocabComplete && (
           <View style={styles.srsContainer}>
-            <Button
-              title={t("common.retry")}
-              onPress={handleRetry}
-              variant="ghost"
-              size="small"
-              style={styles.retryButton}
-            />
-            <SrsRatingButtons
-              character={`vocab_${currentItem.vocab.id}`}
-              practiceType={PRACTICE_TYPE_VOCAB_WRITING}
-              onRatingSelect={handleRatingSelect}
-              card={currentCard}
-            />
+            {isFirstTimePractice && !hasReviewedInSession ? (
+              // First-time practice (first pass): show only Review button
+              <>
+                <View style={styles.firstTimeLabel}>
+                  <ThemedText style={[styles.firstTimeLabelText, { color: mutedColor }]}>
+                    {t("summary.firstTime")}
+                  </ThemedText>
+                </View>
+                <Button
+                  title={t("summary.review")}
+                  onPress={handleReview}
+                  variant="primary"
+                  size="medium"
+                  style={styles.reviewButton}
+                />
+              </>
+            ) : (
+              // After review or already practiced: show SRS rating buttons
+              <>
+                <Button
+                  title={t("common.retry")}
+                  onPress={handleRetry}
+                  variant="ghost"
+                  size="small"
+                  style={styles.retryButton}
+                />
+                <SrsRatingButtons
+                  character={`vocab_${currentItem.vocab.id}`}
+                  practiceType={PRACTICE_TYPE_VOCAB_WRITING}
+                  onRatingSelect={handleRatingSelect}
+                  card={currentCard}
+                />
+              </>
+            )}
           </View>
         )}
       </View>
@@ -522,10 +666,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
-  progressContainer: {
+  srsStatusContainer: {
     flex: 1,
+    flexDirection: "row",
     justifyContent: "center",
+    alignItems: "center",
+    gap: 16,
     marginHorizontal: 12,
+  },
+  srsStatusItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  srsStatusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  srsStatusText: {
+    fontSize: 14,
+    fontWeight: "500",
   },
   progressText: {
     fontSize: 12,
@@ -600,6 +761,16 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     marginBottom: 8,
+  },
+  firstTimeLabel: {
+    marginBottom: 8,
+  },
+  firstTimeLabelText: {
+    fontSize: 12,
+    textTransform: "uppercase",
+  },
+  reviewButton: {
+    minWidth: 150,
   },
   statsBar: {
     flexDirection: "row",

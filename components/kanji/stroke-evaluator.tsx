@@ -4,6 +4,7 @@ import React, {
   useRef,
   useImperativeHandle,
   forwardRef,
+  useEffect,
 } from "react";
 import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -32,11 +33,12 @@ interface StrokeEvaluatorProps {
   strokes: string[];
   character: string;
   size?: number;
-  onComplete?: (mistakes: number) => void;
+  onComplete?: (mistakes: number, totalStrokes: number) => void;
   onStrokeComplete?: (strokeIndex: number, correct: boolean) => void;
   showHintButton?: boolean;
   showAnswerButton?: boolean;
   disabled?: boolean;
+  hintMode?: "onMistakes" | "always" | "never"; // When to show hints: after 2 mistakes (default), always visible, or never
 }
 
 export const StrokeEvaluator = forwardRef<
@@ -52,6 +54,7 @@ export const StrokeEvaluator = forwardRef<
     showHintButton = true,
     showAnswerButton = true,
     disabled = false,
+    hintMode = "onMistakes",
   },
   ref,
 ) {
@@ -71,6 +74,15 @@ export const StrokeEvaluator = forwardRef<
 
   const totalStrokes = strokes.length;
   const isComplete = currentStrokeIndex >= totalStrokes;
+
+  // Show hint based on hintMode
+  useEffect(() => {
+    if (hintMode === "always" && !isComplete) {
+      setShowHint(true);
+    } else if (hintMode === "never") {
+      setShowHint(false);
+    }
+  }, [hintMode, currentStrokeIndex, isComplete]);
 
   const showFeedback = useCallback((message: string) => {
     setFeedbackMessage(message);
@@ -104,7 +116,7 @@ export const StrokeEvaluator = forwardRef<
 
         // Check if character is complete
         if (newIndex >= totalStrokes) {
-          onComplete?.(mistakes);
+          onComplete?.(mistakes, totalStrokes);
         }
       } else if (result.error < ALMOST_CORRECT_THRESHOLD) {
         // Almost correct - show hint
@@ -166,17 +178,28 @@ export const StrokeEvaluator = forwardRef<
   );
 
   const handleShowHint = useCallback(() => {
+    // Count manual hint usage as a mistake (like Kanji-Dojo)
+    setMistakes((prev) => prev + 1);
+    setConsecutiveMistakes((prev) => prev + 1);
     setShowHint(true);
-    setTimeout(() => setShowHint(false), 3000);
-  }, []);
+    // Don't auto-hide when hintMode is "always"
+    if (hintMode !== "always") {
+      setTimeout(() => setShowHint(false), 3000);
+    }
+  }, [hintMode]);
 
   const handleShowAnswer = useCallback(() => {
+    // Count showing answer as mistakes for remaining strokes
+    const remainingStrokes = totalStrokes - currentStrokeIndex;
+    const newMistakes = mistakes + remainingStrokes;
+
     // Add all remaining strokes as completed
     for (let i = currentStrokeIndex; i < totalStrokes; i++) {
       canvasRef.current?.addCompletedStroke(strokes[i], "#9E9E9E");
     }
     setCurrentStrokeIndex(totalStrokes);
-    onComplete?.(mistakes);
+    setMistakes(newMistakes);
+    onComplete?.(newMistakes, totalStrokes);
   }, [currentStrokeIndex, totalStrokes, strokes, mistakes, onComplete]);
 
   const clear = useCallback(() => {
@@ -257,7 +280,7 @@ export const StrokeEvaluator = forwardRef<
       {/* Action Buttons */}
       {!isComplete && (showHintButton || showAnswerButton) && (
         <View style={styles.actions}>
-          {showHintButton && (
+          {showHintButton && hintMode !== "never" && (
             <Button
               title={t("practice.hint")}
               onPress={handleShowHint}

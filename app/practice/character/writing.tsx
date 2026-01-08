@@ -19,18 +19,21 @@ import BottomSheet, {
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
-import { useThemeColor } from "@/hooks/use-theme-color";
-import { useResponsive } from "@/hooks/use-responsive";
 import {
-  Button,
-  ProgressBar,
-  SrsRatingButtons,
-  IconSymbol,
-} from "@/components/ui";
+  PracticeSummary,
+  type SessionResultItem,
+} from "@/components/practice-summary";
+import {
+  useThemeColor,
+  useEffectiveColorScheme,
+} from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
+import { Button, SrsRatingButtons, IconSymbol } from "@/components/ui";
+import { Colors } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
-import type { FsrsCard, FsrsRating, VocabDeck } from "@/types";
+import type { FsrsCard, FsrsCardStatus, FsrsRating, VocabDeck } from "@/types";
 import {
   getLetterDeckEntries,
   getKanji,
@@ -59,6 +62,7 @@ interface PracticeItem {
 export default function WritingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const colorScheme = useEffectiveColorScheme();
   const { deckId, character, characters } = useLocalSearchParams<{
     deckId?: string;
     character?: string;
@@ -69,6 +73,7 @@ export default function WritingPracticeScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
+  const mutedColor = useThemeColor({}, "muted");
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);
@@ -87,12 +92,32 @@ export default function WritingPracticeScreen() {
   const [selectedWord, setSelectedWord] = useState<ExpressionWord | null>(null);
   const [showDeckModal, setShowDeckModal] = useState(false);
 
+  // Summary screen state
+  const [showSummary, setShowSummary] = useState(false);
+  const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
+  const [sessionStartTime] = useState(Date.now());
+
+  // Track stroke accuracy for summary
+  const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
+
+  // Track if user has reviewed the character in this session (for first-time flow)
+  const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
+
+  // Track if current character is first-time practice
+  const isFirstTimePractice = currentCard?.status === "new" || !currentCard?.lastReview;
+
   // Bottom sheet snap points
   const snapPoints = useMemo(() => ["50%"], []);
   const [characterStartTime, setCharacterStartTime] = useState<number>(
     Date.now(),
   );
-  const [repeatQueue, setRepeatQueue] = useState<PracticeItem[]>([]);
+
+  // Repeat queue with scheduled times
+  interface QueuedItem {
+    item: PracticeItem;
+    dueTime: number; // timestamp when this item should appear
+  }
+  const [repeatQueue, setRepeatQueue] = useState<QueuedItem[]>([]);
 
   // Load vocab decks on mount
   useEffect(() => {
@@ -193,21 +218,45 @@ export default function WritingPracticeScreen() {
         setCharacterStartTime(Date.now());
         setIsCharacterComplete(false);
         setMistakes(0);
+        setHasReviewedInSession(false);
       }
     };
     loadCard();
   }, [currentIndex, currentItem]);
 
-  const progress =
-    practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
+  // Calculate SRS status counts
+  const srsStatusCounts = useMemo(() => {
+    const counts = { new: 0, learning: 0, mastered: 0 };
+    // This would need to be enhanced to track per-item status
+    // For now, show current item's status
+    if (!currentCard || currentCard.status === "new" || !currentCard.lastReview) {
+      counts.new = practiceData.length - currentIndex;
+    } else if (currentCard.status === "learning" || currentCard.status === "relearning") {
+      counts.learning = 1;
+      counts.new = Math.max(0, practiceData.length - currentIndex - 1);
+    } else {
+      counts.mastered = 1;
+      counts.new = Math.max(0, practiceData.length - currentIndex - 1);
+    }
+    return counts;
+  }, [currentCard, practiceData.length, currentIndex]);
 
-  const handleCharacterComplete = (totalMistakes: number) => {
+  const handleCharacterComplete = (totalMistakes: number, totalStrokes: number) => {
     setMistakes(totalMistakes);
+    setCurrentTotalStrokes(totalStrokes);
     setIsCharacterComplete(true);
   };
 
   const handleEndSession = () => {
     router.back();
+  };
+
+  // Handle "Review" button for first-time practice
+  const handleReview = () => {
+    evaluatorRef.current?.clear();
+    setIsCharacterComplete(false);
+    setMistakes(0);
+    setHasReviewedInSession(true);
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
@@ -252,38 +301,87 @@ export default function WritingPracticeScreen() {
       incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
     }));
 
-    // If "Again" was selected, add to repeat queue
-    if (rating === "again") {
-      setRepeatQueue((prev) => [...prev, currentItem]);
+    // Add to session results
+    setSessionResults((prev) => [
+      ...prev,
+      {
+        key: currentItem.character,
+        displayText: currentItem.character,
+        card: updatedCard,
+        mistakes,
+        totalStrokes: currentTotalStrokes,
+        duration,
+      },
+    ]);
+
+    // Keep practicing until card reaches "review" status (mastered/green)
+    // Cards in "learning" or "relearning" need more practice with Anki-like timing
+    if (updatedCard.status === "learning" || updatedCard.status === "relearning") {
+      // Calculate due time based on FSRS interval (interval is in days, convert to ms)
+      // For learning cards, use shorter intervals: Again=1min, Hard=5min, Good=10min
+      let delayMs: number;
+      if (rating === "again") {
+        delayMs = 60 * 1000; // 1 minute
+      } else if (rating === "hard") {
+        delayMs = 5 * 60 * 1000; // 5 minutes
+      } else {
+        delayMs = 10 * 60 * 1000; // 10 minutes for good
+      }
+
+      const dueTime = Date.now() + delayMs;
+      setRepeatQueue((prev) => {
+        const newQueue = [...prev, { item: currentItem, dueTime }];
+        // Sort by due time (earliest first)
+        return newQueue.sort((a, b) => a.dueTime - b.dueTime);
+      });
     }
 
     // Move to next character
+    moveToNextCharacter(updatedCard.status, updatedCard.interval);
+  };
+
+  // Process expired items from queue
+  const processExpiredFromQueue = useCallback(() => {
+    const now = Date.now();
+    const expiredItems = repeatQueue.filter((q) => q.dueTime <= now);
+
+    if (expiredItems.length === 0) {
+      // No expired items, show summary
+      setShowSummary(true);
+      return;
+    }
+
+    // Add expired items to practice data and remove from queue
+    const expiredItem = expiredItems[0];
+    setRepeatQueue((prev) => prev.filter((q) => q !== expiredItem));
+    setPracticeData((prev) => [...prev, expiredItem.item]);
+    setCurrentIndex((prev) => prev + 1);
+    evaluatorRef.current?.clear();
+    setIsCharacterComplete(false);
+    setMistakes(0);
+    setCurrentTotalStrokes(0);
+  }, [repeatQueue]);
+
+  const moveToNextCharacter = (cardStatus?: FsrsCardStatus, _interval?: number) => {
     const moveToNext = () => {
       evaluatorRef.current?.clear();
       setIsCharacterComplete(false);
       setMistakes(0);
+      setCurrentTotalStrokes(0);
     };
 
+    // Check if card is still learning (needs to be repeated)
+    const needsRepeat = cardStatus === "learning" || cardStatus === "relearning";
+
     if (currentIndex < practiceData.length - 1) {
+      // More items in the main queue
       setCurrentIndex((prev) => prev + 1);
       moveToNext();
-    } else if (repeatQueue.length > 0 || rating === "again") {
-      const newRepeatQueue =
-        rating === "again" ? [...repeatQueue, currentItem] : repeatQueue;
-
-      if (newRepeatQueue.length > 0) {
-        const nextItem = newRepeatQueue[0];
-        const remainingQueue = newRepeatQueue.slice(1);
-
-        setPracticeData((prev) => [...prev, nextItem]);
-        setRepeatQueue(remainingQueue);
-        setCurrentIndex((prev) => prev + 1);
-        moveToNext();
-      } else {
-        router.back();
-      }
+    } else if (repeatQueue.length > 0 || needsRepeat) {
+      // Check repeat queue for expired items
+      processExpiredFromQueue();
     } else {
-      router.back();
+      setShowSummary(true);
     }
   };
 
@@ -328,6 +426,17 @@ export default function WritingPracticeScreen() {
     );
   }
 
+  // Show summary screen when session is complete
+  if (showSummary) {
+    return (
+      <PracticeSummary
+        results={sessionResults}
+        totalDuration={Date.now() - sessionStartTime}
+        onClose={() => router.back()}
+      />
+    );
+  }
+
   return (
     <SafeAreaView
       style={[
@@ -335,7 +444,7 @@ export default function WritingPracticeScreen() {
         { backgroundColor, paddingTop: tabletTopPadding },
       ]}
     >
-      {/* Header */}
+      {/* Header with SRS Status */}
       <View style={styles.header}>
         <Button
           title={t("common.close")}
@@ -343,8 +452,40 @@ export default function WritingPracticeScreen() {
           variant="ghost"
           size="small"
         />
-        <View style={styles.progressContainer}>
-          <ProgressBar progress={progress} height={6} />
+        <View style={styles.srsStatusContainer}>
+          <View style={styles.srsStatusItem}>
+            <View
+              style={[
+                styles.srsStatusDot,
+                { backgroundColor: Colors[colorScheme].srsNew },
+              ]}
+            />
+            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
+              {srsStatusCounts.new}
+            </ThemedText>
+          </View>
+          <View style={styles.srsStatusItem}>
+            <View
+              style={[
+                styles.srsStatusDot,
+                { backgroundColor: Colors[colorScheme].srsLearning },
+              ]}
+            />
+            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
+              {srsStatusCounts.learning}
+            </ThemedText>
+          </View>
+          <View style={styles.srsStatusItem}>
+            <View
+              style={[
+                styles.srsStatusDot,
+                { backgroundColor: Colors[colorScheme].srsMastered },
+              ]}
+            />
+            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
+              {srsStatusCounts.mastered}
+            </ThemedText>
+          </View>
         </View>
         <ThemedText style={styles.progressText}>
           {currentIndex + 1} / {practiceData.length}
@@ -386,6 +527,7 @@ export default function WritingPracticeScreen() {
             onComplete={handleCharacterComplete}
             showHintButton={!isCharacterComplete}
             showAnswerButton={!isCharacterComplete}
+            hintMode={isFirstTimePractice && !hasReviewedInSession ? "always" : "onMistakes"}
           />
         </View>
 
@@ -401,22 +543,43 @@ export default function WritingPracticeScreen() {
           </TouchableOpacity>
         )}
 
-        {/* SRS Rating Buttons */}
+        {/* Completion Buttons */}
         {isCharacterComplete && (
           <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
-            <Button
-              title={t("common.retry")}
-              onPress={handleRetry}
-              variant="ghost"
-              size="small"
-              style={styles.retryButton}
-            />
-            <SrsRatingButtons
-              character={currentItem.character}
-              practiceType={PRACTICE_TYPE_WRITING}
-              onRatingSelect={handleRatingSelect}
-              card={currentCard}
-            />
+            {isFirstTimePractice && !hasReviewedInSession ? (
+              // First-time practice (first pass): show only Review button
+              <>
+                <View style={styles.firstTimeLabel}>
+                  <ThemedText style={[styles.firstTimeLabelText, { color: mutedColor }]}>
+                    {t("summary.firstTime")}
+                  </ThemedText>
+                </View>
+                <Button
+                  title={t("summary.review")}
+                  onPress={handleReview}
+                  variant="primary"
+                  size="medium"
+                  style={styles.reviewButton}
+                />
+              </>
+            ) : (
+              // After review or already practiced: show SRS rating buttons
+              <>
+                <Button
+                  title={t("common.retry")}
+                  onPress={handleRetry}
+                  variant="ghost"
+                  size="small"
+                  style={styles.retryButton}
+                />
+                <SrsRatingButtons
+                  character={currentItem.character}
+                  practiceType={PRACTICE_TYPE_WRITING}
+                  onRatingSelect={handleRatingSelect}
+                  card={currentCard}
+                />
+              </>
+            )}
           </View>
         )}
       </View>
@@ -609,12 +772,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textDecorationLine: "underline",
   },
+  srsStatusContainer: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 16,
+    marginHorizontal: 12,
+  },
+  srsStatusItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  srsStatusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  srsStatusText: {
+    fontSize: 14,
+    fontWeight: "500",
+  },
   srsContainer: {
     width: "100%",
     alignItems: "center",
   },
   retryButton: {
     marginBottom: 10,
+  },
+  firstTimeLabel: {
+    marginBottom: 8,
+  },
+  firstTimeLabelText: {
+    fontSize: 12,
+    textTransform: "uppercase",
+  },
+  reviewButton: {
+    minWidth: 150,
   },
   statsBar: {
     flexDirection: "row",
