@@ -118,6 +118,8 @@ export default {
     willPractice: "Bạn sẽ luyện tập",
     reviews: "Ôn tập",
     waitingForNext: "Thẻ tiếp theo sau",
+    waitingForReview: "Chờ ôn tập tiếp",
+    minutes: "phút",
     cardsRemaining: "thẻ còn lại",
     showNow: "Hiện ngay",
   },

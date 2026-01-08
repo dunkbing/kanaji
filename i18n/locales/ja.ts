@@ -118,6 +118,8 @@ export default {
     willPractice: "練習するカード",
     reviews: "復習",
     waitingForNext: "次のカードまで",
+    waitingForReview: "次の復習を待っています",
+    minutes: "分",
     cardsRemaining: "枚残り",
     showNow: "今すぐ表示",
   },

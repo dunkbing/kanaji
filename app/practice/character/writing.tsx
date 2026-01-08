@@ -106,6 +106,9 @@ export default function WritingPracticeScreen() {
   // Track if current character is first-time practice
   const isFirstTimePractice = currentCard?.status === "new" || !currentCard?.lastReview;
 
+  // Track the session status of each unique item (for accurate SRS counts)
+  const [sessionItemStatuses, setSessionItemStatuses] = useState<Map<string, FsrsCardStatus>>(new Map());
+
   // Bottom sheet snap points
   const snapPoints = useMemo(() => ["50%"], []);
   const [characterStartTime, setCharacterStartTime] = useState<number>(
@@ -224,22 +227,35 @@ export default function WritingPracticeScreen() {
     loadCard();
   }, [currentIndex, currentItem]);
 
-  // Calculate SRS status counts
+  // Initialize session item statuses when practice data first loads
+  const [initialItemCount, setInitialItemCount] = useState(0);
+  useEffect(() => {
+    if (practiceData.length > 0 && initialItemCount === 0) {
+      const statusMap = new Map<string, FsrsCardStatus>();
+      for (const item of practiceData) {
+        if (!statusMap.has(item.character)) {
+          statusMap.set(item.character, "new");
+        }
+      }
+      setSessionItemStatuses(statusMap);
+      setInitialItemCount(statusMap.size);
+    }
+  }, [practiceData, initialItemCount]);
+
+  // Calculate SRS status counts from tracked statuses
   const srsStatusCounts = useMemo(() => {
     const counts = { new: 0, learning: 0, mastered: 0 };
-    // This would need to be enhanced to track per-item status
-    // For now, show current item's status
-    if (!currentCard || currentCard.status === "new" || !currentCard.lastReview) {
-      counts.new = practiceData.length - currentIndex;
-    } else if (currentCard.status === "learning" || currentCard.status === "relearning") {
-      counts.learning = 1;
-      counts.new = Math.max(0, practiceData.length - currentIndex - 1);
-    } else {
-      counts.mastered = 1;
-      counts.new = Math.max(0, practiceData.length - currentIndex - 1);
+    for (const status of sessionItemStatuses.values()) {
+      if (status === "new") {
+        counts.new += 1;
+      } else if (status === "learning" || status === "relearning") {
+        counts.learning += 1;
+      } else {
+        counts.mastered += 1;
+      }
     }
     return counts;
-  }, [currentCard, practiceData.length, currentIndex]);
+  }, [sessionItemStatuses]);
 
   const handleCharacterComplete = (totalMistakes: number, totalStrokes: number) => {
     setMistakes(totalMistakes);
@@ -282,6 +298,13 @@ export default function WritingPracticeScreen() {
     // Save to database
     await upsertFsrsCard(updatedCard);
 
+    // Update session item status for accurate SRS counts
+    setSessionItemStatuses((prev) => {
+      const newMap = new Map(prev);
+      newMap.set(currentItem.character, updatedCard.status);
+      return newMap;
+    });
+
     // Save review history
     const duration = Date.now() - characterStartTime;
     await addReviewHistory({
@@ -315,18 +338,10 @@ export default function WritingPracticeScreen() {
     ]);
 
     // Keep practicing until card reaches "review" status (mastered/green)
-    // Cards in "learning" or "relearning" need more practice with Anki-like timing
+    // Cards in "learning" or "relearning" need more practice with FSRS-calculated timing
     if (updatedCard.status === "learning" || updatedCard.status === "relearning") {
-      // Calculate due time based on FSRS interval (interval is in days, convert to ms)
-      // For learning cards, use shorter intervals: Again=1min, Hard=5min, Good=10min
-      let delayMs: number;
-      if (rating === "again") {
-        delayMs = 60 * 1000; // 1 minute
-      } else if (rating === "hard") {
-        delayMs = 5 * 60 * 1000; // 5 minutes
-      } else {
-        delayMs = 10 * 60 * 1000; // 10 minutes for good
-      }
+      // Use FSRS-calculated interval (in days) converted to milliseconds
+      const delayMs = Math.max(updatedCard.interval * 24 * 60 * 60 * 1000, 60 * 1000); // minimum 1 minute
 
       const dueTime = Date.now() + delayMs;
       setRepeatQueue((prev) => {
@@ -340,27 +355,45 @@ export default function WritingPracticeScreen() {
     moveToNextCharacter(updatedCard.status, updatedCard.interval);
   };
 
-  // Process expired items from queue
-  const processExpiredFromQueue = useCallback(() => {
-    const now = Date.now();
-    const expiredItems = repeatQueue.filter((q) => q.dueTime <= now);
+  // Process items from repeat queue (show immediately, don't wait for due time)
+  const processFromQueue = useCallback(() => {
+    if (repeatQueue.length === 0) {
+      // Check if all items are mastered before showing summary
+      let allMastered = sessionItemStatuses.size > 0;
+      for (const status of sessionItemStatuses.values()) {
+        if (status === "new" || status === "learning" || status === "relearning") {
+          allMastered = false;
+          break;
+        }
+      }
 
-    if (expiredItems.length === 0) {
-      // No expired items, show summary
-      setShowSummary(true);
+      if (allMastered) {
+        setShowSummary(true);
+      }
       return;
     }
 
-    // Add expired items to practice data and remove from queue
-    const expiredItem = expiredItems[0];
-    setRepeatQueue((prev) => prev.filter((q) => q !== expiredItem));
-    setPracticeData((prev) => [...prev, expiredItem.item]);
+    // Show next item from queue immediately
+    const nextItem = repeatQueue[0];
+    setRepeatQueue((prev) => prev.slice(1));
+    setPracticeData((prev) => [...prev, nextItem.item]);
     setCurrentIndex((prev) => prev + 1);
     evaluatorRef.current?.clear();
     setIsCharacterComplete(false);
     setMistakes(0);
     setCurrentTotalStrokes(0);
-  }, [repeatQueue]);
+  }, [repeatQueue, sessionItemStatuses]);
+
+  // Check if all items have reached mastered (review) status
+  const allItemsMastered = useMemo(() => {
+    if (sessionItemStatuses.size === 0) return false;
+    for (const status of sessionItemStatuses.values()) {
+      if (status === "new" || status === "learning" || status === "relearning") {
+        return false;
+      }
+    }
+    return true;
+  }, [sessionItemStatuses]);
 
   const moveToNextCharacter = (cardStatus?: FsrsCardStatus, _interval?: number) => {
     const moveToNext = () => {
@@ -372,16 +405,33 @@ export default function WritingPracticeScreen() {
 
     // Check if card is still learning (needs to be repeated)
     const needsRepeat = cardStatus === "learning" || cardStatus === "relearning";
+    const currentItemMastered = cardStatus === "review";
 
     if (currentIndex < practiceData.length - 1) {
       // More items in the main queue
       setCurrentIndex((prev) => prev + 1);
       moveToNext();
     } else if (repeatQueue.length > 0 || needsRepeat) {
-      // Check repeat queue for expired items
-      processExpiredFromQueue();
+      // Process next item from queue immediately
+      processFromQueue();
     } else {
-      setShowSummary(true);
+      // At the end with empty queue - check if all items are mastered
+      // Check other items from state (current item status from parameter since state hasn't updated yet)
+      let allOthersMastered = true;
+      const currentKey = currentItem?.character || "";
+      for (const [key, status] of sessionItemStatuses.entries()) {
+        if (key === currentKey) continue; // Skip current, we use cardStatus param
+        if (status === "new" || status === "learning" || status === "relearning") {
+          allOthersMastered = false;
+          break;
+        }
+      }
+
+      if (currentItemMastered && allOthersMastered) {
+        setShowSummary(true);
+      } else {
+        processFromQueue();
+      }
     }
   };
 

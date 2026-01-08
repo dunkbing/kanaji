@@ -92,6 +92,9 @@ export default function VocabWritingPracticeScreen() {
   // Track if user has reviewed the vocab in this session (for first-time flow)
   const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
 
+  // Track the session status of each unique item (for accurate SRS counts)
+  const [sessionItemStatuses, setSessionItemStatuses] = useState<Map<string, FsrsCardStatus>>(new Map());
+
   // Track if current vocab is first-time practice
   const isFirstTimePractice = currentCard?.status === "new" || !currentCard?.lastReview;
 
@@ -194,20 +197,36 @@ export default function VocabWritingPracticeScreen() {
     loadCard();
   }, [currentVocabIndex, currentItem]);
 
-  // Calculate SRS status counts
+  // Initialize session item statuses when practice data first loads
+  const [initialItemCount, setInitialItemCount] = useState(0);
+  useEffect(() => {
+    if (practiceData.length > 0 && initialItemCount === 0) {
+      const statusMap = new Map<string, FsrsCardStatus>();
+      for (const item of practiceData) {
+        const key = `vocab_${item.vocab.id}`;
+        if (!statusMap.has(key)) {
+          statusMap.set(key, "new");
+        }
+      }
+      setSessionItemStatuses(statusMap);
+      setInitialItemCount(statusMap.size);
+    }
+  }, [practiceData, initialItemCount]);
+
+  // Calculate SRS status counts from tracked statuses
   const srsStatusCounts = useMemo(() => {
     const counts = { new: 0, learning: 0, mastered: 0 };
-    if (!currentCard || currentCard.status === "new" || !currentCard.lastReview) {
-      counts.new = practiceData.length - currentVocabIndex;
-    } else if (currentCard.status === "learning" || currentCard.status === "relearning") {
-      counts.learning = 1;
-      counts.new = Math.max(0, practiceData.length - currentVocabIndex - 1);
-    } else {
-      counts.mastered = 1;
-      counts.new = Math.max(0, practiceData.length - currentVocabIndex - 1);
+    for (const status of sessionItemStatuses.values()) {
+      if (status === "new") {
+        counts.new += 1;
+      } else if (status === "learning" || status === "relearning") {
+        counts.learning += 1;
+      } else {
+        counts.mastered += 1;
+      }
     }
     return counts;
-  }, [currentCard, practiceData.length, currentVocabIndex]);
+  }, [sessionItemStatuses]);
 
   const handleCharacterComplete = (totalMistakes: number, totalStrokes: number) => {
     setMistakes((prev) => prev + totalMistakes);
@@ -261,6 +280,13 @@ export default function VocabWritingPracticeScreen() {
     // Save to database
     await upsertFsrsCard(updatedCard);
 
+    // Update session item status for accurate SRS counts
+    setSessionItemStatuses((prev) => {
+      const newMap = new Map(prev);
+      newMap.set(`vocab_${currentItem.vocab.id}`, updatedCard.status);
+      return newMap;
+    });
+
     // Save review history
     const duration = Date.now() - vocabStartTime;
     await addReviewHistory({
@@ -295,16 +321,10 @@ export default function VocabWritingPracticeScreen() {
     ]);
 
     // Keep practicing until card reaches "review" status (mastered/green)
-    // Cards in "learning" or "relearning" need more practice with Anki-like timing
+    // Cards in "learning" or "relearning" need more practice with FSRS-calculated timing
     if (updatedCard.status === "learning" || updatedCard.status === "relearning") {
-      let delayMs: number;
-      if (rating === "again") {
-        delayMs = 60 * 1000; // 1 minute
-      } else if (rating === "hard") {
-        delayMs = 5 * 60 * 1000; // 5 minutes
-      } else {
-        delayMs = 10 * 60 * 1000; // 10 minutes
-      }
+      // Use FSRS-calculated interval (in days) converted to milliseconds
+      const delayMs = Math.max(updatedCard.interval * 24 * 60 * 60 * 1000, 60 * 1000); // minimum 1 minute
 
       const dueTime = Date.now() + delayMs;
       setRepeatQueue((prev) => {
@@ -317,28 +337,46 @@ export default function VocabWritingPracticeScreen() {
     moveToNextVocab(updatedCard.status);
   };
 
-  // Process expired items from queue
-  const processExpiredFromQueue = useCallback(() => {
-    const now = Date.now();
-    const expiredItems = repeatQueue.filter((q) => q.dueTime <= now);
+  // Process items from repeat queue (show immediately, don't wait for due time)
+  const processFromQueue = useCallback(() => {
+    if (repeatQueue.length === 0) {
+      // Check if all items are mastered before showing summary
+      let allMastered = sessionItemStatuses.size > 0;
+      for (const status of sessionItemStatuses.values()) {
+        if (status === "new" || status === "learning" || status === "relearning") {
+          allMastered = false;
+          break;
+        }
+      }
 
-    if (expiredItems.length === 0) {
-      // No expired items, show summary
-      setShowSummary(true);
+      if (allMastered) {
+        setShowSummary(true);
+      }
       return;
     }
 
-    // Add expired item to practice data and remove from queue
-    const expiredItem = expiredItems[0];
-    setRepeatQueue((prev) => prev.filter((q) => q !== expiredItem));
-    setPracticeData((prev) => [...prev, expiredItem.item]);
+    // Show next item from queue immediately
+    const nextItem = repeatQueue[0];
+    setRepeatQueue((prev) => prev.slice(1));
+    setPracticeData((prev) => [...prev, nextItem.item]);
     setCurrentVocabIndex((prev) => prev + 1);
     setCurrentCharIndex(0);
     setIsCharacterComplete(false);
     setMistakes(0);
     setCurrentTotalStrokes(0);
     evaluatorRef.current?.clear();
-  }, [repeatQueue]);
+  }, [repeatQueue, sessionItemStatuses]);
+
+  // Check if all items have reached mastered (review) status
+  const allItemsMastered = useMemo(() => {
+    if (sessionItemStatuses.size === 0) return false;
+    for (const status of sessionItemStatuses.values()) {
+      if (status === "new" || status === "learning" || status === "relearning") {
+        return false;
+      }
+    }
+    return true;
+  }, [sessionItemStatuses]);
 
   const moveToNextVocab = (cardStatus?: FsrsCardStatus) => {
     const moveToNext = () => {
@@ -350,15 +388,32 @@ export default function VocabWritingPracticeScreen() {
     };
 
     const needsRepeat = cardStatus === "learning" || cardStatus === "relearning";
+    const currentItemMastered = cardStatus === "review";
 
     if (currentVocabIndex < practiceData.length - 1) {
       setCurrentVocabIndex((prev) => prev + 1);
       moveToNext();
     } else if (repeatQueue.length > 0 || needsRepeat) {
-      // Check repeat queue for expired items
-      processExpiredFromQueue();
+      // Process next item from queue immediately
+      processFromQueue();
     } else {
-      setShowSummary(true);
+      // At the end with empty queue - check if all items are mastered
+      // Check other items from state (current item status from parameter since state hasn't updated yet)
+      let allOthersMastered = true;
+      const currentKey = currentItem ? `vocab_${currentItem.vocab.id}` : "";
+      for (const [key, status] of sessionItemStatuses.entries()) {
+        if (key === currentKey) continue; // Skip current, we use cardStatus param
+        if (status === "new" || status === "learning" || status === "relearning") {
+          allOthersMastered = false;
+          break;
+        }
+      }
+
+      if (currentItemMastered && allOthersMastered) {
+        setShowSummary(true);
+      } else {
+        processFromQueue();
+      }
     }
   };
 

@@ -118,6 +118,8 @@ export default {
     willPractice: "You will practice",
     reviews: "Reviews",
     waitingForNext: "Next card in",
+    waitingForReview: "Waiting for next review",
+    minutes: "min",
     cardsRemaining: "cards remaining",
     showNow: "Show Now",
   },
