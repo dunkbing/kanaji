@@ -173,19 +173,16 @@ export const seedDefaultDecks = async (): Promise<void> => {
     return;
   }
 
-  const [db, appDb] = await Promise.all([
-    getUserDatabase(),
-    getAppDataDatabase(),
-  ]);
+  const userDb = await getUserDatabase();
 
-  const existingDecks = await db.getAllAsync<{ count: number }>(
+  const existingDecks = await userDb.getAllAsync<{ count: number }>(
     "SELECT COUNT(*) as count FROM letter_deck",
   );
 
   if (existingDecks[0]?.count > 0) {
     await AsyncStorage.setItem(HAS_SEEDED_DECKS_KEY, "true");
 
-    const decksWithEntries = await db.getAllAsync<{
+    const decksWithEntries = await userDb.getAllAsync<{
       id: number;
       name: string;
       entry_count: number;
@@ -198,26 +195,21 @@ export const seedDefaultDecks = async (): Promise<void> => {
 
     for (const deck of decksWithEntries) {
       if (deck.entry_count === 0) {
-        // empty, populate it
-        await populateDeck(db, appDb, deck.id, deck.name);
+        await populateDeck(deck.id, deck.name);
       }
     }
     return;
   }
 
-  const defaultDecks = [
-    { name: "Hiragana", position: 0 },
-    { name: "Katakana", position: 1 },
-    { name: "JLPT N5", position: 2 },
-  ];
+  const defaultDecks = [{ name: "JLPT N5", position: 0 }];
 
   for (const deck of defaultDecks) {
-    const result = await db.runAsync(
+    const result = await userDb.runAsync(
       "INSERT INTO letter_deck (name, position) VALUES (?, ?)",
       [deck.name, deck.position],
     );
     const deckId = result.lastInsertRowId;
-    await populateDeck(db, appDb, deckId, deck.name);
+    await populateDeck(deckId, deck.name);
   }
 
   // Mark as seeded so we don't recreate if user deletes all decks
@@ -228,11 +220,13 @@ export const seedDefaultDecks = async (): Promise<void> => {
 
 // Populate a deck with characters based on its name
 const populateDeck = async (
-  userDb: SQLite.SQLiteDatabase,
-  appDb: SQLite.SQLiteDatabase,
   deckId: number,
   deckName: string,
 ): Promise<void> => {
+  const [userDb, appDb] = await Promise.all([
+    getUserDatabase(),
+    getAppDataDatabase(),
+  ]);
   let characters: string[] = [];
 
   if (deckName === "Hiragana") {

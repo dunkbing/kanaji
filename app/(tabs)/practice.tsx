@@ -40,7 +40,7 @@ import {
 import { Colors } from "@/constants/theme";
 import type { LetterDeck, VocabDeck } from "@/types";
 
-const MAXIMUM_FREE_DECK = 4;
+const MAXIMUM_FREE_DECK = 3;
 
 interface DeckWithStats extends LetterDeck {
   characterCount: number;
