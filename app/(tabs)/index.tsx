@@ -174,9 +174,8 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
-  // Calculate daily progress (assuming goal of 50 reviews/day)
-  const dailyGoal = 50;
-  const dailyProgress = Math.min(stats.todayReviews / dailyGoal, 1);
+  // Calculate daily progress based on user's daily goal setting
+  const dailyProgress = Math.min(stats.todayReviews / reviewsPerDay, 1);
 
   // Generate monthly calendar data
   const calendarData = useMemo(() => {
@@ -523,7 +522,7 @@ export default function HomeScreen() {
             style={styles.progressBar}
           />
           <ThemedText style={styles.progressText}>
-            {stats.todayReviews} / {dailyGoal}{" "}
+            {stats.todayReviews} / {reviewsPerDay}{" "}
             {t("home.reviewsDue").toLowerCase()}
           </ThemedText>
         </Card>
@@ -577,43 +576,6 @@ export default function HomeScreen() {
             </Card>
           </View>
         )}
-
-        {/* Decks Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="subtitle">{t("decks.myDecks")}</ThemedText>
-            <Button
-              title={t("decks.createDeck")}
-              onPress={() => router.push("/deck/create")}
-              variant="outline"
-              size="small"
-            />
-          </View>
-
-          {decks.length === 0 ? (
-            <Card variant="outlined">
-              <ThemedText style={styles.emptyText}>
-                {t("decks.noVocabDecks")}
-              </ThemedText>
-            </Card>
-          ) : (
-            decks.slice(0, 5).map((deck) => (
-              <Card
-                key={deck.id}
-                variant="outlined"
-                style={styles.deckCard}
-                onPress={() => router.push(`/deck/character/${deck.id}`)}
-              >
-                <View style={styles.deckRow}>
-                  <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>
-                  <ThemedText style={styles.deckCount}>
-                    {/* Character count would go here */}
-                  </ThemedText>
-                </View>
-              </Card>
-            ))
-          )}
-        </View>
 
         {/* Quick Cram */}
         <View style={styles.section}>
@@ -916,6 +878,43 @@ export default function HomeScreen() {
               </View>
             </View>
           </Card>
+        </View>
+
+        {/* Decks Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ThemedText type="subtitle">{t("decks.myDecks")}</ThemedText>
+            <Button
+              title={t("decks.createDeck")}
+              onPress={() => router.push("/deck/create")}
+              variant="outline"
+              size="small"
+            />
+          </View>
+
+          {decks.length === 0 ? (
+            <Card variant="outlined">
+              <ThemedText style={styles.emptyText}>
+                {t("decks.noVocabDecks")}
+              </ThemedText>
+            </Card>
+          ) : (
+            decks.slice(0, 5).map((deck) => (
+              <Card
+                key={deck.id}
+                variant="outlined"
+                style={styles.deckCard}
+                onPress={() => router.push(`/deck/character/${deck.id}`)}
+              >
+                <View style={styles.deckRow}>
+                  <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>
+                  <ThemedText style={styles.deckCount}>
+                    {/* Character count would go here */}
+                  </ThemedText>
+                </View>
+              </Card>
+            ))
+          )}
         </View>
 
         {/* Learning Progress */}

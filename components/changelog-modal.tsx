@@ -32,7 +32,7 @@ const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: "1.1.8",
-    date: "2026-01-08",
+    date: "2026-01-06",
     changes: [
       "Added iOS widget for quick access",
       "Added pull-to-refresh on practice screen",

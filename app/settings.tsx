@@ -65,6 +65,8 @@ export default function SettingsScreen() {
     setICloudSyncEnabled,
     setNotificationsEnabled,
     setReminderTime,
+    setNewCardsPerDay,
+    setReviewsPerDay,
   } = useAppStore();
 
   // Schedule/cancel notification when settings change
@@ -328,14 +330,60 @@ export default function SettingsScreen() {
             {t("settings.dailyGoal")}
           </ThemedText>
           <Card variant="outlined">
-            <SettingRow
-              label={t("settings.newCardsPerDay")}
-              value={`${newCardsPerDay}`}
-            />
-            <SettingRow
-              label={t("settings.reviewsPerDay")}
-              value={`${reviewsPerDay}`}
-            />
+            <View style={styles.settingRow}>
+              <ThemedText>{t("settings.newCardsPerDay")}</ThemedText>
+            </View>
+            <View style={styles.optionsRow}>
+              {[5, 10, 20, 30, 50].map((value) => (
+                <TouchableOpacity
+                  key={value}
+                  style={[
+                    styles.optionButton,
+                    { borderColor: tintColor },
+                    newCardsPerDay === value && {
+                      backgroundColor: tintColor,
+                    },
+                  ]}
+                  onPress={() => setNewCardsPerDay(value)}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: newCardsPerDay === value ? "#FFFFFF" : tintColor },
+                    ]}
+                  >
+                    {value}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={styles.settingRow}>
+              <ThemedText>{t("settings.reviewsPerDay")}</ThemedText>
+            </View>
+            <View style={styles.optionsRow}>
+              {[50, 100, 150, 200, 300].map((value) => (
+                <TouchableOpacity
+                  key={value}
+                  style={[
+                    styles.optionButton,
+                    { borderColor: tintColor },
+                    reviewsPerDay === value && {
+                      backgroundColor: tintColor,
+                    },
+                  ]}
+                  onPress={() => setReviewsPerDay(value)}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: reviewsPerDay === value ? "#FFFFFF" : tintColor },
+                    ]}
+                  >
+                    {value}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </Card>
         </View>
 
@@ -601,6 +649,23 @@ const styles = StyleSheet.create({
   checkmark: {
     fontSize: 18,
     fontWeight: "bold",
+  },
+  optionsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+  },
+  optionButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  optionText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   dangerRow: {
     borderBottomWidth: 0,
