@@ -296,7 +296,11 @@ export default function WritingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
@@ -306,7 +310,11 @@ export default function WritingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <ThemedText>No practice items available</ThemedText>
         <Button
@@ -321,7 +329,12 @@ export default function WritingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor, paddingTop: tabletTopPadding },
+      ]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -341,7 +354,9 @@ export default function WritingPracticeScreen() {
       {/* Main Content */}
       <View style={styles.content}>
         {/* Character Info */}
-        <View style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}>
+        <View
+          style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}
+        >
           <ThemedText type="title" style={styles.meaning}>
             {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
               ? currentItem.meaningsVi
@@ -351,8 +366,12 @@ export default function WritingPracticeScreen() {
               .join(", ")}
           </ThemedText>
           <ThemedText style={styles.readings}>
-            {currentItem.readings.on.join(", ")} /{" "}
-            {currentItem.readings.kun.join(", ")}
+            {[
+              currentItem.readings.on.join(", "),
+              currentItem.readings.kun.join(", "),
+            ]
+              .filter(Boolean)
+              .join(" /")}
           </ThemedText>
         </View>
 
