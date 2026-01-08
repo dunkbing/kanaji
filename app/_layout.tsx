@@ -103,20 +103,22 @@ export default function RootLayout() {
           });
         }
 
-        // Ads SDK - Configure for Families policy compliance
-        void mobileAds()
-          .setRequestConfiguration({
-            // COPPA compliance - treats all users as children
-            tagForChildDirectedTreatment: true,
-            // EU consent compliance - treats users as under consent age
-            tagForUnderAgeOfConsent: true,
-            // Only show G-rated (family-friendly) ads
-            maxAdContentRating: MaxAdContentRating.G,
-          })
-          .then(() => mobileAds().initialize())
-          .then((adapterStatuses) => {
-            console.log("ads initialized", { adapterStatuses });
-          });
+        if (Platform.OS === "ios") {
+          // Ads SDK - Configure for Families policy compliance
+          void mobileAds()
+            .setRequestConfiguration({
+              // COPPA compliance - treats all users as children
+              tagForChildDirectedTreatment: true,
+              // EU consent compliance - treats users as under consent age
+              tagForUnderAgeOfConsent: true,
+              // Only show G-rated (family-friendly) ads
+              maxAdContentRating: MaxAdContentRating.G,
+            })
+            .then(() => mobileAds().initialize())
+            .then((adapterStatuses) => {
+              console.log("ads initialized", { adapterStatuses });
+            });
+        }
 
         // RevenueCat
         void initializePurchases();

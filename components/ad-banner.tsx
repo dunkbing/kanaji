@@ -19,8 +19,8 @@ interface AdBannerProps {
 export function AdBanner({ style }: AdBannerProps) {
   const isPremium = usePurchaseStore((state) => state.isPremium);
 
-  // Don't show ads for premium users
-  if (isPremium) {
+  // Only show ads for iOS and non-premium users.
+  if (isPremium || Platform.OS !== "ios") {
     return null;
   }
 
