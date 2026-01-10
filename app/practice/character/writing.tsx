@@ -104,10 +104,13 @@ export default function WritingPracticeScreen() {
   const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
 
   // Track if current character is first-time practice
-  const isFirstTimePractice = currentCard?.status === "new" || !currentCard?.lastReview;
+  const isFirstTimePractice =
+    currentCard?.status === "new" || !currentCard?.lastReview;
 
   // Track the session status of each unique item (for accurate SRS counts)
-  const [sessionItemStatuses, setSessionItemStatuses] = useState<Map<string, FsrsCardStatus>>(new Map());
+  const [sessionItemStatuses, setSessionItemStatuses] = useState<
+    Map<string, FsrsCardStatus>
+  >(new Map());
 
   // Bottom sheet snap points
   const snapPoints = useMemo(() => ["50%"], []);
@@ -257,7 +260,10 @@ export default function WritingPracticeScreen() {
     return counts;
   }, [sessionItemStatuses]);
 
-  const handleCharacterComplete = (totalMistakes: number, totalStrokes: number) => {
+  const handleCharacterComplete = (
+    totalMistakes: number,
+    totalStrokes: number,
+  ) => {
     setMistakes(totalMistakes);
     setCurrentTotalStrokes(totalStrokes);
     setIsCharacterComplete(true);
@@ -324,24 +330,39 @@ export default function WritingPracticeScreen() {
       incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
     }));
 
-    // Add to session results
-    setSessionResults((prev) => [
-      ...prev,
-      {
+    // Add or update session results (update if item already exists to show latest status)
+    setSessionResults((prev) => {
+      const existingIndex = prev.findIndex(
+        (r) => r.key === currentItem.character,
+      );
+      const newResult = {
         key: currentItem.character,
         displayText: currentItem.character,
         card: updatedCard,
         mistakes,
         totalStrokes: currentTotalStrokes,
         duration,
-      },
-    ]);
+      };
+      if (existingIndex >= 0) {
+        // Update existing entry with latest status
+        const updated = [...prev];
+        updated[existingIndex] = newResult;
+        return updated;
+      }
+      return [...prev, newResult];
+    });
 
     // Keep practicing until card reaches "review" status (mastered/green)
     // Cards in "learning" or "relearning" need more practice with FSRS-calculated timing
-    if (updatedCard.status === "learning" || updatedCard.status === "relearning") {
+    if (
+      updatedCard.status === "learning" ||
+      updatedCard.status === "relearning"
+    ) {
       // Use FSRS-calculated interval (in days) converted to milliseconds
-      const delayMs = Math.max(updatedCard.interval * 24 * 60 * 60 * 1000, 60 * 1000); // minimum 1 minute
+      const delayMs = Math.max(
+        updatedCard.interval * 24 * 60 * 60 * 1000,
+        60 * 1000,
+      ); // minimum 1 minute
 
       const dueTime = Date.now() + delayMs;
       setRepeatQueue((prev) => {
@@ -361,7 +382,11 @@ export default function WritingPracticeScreen() {
       // Check if all items are mastered before showing summary
       let allMastered = sessionItemStatuses.size > 0;
       for (const status of sessionItemStatuses.values()) {
-        if (status === "new" || status === "learning" || status === "relearning") {
+        if (
+          status === "new" ||
+          status === "learning" ||
+          status === "relearning"
+        ) {
           allMastered = false;
           break;
         }
@@ -388,14 +413,21 @@ export default function WritingPracticeScreen() {
   const allItemsMastered = useMemo(() => {
     if (sessionItemStatuses.size === 0) return false;
     for (const status of sessionItemStatuses.values()) {
-      if (status === "new" || status === "learning" || status === "relearning") {
+      if (
+        status === "new" ||
+        status === "learning" ||
+        status === "relearning"
+      ) {
         return false;
       }
     }
     return true;
   }, [sessionItemStatuses]);
 
-  const moveToNextCharacter = (cardStatus?: FsrsCardStatus, _interval?: number) => {
+  const moveToNextCharacter = (
+    cardStatus?: FsrsCardStatus,
+    _interval?: number,
+  ) => {
     const moveToNext = () => {
       evaluatorRef.current?.clear();
       setIsCharacterComplete(false);
@@ -404,16 +436,21 @@ export default function WritingPracticeScreen() {
     };
 
     // Check if card is still learning (needs to be repeated)
-    const needsRepeat = cardStatus === "learning" || cardStatus === "relearning";
+    const needsRepeat =
+      cardStatus === "learning" || cardStatus === "relearning";
     const currentItemMastered = cardStatus === "review";
 
     if (currentIndex < practiceData.length - 1) {
       // More items in the main queue
       setCurrentIndex((prev) => prev + 1);
       moveToNext();
-    } else if (repeatQueue.length > 0 || needsRepeat) {
+    } else if (repeatQueue.length > 0) {
       // Process next item from queue immediately
       processFromQueue();
+    } else if (needsRepeat) {
+      // Item needs repeat but queue state hasn't updated yet (async)
+      // Just reset UI to practice same item again
+      moveToNext();
     } else {
       // At the end with empty queue - check if all items are mastered
       // Check other items from state (current item status from parameter since state hasn't updated yet)
@@ -421,7 +458,11 @@ export default function WritingPracticeScreen() {
       const currentKey = currentItem?.character || "";
       for (const [key, status] of sessionItemStatuses.entries()) {
         if (key === currentKey) continue; // Skip current, we use cardStatus param
-        if (status === "new" || status === "learning" || status === "relearning") {
+        if (
+          status === "new" ||
+          status === "learning" ||
+          status === "relearning"
+        ) {
           allOthersMastered = false;
           break;
         }
@@ -577,7 +618,11 @@ export default function WritingPracticeScreen() {
             onComplete={handleCharacterComplete}
             showHintButton={!isCharacterComplete}
             showAnswerButton={!isCharacterComplete}
-            hintMode={isFirstTimePractice && !hasReviewedInSession ? "always" : "onMistakes"}
+            hintMode={
+              isFirstTimePractice && !hasReviewedInSession
+                ? "always"
+                : "onMistakes"
+            }
           />
         </View>
 
@@ -600,7 +645,9 @@ export default function WritingPracticeScreen() {
               // First-time practice (first pass): show only Review button
               <>
                 <View style={styles.firstTimeLabel}>
-                  <ThemedText style={[styles.firstTimeLabelText, { color: mutedColor }]}>
+                  <ThemedText
+                    style={[styles.firstTimeLabelText, { color: mutedColor }]}
+                  >
                     {t("summary.firstTime")}
                   </ThemedText>
                 </View>

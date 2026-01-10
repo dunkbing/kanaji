@@ -5,7 +5,12 @@
  * FSRS-5 algorithm for optimal spaced repetition scheduling
  */
 
-import type { FsrsCard, FsrsCardStatus, FsrsRating, FsrsCardParams } from '@/types';
+import type {
+  FsrsCard,
+  FsrsCardStatus,
+  FsrsRating,
+  FsrsCardParams,
+} from "@/types";
 
 // FSRS-5 default weights
 const DEFAULT_WEIGHTS = [
@@ -107,7 +112,7 @@ export class FsrsAlgorithm {
     d: number,
     s: number,
     r: number,
-    rating: number
+    rating: number,
   ): number {
     const w = this.weights;
     const hardPenalty = rating === 2 ? w[15] : 1;
@@ -151,14 +156,20 @@ export class FsrsAlgorithm {
    */
   updateParams(card: FsrsCard, rating: FsrsRating): FsrsCardParams {
     const ratingNum =
-      rating === 'again' ? 1 : rating === 'hard' ? 2 : rating === 'good' ? 3 : 4;
+      rating === "again"
+        ? 1
+        : rating === "hard"
+          ? 2
+          : rating === "good"
+            ? 3
+            : 4;
 
     // For new cards
-    if (card.status === 'new') {
+    if (card.status === "new") {
       const difficulty = this.initDifficulty(ratingNum);
       const stability = this.initStability(ratingNum);
-      const status: FsrsCardStatus =
-        ratingNum === 1 ? 'learning' : ratingNum === 4 ? 'review' : 'learning';
+      // Again/Hard → learning, Good/Easy → review (graduate immediately)
+      const status: FsrsCardStatus = ratingNum <= 2 ? "learning" : "review";
 
       return { difficulty, stability, status };
     }
@@ -180,26 +191,30 @@ export class FsrsAlgorithm {
 
     if (ratingNum === 1) {
       // Again - card is forgotten
-      if (card.status === 'review') {
-        newStability = this.nextForgetStability(card.difficulty, card.stability, r);
-        newStatus = 'relearning';
+      if (card.status === "review") {
+        newStability = this.nextForgetStability(
+          card.difficulty,
+          card.stability,
+          r,
+        );
+        newStatus = "relearning";
       } else {
         newStability = this.shortTermStability(card.stability, ratingNum);
-        newStatus = card.status === 'learning' ? 'learning' : 'relearning';
+        newStatus = card.status === "learning" ? "learning" : "relearning";
       }
-    } else if (card.status === 'learning' || card.status === 'relearning') {
+    } else if (card.status === "learning" || card.status === "relearning") {
       // In learning phase
       newStability = this.shortTermStability(card.stability, ratingNum);
-      newStatus = ratingNum >= 3 ? 'review' : card.status;
+      newStatus = ratingNum >= 3 ? "review" : card.status;
     } else {
       // Review phase - successful recall
       newStability = this.nextRecallStability(
         card.difficulty,
         card.stability,
         r,
-        ratingNum
+        ratingNum,
       );
-      newStatus = 'review';
+      newStatus = "review";
     }
 
     return {
@@ -213,7 +228,7 @@ export class FsrsAlgorithm {
    * Calculate next review interval in days
    */
   nextInterval(params: FsrsCardParams): number {
-    if (params.status === 'learning' || params.status === 'relearning') {
+    if (params.status === "learning" || params.status === "relearning") {
       // Short intervals for learning cards (in minutes, converted to fraction of day)
       if (params.stability < 1) {
         return 1 / 1440; // 1 minute
@@ -228,7 +243,7 @@ export class FsrsAlgorithm {
    * Get all possible intervals for rating options
    */
   getIntervalOptions(card: FsrsCard): Record<FsrsRating, number> {
-    const ratings: FsrsRating[] = ['again', 'hard', 'good', 'easy'];
+    const ratings: FsrsRating[] = ["again", "hard", "good", "easy"];
     const result: Record<FsrsRating, number> = {} as Record<FsrsRating, number>;
 
     for (const rating of ratings) {
@@ -248,7 +263,7 @@ export const fsrs = new FsrsAlgorithm();
  */
 export function formatInterval(days: number): string {
   if (days < 1 / 1440) {
-    return '< 1m';
+    return "< 1m";
   }
   if (days < 1 / 24) {
     return `${Math.round(days * 1440)}m`;
@@ -272,7 +287,7 @@ export function createNewCard(key: string, practiceType: number): FsrsCard {
   return {
     key,
     practiceType,
-    status: 'new',
+    status: "new",
     stability: 0,
     difficulty: 0,
     lapses: 0,

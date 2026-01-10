@@ -203,21 +203,46 @@ The `StrokeCanvas` uses refs (`currentPathRef`, `currentPointsRef`) that are onl
 
 ### Spaced Repetition System (FSRS)
 
-The app uses FSRS-5 (Free Spaced Repetition Scheduler) algorithm for optimal learning:
+The app uses FSRS-5 (Free Spaced Repetition Scheduler) algorithm for optimal learning.
 
-- **Practice Types**: Writing (0) and Reading (1) are tracked separately
-- **Card States**: New, Learning, Review, Relearning
-- **Rating Options**: Again, Hard, Good, Easy - each shows next review interval
-- **SRS Status Colors**:
-  - Blue = New (not yet practiced)
-  - Orange = Learning (in progress)
-  - Gold = Due (needs review)
-  - Green = Mastered (reviewed, not due)
+**Practice Types**: Writing (0) and Reading (1) are tracked separately per item.
+
+**Card States**: New, Learning, Review, Relearning
+
+**Rating Behavior**:
+
+| Card State | Again | Hard | Good | Easy |
+|------------|-------|------|------|------|
+| New | → Learning | → Learning | → Review | → Review |
+| Learning | → Learning | → Learning | → Review | → Review |
+| Review | → Relearning | → Review | → Review | → Review |
+| Relearning | → Relearning | → Relearning | → Review | → Review |
+
+**SRS Status Colors** (in header during practice):
+- Blue = New (not yet practiced in session)
+- Orange = Learning/Relearning (needs more practice)
+- Green = Mastered/Review (graduated)
+
+**Session Flow**:
+1. Practice all items in the session
+2. Items rated Again/Hard stay in "learning" and are added to repeat queue
+3. Items rated Good/Easy graduate to "review" (green) immediately
+4. Session continues until ALL items are green (no waiting for intervals)
+5. Items needing repeat show immediately (no timer delay within session)
+6. Summary only shows when all items have graduated to review status
+
+**Key Implementation Details**:
+- `sessionItemStatuses`: Map tracking each unique item's current status
+- `repeatQueue`: Queue of items needing repeat (shown immediately, not by due time)
+- Session results update existing entries (not duplicated) to show final status
+- FSRS intervals are saved to DB for future session scheduling, but within a session items repeat immediately
 
 Key files:
 - `lib/fsrs.ts` - FSRS algorithm implementation
 - `db/repositories/srsRepository.ts` - Database operations for SRS cards
 - `components/ui/SrsRatingButtons.tsx` - Rating button UI component
+- `app/practice/character/writing.tsx` - Character writing practice
+- `app/practice/vocab/writing.tsx` - Vocabulary writing practice
 
 ### Practice Flow
 

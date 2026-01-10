@@ -93,10 +93,13 @@ export default function VocabWritingPracticeScreen() {
   const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
 
   // Track the session status of each unique item (for accurate SRS counts)
-  const [sessionItemStatuses, setSessionItemStatuses] = useState<Map<string, FsrsCardStatus>>(new Map());
+  const [sessionItemStatuses, setSessionItemStatuses] = useState<
+    Map<string, FsrsCardStatus>
+  >(new Map());
 
   // Track if current vocab is first-time practice
-  const isFirstTimePractice = currentCard?.status === "new" || !currentCard?.lastReview;
+  const isFirstTimePractice =
+    currentCard?.status === "new" || !currentCard?.lastReview;
 
   // Get characters from vocab expression (kanji or kana)
   const getCharactersFromVocab = (vocab: VocabWord): string[] => {
@@ -228,7 +231,10 @@ export default function VocabWritingPracticeScreen() {
     return counts;
   }, [sessionItemStatuses]);
 
-  const handleCharacterComplete = (totalMistakes: number, totalStrokes: number) => {
+  const handleCharacterComplete = (
+    totalMistakes: number,
+    totalStrokes: number,
+  ) => {
     setMistakes((prev) => prev + totalMistakes);
     setCurrentTotalStrokes((prev) => prev + totalStrokes);
     setIsCharacterComplete(true);
@@ -306,25 +312,40 @@ export default function VocabWritingPracticeScreen() {
       incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
     }));
 
-    // Add to session results
-    setSessionResults((prev) => [
-      ...prev,
-      {
-        key: `vocab_${currentItem.vocab.id}`,
-        displayText: currentItem.vocab.expression || currentItem.vocab.kanaExpression,
+    // Add or update session results (update if item already exists to show latest status)
+    const resultKey = `vocab_${currentItem.vocab.id}`;
+    setSessionResults((prev) => {
+      const existingIndex = prev.findIndex((r) => r.key === resultKey);
+      const newResult = {
+        key: resultKey,
+        displayText:
+          currentItem.vocab.expression || currentItem.vocab.kanaExpression,
         furigana: currentItem.vocab.furigana,
         card: updatedCard,
         mistakes,
         totalStrokes: currentTotalStrokes,
         duration,
-      },
-    ]);
+      };
+      if (existingIndex >= 0) {
+        // Update existing entry with latest status
+        const updated = [...prev];
+        updated[existingIndex] = newResult;
+        return updated;
+      }
+      return [...prev, newResult];
+    });
 
     // Keep practicing until card reaches "review" status (mastered/green)
     // Cards in "learning" or "relearning" need more practice with FSRS-calculated timing
-    if (updatedCard.status === "learning" || updatedCard.status === "relearning") {
+    if (
+      updatedCard.status === "learning" ||
+      updatedCard.status === "relearning"
+    ) {
       // Use FSRS-calculated interval (in days) converted to milliseconds
-      const delayMs = Math.max(updatedCard.interval * 24 * 60 * 60 * 1000, 60 * 1000); // minimum 1 minute
+      const delayMs = Math.max(
+        updatedCard.interval * 24 * 60 * 60 * 1000,
+        60 * 1000,
+      ); // minimum 1 minute
 
       const dueTime = Date.now() + delayMs;
       setRepeatQueue((prev) => {
@@ -343,7 +364,11 @@ export default function VocabWritingPracticeScreen() {
       // Check if all items are mastered before showing summary
       let allMastered = sessionItemStatuses.size > 0;
       for (const status of sessionItemStatuses.values()) {
-        if (status === "new" || status === "learning" || status === "relearning") {
+        if (
+          status === "new" ||
+          status === "learning" ||
+          status === "relearning"
+        ) {
           allMastered = false;
           break;
         }
@@ -371,7 +396,11 @@ export default function VocabWritingPracticeScreen() {
   const allItemsMastered = useMemo(() => {
     if (sessionItemStatuses.size === 0) return false;
     for (const status of sessionItemStatuses.values()) {
-      if (status === "new" || status === "learning" || status === "relearning") {
+      if (
+        status === "new" ||
+        status === "learning" ||
+        status === "relearning"
+      ) {
         return false;
       }
     }
@@ -387,15 +416,20 @@ export default function VocabWritingPracticeScreen() {
       evaluatorRef.current?.clear();
     };
 
-    const needsRepeat = cardStatus === "learning" || cardStatus === "relearning";
+    const needsRepeat =
+      cardStatus === "learning" || cardStatus === "relearning";
     const currentItemMastered = cardStatus === "review";
 
     if (currentVocabIndex < practiceData.length - 1) {
       setCurrentVocabIndex((prev) => prev + 1);
       moveToNext();
-    } else if (repeatQueue.length > 0 || needsRepeat) {
+    } else if (repeatQueue.length > 0) {
       // Process next item from queue immediately
       processFromQueue();
+    } else if (needsRepeat) {
+      // Item needs repeat but queue state hasn't updated yet (async)
+      // Just reset UI to practice same item again
+      moveToNext();
     } else {
       // At the end with empty queue - check if all items are mastered
       // Check other items from state (current item status from parameter since state hasn't updated yet)
@@ -403,7 +437,11 @@ export default function VocabWritingPracticeScreen() {
       const currentKey = currentItem ? `vocab_${currentItem.vocab.id}` : "";
       for (const [key, status] of sessionItemStatuses.entries()) {
         if (key === currentKey) continue; // Skip current, we use cardStatus param
-        if (status === "new" || status === "learning" || status === "relearning") {
+        if (
+          status === "new" ||
+          status === "learning" ||
+          status === "relearning"
+        ) {
           allOthersMastered = false;
           break;
         }
@@ -638,7 +676,11 @@ export default function VocabWritingPracticeScreen() {
               onComplete={handleCharacterComplete}
               showHintButton={!isCharacterComplete}
               showAnswerButton={!isCharacterComplete}
-              hintMode={isFirstTimePractice && !hasReviewedInSession ? "always" : "onMistakes"}
+              hintMode={
+                isFirstTimePractice && !hasReviewedInSession
+                  ? "always"
+                  : "onMistakes"
+              }
             />
           )}
         </View>
@@ -650,7 +692,9 @@ export default function VocabWritingPracticeScreen() {
               // First-time practice (first pass): show only Review button
               <>
                 <View style={styles.firstTimeLabel}>
-                  <ThemedText style={[styles.firstTimeLabelText, { color: mutedColor }]}>
+                  <ThemedText
+                    style={[styles.firstTimeLabelText, { color: mutedColor }]}
+                  >
                     {t("summary.firstTime")}
                   </ThemedText>
                 </View>
