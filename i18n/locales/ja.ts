@@ -77,7 +77,7 @@ export default {
     endSession: "セッション終了",
     correct: "正解",
     incorrect: "不正解",
-    showAnswer: "答えを見る",
+    iDontKnow: "分からない",
     nextCard: "次のカード",
     hint: "ヒント",
     again: "もう一度",

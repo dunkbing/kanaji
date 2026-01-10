@@ -66,6 +66,7 @@ export const StrokeEvaluator = forwardRef<
 
   const [currentStrokeIndex, setCurrentStrokeIndex] = useState(0);
   const [showHint, setShowHint] = useState(false);
+  const [showAllGuides, setShowAllGuides] = useState(false);
   const [mistakes, setMistakes] = useState(0);
   const [consecutiveMistakes, setConsecutiveMistakes] = useState(0);
   const [completedStrokes, setCompletedStrokes] = useState<boolean[]>([]);
@@ -188,19 +189,13 @@ export const StrokeEvaluator = forwardRef<
     }
   }, [hintMode]);
 
-  const handleShowAnswer = useCallback(() => {
-    // Count showing answer as mistakes for remaining strokes
-    const remainingStrokes = totalStrokes - currentStrokeIndex;
-    const newMistakes = mistakes + remainingStrokes;
-
-    // Add all remaining strokes as completed
-    for (let i = currentStrokeIndex; i < totalStrokes; i++) {
-      canvasRef.current?.addCompletedStroke(strokes[i], "#9E9E9E");
-    }
-    setCurrentStrokeIndex(totalStrokes);
-    setMistakes(newMistakes);
-    onComplete?.(newMistakes, totalStrokes);
-  }, [currentStrokeIndex, totalStrokes, strokes, mistakes, onComplete]);
+  const handleDontKnow = useCallback(() => {
+    // Count as a mistake and show ALL remaining strokes as hints
+    setMistakes((prev) => prev + 1);
+    setConsecutiveMistakes((prev) => prev + 1);
+    setShowAllGuides(true);
+    // All guides stay visible permanently (user can still draw)
+  }, []);
 
   const clear = useCallback(() => {
     setCurrentStrokeIndex(0);
@@ -208,6 +203,7 @@ export const StrokeEvaluator = forwardRef<
     setConsecutiveMistakes(0);
     setCompletedStrokes([]);
     setShowHint(false);
+    setShowAllGuides(false);
     canvasRef.current?.clear();
   }, []);
 
@@ -216,9 +212,9 @@ export const StrokeEvaluator = forwardRef<
     ref,
     () => ({
       clear,
-      showAllStrokes: handleShowAnswer,
+      showAllStrokes: handleDontKnow,
     }),
-    [clear, handleShowAnswer],
+    [clear, handleDontKnow],
   );
 
   return (
@@ -231,6 +227,7 @@ export const StrokeEvaluator = forwardRef<
           referenceStrokes={strokes}
           currentStrokeIndex={currentStrokeIndex}
           showGuide={showHint}
+          showAllGuides={showAllGuides}
           showGrid={true}
           onStrokeComplete={handleStrokeComplete}
           disabled={disabled || isComplete}
@@ -291,8 +288,8 @@ export const StrokeEvaluator = forwardRef<
           )}
           {showAnswerButton && (
             <Button
-              title={t("practice.showAnswer")}
-              onPress={handleShowAnswer}
+              title={t("practice.iDontKnow")}
+              onPress={handleDontKnow}
               variant="secondary"
               size="medium"
               style={styles.actionButton}

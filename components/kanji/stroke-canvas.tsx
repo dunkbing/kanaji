@@ -36,6 +36,7 @@ interface StrokeCanvasProps {
   referenceStrokes?: string[];
   currentStrokeIndex?: number;
   showGuide?: boolean;
+  showAllGuides?: boolean; // Show all remaining strokes as hints
   showGrid?: boolean;
   onStrokeComplete?: (points: Point[], pathString: string) => void;
   onStrokeClear?: () => void;
@@ -51,6 +52,7 @@ export function StrokeCanvas({
   referenceStrokes = [],
   currentStrokeIndex = 0,
   showGuide = false,
+  showAllGuides = false,
   showGrid = true,
   onStrokeComplete,
   onStrokeClear,
@@ -127,10 +129,7 @@ export function StrokeCanvas({
       const { path, color } = pendingAnimationRef.current;
       pendingAnimationRef.current = null;
       setAnimatingStroke(null);
-      setCompletedStrokes((prev) => [
-        ...prev,
-        { path, color, id: Date.now() },
-      ]);
+      setCompletedStrokes((prev) => [...prev, { path, color, id: Date.now() }]);
     }
   }, []);
 
@@ -521,19 +520,39 @@ export function StrokeCanvas({
             </>
           )}
 
-          {/* Guide stroke (hint mode or always showing current target) */}
-          {showGuide && referenceStrokes[currentStrokeIndex] && (
-            <Path
-              d={referenceStrokes[currentStrokeIndex]}
-              stroke={actualGuideColor}
-              strokeWidth={3}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={0.4}
-              strokeDasharray="4,4"
-            />
-          )}
+          {/* Guide stroke (hint mode - shows current target) */}
+          {showGuide &&
+            !showAllGuides &&
+            referenceStrokes[currentStrokeIndex] && (
+              <Path
+                d={referenceStrokes[currentStrokeIndex]}
+                stroke={actualGuideColor}
+                strokeWidth={3}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.4}
+                strokeDasharray="4,4"
+              />
+            )}
+
+          {/* Show all remaining strokes as guides (I don't know mode) */}
+          {showAllGuides &&
+            referenceStrokes
+              .slice(currentStrokeIndex)
+              .map((stroke, idx) => (
+                <Path
+                  key={`guide-all-${currentStrokeIndex + idx}`}
+                  d={stroke}
+                  stroke={actualGuideColor}
+                  strokeWidth={3}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={idx === 0 ? 0.5 : 0.3}
+                  strokeDasharray="4,4"
+                />
+              ))}
 
           {/* Current drawing stroke */}
           {currentPath && (
@@ -582,7 +601,14 @@ export function StrokeCanvas({
                 strokeWidth={2}
               />
               {/* Flower center */}
-              <Circle cx={50} cy={30} r={10} fill="#FFD700" stroke="#FFA500" strokeWidth={2} />
+              <Circle
+                cx={50}
+                cy={30}
+                r={10}
+                fill="#FFD700"
+                stroke="#FFA500"
+                strokeWidth={2}
+              />
               {/* Small dots in center */}
               <Circle cx={47} cy={28} r={2} fill="#FF8C00" />
               <Circle cx={53} cy={28} r={2} fill="#FF8C00" />

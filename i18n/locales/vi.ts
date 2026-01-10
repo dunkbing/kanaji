@@ -77,7 +77,7 @@ export default {
     endSession: "Kết thúc",
     correct: "Đúng",
     incorrect: "Sai",
-    showAnswer: "Xem đáp án",
+    iDontKnow: "Xem đáp án",
     nextCard: "Thẻ tiếp theo",
     hint: "Gợi ý",
     again: "Lại",

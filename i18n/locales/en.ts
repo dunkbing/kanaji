@@ -77,7 +77,7 @@ export default {
     endSession: "End Session",
     correct: "Correct",
     incorrect: "Incorrect",
-    showAnswer: "Show Answer",
+    iDontKnow: "I Don't Know",
     nextCard: "Next Card",
     hint: "Hint",
     again: "Again",
