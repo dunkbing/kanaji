@@ -40,6 +40,9 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const appVersion = Constants.expoConfig?.version ?? "unknown";
+  const deviceInfo = `\n\n---\nDevice Info:\n- Platform: ${Platform.OS}\n- Version: ${Platform.Version}\n- App Version: ${appVersion}`;
+
   const handleClose = () => {
     setTitle("");
     setDescription("");
@@ -63,9 +66,6 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
     setSubmitting(true);
 
     try {
-      const appVersion = Constants.expoConfig?.version ?? "unknown";
-      const deviceInfo = `\n\n---\n**Device Info:**\n- Platform: ${Platform.OS}\n- Version: ${Platform.Version}\n- App Version: ${appVersion}`;
-
       const response = await fetch(
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/issues`,
         {
@@ -186,6 +186,17 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               {t("bugReport.chatWithMe")}
             </ThemedText>
             <View style={styles.snsButtons}>
+              <TouchableOpacity
+                style={[styles.snsButton, { backgroundColor: "#EA4335" }]}
+                onPress={() =>
+                  Linking.openURL(
+                    `mailto:bing@db99.dev?subject=${encodeURIComponent("[Kanaji] Bug Report")}&body=${encodeURIComponent(deviceInfo)}`,
+                  )
+                }
+              >
+                <Ionicons name="mail" size={20} color="#FFFFFF" />
+                <ThemedText style={styles.snsButtonText}>Email</ThemedText>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.snsButton, { backgroundColor: "#25D366" }]}
                 onPress={() => Linking.openURL("https://wa.me/84393631923")}
