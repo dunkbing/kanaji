@@ -272,6 +272,7 @@ export default {
     haptics: "Phản hồi rung",
     iCloudSync: "Đồng bộ iCloud",
     iCloudSyncDesc: "Đồng bộ tiến độ giữa các thiết bị",
+    experimentalFeature: "Tính năng trong quá trình thử nghiệm",
     backup: "Sao lưu & Khôi phục",
     exportData: "Xuất dữ liệu",
     importData: "Nhập dữ liệu",

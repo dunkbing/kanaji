@@ -350,7 +350,9 @@ export default function SettingsScreen() {
                   <Text
                     style={[
                       styles.optionText,
-                      { color: newCardsPerDay === value ? "#FFFFFF" : tintColor },
+                      {
+                        color: newCardsPerDay === value ? "#FFFFFF" : tintColor,
+                      },
                     ]}
                   >
                     {value}
@@ -377,7 +379,9 @@ export default function SettingsScreen() {
                   <Text
                     style={[
                       styles.optionText,
-                      { color: reviewsPerDay === value ? "#FFFFFF" : tintColor },
+                      {
+                        color: reviewsPerDay === value ? "#FFFFFF" : tintColor,
+                      },
                     ]}
                   >
                     {value}
@@ -497,8 +501,15 @@ export default function SettingsScreen() {
             />
             {Platform.OS === "ios" && (
               <View style={styles.settingRow}>
-                <View>
-                  <ThemedText>{t("settings.iCloudSync")}</ThemedText>
+                <View style={styles.settingLabelContainer}>
+                  <View style={styles.labelWithBadge}>
+                    <ThemedText>{t("settings.iCloudSync")}</ThemedText>
+                    <View style={styles.experimentalBadge}>
+                      <Text style={styles.experimentalText}>
+                        {t("settings.experimentalFeature")}
+                      </Text>
+                    </View>
+                  </View>
                   <ThemedText style={styles.settingDesc}>
                     {isSyncing ? "Syncing..." : t("settings.iCloudSyncDesc")}
                   </ThemedText>
@@ -541,10 +552,7 @@ export default function SettingsScreen() {
                 });
               }}
             />
-            <SettingRow
-              label={t("settings.rateApp")}
-              onPress={requestReview}
-            />
+            <SettingRow label={t("settings.rateApp")} onPress={requestReview} />
           </Card>
         </View>
 
@@ -724,6 +732,22 @@ const styles = StyleSheet.create({
   },
   pickerModalButton: {
     fontSize: 17,
+    fontWeight: "600",
+  },
+  labelWithBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  experimentalBadge: {
+    backgroundColor: "#F59E0B",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  experimentalText: {
+    color: "#FFFFFF",
+    fontSize: 10,
     fontWeight: "600",
   },
 });
