@@ -33,6 +33,7 @@ import { Colors } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
+import { maybeRequestReview } from "@/lib/store-review";
 import type { FsrsCard, FsrsCardStatus, FsrsRating, VocabDeck } from "@/types";
 import {
   getLetterDeckEntries,
@@ -394,6 +395,7 @@ export default function WritingPracticeScreen() {
 
       if (allMastered) {
         setShowSummary(true);
+        void maybeRequestReview();
       }
       return;
     }
@@ -408,21 +410,6 @@ export default function WritingPracticeScreen() {
     setMistakes(0);
     setCurrentTotalStrokes(0);
   }, [repeatQueue, sessionItemStatuses]);
-
-  // Check if all items have reached mastered (review) status
-  const allItemsMastered = useMemo(() => {
-    if (sessionItemStatuses.size === 0) return false;
-    for (const status of sessionItemStatuses.values()) {
-      if (
-        status === "new" ||
-        status === "learning" ||
-        status === "relearning"
-      ) {
-        return false;
-      }
-    }
-    return true;
-  }, [sessionItemStatuses]);
 
   const moveToNextCharacter = (
     cardStatus?: FsrsCardStatus,
@@ -470,6 +457,7 @@ export default function WritingPracticeScreen() {
 
       if (currentItemMastered && allOthersMastered) {
         setShowSummary(true);
+        void maybeRequestReview();
       } else {
         processFromQueue();
       }

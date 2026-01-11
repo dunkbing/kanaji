@@ -37,6 +37,7 @@ import {
   cancelDailyReminder,
   formatTime,
 } from "@/lib/notifications";
+import { requestReview } from "@/lib/store-review";
 
 export default function SettingsScreen() {
   const [isSyncing, setIsSyncing] = useState(false);
@@ -542,17 +543,7 @@ export default function SettingsScreen() {
             />
             <SettingRow
               label={t("settings.rateApp")}
-              onPress={() => {
-                if (Platform.OS === "ios") {
-                  Linking.openURL(
-                    "https://apps.apple.com/app/id6746691565?action=write-review",
-                  );
-                } else if (Platform.OS === "android") {
-                  Linking.openURL(
-                    "https://play.google.com/store/apps/details?id=kanaji.db99.dev",
-                  );
-                }
-              }}
+              onPress={requestReview}
             />
           </Card>
         </View>
