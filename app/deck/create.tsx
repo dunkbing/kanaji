@@ -43,98 +43,96 @@ type CharacterCategory =
 type VocabCategory = "empty" | `jlpt${1 | 2 | 3 | 4 | 5}` | `other${number}`;
 
 interface CategorySection<T> {
-  title: string;
-  description: string;
-  items: { key: T; label: string }[];
+  titleKey: string;
+  descKey: string;
+  items: { key: T; labelKey: string }[];
 }
+
+// Keys for vocab topic translations
+const VOCAB_TOPIC_KEYS: { [key: string]: string } = {
+  o1: "decks.topicTimeHours",
+  o2: "decks.topicWeekdays",
+  o3: "decks.topicMonths",
+  o4: "decks.topicNumbers",
+  o5: "decks.topicVerbs",
+  o6: "decks.topicColors",
+  o7: "decks.topicFood",
+  o8: "decks.topicPlaces",
+  o9: "decks.topicTransportation",
+  o10: "decks.topicBodyParts",
+  o11: "decks.topicFamily",
+  o12: "decks.topicNature",
+};
 
 const CHARACTER_CATEGORY_SECTIONS: CategorySection<CharacterCategory>[] = [
   {
-    title: "Basic",
-    description: "Japanese syllabaries and empty deck",
+    titleKey: "decks.sectionBasic",
+    descKey: "decks.sectionBasicDesc",
     items: [
-      { key: "empty", label: "Empty Deck" },
-      { key: "hiragana", label: "Hiragana" },
-      { key: "katakana", label: "Katakana" },
+      { key: "empty", labelKey: "decks.emptyDeck" },
+      { key: "hiragana", labelKey: "decks.hiragana" },
+      { key: "katakana", labelKey: "decks.katakana" },
     ],
   },
   {
-    title: "JLPT",
-    description:
-      "Japanese Language Proficiency Test levels (N5 easiest → N1 hardest)",
+    titleKey: "decks.sectionJlpt",
+    descKey: "decks.sectionJlptDesc",
     items: [
-      { key: "jlpt5", label: "N5" },
-      { key: "jlpt4", label: "N4" },
-      { key: "jlpt3", label: "N3" },
-      { key: "jlpt2", label: "N2" },
-      { key: "jlpt1", label: "N1" },
+      { key: "jlpt5", labelKey: "decks.jlptN5" },
+      { key: "jlpt4", labelKey: "decks.jlptN4" },
+      { key: "jlpt3", labelKey: "decks.jlptN3" },
+      { key: "jlpt2", labelKey: "decks.jlptN2" },
+      { key: "jlpt1", labelKey: "decks.jlptN1" },
     ],
   },
   {
-    title: "Jouyou (Grade)",
-    description: "Kanji taught in Japanese schools by grade level",
+    titleKey: "decks.sectionGrade",
+    descKey: "decks.sectionGradeDesc",
     items: [
-      { key: "grade1", label: "Grade 1" },
-      { key: "grade2", label: "Grade 2" },
-      { key: "grade3", label: "Grade 3" },
-      { key: "grade4", label: "Grade 4" },
-      { key: "grade5", label: "Grade 5" },
-      { key: "grade6", label: "Grade 6" },
-      { key: "grade8", label: "Junior High" },
-      { key: "grade9", label: "High School" },
-      { key: "grade10", label: "Names" },
+      { key: "grade1", labelKey: "decks.grade1" },
+      { key: "grade2", labelKey: "decks.grade2" },
+      { key: "grade3", labelKey: "decks.grade3" },
+      { key: "grade4", labelKey: "decks.grade4" },
+      { key: "grade5", labelKey: "decks.grade5" },
+      { key: "grade6", labelKey: "decks.grade6" },
+      { key: "grade8", labelKey: "decks.grade8" },
+      { key: "grade9", labelKey: "decks.grade9" },
+      { key: "grade10", labelKey: "decks.grade10" },
     ],
   },
   {
-    title: "WaniKani",
-    description: "Kanji ordered by WaniKani's radical-based learning system",
+    titleKey: "decks.sectionWanikani",
+    descKey: "decks.sectionWanikaniDesc",
     items: Array.from({ length: 60 }, (_, i) => ({
       key: `wanikani${i + 1}` as CharacterCategory,
-      label: `Level ${i + 1}`,
+      labelKey: `wanikani_${i + 1}`, // Special handling needed
     })),
   },
 ];
 
-// Vocab category labels mapping
-const VOCAB_OTHER_CATEGORIES: { [key: string]: string } = {
-  o1: "Time/Hours",
-  o2: "Weekdays",
-  o3: "Months",
-  o4: "Numbers",
-  o5: "Common Verbs",
-  o6: "Colors",
-  o7: "Food & Drink",
-  o8: "Places",
-  o9: "Transportation",
-  o10: "Body Parts",
-  o11: "Family",
-  o12: "Nature",
-};
-
 const VOCAB_CATEGORY_SECTIONS: CategorySection<VocabCategory>[] = [
   {
-    title: "Basic",
-    description: "Start with an empty deck",
-    items: [{ key: "empty", label: "Empty Deck" }],
+    titleKey: "decks.sectionBasic",
+    descKey: "decks.sectionBasicVocabDesc",
+    items: [{ key: "empty", labelKey: "decks.emptyDeck" }],
   },
   {
-    title: "JLPT",
-    description:
-      "Japanese Language Proficiency Test levels (N5 easiest → N1 hardest)",
+    titleKey: "decks.sectionJlpt",
+    descKey: "decks.sectionJlptDesc",
     items: [
-      { key: "jlpt5", label: "N5" },
-      { key: "jlpt4", label: "N4" },
-      { key: "jlpt3", label: "N3" },
-      { key: "jlpt2", label: "N2" },
-      { key: "jlpt1", label: "N1" },
+      { key: "jlpt5", labelKey: "decks.jlptN5" },
+      { key: "jlpt4", labelKey: "decks.jlptN4" },
+      { key: "jlpt3", labelKey: "decks.jlptN3" },
+      { key: "jlpt2", labelKey: "decks.jlptN2" },
+      { key: "jlpt1", labelKey: "decks.jlptN1" },
     ],
   },
   {
-    title: "Topics",
-    description: "Vocabulary organized by topic",
-    items: Object.entries(VOCAB_OTHER_CATEGORIES).map(([key, label]) => ({
+    titleKey: "decks.sectionTopics",
+    descKey: "decks.sectionTopicsDesc",
+    items: Object.entries(VOCAB_TOPIC_KEYS).map(([key, labelKey]) => ({
       key: `other${key.replace("o", "")}` as VocabCategory,
-      label,
+      labelKey,
     })),
   },
 ];
@@ -167,7 +165,7 @@ export default function CreateDeckScreen() {
   const [saving, setSaving] = useState(false);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["Basic"]),
+    new Set(["decks.sectionBasic"]),
   );
 
   const selectedCategory = isVocabMode
@@ -473,82 +471,86 @@ export default function CreateDeckScreen() {
           {(isVocabMode
             ? VOCAB_CATEGORY_SECTIONS
             : CHARACTER_CATEGORY_SECTIONS
-          ).map((section) => (
-            <View key={section.title} style={styles.categorySection}>
-              <TouchableOpacity
-                style={styles.sectionHeaderRow}
-                onPress={() => toggleSection(section.title)}
-              >
-                <View style={styles.sectionHeaderText}>
-                  <ThemedText type="defaultSemiBold">
-                    {section.title}
-                  </ThemedText>
-                  <ThemedText style={styles.sectionDescription}>
-                    {section.description}
-                  </ThemedText>
-                </View>
-                <Text style={[styles.chevron, { color: textColor }]}>
-                  {expandedSections.has(section.title) ? "▼" : "▶"}
-                </Text>
-              </TouchableOpacity>
-
-              {expandedSections.has(section.title) && (
-                <ScrollView
-                  horizontal={
-                    section.title === "WaniKani" || section.title === "Topics"
-                  }
-                  showsHorizontalScrollIndicator={false}
-                  style={
-                    section.title === "WaniKani" || section.title === "Topics"
-                      ? styles.horizontalScroll
-                      : undefined
-                  }
+          ).map((section) => {
+            const sectionTitle = t(section.titleKey);
+            const isHorizontal =
+              section.titleKey === "decks.sectionWanikani" ||
+              section.titleKey === "decks.sectionTopics";
+            return (
+              <View key={section.titleKey} style={styles.categorySection}>
+                <TouchableOpacity
+                  style={styles.sectionHeaderRow}
+                  onPress={() => toggleSection(section.titleKey)}
                 >
-                  <View
-                    style={[
-                      styles.categoryGrid,
-                      (section.title === "WaniKani" ||
-                        section.title === "Topics") &&
-                        styles.horizontalGrid,
-                    ]}
-                  >
-                    {section.items.map((cat) => {
-                      const isSelected = selectedCategory === cat.key;
-                      return (
-                        <TouchableOpacity
-                          key={cat.key}
-                          style={[
-                            styles.categoryCard,
-                            { backgroundColor: cardBgColor },
-                            isSelected && {
-                              borderColor: tintColor,
-                              borderWidth: 2,
-                            },
-                            cat.key === "empty" && styles.emptyDeckCard,
-                          ]}
-                          onPress={() => {
-                            if (isVocabMode) {
-                              handleSelectVocabCategory(
-                                cat.key as VocabCategory,
-                              );
-                            } else {
-                              handleSelectCharacterCategory(
-                                cat.key as CharacterCategory,
-                              );
-                            }
-                          }}
-                        >
-                          <ThemedText style={styles.categoryLabel}>
-                            {cat.label}
-                          </ThemedText>
-                        </TouchableOpacity>
-                      );
-                    })}
+                  <View style={styles.sectionHeaderText}>
+                    <ThemedText type="defaultSemiBold">
+                      {sectionTitle}
+                    </ThemedText>
+                    <ThemedText style={styles.sectionDescription}>
+                      {t(section.descKey)}
+                    </ThemedText>
                   </View>
-                </ScrollView>
-              )}
-            </View>
-          ))}
+                  <Text style={[styles.chevron, { color: textColor }]}>
+                    {expandedSections.has(section.titleKey) ? "▼" : "▶"}
+                  </Text>
+                </TouchableOpacity>
+
+                {expandedSections.has(section.titleKey) && (
+                  <ScrollView
+                    horizontal={isHorizontal}
+                    showsHorizontalScrollIndicator={false}
+                    style={isHorizontal ? styles.horizontalScroll : undefined}
+                  >
+                    <View
+                      style={[
+                        styles.categoryGrid,
+                        isHorizontal && styles.horizontalGrid,
+                      ]}
+                    >
+                      {section.items.map((cat) => {
+                        const isSelected = selectedCategory === cat.key;
+                        // Handle WaniKani levels specially
+                        const label = cat.labelKey.startsWith("wanikani_")
+                          ? t("decks.level", {
+                              n: cat.labelKey.replace("wanikani_", ""),
+                            })
+                          : t(cat.labelKey);
+                        return (
+                          <TouchableOpacity
+                            key={cat.key}
+                            style={[
+                              styles.categoryCard,
+                              { backgroundColor: cardBgColor },
+                              isSelected && {
+                                borderColor: tintColor,
+                                borderWidth: 2,
+                              },
+                              cat.key === "empty" && styles.emptyDeckCard,
+                            ]}
+                            onPress={() => {
+                              if (isVocabMode) {
+                                handleSelectVocabCategory(
+                                  cat.key as VocabCategory,
+                                );
+                              } else {
+                                handleSelectCharacterCategory(
+                                  cat.key as CharacterCategory,
+                                );
+                              }
+                            }}
+                          >
+                            <ThemedText style={styles.categoryLabel}>
+                              {label}
+                            </ThemedText>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </ScrollView>
+                )}
+              </View>
+            );
+          })}
         </View>
 
         {/* Character/Vocab Selection Header */}
