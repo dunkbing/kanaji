@@ -1,4 +1,4 @@
-import { getAppDataDatabase } from "../database";
+import { getAppDataDatabase, MINNA_KANJI } from "../database";
 import type { Kanji } from "@/types";
 
 // Kanji Data Repository - reads from bundled app data database
@@ -286,6 +286,18 @@ export const getKanjiCharactersByWanikaniLevel = async (
     results.length,
   );
   return results.map((r) => r.kanji);
+};
+
+// Get kanji characters by Minna no Nihongo lesson
+export const getKanjiCharactersByMinnaLesson = async (
+  lesson: number,
+): Promise<string[]> => {
+  const characters = MINNA_KANJI[lesson] || [];
+  console.log(
+    `[kanjiRepository] Minna lesson ${lesson} kanji count:`,
+    characters.length,
+  );
+  return characters;
 };
 
 // Get total kanji count

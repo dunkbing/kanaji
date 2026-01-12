@@ -172,6 +172,9 @@ export default {
     sectionGradeDesc: "Kanji được dạy theo lớp học ở Nhật",
     sectionWanikani: "WaniKani",
     sectionWanikaniDesc: "Kanji sắp xếp theo hệ thống học bộ thủ của WaniKani",
+    sectionMinna: "Minna no Nihongo",
+    sectionMinnaDesc: "Kanji theo giáo trình Minna no Nihongo bài 1-50",
+    lesson: "Bài {{n}}",
     sectionTopics: "Chủ đề",
     sectionTopicsDesc: "Từ vựng theo chủ đề",
     // Vocab topics

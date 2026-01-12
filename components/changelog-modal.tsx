@@ -21,6 +21,11 @@ interface ChangelogEntry {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.2.2",
+    date: "2026-01-11",
+    changes: ["Added 50 default minna kanji decks"],
+  },
+  {
     version: "1.2.0",
     date: "2026-01-09",
     changes: ["Improved srs algorithm"],

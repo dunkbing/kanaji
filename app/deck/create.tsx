@@ -24,6 +24,7 @@ import {
   getKanjiCharactersByJlptLevel,
   getKanjiCharactersByGradeLevel,
   getKanjiCharactersByWanikaniLevel,
+  getKanjiCharactersByMinnaLesson,
   getHiraganaCharacters,
   getKatakanaCharacters,
   createVocabDeck,
@@ -38,7 +39,8 @@ type CharacterCategory =
   | "katakana"
   | `jlpt${1 | 2 | 3 | 4 | 5}`
   | `grade${1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10}`
-  | `wanikani${number}`;
+  | `wanikani${number}`
+  | `minna${number}`;
 
 type VocabCategory = "empty" | `jlpt${1 | 2 | 3 | 4 | 5}` | `other${number}`;
 
@@ -73,6 +75,14 @@ const CHARACTER_CATEGORY_SECTIONS: CategorySection<CharacterCategory>[] = [
       { key: "hiragana", labelKey: "decks.hiragana" },
       { key: "katakana", labelKey: "decks.katakana" },
     ],
+  },
+  {
+    titleKey: "decks.sectionMinna",
+    descKey: "decks.sectionMinnaDesc",
+    items: Array.from({ length: 50 }, (_, i) => ({
+      key: `minna${i + 1}` as CharacterCategory,
+      labelKey: `minna_${i + 1}`, // Special handling needed
+    })),
   },
   {
     titleKey: "decks.sectionJlpt",
@@ -247,6 +257,9 @@ export default function CreateDeckScreen() {
         } else if (category.startsWith("wanikani")) {
           const level = parseInt(category.replace("wanikani", ""), 10);
           characters = await getKanjiCharactersByWanikaniLevel(level);
+        } else if (category.startsWith("minna")) {
+          const lesson = parseInt(category.replace("minna", ""), 10);
+          characters = await getKanjiCharactersByMinnaLesson(lesson);
         }
 
         if (loadRequestIdRef.current !== requestId) return;
@@ -343,6 +356,37 @@ export default function CreateDeckScreen() {
     }
   }, [isVocabMode]);
 
+  const getCategoryDisplayName = useCallback(
+    (category: CharacterCategory | VocabCategory): string => {
+      if (category === "empty") return "New Deck";
+      if (category === "hiragana") return t("decks.hiragana");
+      if (category === "katakana") return t("decks.katakana");
+      if (category.startsWith("jlpt")) {
+        const level = category.replace("jlpt", "");
+        return `JLPT N${level}`;
+      }
+      if (category.startsWith("grade")) {
+        const grade = category.replace("grade", "");
+        return t(`decks.grade${grade}`);
+      }
+      if (category.startsWith("wanikani")) {
+        const level = category.replace("wanikani", "");
+        return `WaniKani ${t("decks.level", { n: level })}`;
+      }
+      if (category.startsWith("minna")) {
+        const lesson = category.replace("minna", "");
+        return `Minna ${t("decks.lesson", { n: lesson })}`;
+      }
+      if (category.startsWith("other")) {
+        const num = category.replace("other", "");
+        const topicKey = `o${num}`;
+        return t(VOCAB_TOPIC_KEYS[topicKey] || "decks.emptyDeck");
+      }
+      return "New Deck";
+    },
+    [t],
+  );
+
   const handleSelectCharacterCategory = useCallback(
     (category: CharacterCategory) => {
       if (category === selectedCharacterCategory) return;
@@ -357,6 +401,7 @@ export default function CreateDeckScreen() {
       setSelectedVocabIds(new Set());
       setAvailableCharacters([]);
       setAvailableVocab([]);
+      setDeckName(getCategoryDisplayName(category));
 
       if (category === "empty") {
         setLoadingCharacters(false);
@@ -368,7 +413,11 @@ export default function CreateDeckScreen() {
         void loadCharactersForCategory(category, requestId);
       });
     },
-    [loadCharactersForCategory, selectedCharacterCategory],
+    [
+      loadCharactersForCategory,
+      selectedCharacterCategory,
+      getCategoryDisplayName,
+    ],
   );
 
   const handleSelectVocabCategory = useCallback(
@@ -385,6 +434,7 @@ export default function CreateDeckScreen() {
       setSelectedVocabIds(new Set());
       setAvailableCharacters([]);
       setAvailableVocab([]);
+      setDeckName(getCategoryDisplayName(category));
 
       if (category === "empty") {
         setLoadingCharacters(false);
@@ -396,7 +446,7 @@ export default function CreateDeckScreen() {
         void loadVocabForCategory(category, requestId);
       });
     },
-    [loadVocabForCategory, selectedVocabCategory],
+    [loadVocabForCategory, selectedVocabCategory, getCategoryDisplayName],
   );
 
   const handleCreate = async () => {
@@ -475,7 +525,8 @@ export default function CreateDeckScreen() {
             const sectionTitle = t(section.titleKey);
             const isHorizontal =
               section.titleKey === "decks.sectionWanikani" ||
-              section.titleKey === "decks.sectionTopics";
+              section.titleKey === "decks.sectionTopics" ||
+              section.titleKey === "decks.sectionMinna";
             return (
               <View key={section.titleKey} style={styles.categorySection}>
                 <TouchableOpacity
@@ -509,12 +560,19 @@ export default function CreateDeckScreen() {
                     >
                       {section.items.map((cat) => {
                         const isSelected = selectedCategory === cat.key;
-                        // Handle WaniKani levels specially
-                        const label = cat.labelKey.startsWith("wanikani_")
-                          ? t("decks.level", {
-                              n: cat.labelKey.replace("wanikani_", ""),
-                            })
-                          : t(cat.labelKey);
+                        // Handle WaniKani and Minna levels specially
+                        let label: string;
+                        if (cat.labelKey.startsWith("wanikani_")) {
+                          label = t("decks.level", {
+                            n: cat.labelKey.replace("wanikani_", ""),
+                          });
+                        } else if (cat.labelKey.startsWith("minna_")) {
+                          label = t("decks.lesson", {
+                            n: cat.labelKey.replace("minna_", ""),
+                          });
+                        } else {
+                          label = t(cat.labelKey);
+                        }
                         return (
                           <TouchableOpacity
                             key={cat.key}

@@ -172,6 +172,9 @@ export default {
     sectionGradeDesc: "日本の学校で学年別に教えられる漢字",
     sectionWanikani: "WaniKani",
     sectionWanikaniDesc: "WaniKaniの部首ベース学習システムで順序付け",
+    sectionMinna: "みんなの日本語",
+    sectionMinnaDesc: "みんなの日本語教科書の第1〜50課の漢字",
+    lesson: "第{{n}}課",
     sectionTopics: "トピック",
     sectionTopicsDesc: "トピック別に整理された語彙",
     // Vocab topics

@@ -174,6 +174,9 @@ export default {
     sectionWanikani: "WaniKani",
     sectionWanikaniDesc:
       "Kanji ordered by WaniKani's radical-based learning system",
+    sectionMinna: "Minna no Nihongo",
+    sectionMinnaDesc: "Kanji from Minna no Nihongo textbook lessons 1-50",
+    lesson: "Lesson {{n}}",
     sectionTopics: "Topics",
     sectionTopicsDesc: "Vocabulary organized by topic",
     // Vocab topics
