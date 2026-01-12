@@ -588,7 +588,7 @@ export default function SettingsScreen() {
               description={t("settings.tikimDesc")}
               onPress={() =>
                 Linking.openURL(
-                  "https://apps.apple.com/app/id6727017255?pt=127348166&ct=kanaji&mt=8",
+                  "https://apps.apple.com/app/apple-store/id6727017255?pt=127348166&ct=kanaji&mt=8",
                 )
               }
             />
@@ -597,7 +597,7 @@ export default function SettingsScreen() {
               description={t("settings.keystaffDesc")}
               onPress={() =>
                 Linking.openURL(
-                  "https://apps.apple.com/app/keystaff/id6753950371?ct=kanaji&mt=8",
+                  "https://apps.apple.com/app/apple-store/id6753950371?ct=kanaji&mt=8",
                 )
               }
             />
