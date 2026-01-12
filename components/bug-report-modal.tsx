@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
+import * as Device from "expo-device";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
@@ -41,7 +42,15 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const [submitting, setSubmitting] = useState(false);
 
   const appVersion = Constants.expoConfig?.version ?? "unknown";
-  const deviceInfo = `\n\n---\nDevice Info:\n- Platform: ${Platform.OS}\n- Version: ${Platform.Version}\n- App Version: ${appVersion}`;
+  const deviceType =
+    Device.deviceType === Device.DeviceType.PHONE
+      ? "Phone"
+      : Device.deviceType === Device.DeviceType.TABLET
+        ? "Tablet"
+        : Device.deviceType === Device.DeviceType.DESKTOP
+          ? "Desktop"
+          : "Unknown";
+  const deviceInfo = `\n\n---\nDevice Info:\n- Device: ${Device.modelName ?? "unknown"}\n- OS: ${Device.osName} ${Device.osVersion}\n- Real Device: ${Device.isDevice ? "Yes" : "No"}\n- Type: ${deviceType}\n- App Version: ${appVersion}`;
 
   const handleClose = () => {
     setTitle("");
