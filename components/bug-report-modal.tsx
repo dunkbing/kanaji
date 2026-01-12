@@ -165,8 +165,6 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
             />
           </View>
 
-          <ThemedText style={styles.note}>{t("bugReport.note")}</ThemedText>
-
           {/*<TouchableOpacity
             onPress={() =>
               Linking.openURL(

@@ -344,7 +344,6 @@ export default {
     success: "Cảm ơn bạn!",
     successMessage: "Báo cáo lỗi của bạn đã được gửi. Cảm ơn phản hồi của bạn!",
     failedMessage: "Không thể gửi báo cáo lỗi. Vui lòng thử lại sau.",
-    note: "Thông tin thiết bị sẽ được tự động bao gồm để giúp chúng tôi gỡ lỗi.",
     chatWithMe: "Hoặc chat trực tiếp với dev",
   },
 };
