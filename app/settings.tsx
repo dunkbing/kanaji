@@ -331,7 +331,7 @@ export default function SettingsScreen() {
             {t("settings.dailyGoal")}
           </ThemedText>
           <Card variant="outlined">
-            <View style={styles.settingRow}>
+            <View style={styles.settingLabel}>
               <ThemedText>{t("settings.newCardsPerDay")}</ThemedText>
             </View>
             <View style={styles.optionsRow}>
@@ -360,7 +360,7 @@ export default function SettingsScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-            <View style={styles.settingRow}>
+            <View style={styles.settingLabel}>
               <ThemedText>{t("settings.reviewsPerDay")}</ThemedText>
             </View>
             <View style={styles.optionsRow}>
@@ -637,13 +637,17 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E5E7EB",
   },
+  settingLabel: {
+    paddingBottom: 10,
+    paddingHorizontal: 16,
+  },
   settingValue: {
     opacity: 0.7,
   },
   settingDesc: {
     fontSize: 12,
     opacity: 0.6,
-    marginTop: 2,
+    marginTop: 4,
   },
   checkmark: {
     fontSize: 18,
@@ -737,7 +741,9 @@ const styles = StyleSheet.create({
   labelWithBadge: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
+    rowGap: 4,
   },
   experimentalBadge: {
     backgroundColor: "#F59E0B",
