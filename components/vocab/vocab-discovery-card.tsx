@@ -214,6 +214,6 @@ const styles = StyleSheet.create({
   },
   actionBarContainer: {
     paddingHorizontal: 24,
-    paddingBottom: 8,
+    paddingBottom: 70,
   },
 });

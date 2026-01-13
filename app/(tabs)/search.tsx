@@ -14,6 +14,7 @@ import debounce from "lodash.debounce";
 import { Ionicons } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
@@ -488,6 +489,8 @@ export default function SearchScreen() {
               </View>
             </View>
           )}
+
+        <AdBanner style={styles.adBanner} />
       </ScrollView>
     </View>
   );

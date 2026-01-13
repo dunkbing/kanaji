@@ -225,7 +225,11 @@ export default function ReadingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
@@ -235,7 +239,11 @@ export default function ReadingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <ThemedText>No practice items available</ThemedText>
         <Button
@@ -255,7 +263,12 @@ export default function ReadingPracticeScreen() {
       : currentItem.meanings;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor, paddingTop: tabletTopPadding },
+      ]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <Button
@@ -278,7 +291,12 @@ export default function ReadingPracticeScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         {/* Character Display */}
-        <View style={[styles.characterContainer, { marginVertical: 20 + tabletSpacing }]}>
+        <View
+          style={[
+            styles.characterContainer,
+            { marginVertical: 20 + tabletSpacing },
+          ]}
+        >
           <Text style={[styles.character, { color: textColor }]}>
             {currentItem.character}
           </Text>
@@ -286,7 +304,9 @@ export default function ReadingPracticeScreen() {
 
         {/* Answer Section */}
         {showAnswer && (
-          <View style={[styles.answerSection, { marginBottom: 16 + tabletSpacing }]}>
+          <View
+            style={[styles.answerSection, { marginBottom: 16 + tabletSpacing }]}
+          >
             {/* Meanings */}
             <ThemedText style={styles.meaningsText}>
               {displayMeanings.slice(0, 4).join(", ")}

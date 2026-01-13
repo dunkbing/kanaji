@@ -41,5 +41,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     width: "100%",
+    borderWidth: __DEV__ ? 2 : 0,
+    borderColor: __DEV__ ? "red" : "transparent",
   },
 });

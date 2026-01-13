@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   View,
@@ -366,7 +366,7 @@ export default function VocabFlashcardScreen() {
             onPress={handleShowAnswer}
           >
             <ThemedText style={styles.showAnswerText}>
-              {t("practice.showAnswer")}
+              {t("practice.iDontKnow")}
             </ThemedText>
           </TouchableOpacity>
         ) : (

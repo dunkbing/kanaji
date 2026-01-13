@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ThemedText } from "@/components/themed-text";
+import { AdBanner } from "@/components/ad-banner";
 import {
   VocabPager,
   VocabDiscoveryCard,
@@ -204,6 +205,8 @@ export default function DiscoverScreen() {
         )}
       />
 
+      <AdBanner style={styles.adBanner} />
+
       <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
   );
@@ -224,5 +227,11 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     opacity: 0.7,
+  },
+  adBanner: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
 });
