@@ -30,7 +30,7 @@ import {
   supportedLanguages,
   type SupportedLanguage,
 } from "@/i18n";
-import { performFullSync, isICloudSyncAvailable } from "@/lib/icloud-sync";
+import { exportToFile, importFromFile } from "@/lib/backup";
 import {
   requestNotificationPermissions,
   scheduleDailyReminder,
@@ -40,7 +40,8 @@ import {
 import { requestReview } from "@/lib/store-review";
 
 export default function SettingsScreen() {
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const { t } = useTranslation();
   const backgroundColor = useThemeColor({}, "background");
@@ -53,7 +54,6 @@ export default function SettingsScreen() {
     language,
     soundEnabled,
     hapticsEnabled,
-    iCloudSyncEnabled,
     notificationsEnabled,
     reminderHour,
     reminderMinute,
@@ -63,7 +63,6 @@ export default function SettingsScreen() {
     setLanguage,
     setSoundEnabled,
     setHapticsEnabled,
-    setICloudSyncEnabled,
     setNotificationsEnabled,
     setReminderTime,
     setNewCardsPerDay,
@@ -91,44 +90,47 @@ export default function SettingsScreen() {
     setTheme(newTheme);
   };
 
-  const handleICloudSyncChange = async (enabled: boolean) => {
-    if (enabled) {
-      // Check if iCloud is available
-      const available = isICloudSyncAvailable();
-      if (!available) {
-        Alert.alert(
-          t("settings.iCloudSync"),
-          "iCloud is not available. Please make sure you are signed in to iCloud in Settings.",
-          [{ text: "OK" }],
-        );
-        return;
-      }
-
-      setICloudSyncEnabled(true);
-      setIsSyncing(true);
-
-      try {
-        const success = await performFullSync();
-        if (success) {
-          Alert.alert(
-            t("settings.iCloudSync"),
-            "Your data has been synced with iCloud.",
-            [{ text: "OK" }],
-          );
-        }
-      } catch (error) {
-        console.error("[settings] iCloud sync error:", error);
-        Alert.alert(
-          t("settings.iCloudSync"),
-          "Failed to sync with iCloud. Please try again later.",
-          [{ text: "OK" }],
-        );
-      } finally {
-        setIsSyncing(false);
-      }
-    } else {
-      setICloudSyncEnabled(false);
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      await exportToFile();
+    } catch (error) {
+      console.error("[settings] Export error:", error);
+      Alert.alert(t("settings.exportData"), t("settings.exportError"), [
+        { text: "OK" },
+      ]);
+    } finally {
+      setIsExporting(false);
     }
+  };
+
+  const handleImportData = async () => {
+    Alert.alert(t("settings.importData"), t("settings.importWarning"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.continue"),
+        onPress: async () => {
+          setIsImporting(true);
+          try {
+            const success = await importFromFile();
+            if (success) {
+              Alert.alert(
+                t("settings.importData"),
+                t("settings.importSuccess"),
+                [{ text: "OK" }],
+              );
+            }
+          } catch (error) {
+            console.error("[settings] Import error:", error);
+            Alert.alert(t("settings.importData"), t("settings.importError"), [
+              { text: "OK" },
+            ]);
+          } finally {
+            setIsImporting(false);
+          }
+        },
+      },
+    ]);
   };
 
   const handleNotificationsChange = async (enabled: boolean) => {
@@ -503,26 +505,67 @@ export default function SettingsScreen() {
               <View style={styles.settingRow}>
                 <View style={styles.settingLabelContainer}>
                   <View style={styles.labelWithBadge}>
-                    <ThemedText>{t("settings.iCloudSync")}</ThemedText>
+                    <ThemedText style={{ opacity: 0.5 }}>
+                      {t("settings.iCloudSync")}
+                    </ThemedText>
                     <View style={styles.experimentalBadge}>
                       <Text style={styles.experimentalText}>
-                        {t("settings.experimentalFeature")}
+                        {t("settings.comingSoon")}
                       </Text>
                     </View>
                   </View>
-                  <ThemedText style={styles.settingDesc}>
-                    {isSyncing ? "Syncing..." : t("settings.iCloudSyncDesc")}
+                  <ThemedText style={[styles.settingDesc, { opacity: 0.5 }]}>
+                    {t("settings.iCloudSyncDesc")}
                   </ThemedText>
                 </View>
                 <Switch
-                  value={iCloudSyncEnabled}
-                  onValueChange={handleICloudSyncChange}
+                  value={false}
+                  onValueChange={() => {}}
                   trackColor={{ false: "#767577", true: tintColor }}
                   thumbColor="#FFFFFF"
-                  disabled={isSyncing}
+                  disabled={true}
                 />
               </View>
             )}
+          </Card>
+        </View>
+
+        {/* Data Backup */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.dataBackup")}
+          </ThemedText>
+          <Card variant="outlined">
+            <TouchableOpacity
+              style={styles.settingRow}
+              onPress={handleExportData}
+              disabled={isExporting}
+            >
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.exportData")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {isExporting
+                    ? t("settings.exporting")
+                    : t("settings.exportDesc")}
+                </ThemedText>
+              </View>
+              <Ionicons name="download-outline" size={22} color={tintColor} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.settingRow}
+              onPress={handleImportData}
+              disabled={isImporting}
+            >
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.importData")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {isImporting
+                    ? t("settings.importing")
+                    : t("settings.importDesc")}
+                </ThemedText>
+              </View>
+              <Ionicons name="push-outline" size={22} color={tintColor} />
+            </TouchableOpacity>
           </Card>
         </View>
 
