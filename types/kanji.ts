@@ -125,6 +125,7 @@ export interface Kanji {
   meaningsVi?: string[];
   onReadings: string[];
   kunReadings: string[];
+  hanviet?: string; // Sino-Vietnamese reading (âm Hán Việt)
   strokeCount: number;
   strokes: string[];
   frequency?: number;

@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { USER_DATA_SCHEMA } from "./schema";
 
 // Increment this when database schema changes to force reimport
-const DB_SCHEMA_VERSION = 6; // v6: Added expression_reading/expression_meaning tables
+const DB_SCHEMA_VERSION = 7; // v7: Added hanviet column to kanji_data
 const DB_VERSION_KEY = "app_data_db_schema_version";
 const HAS_SEEDED_DECKS_KEY = "has_seeded_decks";
 

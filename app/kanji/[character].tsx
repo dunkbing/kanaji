@@ -175,7 +175,9 @@ export default function KanjiDetailScreen() {
   }
 
   const hasReadings =
-    kanjiData.onReadings.length > 0 || kanjiData.kunReadings.length > 0;
+    kanjiData.onReadings.length > 0 ||
+    kanjiData.kunReadings.length > 0 ||
+    (i18n.language === "vi" && kanjiData.hanviet);
   const hasMeanings = kanjiData.meanings.length > 0;
 
   return (
@@ -254,6 +256,17 @@ export default function KanjiDetailScreen() {
             <ThemedText type="subtitle" style={styles.cardTitle}>
               {t("kanji.readings")}
             </ThemedText>
+            {/* Hán Việt - only show when locale is Vietnamese */}
+            {i18n.language === "vi" && kanjiData.hanviet && (
+              <View style={styles.hanvietRow}>
+                <ThemedText style={styles.readingLabel}>
+                  {t("kanji.hanviet")}
+                </ThemedText>
+                <ThemedText style={styles.hanvietValue}>
+                  {kanjiData.hanviet}
+                </ThemedText>
+              </View>
+            )}
             <View style={styles.readingsRow}>
               {kanjiData.onReadings.length > 0 && (
                 <View style={styles.readingCol}>
@@ -438,6 +451,13 @@ const styles = StyleSheet.create({
   },
   meanings: {
     fontSize: 18,
+  },
+  hanvietRow: {
+    marginBottom: 12,
+  },
+  hanvietValue: {
+    fontSize: 20,
+    fontWeight: "600",
   },
   readingsRow: {
     flexDirection: "row",

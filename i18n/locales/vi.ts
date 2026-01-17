@@ -212,6 +212,7 @@ export default {
     readings: "Cách đọc",
     onYomi: "Âm On",
     kunYomi: "Âm Kun",
+    hanviet: "Âm Hán Việt",
     strokeCount: "Số nét",
     strokes: "nét",
     jlptLevel: "Cấp JLPT",

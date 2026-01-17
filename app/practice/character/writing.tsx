@@ -57,6 +57,7 @@ interface PracticeItem {
   meanings: string[];
   meaningsVi: string[];
   readings: { on: string[]; kun: string[] };
+  hanviet?: string;
   words: ExpressionWord[];
 }
 
@@ -195,6 +196,7 @@ export default function WritingPracticeScreen() {
                 on: kanji?.onReadings || [],
                 kun: kanji?.kunReadings || [],
               },
+              hanviet: kanji?.hanviet,
               words,
             });
           }
@@ -585,6 +587,12 @@ export default function WritingPracticeScreen() {
               .slice(0, 3)
               .join(", ")}
           </ThemedText>
+          {i18n.language === "vi" && currentItem.hanviet && (
+            <View style={styles.hanvietRow}>
+              <ThemedText style={styles.hanvietLabel}>Hán Việt:</ThemedText>
+              <ThemedText style={styles.hanviet}>{currentItem.hanviet}</ThemedText>
+            </View>
+          )}
           <ThemedText style={styles.readings}>
             {[
               currentItem.readings.on.join(", "),
@@ -845,6 +853,20 @@ const styles = StyleSheet.create({
   meaning: {
     fontSize: 24,
     marginBottom: 4,
+  },
+  hanvietRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 2,
+  },
+  hanvietLabel: {
+    fontSize: 14,
+    opacity: 0.6,
+  },
+  hanviet: {
+    fontSize: 16,
+    fontWeight: "500",
   },
   readings: {
     fontSize: 14,
