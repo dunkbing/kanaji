@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "title": "Kanaji - Learn Japanese Kanji | Free App for iOS & Android",
+    "description": "Master Japanese Kanji with Kanaji. Features stroke-by-stroke practice, JLPT-organized study sets, SRS flashcards, and beautiful SVG rendering. Free, no ads, no tracking."
+  },
+  "hero": {
+    "title": "Kanaji",
+    "subtitle": "Learn Japanese Kanji",
+    "tagline": "A helpful and easy-to-use app for mastering Japanese Kanji",
+    "description": "Study, practice, and master kanji with beautifully rendered characters, stroke guides, and organized study sets.",
+    "appStore": "Download on App Store",
+    "playStore": "Get it on Google Play"
+  },
+  "screenshots": {
+    "title": "See it in action",
+    "subtitle": "Beautiful, intuitive design for an enjoyable learning experience",
+    "captions": {
+      "1": "Random kanji with readings & example sentences",
+      "2": "Track progress with stats & calendar",
+      "3": "Browse radicals by stroke count",
+      "4": "Search by JLPT level or stroke count",
+      "5": "Stroke-by-stroke writing practice",
+      "6": "Study decks with SRS status tracking",
+      "7": "Draw kanji with visual feedback",
+      "8": "Master stroke order naturally"
+    }
+  },
+  "cta": {
+    "title": "Start your Kanji journey today",
+    "description": "Join thousands of learners who are mastering Japanese kanji with Kanaji. Free to download, no ads, no tracking.",
+    "appStore": "App Store",
+    "playStore": "Google Play"
+  },
+  "footer": {
+    "privacy": "Privacy Policy",
+    "developer": "Developer",
+    "madeWith": "Made with love for Japanese learners"
+  },
+  "nav": {
+    "privacy": "Privacy"
+  },
+  "privacy": {
+    "title": "Kanaji Privacy Policy",
+    "lastUpdated": "Last Updated: July 2025",
+    "personalInfo": {
+      "title": "Personal Information",
+      "content": "This app does not collect, store, or share any personal user data. All features and progress tracking are handled locally on your device."
+    },
+    "dataStorage": {
+      "title": "Data Storage",
+      "content": "The app uses your device's local storage to remember your learning progress and settings. None of this information is transmitted or shared."
+    },
+    "thirdParty": {
+      "title": "Third-Party Services",
+      "content": "This app does not use any third-party analytics or tracking services."
+    },
+    "contact": {
+      "title": "Contact",
+      "content": "If you have any questions about this policy, please contact the developer."
+    },
+    "backToHome": "Back to Home"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "title": "Kanaji - Học Kanji Tiếng Nhật | Ứng dụng Miễn phí cho iOS & Android",
+    "description": "Chinh phục Kanji tiếng Nhật với Kanaji. Tính năng luyện viết từng nét, bộ học theo JLPT, thẻ ghi nhớ SRS, và hiển thị SVG đẹp mắt. Miễn phí, không quảng cáo, không theo dõi."
+  },
+  "hero": {
+    "title": "Kanaji",
+    "subtitle": "Học Kanji Tiếng Nhật",
+    "tagline": "Ứng dụng hữu ích và dễ sử dụng để thành thạo Kanji tiếng Nhật",
+    "description": "Học, luyện tập và thành thạo kanji với các ký tự được render đẹp, hướng dẫn nét viết, và các bộ học được tổ chức khoa học.",
+    "appStore": "Tải trên App Store",
+    "playStore": "Tải trên Google Play"
+  },
+  "screenshots": {
+    "title": "Xem ứng dụng",
+    "subtitle": "Thiết kế đẹp, trực quan cho trải nghiệm học tập thú vị",
+    "captions": {
+      "1": "Kanji ngẫu nhiên với cách đọc & câu ví dụ",
+      "2": "Theo dõi tiến độ với thống kê & lịch",
+      "3": "Duyệt bộ thủ theo số nét",
+      "4": "Tìm kiếm theo cấp JLPT hoặc số nét",
+      "5": "Luyện viết từng nét một",
+      "6": "Bộ học với theo dõi trạng thái SRS",
+      "7": "Vẽ kanji với phản hồi trực quan",
+      "8": "Thành thạo thứ tự nét tự nhiên"
+    }
+  },
+  "cta": {
+    "title": "Bắt đầu hành trình Kanji hôm nay",
+    "description": "Tham gia cùng hàng ngàn người học đang chinh phục Kanji tiếng Nhật với Kanaji. Miễn phí tải về, không quảng cáo, không theo dõi.",
+    "appStore": "App Store",
+    "playStore": "Google Play"
+  },
+  "footer": {
+    "privacy": "Chính sách Bảo mật",
+    "developer": "Nhà phát triển",
+    "madeWith": "Được tạo với tình yêu dành cho người học tiếng Nhật"
+  },
+  "nav": {
+    "privacy": "Bảo mật"
+  },
+  "privacy": {
+    "title": "Chính sách Bảo mật Kanaji",
+    "lastUpdated": "Cập nhật lần cuối: Tháng 7, 2025",
+    "personalInfo": {
+      "title": "Thông tin Cá nhân",
+      "content": "Ứng dụng này không thu thập, lưu trữ hoặc chia sẻ bất kỳ dữ liệu cá nhân nào của người dùng. Tất cả các tính năng và theo dõi tiến độ đều được xử lý cục bộ trên thiết bị của bạn."
+    },
+    "dataStorage": {
+      "title": "Lưu trữ Dữ liệu",
+      "content": "Ứng dụng sử dụng bộ nhớ cục bộ trên thiết bị của bạn để ghi nhớ tiến độ học tập và cài đặt. Không có thông tin nào được truyền đi hoặc chia sẻ."
+    },
+    "thirdParty": {
+      "title": "Dịch vụ Bên thứ ba",
+      "content": "Ứng dụng này không sử dụng bất kỳ dịch vụ phân tích hoặc theo dõi của bên thứ ba nào."
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "content": "Nếu bạn có bất kỳ câu hỏi nào về chính sách này, vui lòng liên hệ với nhà phát triển."
+    },
+    "backToHome": "Quay lại Trang chủ"
+  }
+}
