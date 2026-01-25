@@ -7,6 +7,7 @@ interface KanjiDataRow {
   kanji: string;
   frequency: number | null;
   variantFamily: string | null;
+  hanviet: string | null;
 }
 
 interface KanjiReadingRow {
@@ -39,7 +40,7 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
 
   // Get basic kanji data
   const kanjiData = await db.getFirstAsync<KanjiDataRow>(
-    "SELECT kanji, frequency, variantFamily FROM kanji_data WHERE kanji = ?",
+    "SELECT kanji, frequency, variantFamily, hanviet FROM kanji_data WHERE kanji = ?",
     [character],
   );
 
@@ -96,6 +97,7 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
     meaningsVi: meanings.filter((m) => m.meaning_vi).map((m) => m.meaning_vi!),
     onReadings,
     kunReadings,
+    hanviet: kanjiData.hanviet ?? undefined,
     strokeCount: strokes.length,
     strokes: strokes.map((s) => s.stroke_path),
     frequency: kanjiData.frequency ?? undefined,

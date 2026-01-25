@@ -214,6 +214,7 @@ export default {
     readings: "Readings",
     onYomi: "On'yomi",
     kunYomi: "Kun'yomi",
+    hanviet: "Sino-Vietnamese",
     strokeCount: "Stroke Count",
     strokes: "strokes",
     jlptLevel: "JLPT Level",

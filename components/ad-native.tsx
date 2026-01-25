@@ -23,9 +23,10 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 
 const NATIVE_AD_UNIT_ID = __DEV__
   ? TestIds.NATIVE
-  : Platform.OS === "android"
-    ? "ca-app-pub-5895413516232256/3193994105"
-    : "ca-app-pub-5895413516232256/2757053448";
+  : Platform.select({
+      ios: "ca-app-pub-5895413516232256/2757053448",
+      android: "ca-app-pub-5895413516232256/3193994105",
+    });
 
 interface AdNativeProps {
   variant?: "default" | "card";
@@ -43,7 +44,7 @@ export function AdNative({ variant = "default", style }: AdNativeProps) {
   const tintColor = useThemeColor({}, "tint");
 
   useEffect(() => {
-    if (isPremium) return;
+    if (isPremium || !NATIVE_AD_UNIT_ID) return;
 
     setLoading(true);
     setError(false);

@@ -265,98 +265,110 @@ export default function VocabWritingPracticeScreen() {
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
-    if (!currentItem) return;
+    if (!currentItem || !card) return;
 
-    // Calculate new card parameters based on rating
-    const params = fsrs.updateParams(card, rating);
-    const interval = fsrs.nextInterval(params);
+    try {
+      // Calculate new card parameters based on rating
+      const params = fsrs.updateParams(card, rating);
+      const interval = fsrs.nextInterval(params);
 
-    // Create updated card
-    const updatedCard: FsrsCard = {
-      key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB_WRITING,
-      status: params.status,
-      stability: params.stability,
-      difficulty: params.difficulty,
-      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-      repeats: card.repeats + 1,
-      lastReview: Date.now(),
-      interval,
-    };
-
-    // Save to database
-    await upsertFsrsCard(updatedCard);
-
-    // Update session item status for accurate SRS counts
-    setSessionItemStatuses((prev) => {
-      const newMap = new Map(prev);
-      newMap.set(`vocab_${currentItem.vocab.id}`, updatedCard.status);
-      return newMap;
-    });
-
-    // Save review history
-    const duration = Date.now() - vocabStartTime;
-    await addReviewHistory({
-      key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB_WRITING,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes,
-      deckId: deckId ? parseInt(deckId, 10) : null,
-    });
-
-    // Update session stats
-    const wasCorrect = mistakes === 0;
-    setSessionStats((prev) => ({
-      correct: prev.correct + (wasCorrect ? 1 : 0),
-      incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
-    }));
-
-    // Add or update session results (update if item already exists to show latest status)
-    const resultKey = `vocab_${currentItem.vocab.id}`;
-    setSessionResults((prev) => {
-      const existingIndex = prev.findIndex((r) => r.key === resultKey);
-      const newResult = {
-        key: resultKey,
-        displayText:
-          currentItem.vocab.expression || currentItem.vocab.kanaExpression,
-        furigana: currentItem.vocab.furigana,
-        card: updatedCard,
-        mistakes,
-        totalStrokes: currentTotalStrokes,
-        duration,
+      // Create updated card
+      const updatedCard: FsrsCard = {
+        key: `vocab_${currentItem.vocab.id}`,
+        practiceType: PRACTICE_TYPE_VOCAB_WRITING,
+        status: params.status,
+        stability: params.stability,
+        difficulty: params.difficulty,
+        lapses: rating === "again" ? card.lapses + 1 : card.lapses,
+        repeats: card.repeats + 1,
+        lastReview: Date.now(),
+        interval,
       };
-      if (existingIndex >= 0) {
-        // Update existing entry with latest status
-        const updated = [...prev];
-        updated[existingIndex] = newResult;
-        return updated;
-      }
-      return [...prev, newResult];
-    });
 
-    // Keep practicing until card reaches "review" status (mastered/green)
-    // Cards in "learning" or "relearning" need more practice with FSRS-calculated timing
-    if (
-      updatedCard.status === "learning" ||
-      updatedCard.status === "relearning"
-    ) {
-      // Use FSRS-calculated interval (in days) converted to milliseconds
-      const delayMs = Math.max(
-        updatedCard.interval * 24 * 60 * 60 * 1000,
-        60 * 1000,
-      ); // minimum 1 minute
+      // Save to database
+      await upsertFsrsCard(updatedCard);
 
-      const dueTime = Date.now() + delayMs;
-      setRepeatQueue((prev) => {
-        const newQueue = [...prev, { item: currentItem, dueTime }];
-        return newQueue.sort((a, b) => a.dueTime - b.dueTime);
+      // Update session item status for accurate SRS counts
+      setSessionItemStatuses((prev) => {
+        const newMap = new Map(prev);
+        newMap.set(`vocab_${currentItem.vocab.id}`, updatedCard.status);
+        return newMap;
       });
-    }
 
-    // Move to next vocab word
-    moveToNextVocab(updatedCard.status);
+      // Save review history
+      const duration = Date.now() - vocabStartTime;
+      await addReviewHistory({
+        key: `vocab_${currentItem.vocab.id}`,
+        practiceType: PRACTICE_TYPE_VOCAB_WRITING,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes,
+        deckId: deckId ? parseInt(deckId, 10) : null,
+      });
+
+      // Update session stats
+      const wasCorrect = mistakes === 0;
+      setSessionStats((prev) => ({
+        correct: prev.correct + (wasCorrect ? 1 : 0),
+        incorrect: prev.incorrect + (wasCorrect ? 0 : 1),
+      }));
+
+      // Add or update session results (update if item already exists to show latest status)
+      const resultKey = `vocab_${currentItem.vocab.id}`;
+      setSessionResults((prev) => {
+        const existingIndex = prev.findIndex((r) => r.key === resultKey);
+        const newResult = {
+          key: resultKey,
+          displayText:
+            currentItem.vocab.expression || currentItem.vocab.kanaExpression,
+          furigana: currentItem.vocab.furigana,
+          card: updatedCard,
+          mistakes,
+          totalStrokes: currentTotalStrokes,
+          duration,
+        };
+        if (existingIndex >= 0) {
+          // Update existing entry with latest status
+          const updated = [...prev];
+          updated[existingIndex] = newResult;
+          return updated;
+        }
+        return [...prev, newResult];
+      });
+
+      // Track if we're adding to the queue (needed to avoid race condition)
+      const addingToQueue =
+        updatedCard.status === "learning" ||
+        updatedCard.status === "relearning";
+
+      // Keep practicing until card reaches "review" status (mastered/green)
+      // Cards in "learning" or "relearning" need more practice with FSRS-calculated timing
+      if (addingToQueue) {
+        // Use FSRS-calculated interval (in days) converted to milliseconds
+        const delayMs = Math.max(
+          updatedCard.interval * 24 * 60 * 60 * 1000,
+          60 * 1000,
+        ); // minimum 1 minute
+
+        const dueTime = Date.now() + delayMs;
+        setRepeatQueue((prev) => {
+          const newQueue = [...prev, { item: currentItem, dueTime }];
+          return newQueue.sort((a, b) => a.dueTime - b.dueTime);
+        });
+      }
+
+      // Update currentCard to reflect the new state (important when staying on same item)
+      setCurrentCard(updatedCard);
+
+      // Move to next vocab word (pass addingToQueue to handle race condition)
+      moveToNextVocab(updatedCard.status, addingToQueue);
+    } catch (error) {
+      console.error("Failed to save rating:", error);
+      // Reset UI state so user can try again
+      setIsCharacterComplete(false);
+      evaluatorRef.current?.clear();
+    }
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)
@@ -394,7 +406,10 @@ export default function VocabWritingPracticeScreen() {
     evaluatorRef.current?.clear();
   }, [repeatQueue, sessionItemStatuses]);
 
-  const moveToNextVocab = (cardStatus?: FsrsCardStatus) => {
+  const moveToNextVocab = (
+    cardStatus?: FsrsCardStatus,
+    addingToQueue = false,
+  ) => {
     const moveToNext = () => {
       setCurrentCharIndex(0);
       setIsCharacterComplete(false);
@@ -406,12 +421,14 @@ export default function VocabWritingPracticeScreen() {
     const needsRepeat =
       cardStatus === "learning" || cardStatus === "relearning";
     const currentItemMastered = cardStatus === "review";
+    // Use addingToQueue parameter to avoid race condition with repeatQueue state
+    const hasQueuedItems = repeatQueue.length > 0 || addingToQueue;
 
     if (currentVocabIndex < practiceData.length - 1) {
       setCurrentVocabIndex((prev) => prev + 1);
       moveToNext();
     } else if (repeatQueue.length > 0) {
-      // Process next item from queue immediately
+      // Process next item from queue immediately (only if queue already has items)
       processFromQueue();
     } else if (needsRepeat) {
       // Item needs repeat but queue state hasn't updated yet (async)
@@ -434,10 +451,17 @@ export default function VocabWritingPracticeScreen() {
         }
       }
 
-      if (currentItemMastered && allOthersMastered) {
+      // Only show summary if truly all items are mastered and no queued items
+      if (currentItemMastered && allOthersMastered && !hasQueuedItems) {
+        setShowSummary(true);
+        void maybeRequestReview();
+      } else if (!hasQueuedItems) {
+        // No queued items but not all mastered - this shouldn't happen normally
+        // but handle it gracefully by showing summary anyway
         setShowSummary(true);
         void maybeRequestReview();
       } else {
+        // Items in queue (or being added), process them
         processFromQueue();
       }
     }

@@ -57,6 +57,7 @@ export function Sidebar({ width }: SidebarProps) {
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const animatedWidth = useRef(new Animated.Value(width)).current;
+  const animatedTextOpacity = useRef(new Animated.Value(1)).current;
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -67,12 +68,34 @@ export function Sidebar({ width }: SidebarProps) {
   );
 
   useEffect(() => {
-    Animated.timing(animatedWidth, {
-      toValue: isCollapsed ? COLLAPSED_WIDTH : width,
-      duration: 200,
-      useNativeDriver: false,
-    }).start();
-  }, [isCollapsed, width, animatedWidth]);
+    if (isCollapsed) {
+      Animated.sequence([
+        Animated.timing(animatedTextOpacity, {
+          toValue: 0,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(animatedWidth, {
+          toValue: COLLAPSED_WIDTH,
+          duration: 150,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    } else {
+      Animated.sequence([
+        Animated.timing(animatedWidth, {
+          toValue: width,
+          duration: 150,
+          useNativeDriver: false,
+        }),
+        Animated.timing(animatedTextOpacity, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [isCollapsed, width, animatedWidth, animatedTextOpacity]);
 
   const isActive = (item: NavItem) => {
     if (item.name === "index") {
@@ -103,12 +126,12 @@ export function Sidebar({ width }: SidebarProps) {
       ]}
     >
       {/* Header with toggle */}
-      <View style={[styles.header, isCollapsed && styles.headerCollapsed]}>
-        {!isCollapsed && (
+      <View style={styles.header}>
+        <Animated.View style={{ opacity: animatedTextOpacity, flex: 1 }}>
           <ThemedText type="title" style={styles.appTitle}>
             Kanaji
           </ThemedText>
-        )}
+        </Animated.View>
         <TouchableOpacity
           onPress={toggleSidebar}
           style={styles.toggleButton}
@@ -131,7 +154,6 @@ export function Sidebar({ width }: SidebarProps) {
               key={item.name}
               style={[
                 styles.navItem,
-                isCollapsed && styles.navItemCollapsed,
                 active && { backgroundColor: `${tintColor}15` },
               ]}
               onPress={() => handlePress(item)}
@@ -142,17 +164,18 @@ export function Sidebar({ width }: SidebarProps) {
                 size={22}
                 color={active ? tintColor : tabIconDefault}
               />
-              {!isCollapsed && (
+              <Animated.View style={{ opacity: animatedTextOpacity, flex: 1 }}>
                 <ThemedText
                   style={[
                     styles.navLabel,
                     { color: active ? tintColor : tabIconDefault },
                     active && styles.navLabelActive,
                   ]}
+                  numberOfLines={1}
                 >
                   {t(item.labelKey)}
                 </ThemedText>
-              )}
+              </Animated.View>
             </TouchableOpacity>
           );
         })}
@@ -161,16 +184,19 @@ export function Sidebar({ width }: SidebarProps) {
       {/* Settings at bottom */}
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
         <TouchableOpacity
-          style={[styles.navItem, isCollapsed && styles.navItemCollapsed]}
+          style={styles.navItem}
           onPress={() => router.push("/settings")}
           activeOpacity={0.7}
         >
           <IconSymbol name="gearshape.fill" size={22} color={tabIconDefault} />
-          {!isCollapsed && (
-            <ThemedText style={[styles.navLabel, { color: tabIconDefault }]}>
+          <Animated.View style={{ opacity: animatedTextOpacity, flex: 1 }}>
+            <ThemedText
+              style={[styles.navLabel, { color: tabIconDefault }]}
+              numberOfLines={1}
+            >
               {t("settings.title")}
             </ThemedText>
-          )}
+          </Animated.View>
         </TouchableOpacity>
       </View>
     </Animated.View>
@@ -189,10 +215,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 24,
   },
-  headerCollapsed: {
-    justifyContent: "center",
-    paddingHorizontal: 12,
-  },
   appTitle: {
     fontSize: 28,
   },
@@ -210,10 +232,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
     marginBottom: 4,
-  },
-  navItemCollapsed: {
-    justifyContent: "center",
-    paddingHorizontal: 0,
   },
   navLabel: {
     fontSize: 16,

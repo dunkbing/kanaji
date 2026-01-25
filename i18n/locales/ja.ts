@@ -212,6 +212,7 @@ export default {
     readings: "読み方",
     onYomi: "音読み",
     kunYomi: "訓読み",
+    hanviet: "漢越音",
     strokeCount: "画数",
     strokes: "画",
     jlptLevel: "JLPTレベル",
