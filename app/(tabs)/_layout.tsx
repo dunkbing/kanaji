@@ -15,7 +15,6 @@ export default function TabLayout() {
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
 
-  // Tablet: Use sidebar navigation
   if (isTablet) {
     return (
       <View style={styles.tabletContainer}>
@@ -32,7 +31,7 @@ export default function TabLayout() {
     );
   }
 
-  // Phone: Use bottom tabs
+  // phone: bottom tabs
   return (
     <Tabs
       screenOptions={{
