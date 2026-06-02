@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
-import { Theme, ThemeProvider } from "@react-navigation/native";
+import { Theme, ThemeProvider } from "expo-router/react-navigation";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";

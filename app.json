@@ -7,7 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "appleTeamId": "2SY55TFJ22",
@@ -125,7 +124,8 @@
       "expo-localization",
       "expo-sharing",
       "expo-sqlite",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
