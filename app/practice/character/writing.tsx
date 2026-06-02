@@ -3,15 +3,14 @@ import {
   StyleSheet,
   View,
   TouchableOpacity,
+  ScrollView,
+  Platform,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomSheet, {
-  BottomSheetBackdrop,
-  BottomSheetScrollView,
-  type BottomSheetBackdropProps,
-} from "@gorhom/bottom-sheet";
+import { BottomSheet, RNHostView } from "@expo/ui";
+import { presentationBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
@@ -77,9 +76,10 @@ export default function WritingPracticeScreen() {
   const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
   const mutedColor = useThemeColor({}, "muted");
+  const sheetBgColor = useThemeColor({}, "sheetBackground");
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [wordsSheetOpen, setWordsSheetOpen] = useState(false);
   const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
   const deckPickerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -116,7 +116,6 @@ export default function WritingPracticeScreen() {
     Map<string, FsrsCardStatus>
   >(new Map());
 
-  const snapPoints = useMemo(() => ["50%"], []);
   const [characterStartTime, setCharacterStartTime] = useState<number>(
     Date.now(),
   );
@@ -137,7 +136,7 @@ export default function WritingPracticeScreen() {
   }, []);
 
   const handleAddToDeck = useCallback((word: ExpressionWord) => {
-    bottomSheetRef.current?.close();
+    setWordsSheetOpen(false);
 
     if (deckPickerTimeoutRef.current) {
       clearTimeout(deckPickerTimeoutRef.current);
@@ -635,7 +634,7 @@ export default function WritingPracticeScreen() {
         {/* Words Button */}
         {currentItem.words.length > 0 && (
           <TouchableOpacity
-            onPress={() => bottomSheetRef.current?.expand()}
+            onPress={() => setWordsSheetOpen(true)}
             style={[styles.wordsButton, { marginTop: tabletSpacing }]}
           >
             <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
@@ -705,62 +704,66 @@ export default function WritingPracticeScreen() {
 
       {/* Words Bottom Sheet */}
       <BottomSheet
-        ref={bottomSheetRef}
-        index={-1}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        enableDynamicSizing={false}
-        backdropComponent={(props: BottomSheetBackdropProps) => (
-          <BottomSheetBackdrop
-            {...props}
-            disappearsOnIndex={-1}
-            appearsOnIndex={0}
-            opacity={0.5}
-            pressBehavior="close"
-          />
-        )}
-        handleIndicatorStyle={{ backgroundColor: borderColor }}
-        backgroundStyle={{ backgroundColor }}
+        isPresented={wordsSheetOpen}
+        onDismiss={() => setWordsSheetOpen(false)}
+        snapPoints={["half"]}
+        modifiers={
+          Platform.OS === "ios"
+            ? [presentationBackground(sheetBgColor)]
+            : undefined
+        }
       >
-        <View style={[styles.sheetHeader, { borderBottomColor: borderColor }]}>
-          <ThemedText type="subtitle">{t("kanji.words")}</ThemedText>
-          <TouchableOpacity
-            onPress={() => bottomSheetRef.current?.close()}
-            style={styles.sheetCloseButton}
-          >
-            <ThemedText style={styles.sheetCloseText}>×</ThemedText>
-          </TouchableOpacity>
-        </View>
-        <BottomSheetScrollView style={styles.sheetContent}>
-          {currentItem.words.map((word, index) => (
-            <View key={index} style={styles.wordItem}>
-              <View style={styles.wordRow}>
-                <View style={styles.wordContent}>
-                  <FuriganaText
-                    furigana={word.furigana}
-                    textSize={20}
-                    annotationSize={11}
-                    hideCharacter={
-                      isCharacterComplete ? undefined : currentItem.character
-                    }
-                  />
-                  <ThemedText style={styles.wordMeaning}>
-                    {i18n.language === "vi" && word.meaningVi
-                      ? word.meaningVi
-                      : word.meaning}
-                  </ThemedText>
-                </View>
-                <TouchableOpacity
-                  style={styles.addButton}
-                  onPress={() => handleAddToDeck(word)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <IconSymbol name="plus.circle" size={24} color={tintColor} />
-                </TouchableOpacity>
-              </View>
+        <RNHostView>
+          <View style={[styles.sheetContainer, { backgroundColor: sheetBgColor }]}>
+            <View
+              style={[styles.sheetHeader, { borderBottomColor: borderColor }]}
+            >
+              <ThemedText type="subtitle">{t("kanji.words")}</ThemedText>
+              <TouchableOpacity
+                onPress={() => setWordsSheetOpen(false)}
+                style={styles.sheetCloseButton}
+              >
+                <ThemedText style={styles.sheetCloseText}>×</ThemedText>
+              </TouchableOpacity>
             </View>
-          ))}
-        </BottomSheetScrollView>
+            <ScrollView style={styles.sheetContent}>
+              {currentItem.words.map((word, index) => (
+                <View key={index} style={styles.wordItem}>
+                  <View style={styles.wordRow}>
+                    <View style={styles.wordContent}>
+                      <FuriganaText
+                        furigana={word.furigana}
+                        textSize={20}
+                        annotationSize={11}
+                        hideCharacter={
+                          isCharacterComplete
+                            ? undefined
+                            : currentItem.character
+                        }
+                      />
+                      <ThemedText style={styles.wordMeaning}>
+                        {i18n.language === "vi" && word.meaningVi
+                          ? word.meaningVi
+                          : word.meaning}
+                      </ThemedText>
+                    </View>
+                    <TouchableOpacity
+                      style={styles.addButton}
+                      onPress={() => handleAddToDeck(word)}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <IconSymbol
+                        name="plus.circle"
+                        size={24}
+                        color={tintColor}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </RNHostView>
       </BottomSheet>
 
       {/* Banner Ad */}
@@ -894,6 +897,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
   },
+  sheetContainer: {
+    flex: 1,
+  },
   sheetHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -910,6 +916,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   sheetContent: {
+    flex: 1,
     paddingHorizontal: 16,
     paddingTop: 16,
   },

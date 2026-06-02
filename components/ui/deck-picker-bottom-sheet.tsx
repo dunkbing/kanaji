@@ -1,19 +1,9 @@
-import {
-  useRef,
-  useCallback,
-  useImperativeHandle,
-  forwardRef,
-  useState,
-} from "react";
-import { StyleSheet, View } from "react-native";
+import { useCallback, useImperativeHandle, forwardRef, useState } from "react";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetScrollView,
-  type BottomSheetBackdropProps,
-} from "@gorhom/bottom-sheet";
+import { BottomSheet, RNHostView } from "@expo/ui";
+import { presentationBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -44,11 +34,9 @@ export const DeckPickerBottomSheet = forwardRef<
 >(function DeckPickerBottomSheet({ onAdded }, ref) {
   const { t } = useTranslation();
   const router = useRouter();
-  const bottomSheetRef = useRef<BottomSheetModal>(null);
-
   const sheetBgColor = useThemeColor({}, "sheetBackground");
-  const handleColor = useThemeColor({}, "sheetHandle");
 
+  const [isPresented, setIsPresented] = useState(false);
   const [deckType, setDeckType] = useState<DeckType>("letter");
   const [letterDecks, setLetterDecks] = useState<LetterDeck[]>([]);
   const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
@@ -63,7 +51,7 @@ export const DeckPickerBottomSheet = forwardRef<
     setSelectedVocabId(null);
     const decks = await getAllLetterDecks();
     setLetterDecks(decks);
-    bottomSheetRef.current?.present();
+    setIsPresented(true);
   }, []);
 
   const openForVocab = useCallback(async (vocabId: number) => {
@@ -72,11 +60,11 @@ export const DeckPickerBottomSheet = forwardRef<
     setSelectedCharacter(null);
     const decks = await getAllVocabDecks();
     setVocabDecks(decks);
-    bottomSheetRef.current?.present();
+    setIsPresented(true);
   }, []);
 
   const close = useCallback(() => {
-    bottomSheetRef.current?.dismiss();
+    setIsPresented(false);
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -93,7 +81,7 @@ export const DeckPickerBottomSheet = forwardRef<
         } else if (deckType === "vocab" && selectedVocabId !== null) {
           await addVocabDeckEntry(deckId, selectedVocabId);
         }
-        bottomSheetRef.current?.dismiss();
+        setIsPresented(false);
         onAdded?.();
       } catch (error) {
         console.error("Failed to add to deck:", error);
@@ -103,7 +91,7 @@ export const DeckPickerBottomSheet = forwardRef<
   );
 
   const handleCreateDeck = useCallback(() => {
-    bottomSheetRef.current?.dismiss();
+    setIsPresented(false);
     if (deckType === "vocab") {
       router.push("/deck/create?type=vocab");
     } else {
@@ -116,59 +104,66 @@ export const DeckPickerBottomSheet = forwardRef<
     deckType === "letter" ? t("decks.emptyDeck") : t("decks.noVocabDecks");
 
   return (
-    <BottomSheetModal
-      ref={bottomSheetRef}
-      snapPoints={["50%"]}
-      enablePanDownToClose
-      backgroundStyle={{ backgroundColor: sheetBgColor }}
-      handleIndicatorStyle={{ backgroundColor: handleColor }}
-      backdropComponent={(props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop
-          {...props}
-          appearsOnIndex={0}
-          disappearsOnIndex={-1}
-          opacity={0.5}
-          pressBehavior="close"
-        />
-      )}
+    <BottomSheet
+      isPresented={isPresented}
+      onDismiss={() => setIsPresented(false)}
+      snapPoints={["half"]}
+      modifiers={
+        Platform.OS === "ios"
+          ? [presentationBackground(sheetBgColor)]
+          : undefined
+      }
     >
-      <View style={styles.sheetHeader}>
-        <ThemedText style={styles.sheetTitle}>
-          {t("kanji.addToDeck")}
-        </ThemedText>
-      </View>
-      <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
-        {decks.length === 0 ? (
-          <View style={styles.emptyDecks}>
-            <ThemedText style={styles.emptyDecksText}>
-              {emptyMessage}
+      <RNHostView>
+        <View style={[styles.sheetContainer, { backgroundColor: sheetBgColor }]}>
+          <View style={styles.sheetHeader}>
+            <ThemedText style={styles.sheetTitle}>
+              {t("kanji.addToDeck")}
             </ThemedText>
-            <Button
-              title={t("decks.createDeck")}
-              onPress={handleCreateDeck}
-              variant="outline"
-              size="small"
-              style={{ marginTop: 12 }}
-            />
           </View>
-        ) : (
-          decks.map((deck) => (
-            <Button
-              key={deck.id}
-              title={deck.name}
-              onPress={() => handleDeckSelect(deck.id)}
-              variant="ghost"
-              size="medium"
-              style={styles.deckButton}
-            />
-          ))
-        )}
-      </BottomSheetScrollView>
-    </BottomSheetModal>
+          <ScrollView
+            style={styles.sheetScroll}
+            contentContainerStyle={styles.sheetContent}
+          >
+          {decks.length === 0 ? (
+            <View style={styles.emptyDecks}>
+              <ThemedText style={styles.emptyDecksText}>
+                {emptyMessage}
+              </ThemedText>
+              <Button
+                title={t("decks.createDeck")}
+                onPress={handleCreateDeck}
+                variant="outline"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
+            </View>
+          ) : (
+            decks.map((deck) => (
+              <Button
+                key={deck.id}
+                title={deck.name}
+                onPress={() => handleDeckSelect(deck.id)}
+                variant="ghost"
+                size="medium"
+                style={styles.deckButton}
+              />
+            ))
+          )}
+          </ScrollView>
+        </View>
+      </RNHostView>
+    </BottomSheet>
   );
 });
 
 const styles = StyleSheet.create({
+  sheetContainer: {
+    flex: 1,
+  },
+  sheetScroll: {
+    flex: 1,
+  },
   sheetHeader: {
     paddingHorizontal: 20,
     paddingBottom: 12,

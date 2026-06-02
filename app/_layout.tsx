@@ -7,7 +7,6 @@ import * as SplashScreen from "expo-splash-screen";
 import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import mobileAds, { MaxAdContentRating } from "react-native-google-mobile-ads";
 import { vexo } from "vexo-analytics";
 
@@ -166,8 +165,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <BottomSheetModalProvider>
-        <I18nextProvider i18n={i18n}>
+      <I18nextProvider i18n={i18n}>
           <ThemeProvider value={navigationTheme}>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -268,7 +266,6 @@ export default function RootLayout() {
             <PaywallModal />
           </ThemeProvider>
         </I18nextProvider>
-      </BottomSheetModalProvider>
     </GestureHandlerRootView>
   );
 }
