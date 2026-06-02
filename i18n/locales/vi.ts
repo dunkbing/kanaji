@@ -2,6 +2,8 @@ export default {
   common: {
     loading: "Đang tải...",
     error: "Lỗi",
+    success: "Thành công",
+    tryAgain: "Vui lòng thử lại.",
     retry: "Thử lại",
     cancel: "Hủy",
     save: "Lưu",
@@ -79,6 +81,7 @@ export default {
     correct: "Đúng",
     incorrect: "Sai",
     iDontKnow: "Xem đáp án",
+    showAnswer: "Xem đáp án",
     nextCard: "Thẻ tiếp theo",
     hint: "Gợi ý",
     again: "Lại",

@@ -8,6 +8,7 @@ import {
   Pressable,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";
 
 // 0 = writing, 1 = reading, 2 = flashcard
@@ -16,13 +17,17 @@ export type PracticeType = 0 | 1 | 2;
 interface PracticeTypeOption {
   value: PracticeType;
   labelKey: string;
-  icon: string;
+  icon: IconSymbolName;
 }
 
 const ALL_OPTIONS: PracticeTypeOption[] = [
-  { value: 0, labelKey: "practice.writing", icon: "✏️" },
-  { value: 1, labelKey: "practice.reading", icon: "📖" },
-  { value: 2, labelKey: "practice.vocabFlashcard", icon: "🎴" },
+  { value: 0, labelKey: "practice.writing", icon: "pencil.and.outline" },
+  { value: 1, labelKey: "practice.reading", icon: "book.fill" },
+  {
+    value: 2,
+    labelKey: "practice.vocabFlashcard",
+    icon: "rectangle.fill.on.rectangle.fill",
+  },
 ];
 
 interface PracticeTypePickerProps {
@@ -53,7 +58,7 @@ export function PracticeTypePicker({
         style={[styles.pickerButton, { borderColor: tintColor }]}
         onPress={() => setShowPicker(true)}
       >
-        <Text style={styles.pickerIcon}>{selectedOption.icon}</Text>
+        <IconSymbol name={selectedOption.icon} size={18} color={textColor} />
         <Text style={[styles.pickerText, { color: textColor }]}>
           {t(selectedOption.labelKey)}
         </Text>
@@ -88,7 +93,11 @@ export function PracticeTypePicker({
                   setShowPicker(false);
                 }}
               >
-                <Text style={styles.pickerOptionIcon}>{option.icon}</Text>
+                <IconSymbol
+                  name={option.icon}
+                  size={22}
+                  color={value === option.value ? tintColor : textColor}
+                />
                 <Text
                   style={[
                     styles.pickerOptionText,
@@ -124,9 +133,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1.5,
     gap: 8,
-  },
-  pickerIcon: {
-    fontSize: 16,
   },
   pickerText: {
     fontSize: 14,
@@ -165,9 +171,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
     gap: 12,
-  },
-  pickerOptionIcon: {
-    fontSize: 20,
   },
   pickerOptionText: {
     flex: 1,

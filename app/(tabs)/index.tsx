@@ -3,7 +3,6 @@ import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
   RefreshControl,
   TouchableOpacity,
   Linking,
@@ -111,6 +110,113 @@ export default function HomeScreen() {
   const yearActivityScrollRef = useRef<ScrollView>(null);
   const [showBugReportModal, setShowBugReportModal] = useState(false);
   const [showChangelogModal, setShowChangelogModal] = useState(false);
+
+  const buildQuickCram = async (
+    letterDecks: LetterDeck[],
+    vocabDecks: VocabDeck[],
+  ) => {
+    const letterEntries = await Promise.all(
+      letterDecks.map((deck) => getLetterDeckEntries(deck.id)),
+    );
+    const characters = Array.from(
+      new Set(
+        letterEntries.flatMap((entries) => entries.map((e) => e.character)),
+      ),
+    );
+
+    let masteredCharacters: string[] = [];
+    if (characters.length > 0) {
+      const statusMap = await getCharactersSrsStatus(
+        characters,
+        QUICK_CRAM_CHARACTER_PRACTICE_TYPE,
+      );
+      masteredCharacters = characters.filter(
+        (char) => statusMap.get(char) === "mastered",
+      );
+    }
+
+    const vocabEntries = await Promise.all(
+      vocabDecks.map((deck) => getVocabDeckEntries(deck.id)),
+    );
+    const vocabIds = Array.from(
+      new Set(
+        vocabEntries.flatMap((entries) => entries.map((e) => e.expressionId)),
+      ),
+    );
+
+    let masteredVocabIds: number[] = [];
+    if (vocabIds.length > 0) {
+      const statusMap = await getVocabSrsStatus(
+        vocabIds,
+        QUICK_CRAM_VOCAB_PRACTICE_TYPE,
+      );
+      masteredVocabIds = vocabIds.filter(
+        (id) => statusMap.get(id) === "mastered",
+      );
+    }
+
+    return {
+      characters: pickRandomItems(
+        masteredCharacters,
+        QUICK_CRAM_CHARACTER_LIMIT,
+      ),
+      vocabIds: pickRandomItems(masteredVocabIds, QUICK_CRAM_VOCAB_LIMIT),
+      characterCount: masteredCharacters.length,
+      vocabCount: masteredVocabIds.length,
+    };
+  };
+
+  const buildTodayPlan = async (
+    letterDecks: LetterDeck[],
+    targetPerDay: number,
+  ) => {
+    const letterEntries = await Promise.all(
+      letterDecks.map((deck) => getLetterDeckEntries(deck.id)),
+    );
+    const characters = Array.from(
+      new Set(
+        letterEntries.flatMap((entries) => entries.map((e) => e.character)),
+      ),
+    );
+
+    if (characters.length === 0) {
+      return {
+        characters: [],
+        dueCount: 0,
+        masteredCount: 0,
+        target: targetPerDay,
+      };
+    }
+
+    const statusMap = await getCharactersSrsStatus(
+      characters,
+      TODAY_PLAN_PRACTICE_TYPE,
+    );
+
+    const dueCharacters = characters.filter((char) => {
+      const status = statusMap.get(char);
+      return status === "due" || status === "learning";
+    });
+    const masteredCharacters = characters.filter(
+      (char) => statusMap.get(char) === "mastered",
+    );
+
+    const target = Math.max(10, targetPerDay);
+    const masteredLimit = Math.max(5, Math.floor(target * 0.2));
+    const plannedDue = dueCharacters.slice(0, target);
+    const remaining = Math.max(0, target - plannedDue.length);
+    const plannedMastered = pickRandomItems(
+      masteredCharacters,
+      Math.min(remaining, masteredLimit),
+    );
+
+    return {
+      characters: [...plannedDue, ...plannedMastered],
+      dueCount: plannedDue.length,
+      masteredCount: plannedMastered.length,
+      target,
+    };
+  };
 
   const loadData = useCallback(async () => {
     try {
@@ -279,113 +385,6 @@ export default function HomeScreen() {
   const learningProgressValue = learningProgress.learning / progressTotal;
   const newProgress = learningProgress.newCount / progressTotal;
 
-  const buildQuickCram = async (
-    letterDecks: LetterDeck[],
-    vocabDecks: VocabDeck[],
-  ) => {
-    const letterEntries = await Promise.all(
-      letterDecks.map((deck) => getLetterDeckEntries(deck.id)),
-    );
-    const characters = Array.from(
-      new Set(
-        letterEntries.flatMap((entries) => entries.map((e) => e.character)),
-      ),
-    );
-
-    let masteredCharacters: string[] = [];
-    if (characters.length > 0) {
-      const statusMap = await getCharactersSrsStatus(
-        characters,
-        QUICK_CRAM_CHARACTER_PRACTICE_TYPE,
-      );
-      masteredCharacters = characters.filter(
-        (char) => statusMap.get(char) === "mastered",
-      );
-    }
-
-    const vocabEntries = await Promise.all(
-      vocabDecks.map((deck) => getVocabDeckEntries(deck.id)),
-    );
-    const vocabIds = Array.from(
-      new Set(
-        vocabEntries.flatMap((entries) => entries.map((e) => e.expressionId)),
-      ),
-    );
-
-    let masteredVocabIds: number[] = [];
-    if (vocabIds.length > 0) {
-      const statusMap = await getVocabSrsStatus(
-        vocabIds,
-        QUICK_CRAM_VOCAB_PRACTICE_TYPE,
-      );
-      masteredVocabIds = vocabIds.filter(
-        (id) => statusMap.get(id) === "mastered",
-      );
-    }
-
-    return {
-      characters: pickRandomItems(
-        masteredCharacters,
-        QUICK_CRAM_CHARACTER_LIMIT,
-      ),
-      vocabIds: pickRandomItems(masteredVocabIds, QUICK_CRAM_VOCAB_LIMIT),
-      characterCount: masteredCharacters.length,
-      vocabCount: masteredVocabIds.length,
-    };
-  };
-
-  const buildTodayPlan = async (
-    letterDecks: LetterDeck[],
-    targetPerDay: number,
-  ) => {
-    const letterEntries = await Promise.all(
-      letterDecks.map((deck) => getLetterDeckEntries(deck.id)),
-    );
-    const characters = Array.from(
-      new Set(
-        letterEntries.flatMap((entries) => entries.map((e) => e.character)),
-      ),
-    );
-
-    if (characters.length === 0) {
-      return {
-        characters: [],
-        dueCount: 0,
-        masteredCount: 0,
-        target: targetPerDay,
-      };
-    }
-
-    const statusMap = await getCharactersSrsStatus(
-      characters,
-      TODAY_PLAN_PRACTICE_TYPE,
-    );
-
-    const dueCharacters = characters.filter((char) => {
-      const status = statusMap.get(char);
-      return status === "due" || status === "learning";
-    });
-    const masteredCharacters = characters.filter(
-      (char) => statusMap.get(char) === "mastered",
-    );
-
-    const target = Math.max(10, targetPerDay);
-    const masteredLimit = Math.max(5, Math.floor(target * 0.2));
-    const plannedDue = dueCharacters.slice(0, target);
-    const remaining = Math.max(0, target - plannedDue.length);
-    const plannedMastered = pickRandomItems(
-      masteredCharacters,
-      Math.min(remaining, masteredLimit),
-    );
-
-    return {
-      characters: [...plannedDue, ...plannedMastered],
-      dueCount: plannedDue.length,
-      masteredCount: plannedMastered.length,
-      target,
-    };
-  };
-
   const handleQuickCramCharacters = () => {
     if (quickCram.characters.length === 0) return;
     router.push(
@@ -463,7 +462,7 @@ export default function HomeScreen() {
             ]}
             onPress={() => setShowPaywall(true)}
           >
-            <Text style={styles.premiumButtonIcon}>⭐</Text>
+            <IconSymbol name="star.fill" size={16} color={tintColor} />
             <ThemedText
               style={[styles.premiumButtonText, { color: tintColor }]}
             >

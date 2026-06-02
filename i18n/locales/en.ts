@@ -2,6 +2,8 @@ export default {
   common: {
     loading: "Loading...",
     error: "Error",
+    success: "Success",
+    tryAgain: "Please try again.",
     retry: "Retry",
     cancel: "Cancel",
     save: "Save",
@@ -79,6 +81,7 @@ export default {
     correct: "Correct",
     incorrect: "Incorrect",
     iDontKnow: "I Don't Know",
+    showAnswer: "Show Answer",
     nextCard: "Next Card",
     hint: "Hint",
     again: "Again",

@@ -10,17 +10,23 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BottomSheet, {
-  BottomSheetScrollView,
   BottomSheetBackdrop,
+  BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
-import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
-import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
+import {
+  Button,
+  DeckPickerBottomSheet,
+  type DeckPickerBottomSheetRef,
+  IconSymbol,
+  ProgressBar,
+  SrsRatingButtons,
+} from "@/components/ui";
 import i18n from "@/i18n";
 import { fsrs } from "@/lib/fsrs";
 import type { FsrsCard, FsrsRating } from "@/types";
@@ -61,8 +67,8 @@ export default function ReadingPracticeScreen() {
   const borderColor = useThemeColor({}, "divider");
   const chipBgColor = useThemeColor({}, "chip");
   const { tabletTopPadding, tabletSpacing } = useResponsive();
-
   const bottomSheetRef = useRef<BottomSheet>(null);
+  const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
   const snapPoints = useMemo(() => ["50%"], []);
 
   const [practiceData, setPracticeData] = useState<ReadingItem[]>([]);
@@ -70,7 +76,7 @@ export default function ReadingPracticeScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [characterStartTime, setCharacterStartTime] = useState<number>(
+  const [characterStartTime, setCharacterStartTime] = useState<number>(() =>
     Date.now(),
   );
   const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
@@ -122,6 +128,10 @@ export default function ReadingPracticeScreen() {
   useEffect(() => {
     loadPracticeData();
   }, [loadPracticeData]);
+
+  const handleAddToDeck = useCallback((word: ExpressionWord) => {
+    deckPickerRef.current?.openForVocab(word.id);
+  }, []);
 
   // Load FSRS card when current character changes
   useEffect(() => {
@@ -394,12 +404,10 @@ export default function ReadingPracticeScreen() {
                   </View>
                   <TouchableOpacity
                     style={styles.addButton}
-                    onPress={() => {
-                      // TODO: Add to deck functionality
-                    }}
+                    onPress={() => handleAddToDeck(word)}
                   >
-                    <Ionicons
-                      name="add-circle-outline"
+                    <IconSymbol
+                      name="plus.circle"
                       size={24}
                       color={tintColor}
                     />
@@ -409,7 +417,7 @@ export default function ReadingPracticeScreen() {
             })}
             {currentItem.words.length > 10 && (
               <TouchableOpacity
-                onPress={() => bottomSheetRef.current?.snapToIndex(0)}
+                onPress={() => bottomSheetRef.current?.expand()}
                 style={styles.showMoreButton}
               >
                 <ThemedText style={[styles.showMoreText, { color: tintColor }]}>
@@ -517,6 +525,8 @@ export default function ReadingPracticeScreen() {
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
+
+      <DeckPickerBottomSheet ref={deckPickerRef} />
     </SafeAreaView>
   );
 }
@@ -677,8 +687,7 @@ const styles = StyleSheet.create({
   },
   sheetContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
+    paddingTop: 16,
   },
   sheetWordItem: {
     paddingVertical: 12,

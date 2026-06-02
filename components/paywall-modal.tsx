@@ -87,7 +87,7 @@ export function PaywallModal() {
             >
               {/* Header */}
               <View style={styles.header}>
-                <ThemedText style={styles.starIcon}>⭐</ThemedText>
+                <IconSymbol name="star.fill" size={32} color={tintColor} />
                 <TouchableOpacity
                   style={[styles.closeButton, { backgroundColor: cardBgColor }]}
                   onPress={handleClose}

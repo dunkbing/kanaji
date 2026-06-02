@@ -2,6 +2,8 @@ export default {
   common: {
     loading: "読み込み中...",
     error: "エラー",
+    success: "成功",
+    tryAgain: "もう一度お試しください。",
     retry: "再試行",
     cancel: "キャンセル",
     save: "保存",
@@ -79,6 +81,7 @@ export default {
     correct: "正解",
     incorrect: "不正解",
     iDontKnow: "分からない",
+    showAnswer: "答えを見る",
     nextCard: "次のカード",
     hint: "ヒント",
     again: "もう一度",

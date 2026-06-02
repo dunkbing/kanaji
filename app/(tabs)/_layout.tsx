@@ -1,6 +1,8 @@
 import { Tabs, Slot } from "expo-router";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useTranslation } from "react-i18next";
 import { Platform, View, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HapticTab } from "@/components/haptic-tab";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -14,6 +16,7 @@ export default function TabLayout() {
   const tintColor = useThemeColor({}, "tint");
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
+  const insets = useSafeAreaInsets();
 
   if (isTablet) {
     return (
@@ -31,7 +34,68 @@ export default function TabLayout() {
     );
   }
 
-  // phone: bottom tabs
+  if (Platform.OS === "ios") {
+    const nativeTabContentStyle = {
+      backgroundColor,
+      paddingTop: insets.top,
+    };
+
+    return (
+      <NativeTabs
+        tintColor={tintColor}
+        iconColor={{
+          default: tabIconDefault,
+          selected: tintColor,
+        }}
+        minimizeBehavior="automatic"
+        blurEffect="systemDefault"
+        disableTransparentOnScrollEdge
+      >
+        <NativeTabs.Trigger
+          name="index"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{ default: "house", selected: "house.fill" }}
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="practice"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>
+            {t("tabs.practice")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="pencil.and.outline" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="random"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>{t("tabs.random")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="sparkles" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="search"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>{t("tabs.search")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="magnifyingglass" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="radical"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>
+            {t("kanji.radicals")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="character.ja" />
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    );
+  }
+
   return (
     <Tabs
       screenOptions={{
@@ -39,15 +103,9 @@ export default function TabLayout() {
         tabBarInactiveTintColor: tabIconDefault,
         headerShown: true,
         tabBarButton: HapticTab,
-        tabBarStyle: Platform.select({
-          ios: {
-            position: "absolute",
-            backgroundColor: backgroundColor,
-          },
-          default: {
-            backgroundColor: backgroundColor,
-          },
-        }),
+        tabBarStyle: {
+          backgroundColor,
+        },
       }}
     >
       <Tabs.Screen

@@ -8,7 +8,12 @@ import {
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -39,7 +44,7 @@ export const DeckPickerBottomSheet = forwardRef<
 >(function DeckPickerBottomSheet({ onAdded }, ref) {
   const { t } = useTranslation();
   const router = useRouter();
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const bottomSheetRef = useRef<BottomSheetModal>(null);
 
   const sheetBgColor = useThemeColor({}, "sheetBackground");
   const handleColor = useThemeColor({}, "sheetHandle");
@@ -58,7 +63,7 @@ export const DeckPickerBottomSheet = forwardRef<
     setSelectedVocabId(null);
     const decks = await getAllLetterDecks();
     setLetterDecks(decks);
-    bottomSheetRef.current?.expand();
+    bottomSheetRef.current?.present();
   }, []);
 
   const openForVocab = useCallback(async (vocabId: number) => {
@@ -67,11 +72,11 @@ export const DeckPickerBottomSheet = forwardRef<
     setSelectedCharacter(null);
     const decks = await getAllVocabDecks();
     setVocabDecks(decks);
-    bottomSheetRef.current?.expand();
+    bottomSheetRef.current?.present();
   }, []);
 
   const close = useCallback(() => {
-    bottomSheetRef.current?.close();
+    bottomSheetRef.current?.dismiss();
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -88,7 +93,7 @@ export const DeckPickerBottomSheet = forwardRef<
         } else if (deckType === "vocab" && selectedVocabId !== null) {
           await addVocabDeckEntry(deckId, selectedVocabId);
         }
-        bottomSheetRef.current?.close();
+        bottomSheetRef.current?.dismiss();
         onAdded?.();
       } catch (error) {
         console.error("Failed to add to deck:", error);
@@ -98,7 +103,7 @@ export const DeckPickerBottomSheet = forwardRef<
   );
 
   const handleCreateDeck = useCallback(() => {
-    bottomSheetRef.current?.close();
+    bottomSheetRef.current?.dismiss();
     if (deckType === "vocab") {
       router.push("/deck/create?type=vocab");
     } else {
@@ -111,13 +116,21 @@ export const DeckPickerBottomSheet = forwardRef<
     deckType === "letter" ? t("decks.emptyDeck") : t("decks.noVocabDecks");
 
   return (
-    <BottomSheet
+    <BottomSheetModal
       ref={bottomSheetRef}
-      index={-1}
       snapPoints={["50%"]}
       enablePanDownToClose
       backgroundStyle={{ backgroundColor: sheetBgColor }}
       handleIndicatorStyle={{ backgroundColor: handleColor }}
+      backdropComponent={(props: BottomSheetBackdropProps) => (
+        <BottomSheetBackdrop
+          {...props}
+          appearsOnIndex={0}
+          disappearsOnIndex={-1}
+          opacity={0.5}
+          pressBehavior="close"
+        />
+      )}
     >
       <View style={styles.sheetHeader}>
         <ThemedText style={styles.sheetTitle}>
@@ -151,7 +164,7 @@ export const DeckPickerBottomSheet = forwardRef<
           ))
         )}
       </BottomSheetScrollView>
-    </BottomSheet>
+    </BottomSheetModal>
   );
 });
 
