@@ -7,7 +7,7 @@ import {
   Alert,
   Platform,
   KeyboardAvoidingView,
-  TouchableOpacity,
+  Pressable,
   Linking,
   ScrollView,
 } from "react-native";
@@ -104,9 +104,8 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
     } catch (error) {
       console.error("Bug report submission error:", error);
       Alert.alert(t("common.error"), t("bugReport.failedMessage"));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   return (
@@ -127,11 +126,14 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
         ]}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleClose}>
+          <Pressable
+            onPress={handleClose}
+            style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+          >
             <ThemedText style={[styles.cancelButton, { color: tintColor }]}>
               {t("common.cancel")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
           <ThemedText type="subtitle">{t("bugReport.title")}</ThemedText>
           <View style={styles.headerSpacer} />
         </View>
@@ -174,18 +176,18 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
             />
           </View>
 
-          {/*<TouchableOpacity
+          {/*<Pressable
             onPress={() =>
               Linking.openURL(
                 `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues`,
               )
             }
-            style={styles.githubLink}
+            style={({ pressed }) => [styles.githubLink, pressed && { opacity: 0.7 }]}
           >
             <ThemedText style={[styles.githubLinkText, { color: tintColor }]}>
               View existing issues →
             </ThemedText>
-          </TouchableOpacity>*/}
+          </Pressable>*/}
 
           {/* SNS Contact Section */}
           <View style={styles.snsSection}>
@@ -193,8 +195,12 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               {t("bugReport.chatWithMe")}
             </ThemedText>
             <View style={styles.snsButtons}>
-              <TouchableOpacity
-                style={[styles.snsButton, { backgroundColor: "#EA4335" }]}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
+                  { backgroundColor: "#EA4335" },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() =>
                   Linking.openURL(
                     `mailto:bing@db99.dev?subject=${encodeURIComponent("[Kanaji] Bug Report")}&body=${encodeURIComponent(deviceInfo)}`,
@@ -203,23 +209,31 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               >
                 <Ionicons name="mail" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>Email</ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.snsButton, { backgroundColor: "#25D366" }]}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
+                  { backgroundColor: "#25D366" },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() => Linking.openURL("https://wa.me/84393631923")}
               >
                 <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>WhatsApp</ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.snsButton, { backgroundColor: "#E4405F" }]}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
+                  { backgroundColor: "#E4405F" },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() =>
                   Linking.openURL("https://instagram.com/dunkbingg")
                 }
               >
                 <Ionicons name="logo-instagram" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>Instagram</ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 

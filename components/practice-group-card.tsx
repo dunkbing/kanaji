@@ -1,4 +1,4 @@
-import { StyleSheet, View, TouchableOpacity } from "react-native";
+import { StyleSheet, View, Pressable } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
@@ -54,22 +54,25 @@ export function PracticeGroupCard({
           </ThemedText>
           <ThemedText style={styles.label}>({label})</ThemedText>
         </View>
-        <TouchableOpacity
+        <Pressable
           onPress={onPractice}
-          activeOpacity={0.7}
-          style={[styles.iconButton, { backgroundColor: tintColor }]}
+          style={({ pressed }) => [
+            styles.iconButton,
+            { backgroundColor: tintColor },
+            pressed && { opacity: 0.7 },
+          ]}
           accessibilityRole="button"
           accessibilityLabel={t("home.todayPlanStart")}
         >
           <IconSymbol name="play.fill" size={16} color="#FFFFFF" />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <View style={styles.grid}>
         {items.map((item) => (
-          <TouchableOpacity
+          <Pressable
             key={item.id}
-            style={[
+            style={({ pressed }) => [
               variant === "character"
                 ? [styles.characterItem, { width: itemSize, height: itemSize }]
                 : styles.vocabItem,
@@ -77,9 +80,9 @@ export function PracticeGroupCard({
                 borderColor: item.borderColor,
                 borderWidth: 2,
               },
+              pressed && { opacity: 0.7 },
             ]}
             onPress={() => onItemPress(item)}
-            activeOpacity={0.7}
           >
             {variant === "character" ? (
               <KanjiThumbnail character={item.displayText} size={itemSize - 4} />
@@ -88,7 +91,7 @@ export function PracticeGroupCard({
                 {item.displayText}
               </ThemedText>
             )}
-          </TouchableOpacity>
+          </Pressable>
         ))}
         {variant === "character" &&
           Array.from({ length: emptySlots }).map((_, i) => (

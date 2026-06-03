@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
   RefreshControl,
-  TouchableOpacity,
+  Pressable,
   Linking,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -218,7 +218,7 @@ export default function HomeScreen() {
     };
   };
 
-  const loadData = useCallback(async () => {
+  const loadData = async () => {
     try {
       const [
         deckList,
@@ -268,11 +268,11 @@ export default function HomeScreen() {
     } catch (error) {
       console.error("Failed to load home data:", error);
     }
-  }, [reviewsPerDay]);
+  };
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [reviewsPerDay]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -284,7 +284,7 @@ export default function HomeScreen() {
   const dailyProgress = Math.min(stats.todayReviews / reviewsPerDay, 1);
 
   // Generate monthly calendar data
-  const calendarData = useMemo(() => {
+  const calendarData = (() => {
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth();
@@ -313,10 +313,10 @@ export default function HomeScreen() {
       monthName,
       weekDays,
     };
-  }, []);
+  })();
 
   // Generate yearly activity grid (GitHub-style)
-  const yearlyGridData = useMemo(() => {
+  const yearlyGridData = (() => {
     const weeks: { date: string; count: number; month: number }[][] = [];
     const monthLabels: { weekIndex: number; label: string }[] = [];
     const today = new Date();
@@ -375,7 +375,7 @@ export default function HomeScreen() {
     }
 
     return { weeks, monthLabels };
-  }, [yearlyActivity]);
+  })();
 
   const weekDayLabels = ["", "Mon", "", "Wed", "", "Fri", ""];
 
@@ -432,33 +432,43 @@ export default function HomeScreen() {
             </ThemedText>
           </View>
           <View style={styles.headerButtons}>
-            <TouchableOpacity
-              style={styles.settingsButton}
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingsButton,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => setShowChangelogModal(true)}
             >
               <IconSymbol name="doc.text.fill" size={20} color={tintColor} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.settingsButton}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingsButton,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => setShowBugReportModal(true)}
             >
               <IconSymbol name="ladybug.fill" size={22} color={tintColor} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.settingsButton}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingsButton,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => router.push("/settings")}
             >
               <IconSymbol name="gearshape.fill" size={24} color={tintColor} />
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
 
         {/* Get Premium Button */}
         {!isPremium && (
-          <TouchableOpacity
-            style={[
+          <Pressable
+            style={({ pressed }) => [
               styles.premiumButton,
               { backgroundColor: `${tintColor}15` },
+              pressed && { opacity: 0.7 },
             ]}
             onPress={() => setShowPaywall(true)}
           >
@@ -468,7 +478,7 @@ export default function HomeScreen() {
             >
               {t("settings.getPremium")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         )}
 
         {/* Today's Progress */}
@@ -778,7 +788,7 @@ export default function HomeScreen() {
               {/* Week day labels on the left */}
               <View style={styles.weekDayLabels}>
                 {weekDayLabels.map((label, index) => (
-                  <ThemedText key={index} style={styles.weekDayLabel}>
+                  <ThemedText key={`${label}-${index}`} style={styles.weekDayLabel}>
                     {label}
                   </ThemedText>
                 ))}
@@ -801,9 +811,9 @@ export default function HomeScreen() {
                 <View>
                   {/* Month labels on top */}
                   <View style={styles.monthLabelsRow}>
-                    {yearlyGridData.monthLabels.map((item, index) => (
+                    {yearlyGridData.monthLabels.map((item) => (
                       <ThemedText
-                        key={index}
+                        key={item.weekIndex}
                         style={[
                           styles.monthLabel,
                           { left: item.weekIndex * 12 },
@@ -817,7 +827,7 @@ export default function HomeScreen() {
                   {/* Activity grid */}
                   <View style={styles.yearGrid}>
                     {yearlyGridData.weeks.map((week, weekIndex) => (
-                      <View key={weekIndex} style={styles.yearWeekColumn}>
+                      <View key={week[0]?.date ?? `w-${weekIndex}`} style={styles.yearWeekColumn}>
                         {week.map((day, dayIndex) => {
                           const intensity =
                             day.count > 0 ? Math.min(day.count / 10, 1) : 0;
@@ -983,7 +993,8 @@ export default function HomeScreen() {
               <ThemedText style={styles.guideText}>
                 {t("guide.srsDesc")}
               </ThemedText>
-              <TouchableOpacity
+              <Pressable
+                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
                 onPress={() =>
                   Linking.openURL(
                     "https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS",
@@ -993,7 +1004,7 @@ export default function HomeScreen() {
                 <ThemedText style={[styles.guideLink, { color: tintColor }]}>
                   {t("guide.learnMore")}
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             <View style={styles.guideDivider} />

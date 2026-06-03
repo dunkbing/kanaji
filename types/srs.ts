@@ -4,13 +4,6 @@ export type FsrsCardStatus = 'new' | 'learning' | 'review' | 'relearning';
 
 export type FsrsRating = 'again' | 'hard' | 'good' | 'easy';
 
-export const FsrsRatingValues: Record<FsrsRating, number> = {
-  again: 1,
-  hard: 2,
-  good: 3,
-  easy: 4,
-};
-
 export interface FsrsCard {
   key: string; // Character or expression ID
   practiceType: number; // 0 = reading, 1 = writing

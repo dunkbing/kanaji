@@ -4,7 +4,7 @@ import {
   ScrollView,
   View,
   Switch,
-  TouchableOpacity,
+  Pressable,
   Text,
   Linking,
   Platform,
@@ -38,6 +38,106 @@ import {
   formatTime,
 } from "@/lib/notifications";
 import { requestReview } from "@/lib/store-review";
+
+function SettingRow({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+      disabled={!onPress}
+    >
+      <ThemedText>{label}</ThemedText>
+      {value && <ThemedText style={styles.settingValue}>{value}</ThemedText>}
+    </Pressable>
+  );
+}
+
+function SettingSwitch({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  const tintColor = useThemeColor({}, "tint");
+  return (
+    <View style={styles.settingRow}>
+      <ThemedText>{label}</ThemedText>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: "#767577", true: tintColor }}
+        thumbColor="#FFFFFF"
+      />
+    </View>
+  );
+}
+
+function SocialLinkRow({
+  username,
+  platform,
+  icon,
+  onPress,
+}: {
+  username: string;
+  platform: string;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  onPress: () => void;
+}) {
+  const tintColor = useThemeColor({}, "tint");
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+    >
+      <View style={styles.linkContent}>
+        <Ionicons
+          name={icon}
+          size={20}
+          color={tintColor}
+          style={styles.linkIcon}
+        />
+        <Text style={[styles.linkText, { color: tintColor }]}>{username}</Text>
+        <ThemedText style={styles.socialPlatform}>· {platform}</ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={16} color={tintColor} />
+    </Pressable>
+  );
+}
+
+function AppLinkRow({
+  name,
+  description,
+  onPress,
+}: {
+  name: string;
+  description: string;
+  onPress: () => void;
+}) {
+  const tintColor = useThemeColor({}, "tint");
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+    >
+      <View style={styles.appLinkContent}>
+        <Text style={[styles.linkText, { color: tintColor }]}>{name}</Text>
+        <ThemedText style={styles.appDescription}>{description}</ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={16} color={tintColor} />
+    </Pressable>
+  );
+}
 
 export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
@@ -99,9 +199,8 @@ export default function SettingsScreen() {
       Alert.alert(t("settings.exportData"), t("settings.exportError"), [
         { text: "OK" },
       ]);
-    } finally {
-      setIsExporting(false);
     }
+    setIsExporting(false);
   };
 
   const handleImportData = async () => {
@@ -125,9 +224,8 @@ export default function SettingsScreen() {
             Alert.alert(t("settings.importData"), t("settings.importError"), [
               { text: "OK" },
             ]);
-          } finally {
-            setIsImporting(false);
           }
+          setIsImporting(false);
         },
       },
     ]);
@@ -182,89 +280,6 @@ export default function SettingsScreen() {
     }
   };
 
-  const SettingRow = ({
-    label,
-    value,
-    onPress,
-  }: {
-    label: string;
-    value?: string;
-    onPress?: () => void;
-  }) => (
-    <TouchableOpacity
-      style={styles.settingRow}
-      onPress={onPress}
-      disabled={!onPress}
-    >
-      <ThemedText>{label}</ThemedText>
-      {value && <ThemedText style={styles.settingValue}>{value}</ThemedText>}
-    </TouchableOpacity>
-  );
-
-  const SettingSwitch = ({
-    label,
-    value,
-    onValueChange,
-  }: {
-    label: string;
-    value: boolean;
-    onValueChange: (value: boolean) => void;
-  }) => (
-    <View style={styles.settingRow}>
-      <ThemedText>{label}</ThemedText>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: "#767577", true: tintColor }}
-        thumbColor="#FFFFFF"
-      />
-    </View>
-  );
-
-  const SocialLinkRow = ({
-    username,
-    platform,
-    icon,
-    onPress,
-  }: {
-    username: string;
-    platform: string;
-    icon: React.ComponentProps<typeof Ionicons>["name"];
-    onPress: () => void;
-  }) => (
-    <TouchableOpacity style={styles.linkRow} onPress={onPress}>
-      <View style={styles.linkContent}>
-        <Ionicons
-          name={icon}
-          size={20}
-          color={tintColor}
-          style={styles.linkIcon}
-        />
-        <Text style={[styles.linkText, { color: tintColor }]}>{username}</Text>
-        <ThemedText style={styles.socialPlatform}>· {platform}</ThemedText>
-      </View>
-      <Ionicons name="open-outline" size={16} color={tintColor} />
-    </TouchableOpacity>
-  );
-
-  const AppLinkRow = ({
-    name,
-    description,
-    onPress,
-  }: {
-    name: string;
-    description: string;
-    onPress: () => void;
-  }) => (
-    <TouchableOpacity style={styles.linkRow} onPress={onPress}>
-      <View style={styles.appLinkContent}>
-        <Text style={[styles.linkText, { color: tintColor }]}>{name}</Text>
-        <ThemedText style={styles.appDescription}>{description}</ThemedText>
-      </View>
-      <Ionicons name="open-outline" size={16} color={tintColor} />
-    </TouchableOpacity>
-  );
-
   return (
     <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
@@ -279,11 +294,12 @@ export default function SettingsScreen() {
           <Card variant="outlined">
             {(Object.keys(supportedLanguages) as SupportedLanguage[]).map(
               (lang) => (
-                <TouchableOpacity
+                <Pressable
                   key={lang}
-                  style={[
+                  style={({ pressed }) => [
                     styles.settingRow,
                     language === lang && { backgroundColor: `${tintColor}20` },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => handleLanguageChange(lang)}
                 >
@@ -293,7 +309,7 @@ export default function SettingsScreen() {
                       ✓
                     </Text>
                   )}
-                </TouchableOpacity>
+                </Pressable>
               ),
             )}
           </Card>
@@ -306,13 +322,14 @@ export default function SettingsScreen() {
           </ThemedText>
           <Card variant="outlined">
             {(["system", "light", "dark"] as ThemeMode[]).map((themeOption) => (
-              <TouchableOpacity
+              <Pressable
                 key={themeOption}
-                style={[
+                style={({ pressed }) => [
                   styles.settingRow,
                   theme === themeOption && {
                     backgroundColor: `${tintColor}20`,
                   },
+                  pressed && { opacity: 0.7 },
                 ]}
                 onPress={() => handleThemeChange(themeOption)}
               >
@@ -322,7 +339,7 @@ export default function SettingsScreen() {
                     ✓
                   </Text>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </Card>
         </View>
@@ -338,14 +355,15 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.optionsRow}>
               {[5, 10, 20, 30, 50].map((value) => (
-                <TouchableOpacity
+                <Pressable
                   key={value}
-                  style={[
+                  style={({ pressed }) => [
                     styles.optionButton,
                     { borderColor: tintColor },
                     newCardsPerDay === value && {
                       backgroundColor: tintColor,
                     },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => setNewCardsPerDay(value)}
                 >
@@ -359,7 +377,7 @@ export default function SettingsScreen() {
                   >
                     {value}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
             <View style={styles.settingLabel}>
@@ -367,14 +385,15 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.optionsRow}>
               {[50, 100, 150, 200, 300].map((value) => (
-                <TouchableOpacity
+                <Pressable
                   key={value}
-                  style={[
+                  style={({ pressed }) => [
                     styles.optionButton,
                     { borderColor: tintColor },
                     reviewsPerDay === value && {
                       backgroundColor: tintColor,
                     },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => setReviewsPerDay(value)}
                 >
@@ -388,7 +407,7 @@ export default function SettingsScreen() {
                   >
                     {value}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           </Card>
@@ -415,15 +434,18 @@ export default function SettingsScreen() {
               />
             </View>
             {notificationsEnabled && (
-              <TouchableOpacity
-                style={styles.settingRow}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.settingRow,
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() => setShowTimePicker(true)}
               >
                 <ThemedText>{t("settings.reminderTime")}</ThemedText>
                 <ThemedText style={[styles.settingValue, { color: tintColor }]}>
                   {formatTime(reminderHour, reminderMinute)}
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             )}
           </Card>
         </View>
@@ -452,13 +474,16 @@ export default function SettingsScreen() {
                     },
                   ]}
                 >
-                  <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                  <Pressable
+                    style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+                    onPress={() => setShowTimePicker(false)}
+                  >
                     <Text
                       style={[styles.pickerModalButton, { color: tintColor }]}
                     >
                       {t("common.done")}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
                 <DateTimePicker
                   value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
@@ -536,8 +561,11 @@ export default function SettingsScreen() {
             {t("settings.dataBackup")}
           </ThemedText>
           <Card variant="outlined">
-            <TouchableOpacity
-              style={styles.settingRow}
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingRow,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={handleExportData}
               disabled={isExporting}
             >
@@ -550,9 +578,12 @@ export default function SettingsScreen() {
                 </ThemedText>
               </View>
               <Ionicons name="download-outline" size={22} color={tintColor} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.settingRow}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingRow,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={handleImportData}
               disabled={isImporting}
             >
@@ -565,7 +596,7 @@ export default function SettingsScreen() {
                 </ThemedText>
               </View>
               <Ionicons name="push-outline" size={22} color={tintColor} />
-            </TouchableOpacity>
+            </Pressable>
           </Card>
         </View>
 

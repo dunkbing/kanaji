@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   FlatList,
@@ -6,7 +6,7 @@ import {
   ScrollView,
   View,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   Text,
   type FlatList as FlatListType,
 } from "react-native";
@@ -211,7 +211,7 @@ export default function CreateDeckScreen() {
     vocabCacheRef.current.clear();
   }, [isVocabMode]);
 
-  const toggleSection = useCallback((title: string) => {
+  const toggleSection = (title: string) => {
     setExpandedSections((prev) => {
       const next = new Set(prev);
       if (next.has(title)) {
@@ -221,16 +221,18 @@ export default function CreateDeckScreen() {
       }
       return next;
     });
-  }, []);
+  };
 
-  const scrollToSelection = useCallback(() => {
+  const scrollToSelection = () => {
     setTimeout(() => {
       flatListRef.current?.scrollToOffset({ offset: 400, animated: true });
     }, 80);
-  }, []);
+  };
 
-  const loadCharactersForCategory = useCallback(
-    async (category: CharacterCategory, requestId: number) => {
+  const loadCharactersForCategory = async (
+    category: CharacterCategory,
+    requestId: number,
+  ) => {
       const cached = characterCacheRef.current.get(category);
       if (cached) {
         if (loadRequestIdRef.current !== requestId) return;
@@ -274,12 +276,12 @@ export default function CreateDeckScreen() {
       if (loadRequestIdRef.current !== requestId) return;
       setLoadingCharacters(false);
       scrollToSelection();
-    },
-    [scrollToSelection],
-  );
+  };
 
-  const loadVocabForCategory = useCallback(
-    async (category: VocabCategory, requestId: number) => {
+  const loadVocabForCategory = async (
+    category: VocabCategory,
+    requestId: number,
+  ) => {
       const cached = vocabCacheRef.current.get(category);
       if (cached) {
         if (loadRequestIdRef.current !== requestId) return;
@@ -318,46 +320,45 @@ export default function CreateDeckScreen() {
       if (loadRequestIdRef.current !== requestId) return;
       setLoadingCharacters(false);
       scrollToSelection();
-    },
-    [scrollToSelection],
-  );
+  };
 
-  const handleToggleCharacter = useCallback((character: string) => {
+  const handleToggleCharacter = (character: string) => {
     setSelectedCharacters((prev) => {
       const next = new Set(prev);
       if (next.has(character)) next.delete(character);
       else next.add(character);
       return next;
     });
-  }, []);
+  };
 
-  const handleToggleVocab = useCallback((vocabId: number) => {
+  const handleToggleVocab = (vocabId: number) => {
     setSelectedVocabIds((prev) => {
       const next = new Set(prev);
       if (next.has(vocabId)) next.delete(vocabId);
       else next.add(vocabId);
       return next;
     });
-  }, []);
+  };
 
-  const handleSelectAll = useCallback(() => {
+  const handleSelectAll = () => {
     if (isVocabMode) {
       setSelectedVocabIds(new Set(availableVocab.map((v) => v.id)));
     } else {
       setSelectedCharacters(new Set(availableCharacters));
     }
-  }, [availableCharacters, availableVocab, isVocabMode]);
+  };
 
-  const handleDeselectAll = useCallback(() => {
+  const handleDeselectAll = () => {
     if (isVocabMode) {
       setSelectedVocabIds(new Set());
     } else {
       setSelectedCharacters(new Set());
     }
-  }, [isVocabMode]);
+  };
 
-  const getCategoryDisplayName = useCallback(
-    (category: CharacterCategory | VocabCategory): string => {
+  const getCategoryDisplayName = (
+    category: CharacterCategory | VocabCategory,
+  ): string => {
       if (category === "empty") return "New Deck";
       if (category === "hiragana") return t("decks.hiragana");
       if (category === "katakana") return t("decks.katakana");
@@ -383,12 +384,9 @@ export default function CreateDeckScreen() {
         return t(VOCAB_TOPIC_KEYS[topicKey] || "decks.emptyDeck");
       }
       return "New Deck";
-    },
-    [t],
-  );
+  };
 
-  const handleSelectCharacterCategory = useCallback(
-    (category: CharacterCategory) => {
+  const handleSelectCharacterCategory = (category: CharacterCategory) => {
       if (category === selectedCharacterCategory) return;
 
       if (pendingImmediateRef.current !== undefined) {
@@ -412,16 +410,9 @@ export default function CreateDeckScreen() {
       pendingImmediateRef.current = setImmediate(() => {
         void loadCharactersForCategory(category, requestId);
       });
-    },
-    [
-      loadCharactersForCategory,
-      selectedCharacterCategory,
-      getCategoryDisplayName,
-    ],
-  );
+  };
 
-  const handleSelectVocabCategory = useCallback(
-    (category: VocabCategory) => {
+  const handleSelectVocabCategory = (category: VocabCategory) => {
       if (category === selectedVocabCategory) return;
 
       if (pendingImmediateRef.current !== undefined) {
@@ -445,9 +436,7 @@ export default function CreateDeckScreen() {
       pendingImmediateRef.current = setImmediate(() => {
         void loadVocabForCategory(category, requestId);
       });
-    },
-    [loadVocabForCategory, selectedVocabCategory, getCategoryDisplayName],
-  );
+  };
 
   const handleCreate = async () => {
     if (!deckName.trim()) return;
@@ -479,20 +468,19 @@ export default function CreateDeckScreen() {
       }
     } catch (error) {
       console.error("Failed to create deck:", error);
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const canCreate = deckName.trim().length > 0;
 
-  const listHeader = useMemo(() => {
-    const showSelection = selectedCategory !== "empty";
-    const selectedCount = isVocabMode
-      ? selectedVocabIds.size
-      : selectedCharacters.size;
+  const showSelection = selectedCategory !== "empty";
 
-    return (
+  const listHeaderSelectedCount = isVocabMode
+    ? selectedVocabIds.size
+    : selectedCharacters.size;
+
+  const listHeader = (
       <View style={styles.header}>
         {/* Deck Name */}
         <View style={styles.section}>
@@ -529,8 +517,11 @@ export default function CreateDeckScreen() {
               section.titleKey === "decks.sectionMinna";
             return (
               <View key={section.titleKey} style={styles.categorySection}>
-                <TouchableOpacity
-                  style={styles.sectionHeaderRow}
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.sectionHeaderRow,
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={() => toggleSection(section.titleKey)}
                 >
                   <View style={styles.sectionHeaderText}>
@@ -544,7 +535,7 @@ export default function CreateDeckScreen() {
                   <Text style={[styles.chevron, { color: textColor }]}>
                     {expandedSections.has(section.titleKey) ? "▼" : "▶"}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
 
                 {expandedSections.has(section.titleKey) && (
                   <ScrollView
@@ -574,9 +565,9 @@ export default function CreateDeckScreen() {
                           label = t(cat.labelKey);
                         }
                         return (
-                          <TouchableOpacity
+                          <Pressable
                             key={cat.key}
-                            style={[
+                            style={({ pressed }) => [
                               styles.categoryCard,
                               { backgroundColor: cardBgColor },
                               isSelected && {
@@ -584,6 +575,7 @@ export default function CreateDeckScreen() {
                                 borderWidth: 2,
                               },
                               cat.key === "empty" && styles.emptyDeckCard,
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() => {
                               if (isVocabMode) {
@@ -600,7 +592,7 @@ export default function CreateDeckScreen() {
                             <ThemedText style={styles.categoryLabel}>
                               {label}
                             </ThemedText>
-                          </TouchableOpacity>
+                          </Pressable>
                         );
                       })}
                     </View>
@@ -622,55 +614,40 @@ export default function CreateDeckScreen() {
                     : t("decks.selectCharacters")}
                 </ThemedText>
                 <View style={styles.selectionButtonsRow}>
-                  <TouchableOpacity
+                  <Pressable
                     onPress={handleSelectAll}
-                    style={styles.selectionButton}
+                    style={({ pressed }) => [
+                      styles.selectionButton,
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
                     <ThemedText style={{ color: tintColor, fontSize: 12 }}>
                       {t("common.all")}
                     </ThemedText>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Pressable>
+                  <Pressable
                     onPress={handleDeselectAll}
-                    style={styles.selectionButton}
+                    style={({ pressed }) => [
+                      styles.selectionButton,
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
                     <ThemedText style={{ color: tintColor, fontSize: 12 }}>
                       {t("common.none")}
                     </ThemedText>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               </View>
               <ThemedText style={styles.selectedCountText}>
-                ({selectedCount} {t("decks.selected")})
+                ({listHeaderSelectedCount} {t("decks.selected")})
               </ThemedText>
             </View>
           </View>
         )}
       </View>
-    );
-  }, [
-    cardBgColor,
-    deckName,
-    expandedSections,
-    handleDeselectAll,
-    handleSelectAll,
-    handleSelectCharacterCategory,
-    handleSelectVocabCategory,
-    inputBgColor,
-    isVocabMode,
-    selectedCategory,
-    selectedCharacters.size,
-    selectedVocabIds.size,
-    t,
-    textColor,
-    tintColor,
-    toggleSection,
-  ]);
+  );
 
-  const showSelection = selectedCategory !== "empty";
-
-  const renderVocabItem = useCallback(
-    ({ item }: ListRenderItemInfo<VocabWord>) => {
+  const renderVocabItem = ({ item }: ListRenderItemInfo<VocabWord>) => {
       const isSelected = selectedVocabIds.has(item.id);
 
       // Get the reading - prefer kanaExpression, fall back to constructing from furigana
@@ -682,13 +659,13 @@ export default function CreateDeckScreen() {
       const showReading = item.expression && item.expression !== reading;
 
       return (
-        <TouchableOpacity
-          style={[
+        <Pressable
+          style={({ pressed }) => [
             styles.vocabItem,
             { backgroundColor: cardBgColor },
             isSelected && { borderColor: tintColor },
+            pressed && { opacity: 1 },
           ]}
-          activeOpacity={1}
           onPress={() => handleToggleVocab(item.id)}
         >
           <View style={styles.vocabContent}>
@@ -717,20 +694,19 @@ export default function CreateDeckScreen() {
           >
             {isSelected && <Text style={styles.checkboxCheck}>✓</Text>}
           </View>
-        </TouchableOpacity>
+        </Pressable>
       );
-    },
-    [cardBgColor, handleToggleVocab, selectedVocabIds, tintColor],
-  );
+  };
 
-  const renderCharacterItem = useCallback(
-    ({ item }: ListRenderItemInfo<string>) => {
+  const renderCharacterItem = ({ item }: ListRenderItemInfo<string>) => {
       const isSelected = selectedCharacters.has(item);
       return (
         <View style={styles.characterCell}>
-          <TouchableOpacity
-            style={styles.characterTouch}
-            activeOpacity={1}
+          <Pressable
+            style={({ pressed }) => [
+              styles.characterTouch,
+              pressed && { opacity: 1 },
+            ]}
             onPress={() => handleToggleCharacter(item)}
           >
             <KanjiThumbnail
@@ -743,12 +719,10 @@ export default function CreateDeckScreen() {
                 <Text style={styles.checkmarkText}>✓</Text>
               </View>
             )}
-          </TouchableOpacity>
+          </Pressable>
         </View>
       );
-    },
-    [handleToggleCharacter, selectedCharacters, tintColor],
-  );
+  };
 
   return (
     <>

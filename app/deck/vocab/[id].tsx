@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
   type ListRenderItemInfo,
   View,
-  TouchableOpacity,
+  Pressable,
   Alert,
 } from "react-native";
 import {
@@ -82,15 +82,12 @@ export default function VocabDeckDetailScreen() {
   >(new Map());
 
   // SRS colors based on theme
-  const srsColors = useMemo(
-    () => ({
-      new: Colors[colorScheme].srsNew,
-      learning: Colors[colorScheme].srsLearning,
-      due: Colors[colorScheme].srsDue,
-      mastered: Colors[colorScheme].srsMastered,
-    }),
-    [colorScheme],
-  );
+  const srsColors = {
+    new: Colors[colorScheme].srsNew,
+    learning: Colors[colorScheme].srsLearning,
+    due: Colors[colorScheme].srsDue,
+    mastered: Colors[colorScheme].srsMastered,
+  };
 
   useEffect(() => {
     (async () => {
@@ -119,28 +116,25 @@ export default function VocabDeckDetailScreen() {
         setEntries(entriesWithData);
       } catch (error) {
         console.error("Failed to load deck:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     })();
   }, [id]);
 
-  const loadSrsStatus = useCallback(async () => {
+  const loadSrsStatus = async () => {
     if (!entries.length) return;
     const expressionIds = entries.map((e) => e.expressionId);
     const statusMap = await getVocabSrsStatus(expressionIds, practiceType);
     setSrsStatusMap(statusMap);
-  }, [entries, practiceType]);
+  };
 
   // Reload SRS status when screen comes into focus (after returning from practice)
-  useFocusEffect(
-    useCallback(() => {
-      loadSrsStatus();
-    }, [loadSrsStatus]),
-  );
+  useFocusEffect(() => {
+    loadSrsStatus();
+  });
 
   // Split vocab into groups of GROUP_SIZE
-  const groups: VocabGroup[] = useMemo(() => {
+  const groups: VocabGroup[] = (() => {
     const result: VocabGroup[] = [];
     for (let i = 0; i < entries.length; i += GROUP_SIZE) {
       const groupEntries = entries.slice(i, i + GROUP_SIZE);
@@ -151,42 +145,32 @@ export default function VocabDeckDetailScreen() {
       });
     }
     return result;
-  }, [entries]);
+  })();
 
-  const getSrsBorderColor = useCallback(
-    (expressionId: number): string => {
-      const status = srsStatusMap.get(expressionId) || "new";
-      return srsColors[status];
-    },
-    [srsColors, srsStatusMap],
-  );
+  const getSrsBorderColor = (expressionId: number): string => {
+    const status = srsStatusMap.get(expressionId) || "new";
+    return srsColors[status];
+  };
 
-  const startPractice = useCallback(
-    (group: VocabGroup) => {
-      const vocabIds = group.entries.map((e) => e.expressionId).join(",");
-      router.push(
-        `/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`,
-      );
-    },
-    [practiceType, router],
-  );
+  const startPractice = (group: VocabGroup) => {
+    const vocabIds = group.entries.map((e) => e.expressionId).join(",");
+    router.push(
+      `/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`,
+    );
+  };
 
-  const startAllPractice = useCallback(() => {
+  const startAllPractice = () => {
     const vocabIds = entries.map((e) => e.expressionId).join(",");
     router.push(
       `/practice/vocab/${VOCAB_PRACTICE_ROUTES[practiceType]}?vocabIds=${vocabIds}`,
     );
-  }, [entries, practiceType, router]);
+  };
 
-  const handleVocabPress = useCallback(
-    (expressionId: number) => {
-      router.push(`/vocab/${expressionId}`);
-    },
-    [router],
-  );
+  const handleVocabPress = (expressionId: number) => {
+    router.push(`/vocab/${expressionId}`);
+  };
 
-  const renderGroup = useCallback(
-    ({ item, index }: ListRenderItemInfo<VocabGroup>) => {
+  const renderGroup = ({ item, index }: ListRenderItemInfo<VocabGroup>) => {
       const items = item.entries.map((entry) => ({
         id: entry.expressionId,
         displayText:
@@ -205,12 +189,9 @@ export default function VocabDeckDetailScreen() {
           style={index % 2 === 0 ? styles.groupCardLeft : styles.groupCardRight}
         />
       );
-    },
-    [getSrsBorderColor, startPractice, handleVocabPress],
-  );
+  };
 
-  const header = useMemo(
-    () => (
+  const header = (
       <>
         {/* Practice Type Selection */}
         <View style={styles.pickerRow}>
@@ -293,8 +274,6 @@ export default function VocabDeckDetailScreen() {
           </ThemedText>
         </View>
       </>
-    ),
-    [entries.length, practiceType, srsColors, startAllPractice, t],
   );
 
   const handleDeleteDeck = () => {
@@ -340,18 +319,22 @@ export default function VocabDeckDetailScreen() {
           headerBackTitle: t("common.back"),
           headerRight: () => (
             <View style={styles.headerButtons}>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push(`/deck/vocab/edit/${id}`)}
+                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
               >
                 <ThemedText style={{ color: tintColor }}>
                   {t("common.edit")}
                 </ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleDeleteDeck}>
+              </Pressable>
+              <Pressable
+                onPress={handleDeleteDeck}
+                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+              >
                 <ThemedText style={{ color: "#EF4444" }}>
                   {t("common.delete")}
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           ),
         }}

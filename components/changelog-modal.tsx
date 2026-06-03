@@ -3,7 +3,7 @@ import {
   StyleSheet,
   View,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -114,11 +114,17 @@ export function ChangelogModal({ visible, onClose }: ChangelogModalProps) {
           <ThemedText type="title" style={styles.title}>
             {t("settings.changelog")}
           </ThemedText>
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+          <Pressable
+            onPress={onClose}
+            style={({ pressed }) => [
+              styles.closeButton,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
             <ThemedText style={[styles.closeText, { color: tintColor }]}>
               {t("common.close")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         </View>
 
         <ScrollView
@@ -142,7 +148,7 @@ export function ChangelogModal({ visible, onClose }: ChangelogModalProps) {
               </View>
               <View style={styles.changesList}>
                 {entry.changes.map((change, changeIndex) => (
-                  <View key={changeIndex} style={styles.changeItem}>
+                  <View key={`${entry.version}-${changeIndex}`} style={styles.changeItem}>
                     <ThemedText style={[styles.bullet, { color: tintColor }]}>
                       •
                     </ThemedText>

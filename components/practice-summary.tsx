@@ -1,8 +1,8 @@
-import React, { useMemo } from "react";
+import React from "react";
 import {
   StyleSheet,
   View,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Text,
 } from "react-native";
@@ -131,7 +131,7 @@ export function PracticeSummary({
   const mutedColor = useThemeColor({}, "muted");
   const router = useRouter();
 
-  const stats = useMemo(() => {
+  const stats = (() => {
     const totalCards = results.length;
     const totalMistakes = results.reduce((acc, r) => acc + r.mistakes, 0);
 
@@ -156,7 +156,7 @@ export function PracticeSummary({
       totalMistakes,
       hasStrokeData,
     };
-  }, [results]);
+  })();
 
   const handleItemPress = (item: SessionResultItem) => {
     if (onItemPress) {
@@ -210,11 +210,14 @@ export function PracticeSummary({
       {/* Results List */}
       <ScrollView style={styles.resultsList} contentContainerStyle={styles.resultsContent}>
         {results.map((item, index) => (
-          <TouchableOpacity
+          <Pressable
             key={`${item.key}-${index}`}
-            style={[styles.resultItem, { borderBottomColor: borderColor }]}
+            style={({ pressed }) => [
+              styles.resultItem,
+              { borderBottomColor: borderColor },
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={() => handleItemPress(item)}
-            activeOpacity={0.7}
           >
             <View style={styles.resultIndex}>
               <ThemedText style={[styles.indexText, { color: mutedColor }]}>
@@ -243,7 +246,7 @@ export function PracticeSummary({
             <View style={styles.chevron}>
               <Text style={{ color: mutedColor, fontSize: 20 }}>›</Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         ))}
       </ScrollView>
 

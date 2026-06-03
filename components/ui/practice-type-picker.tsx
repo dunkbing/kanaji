@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  TouchableOpacity,
   Modal,
   Pressable,
 } from "react-native";
@@ -54,8 +53,12 @@ export function PracticeTypePicker({
 
   return (
     <>
-      <TouchableOpacity
-        style={[styles.pickerButton, { borderColor: tintColor }]}
+      <Pressable
+        style={({ pressed }) => [
+          styles.pickerButton,
+          { borderColor: tintColor },
+          pressed && { opacity: 0.7 },
+        ]}
         onPress={() => setShowPicker(true)}
       >
         <IconSymbol name={selectedOption.icon} size={18} color={textColor} />
@@ -63,7 +66,7 @@ export function PracticeTypePicker({
           {t(selectedOption.labelKey)}
         </Text>
         <Text style={[styles.pickerArrow, { color: textColor }]}>▼</Text>
-      </TouchableOpacity>
+      </Pressable>
 
       <Modal
         visible={showPicker}
@@ -80,13 +83,14 @@ export function PracticeTypePicker({
               {t("practice.selectType")}
             </Text>
             {options.map((option) => (
-              <TouchableOpacity
+              <Pressable
                 key={option.value}
-                style={[
+                style={({ pressed }) => [
                   styles.pickerOption,
                   value === option.value && {
                     backgroundColor: tintColor + "20",
                   },
+                  pressed && { opacity: 0.7 },
                 ]}
                 onPress={() => {
                   onChange(option.value);
@@ -115,7 +119,7 @@ export function PracticeTypePicker({
                     ✓
                   </Text>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
         </Pressable>
@@ -152,11 +156,7 @@ const styles = StyleSheet.create({
     width: 280,
     borderRadius: 12,
     padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
   },
   pickerTitle: {
     fontSize: 16,

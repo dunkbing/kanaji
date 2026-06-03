@@ -3,7 +3,7 @@ import {
   View,
   StyleSheet,
   ViewStyle,
-  TouchableOpacity,
+  Pressable,
   StyleProp,
 } from 'react-native';
 import {
@@ -57,9 +57,12 @@ export function GlassCard({
 
     if (onPress) {
       return (
-        <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={fallbackStyle}>
+        <Pressable
+          onPress={onPress}
+          style={({ pressed }) => [fallbackStyle, pressed && { opacity: 0.7 }]}
+        >
           {children}
-        </TouchableOpacity>
+        </Pressable>
       );
     }
     return <View style={fallbackStyle}>{children}</View>;
@@ -78,9 +81,12 @@ export function GlassCard({
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => pressed && { opacity: 0.8 }}
+      >
         {glass}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 

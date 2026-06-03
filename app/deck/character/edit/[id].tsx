@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   Text,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
@@ -42,28 +42,27 @@ export default function EditDeckScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<string[]>([]);
 
-  const loadDeckData = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      const deckId = parseInt(id, 10);
-      const [deckData, entriesData] = await Promise.all([
-        getLetterDeck(deckId),
-        getLetterDeckEntries(deckId),
-      ]);
-      setDeck(deckData);
-      setEntries(entriesData);
-      setDeckName(deckData?.name || "");
-    } catch (error) {
-      console.error("Failed to load deck:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
   useEffect(() => {
+    const loadDeckData = async () => {
+      if (!id) return;
+
+      try {
+        const deckId = parseInt(id, 10);
+        const [deckData, entriesData] = await Promise.all([
+          getLetterDeck(deckId),
+          getLetterDeckEntries(deckId),
+        ]);
+        setDeck(deckData);
+        setEntries(entriesData);
+        setDeckName(deckData?.name || "");
+      } catch (error) {
+        console.error("Failed to load deck:", error);
+      }
+      setLoading(false);
+    };
+
     loadDeckData();
-  }, [loadDeckData]);
+  }, [id]);
 
   useEffect(() => {
     const handleSearch = async () => {
@@ -94,9 +93,8 @@ export default function EditDeckScreen() {
       router.back();
     } catch (error) {
       console.error("Failed to save deck:", error);
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const handleToggleCharacter = async (character: string) => {
@@ -142,13 +140,17 @@ export default function EditDeckScreen() {
         options={{
           title: t("decks.editDeck"),
           headerRight: () => (
-            <TouchableOpacity onPress={handleSave} disabled={saving}>
+            <Pressable
+              onPress={handleSave}
+              disabled={saving}
+              style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+            >
               <ThemedText
                 style={{ color: tintColor, opacity: saving ? 0.5 : 1 }}
               >
                 {t("common.save")}
               </ThemedText>
-            </TouchableOpacity>
+            </Pressable>
           ),
         }}
       />
@@ -187,9 +189,13 @@ export default function EditDeckScreen() {
           ) : (
             <View style={styles.charactersGrid}>
               {entries.map((entry) => (
-                <TouchableOpacity
+                <Pressable
                   key={entry.character}
-                  style={[styles.characterItem, styles.selectedCharacter]}
+                  style={({ pressed }) => [
+                    styles.characterItem,
+                    styles.selectedCharacter,
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={() => handleToggleCharacter(entry.character)}
                 >
                   <KanjiThumbnail
@@ -205,7 +211,7 @@ export default function EditDeckScreen() {
                   >
                     <Text style={styles.removeButtonText}>✕</Text>
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           )}
@@ -233,13 +239,16 @@ export default function EditDeckScreen() {
           {searchResults.length > 0 ? (
             <View style={styles.charactersGrid}>
               {searchResults.map((character) => (
-                <TouchableOpacity
+                <Pressable
                   key={character}
-                  style={styles.characterItem}
+                  style={({ pressed }) => [
+                    styles.characterItem,
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={() => handleToggleCharacter(character)}
                 >
                   <KanjiThumbnail character={character} size={50} />
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           ) : searchQuery.length > 0 ? (

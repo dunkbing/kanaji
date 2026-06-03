@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
@@ -66,63 +66,62 @@ export default function KanjiDetailScreen() {
 
   const decodedCharacter = decodeURIComponent(character || "");
 
-  const loadKanjiData = useCallback(async () => {
-    if (!decodedCharacter) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    const loadKanjiData = async () => {
+      if (!decodedCharacter) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    try {
-      const [kanji, strokes, words, decomp] = await Promise.all([
-        getKanji(decodedCharacter),
-        getCharacterStrokes(decodedCharacter),
-        getExpressionsContainingCharacter(decodedCharacter, 10),
-        getKanjiDecomposition(decodedCharacter),
-      ]);
+      setLoading(true);
+      try {
+        const [kanji, strokes, words, decomp] = await Promise.all([
+          getKanji(decodedCharacter),
+          getCharacterStrokes(decodedCharacter),
+          getExpressionsContainingCharacter(decodedCharacter, 10),
+          getKanjiDecomposition(decodedCharacter),
+        ]);
 
-      setExpressions(words);
-      // Only show decomposition if it has children (actual breakdown)
-      setDecomposition(decomp.children.length > 0 ? decomp : null);
+        setExpressions(words);
+        // Only show decomposition if it has children (actual breakdown)
+        setDecomposition(decomp.children.length > 0 ? decomp : null);
 
-      if (kanji) {
-        setKanjiData({
-          ...kanji,
-          strokes: strokes.length > 0 ? strokes : kanji.strokes,
-        });
-      } else if (strokes.length > 0) {
-        // Character has strokes but no kanji data (e.g., hiragana/katakana)
-        setKanjiData({
-          character: decodedCharacter,
-          meanings: [],
-          onReadings: [],
-          kunReadings: [],
-          strokeCount: strokes.length,
-          strokes,
-        });
-      } else {
+        if (kanji) {
+          setKanjiData({
+            ...kanji,
+            strokes: strokes.length > 0 ? strokes : kanji.strokes,
+          });
+        } else if (strokes.length > 0) {
+          // Character has strokes but no kanji data (e.g., hiragana/katakana)
+          setKanjiData({
+            character: decodedCharacter,
+            meanings: [],
+            onReadings: [],
+            kunReadings: [],
+            strokeCount: strokes.length,
+            strokes,
+          });
+        } else {
+          setKanjiData(null);
+        }
+      } catch (error) {
+        console.error("Failed to load kanji data:", error);
         setKanjiData(null);
       }
-    } catch (error) {
-      console.error("Failed to load kanji data:", error);
-      setKanjiData(null);
-    } finally {
       setLoading(false);
-    }
+    };
+
+    loadKanjiData();
   }, [decodedCharacter]);
 
-  useEffect(() => {
-    loadKanjiData();
-  }, [loadKanjiData]);
-
   // Open deck picker for character
-  const handleAddToDeck = useCallback(() => {
+  const handleAddToDeck = () => {
     if (!kanjiData) return;
     deckPickerRef.current?.openForCharacter(kanjiData.character);
-  }, [kanjiData]);
+  };
 
   // Add word to vocab deck
-  const handleAddWordToDeck = useCallback((word: ExpressionWord) => {
+  const handleAddWordToDeck = (word: ExpressionWord) => {
     return async () => {
       // Try to find the vocab ID for this expression
       const vocab = await getVocabByExpression(word.expression);
@@ -130,7 +129,7 @@ export default function KanjiDetailScreen() {
         deckPickerRef.current?.openForVocab(vocab.id);
       }
     };
-  }, []);
+  };
 
   if (loading) {
     return (
@@ -201,12 +200,16 @@ export default function KanjiDetailScreen() {
             showGrid={true}
           />
           {kanjiData.strokes.length > 0 && (
-            <TouchableOpacity
-              style={[styles.animateButton, { backgroundColor: cardBgColor }]}
+            <Pressable
+              style={({ pressed }) => [
+                styles.animateButton,
+                { backgroundColor: cardBgColor },
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => setShowStrokeAnimation(true)}
             >
               <ThemedText>▶ {t("practice.strokeOrder")}</ThemedText>
-            </TouchableOpacity>
+            </Pressable>
           )}
 
           {/* Actions */}
@@ -303,7 +306,7 @@ export default function KanjiDetailScreen() {
                 {kanjiData.strokeCount} {t("kanji.strokes")}
               </ThemedText>
             </View>
-            {kanjiData.jlptLevel && (
+            {Boolean(kanjiData.jlptLevel) && (
               <View style={styles.infoItem}>
                 <ThemedText style={styles.infoLabel}>
                   {t("kanji.jlptLevel")}
@@ -345,8 +348,8 @@ export default function KanjiDetailScreen() {
             <ThemedText type="subtitle" style={styles.cardTitle}>
               {t("kanji.words")}
             </ThemedText>
-            {expressions.map((word, index) => (
-              <View key={index} style={styles.wordItem}>
+            {expressions.map((word) => (
+              <View key={word.id} style={styles.wordItem}>
                 <View style={styles.wordHeader}>
                   <View style={styles.wordContent}>
                     {word.furigana ? (
@@ -370,8 +373,11 @@ export default function KanjiDetailScreen() {
                       </View>
                     )}
                   </View>
-                  <TouchableOpacity
-                    style={styles.addWordButton}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.addWordButton,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={handleAddWordToDeck(word)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
@@ -380,7 +386,7 @@ export default function KanjiDetailScreen() {
                       size={24}
                       color={tintColor}
                     />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
                 <ThemedText style={styles.wordMeaning}>
                   {i18n.language === "vi" && word.meaningVi

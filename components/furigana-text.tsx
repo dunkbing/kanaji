@@ -34,7 +34,7 @@ export function FuriganaText({
           hideCharacter && segment.text === hideCharacter ? "○" : segment.text;
 
         return (
-          <View key={index} style={styles.segment}>
+          <View key={`${segment.text}-${index}`} style={styles.segment}>
             {segment.annotation ? (
               <>
                 <Text

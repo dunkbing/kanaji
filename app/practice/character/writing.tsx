@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   View,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Platform,
   useWindowDimensions,
@@ -108,7 +108,7 @@ export default function WritingPracticeScreen() {
   // Summary screen state
   const [showSummary, setShowSummary] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
-  const [sessionStartTime] = useState(Date.now());
+  const [sessionStartTime] = useState(() => Date.now());
 
   // Track stroke accuracy for summary
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
@@ -125,7 +125,7 @@ export default function WritingPracticeScreen() {
     Map<string, FsrsCardStatus>
   >(new Map());
 
-  const [characterStartTime, setCharacterStartTime] = useState<number>(
+  const [characterStartTime, setCharacterStartTime] = useState<number>(() =>
     Date.now(),
   );
 
@@ -144,7 +144,7 @@ export default function WritingPracticeScreen() {
     };
   }, []);
 
-  const handleAddToDeck = useCallback((word: ExpressionWord) => {
+  const handleAddToDeck = (word: ExpressionWord) => {
     setWordsSheetOpen(false);
 
     if (deckPickerTimeoutRef.current) {
@@ -154,7 +154,7 @@ export default function WritingPracticeScreen() {
       deckPickerRef.current?.openForVocab(word.id);
       deckPickerTimeoutRef.current = null;
     }, 250);
-  }, []);
+  };
 
   useEffect(() => {
     const loadPracticeData = async () => {
@@ -200,9 +200,8 @@ export default function WritingPracticeScreen() {
         setPracticeData(items);
       } catch (error) {
         console.error("Failed to load practice data:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     loadPracticeData();
@@ -244,7 +243,7 @@ export default function WritingPracticeScreen() {
   }, [practiceData, initialItemCount]);
 
   // Calculate SRS status counts from tracked statuses
-  const srsStatusCounts = useMemo(() => {
+  const srsStatusCounts = (() => {
     const counts = { new: 0, learning: 0, mastered: 0 };
     for (const status of sessionItemStatuses.values()) {
       if (status === "new") {
@@ -256,7 +255,7 @@ export default function WritingPracticeScreen() {
       }
     }
     return counts;
-  }, [sessionItemStatuses]);
+  })();
 
   const handleCharacterComplete = (
     totalMistakes: number,
@@ -387,7 +386,7 @@ export default function WritingPracticeScreen() {
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)
-  const processFromQueue = useCallback(() => {
+  const processFromQueue = () => {
     if (repeatQueue.length === 0) {
       // Check if all items are mastered before showing summary
       let allMastered = sessionItemStatuses.size > 0;
@@ -418,7 +417,7 @@ export default function WritingPracticeScreen() {
     setIsCharacterComplete(false);
     setMistakes(0);
     setCurrentTotalStrokes(0);
-  }, [repeatQueue, sessionItemStatuses]);
+  };
 
   const moveToNextCharacter = (
     cardStatus?: FsrsCardStatus,
@@ -642,14 +641,18 @@ export default function WritingPracticeScreen() {
 
         {/* Words Button */}
         {currentItem.words.length > 0 && (
-          <TouchableOpacity
+          <Pressable
             onPress={() => setWordsSheetOpen(true)}
-            style={[styles.wordsButton, { marginTop: tabletSpacing }]}
+            style={({ pressed }) => [
+              styles.wordsButton,
+              { marginTop: tabletSpacing },
+              pressed && { opacity: 0.7 },
+            ]}
           >
             <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
               {t("kanji.words")} ({currentItem.words.length})
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         )}
 
         {/* Completion Buttons */}
@@ -737,19 +740,22 @@ export default function WritingPracticeScreen() {
               style={[styles.sheetHeader, { borderBottomColor: borderColor }]}
             >
               <ThemedText type="subtitle">{t("kanji.words")}</ThemedText>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setWordsSheetOpen(false)}
-                style={styles.sheetCloseButton}
+                style={({ pressed }) => [
+                  styles.sheetCloseButton,
+                  pressed && { opacity: 0.7 },
+                ]}
               >
                 <ThemedText style={styles.sheetCloseText}>×</ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
             <ScrollView
               style={styles.sheetContent}
               contentContainerStyle={styles.sheetScrollContent}
             >
-              {currentItem.words.map((word, index) => (
-                <View key={index} style={styles.wordItem}>
+              {currentItem.words.map((word) => (
+                <View key={word.id} style={styles.wordItem}>
                   <View style={styles.wordRow}>
                     <View style={styles.wordContent}>
                       <FuriganaText
@@ -768,8 +774,11 @@ export default function WritingPracticeScreen() {
                           : word.meaning}
                       </ThemedText>
                     </View>
-                    <TouchableOpacity
-                      style={styles.addButton}
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.addButton,
+                        pressed && { opacity: 0.7 },
+                      ]}
                       onPress={() => handleAddToDeck(word)}
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
@@ -778,7 +787,7 @@ export default function WritingPracticeScreen() {
                         size={24}
                         color={tintColor}
                       />
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
                 </View>
               ))}

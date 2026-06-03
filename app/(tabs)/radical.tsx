@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
   View,
-  TouchableOpacity,
+  Pressable,
   Text,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -41,22 +41,17 @@ export default function RadicalsScreen() {
         setStrokeGroups(groups);
       } catch (error) {
         console.error("Failed to load radicals:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
     loadRadicals();
   }, []);
 
-  const handleRadicalPress = useCallback(
-    (radical: string) => {
-      router.push(`/radical/${encodeURIComponent(radical)}`);
-    },
-    [router],
-  );
+  const handleRadicalPress = (radical: string) => {
+    router.push(`/radical/${encodeURIComponent(radical)}`);
+  };
 
-  const renderItem = useCallback(
-    ({ item }: { item: StrokeGroup }) => (
+  const renderItem = ({ item }: { item: StrokeGroup }) => (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
@@ -68,15 +63,16 @@ export default function RadicalsScreen() {
         </View>
         <View style={styles.radicalsGrid}>
           {item.radicals.map((radical) => (
-            <TouchableOpacity
+            <Pressable
               key={radical.radical}
-              style={[
+              style={({ pressed }) => [
                 styles.radicalCard,
                 {
                   backgroundColor: cardBgColor,
                   width: radicalGridItemSize,
                   height: radicalGridItemSize,
                 },
+                pressed && { opacity: 0.7 },
               ]}
               onPress={() => handleRadicalPress(radical.radical)}
             >
@@ -88,12 +84,10 @@ export default function RadicalsScreen() {
               >
                 {radical.radical}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </View>
       </View>
-    ),
-    [t, cardBgColor, textColor, handleRadicalPress, radicalGridItemSize],
   );
 
   if (loading) {

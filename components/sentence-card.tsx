@@ -21,7 +21,7 @@ export function SentenceCard({ sentence, style }: SentenceCardProps) {
         {sentence.furigana.length > 0 ? (
           <View style={styles.furiganaRow}>
             {sentence.furigana.map((segment, index) => (
-              <View key={index} style={styles.furiganaSegment}>
+              <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
                 {segment.annotation && (
                   <Text style={[styles.annotation, { color: tintColor }]}>
                     {segment.annotation}

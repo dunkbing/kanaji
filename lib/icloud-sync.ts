@@ -26,7 +26,7 @@ const SYNC_DATA_KEY = "kanaji_sync_data";
 const CURRENT_SYNC_VERSION = 1;
 
 // Export all user data to JSON
-export const exportUserData = async (): Promise<SyncData> => {
+const exportUserData = async (): Promise<SyncData> => {
   const db = await getUserDatabase();
 
   const letterDecks = await db.getAllAsync<LetterDeckRow>(
@@ -66,7 +66,7 @@ export const exportUserData = async (): Promise<SyncData> => {
 };
 
 // Import user data from JSON (merges with existing data)
-export const importUserData = async (data: SyncData): Promise<void> => {
+const importUserData = async (data: SyncData): Promise<void> => {
   if (data.version !== CURRENT_SYNC_VERSION) {
     console.warn("[icloud-sync] Data version mismatch, skipping import");
     return;
@@ -244,7 +244,7 @@ export const importUserData = async (data: SyncData): Promise<void> => {
 };
 
 // Sync data to iCloud
-export const syncToICloud = async (): Promise<boolean> => {
+const syncToICloud = async (): Promise<boolean> => {
   if (Platform.OS !== "ios") {
     return false;
   }
@@ -265,7 +265,7 @@ export const syncToICloud = async (): Promise<boolean> => {
 };
 
 // Sync data from iCloud
-export const syncFromICloud = async (): Promise<boolean> => {
+const syncFromICloud = async (): Promise<boolean> => {
   if (Platform.OS !== "ios") {
     return false;
   }
@@ -308,13 +308,4 @@ export const performFullSync = async (): Promise<boolean> => {
     console.error("[icloud-sync] Error performing full sync:", error);
     return false;
   }
-};
-
-// Check if iCloud sync is available
-export const isICloudSyncAvailable = (): boolean => {
-  if (Platform.OS !== "ios") {
-    return false;
-  }
-
-  return ICloudKvStore.isAvailable();
 };

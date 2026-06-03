@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -73,7 +73,9 @@ export default function VocabWritingPracticeScreen() {
     incorrect: 0,
   });
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [vocabStartTime, setVocabStartTime] = useState<number>(Date.now());
+  const [vocabStartTime, setVocabStartTime] = useState<number>(() =>
+    Date.now(),
+  );
 
   // Repeat queue with scheduled times
   interface QueuedItem {
@@ -85,7 +87,7 @@ export default function VocabWritingPracticeScreen() {
   // Summary screen state
   const [showSummary, setShowSummary] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
-  const [sessionStartTime] = useState(Date.now());
+  const [sessionStartTime] = useState(() => Date.now());
 
   // Track stroke accuracy for summary
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
@@ -163,9 +165,8 @@ export default function VocabWritingPracticeScreen() {
         setPracticeData(items);
       } catch (error) {
         console.error("Failed to load vocab practice data:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     loadPracticeData();
@@ -173,13 +174,9 @@ export default function VocabWritingPracticeScreen() {
 
   const currentItem = practiceData[currentVocabIndex];
   const currentCharacter = currentItem?.characters[currentCharIndex];
-  const currentStrokes = useMemo(
-    () =>
-      currentCharacter
-        ? currentItem?.characterStrokes.get(currentCharacter) || []
-        : [],
-    [currentCharacter, currentItem?.characterStrokes],
-  );
+  const currentStrokes = currentCharacter
+    ? currentItem?.characterStrokes.get(currentCharacter) || []
+    : [];
   const hasStrokes = currentStrokes.length > 0;
   const isVocabComplete =
     currentCharIndex >= (currentItem?.characters.length || 0) - 1 &&
@@ -218,7 +215,7 @@ export default function VocabWritingPracticeScreen() {
   }, [practiceData, initialItemCount]);
 
   // Calculate SRS status counts from tracked statuses
-  const srsStatusCounts = useMemo(() => {
+  const srsStatusCounts = (() => {
     const counts = { new: 0, learning: 0, mastered: 0 };
     for (const status of sessionItemStatuses.values()) {
       if (status === "new") {
@@ -230,7 +227,7 @@ export default function VocabWritingPracticeScreen() {
       }
     }
     return counts;
-  }, [sessionItemStatuses]);
+  })();
 
   const handleCharacterComplete = (
     totalMistakes: number,
@@ -372,7 +369,7 @@ export default function VocabWritingPracticeScreen() {
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)
-  const processFromQueue = useCallback(() => {
+  const processFromQueue = () => {
     if (repeatQueue.length === 0) {
       // Check if all items are mastered before showing summary
       let allMastered = sessionItemStatuses.size > 0;
@@ -404,7 +401,7 @@ export default function VocabWritingPracticeScreen() {
     setMistakes(0);
     setCurrentTotalStrokes(0);
     evaluatorRef.current?.clear();
-  }, [repeatQueue, sessionItemStatuses]);
+  };
 
   const moveToNextVocab = (
     cardStatus?: FsrsCardStatus,
@@ -612,7 +609,7 @@ export default function VocabWritingPracticeScreen() {
 
             return (
               <View
-                key={index}
+                key={`${char}-${index}`}
                 style={[
                   styles.charIndicator,
                   isCurrentChar && styles.charIndicatorCurrent,

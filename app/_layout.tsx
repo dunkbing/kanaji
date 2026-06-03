@@ -123,9 +123,8 @@ export default function RootLayout() {
         setInitialized(true);
       } catch (error) {
         console.error("Initialization error:", error);
-      } finally {
-        setIsReady(true);
       }
+      setIsReady(true);
     }
 
     prepare();

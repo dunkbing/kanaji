@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle, TouchableOpacity, StyleProp } from 'react-native';
+import { View, StyleSheet, ViewStyle, Pressable, StyleProp } from 'react-native';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 interface CardProps {
@@ -28,13 +28,12 @@ export function Card({
 
   if (onPress) {
     return (
-      <TouchableOpacity
+      <Pressable
         onPress={onPress}
-        activeOpacity={0.7}
-        style={cardStyle}
+        style={({ pressed }) => [cardStyle, pressed && { opacity: 0.7 }]}
       >
         {children}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 
@@ -47,10 +46,6 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   elevated: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.1)',
   },
 });

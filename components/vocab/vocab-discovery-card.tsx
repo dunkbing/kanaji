@@ -84,7 +84,7 @@ export function VocabDiscoveryCard({
         {/* Meanings */}
         <View style={styles.meaningsSection}>
           {meanings.slice(0, 4).map((meaning, index) => (
-            <ThemedText key={index} style={styles.meaningText}>
+            <ThemedText key={`${meaning}-${index}`} style={styles.meaningText}>
               {meanings.length > 1 ? `${index + 1}. ` : ""}
               {meaning}
             </ThemedText>
@@ -99,7 +99,7 @@ export function VocabDiscoveryCard({
               {sentence.furigana.length > 0 ? (
                 <View style={styles.sentenceFurigana}>
                   {sentence.furigana.map((segment, index) => (
-                    <View key={index} style={styles.furiganaSegment}>
+                    <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
                       <Text
                         style={[
                           styles.annotation,

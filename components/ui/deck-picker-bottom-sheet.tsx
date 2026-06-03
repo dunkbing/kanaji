@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, forwardRef, useState } from "react";
+import { useImperativeHandle, forwardRef, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -59,27 +59,27 @@ export const DeckPickerBottomSheet = forwardRef<
   );
   const [selectedVocabId, setSelectedVocabId] = useState<number | null>(null);
 
-  const openForCharacter = useCallback(async (character: string) => {
+  const openForCharacter = async (character: string) => {
     setDeckType("letter");
     setSelectedCharacter(character);
     setSelectedVocabId(null);
     const decks = await getAllLetterDecks();
     setLetterDecks(decks);
     setIsPresented(true);
-  }, []);
+  };
 
-  const openForVocab = useCallback(async (vocabId: number) => {
+  const openForVocab = async (vocabId: number) => {
     setDeckType("vocab");
     setSelectedVocabId(vocabId);
     setSelectedCharacter(null);
     const decks = await getAllVocabDecks();
     setVocabDecks(decks);
     setIsPresented(true);
-  }, []);
+  };
 
-  const close = useCallback(() => {
+  const close = () => {
     setIsPresented(false);
-  }, []);
+  };
 
   useImperativeHandle(ref, () => ({
     openForCharacter,
@@ -87,31 +87,28 @@ export const DeckPickerBottomSheet = forwardRef<
     close,
   }));
 
-  const handleDeckSelect = useCallback(
-    async (deckId: number) => {
-      try {
-        if (deckType === "letter" && selectedCharacter) {
-          await addLetterDeckEntry(deckId, selectedCharacter);
-        } else if (deckType === "vocab" && selectedVocabId !== null) {
-          await addVocabDeckEntry(deckId, selectedVocabId);
-        }
-        setIsPresented(false);
-        onAdded?.();
-      } catch (error) {
-        console.error("Failed to add to deck:", error);
+  const handleDeckSelect = async (deckId: number) => {
+    try {
+      if (deckType === "letter" && selectedCharacter) {
+        await addLetterDeckEntry(deckId, selectedCharacter);
+      } else if (deckType === "vocab" && selectedVocabId !== null) {
+        await addVocabDeckEntry(deckId, selectedVocabId);
       }
-    },
-    [deckType, selectedCharacter, selectedVocabId, onAdded],
-  );
+      setIsPresented(false);
+      onAdded?.();
+    } catch (error) {
+      console.error("Failed to add to deck:", error);
+    }
+  };
 
-  const handleCreateDeck = useCallback(() => {
+  const handleCreateDeck = () => {
     setIsPresented(false);
     if (deckType === "vocab") {
       router.push("/deck/create?type=vocab");
     } else {
       router.push("/deck/create");
     }
-  }, [deckType, router]);
+  };
 
   const decks = deckType === "letter" ? letterDecks : vocabDecks;
   const emptyMessage =

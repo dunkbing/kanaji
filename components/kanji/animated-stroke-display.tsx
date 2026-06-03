@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { View, StyleSheet, TouchableOpacity, Modal } from "react-native";
+import React, { useState, useEffect, useRef } from "react";
+import { View, StyleSheet, Pressable, Modal } from "react-native";
 import Svg, { Path, G, Line, Circle } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -49,6 +49,8 @@ export function AnimatedStrokeDisplay({
 
   const animationRef = useRef<number | null>(null);
   const strokePointsRef = useRef<Point[][]>([]);
+  const pauseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Pre-parse all strokes into points
   useEffect(() => {
@@ -121,13 +123,13 @@ export function AnimatedStrokeDisplay({
         setCompletedStrokes((prev) => [...prev, strokes[currentStrokeIndex]]);
         setTipPosition(null);
 
-        setTimeout(() => {
+        pauseTimeoutRef.current = setTimeout(() => {
           if (currentStrokeIndex < strokes.length - 1) {
             setCurrentStrokeIndex((prev) => prev + 1);
             setCurrentProgress(0);
           } else {
             // All strokes complete - pause then restart
-            setTimeout(() => {
+            restartTimeoutRef.current = setTimeout(() => {
               if (visible && isPlaying) {
                 setCompletedStrokes([]);
                 setCurrentStrokeIndex(0);
@@ -146,6 +148,14 @@ export function AnimatedStrokeDisplay({
         cancelAnimationFrame(animationRef.current);
         animationRef.current = null;
       }
+      if (pauseTimeoutRef.current) {
+        clearTimeout(pauseTimeoutRef.current);
+        pauseTimeoutRef.current = null;
+      }
+      if (restartTimeoutRef.current) {
+        clearTimeout(restartTimeoutRef.current);
+        restartTimeoutRef.current = null;
+      }
     };
   }, [isPlaying, visible, currentStrokeIndex, strokes]);
 
@@ -153,7 +163,7 @@ export function AnimatedStrokeDisplay({
     setIsPlaying(!isPlaying);
   };
 
-  const handleRestart = useCallback(() => {
+  const handleRestart = () => {
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = null;
@@ -163,7 +173,7 @@ export function AnimatedStrokeDisplay({
     setCurrentProgress(0);
     setTipPosition(null);
     setIsPlaying(true);
-  }, []);
+  };
 
   // Get current animated path
   const currentStrokePoints = strokePointsRef.current[currentStrokeIndex] || [];
@@ -184,9 +194,15 @@ export function AnimatedStrokeDisplay({
             <ThemedText type="subtitle">
               {t("practice.strokeOrder")}: {character}
             </ThemedText>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.closeButton,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
               <ThemedText style={{ fontSize: 24 }}>×</ThemedText>
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <View style={[styles.canvasContainer, { backgroundColor: cardBg }]}>
@@ -214,7 +230,7 @@ export function AnimatedStrokeDisplay({
               {/* Ghost outline of all strokes */}
               {strokes.map((stroke, index) => (
                 <Path
-                  key={`ghost-${index}`}
+                  key={`ghost-${stroke}-${index}`}
                   d={stroke}
                   stroke={gridColor}
                   strokeWidth={2}
@@ -228,7 +244,7 @@ export function AnimatedStrokeDisplay({
               {/* Completed strokes */}
               {completedStrokes.map((stroke, index) => (
                 <Path
-                  key={`completed-${index}`}
+                  key={`completed-${stroke}-${index}`}
                   d={stroke}
                   stroke={textColor}
                   strokeWidth={3}

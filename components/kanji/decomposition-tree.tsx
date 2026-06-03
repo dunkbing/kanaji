@@ -3,7 +3,7 @@ import {
   StyleSheet,
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   LayoutChangeEvent,
   ScrollView,
 } from "react-native";
@@ -177,7 +177,7 @@ export function DecompositionTree({
           >
             {lines.map((line, index) => (
               <Line
-                key={index}
+                key={`${line.x1}-${line.y1}-${line.x2}-${line.y2}`}
                 x1={line.x1}
                 y1={line.y1}
                 x2={line.x2}
@@ -190,15 +190,16 @@ export function DecompositionTree({
           {allPositions.map((pos, index) => {
             const isRoot = pos.character === rootCharacter && index === 0;
             return (
-              <TouchableOpacity
+              <Pressable
                 key={`${pos.character}-${index}`}
-                style={[
+                style={({ pressed }) => [
                   styles.node,
                   {
                     backgroundColor: isRoot ? rootBgColor : backgroundColor,
                     left: pos.x - NODE_SIZE / 2,
                     top: pos.y - NODE_SIZE / 2,
                   },
+                  pressed && { opacity: 0.7 },
                 ]}
                 onPress={() => handleNodePress(pos.character)}
                 disabled={isRoot}
@@ -211,7 +212,7 @@ export function DecompositionTree({
                 >
                   {pos.character}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </View>

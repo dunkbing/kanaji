@@ -86,7 +86,7 @@ export function KanjiDisplay({
 
           return (
             <Path
-              key={index}
+              key={`${stroke}-${index}`}
               d={stroke}
               stroke={color}
               strokeWidth={strokeWidth}

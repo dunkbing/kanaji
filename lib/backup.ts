@@ -29,7 +29,7 @@ const CURRENT_BACKUP_VERSION = 1;
 /**
  * Export all user data to JSON
  */
-export const exportUserData = async (): Promise<BackupData> => {
+const exportUserData = async (): Promise<BackupData> => {
   const db = await getUserDatabase();
 
   const letterDecks = await db.getAllAsync<LetterDeckRow>(
@@ -71,7 +71,7 @@ export const exportUserData = async (): Promise<BackupData> => {
 /**
  * Import user data from backup JSON
  */
-export const importUserData = async (data: BackupData): Promise<void> => {
+const importUserData = async (data: BackupData): Promise<void> => {
   if (data.version !== CURRENT_BACKUP_VERSION) {
     throw new Error(
       `Unsupported backup version: ${data.version}. Expected: ${CURRENT_BACKUP_VERSION}`,

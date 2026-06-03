@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
@@ -50,9 +50,8 @@ export default function RadicalDetailScreen() {
         setKanjiList(kanji);
       } catch (error) {
         console.error("Failed to load radical data:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
     loadData();
   }, [decodedRadical]);
@@ -64,15 +63,11 @@ export default function RadicalDetailScreen() {
       : radicalData.meaning
     : undefined;
 
-  const handleKanjiPress = useCallback(
-    (kanji: string) => {
-      router.push(`/kanji/${encodeURIComponent(kanji)}`);
-    },
-    [router],
-  );
+  const handleKanjiPress = (kanji: string) => {
+    router.push(`/kanji/${encodeURIComponent(kanji)}`);
+  };
 
-  const renderKanjiItem = useCallback(
-    ({ item }: { item: KanjiSearchResult }) => (
+  const renderKanjiItem = ({ item }: { item: KanjiSearchResult }) => (
       <Card
         variant="outlined"
         style={styles.kanjiCard}
@@ -90,12 +85,9 @@ export default function RadicalDetailScreen() {
           {item.readings[0] || ""}
         </ThemedText>
       </Card>
-    ),
-    [textColor, handleKanjiPress],
   );
 
-  const ListHeaderComponent = useCallback(
-    () => (
+  const listHeader = (
       <>
         {/* Radical Display */}
         <View style={styles.radicalHeader}>
@@ -142,23 +134,9 @@ export default function RadicalDetailScreen() {
           </View>
         )}
       </>
-    ),
-    [
-      textColor,
-      decodedRadical,
-      radicalMeaning,
-      radicalData,
-      t,
-      loading,
-      tintColor,
-      kanjiList.length,
-    ],
   );
 
-  const ListFooterComponent = useCallback(
-    () => <AdBanner style={styles.adBanner} />,
-    [],
-  );
+  const listFooter = <AdBanner style={styles.adBanner} />;
 
   return (
     <>
@@ -176,8 +154,8 @@ export default function RadicalDetailScreen() {
         columnWrapperStyle={styles.columnWrapper}
         style={[styles.container, { backgroundColor }]}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={ListHeaderComponent}
-        ListFooterComponent={ListFooterComponent}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
       />
     </>
   );

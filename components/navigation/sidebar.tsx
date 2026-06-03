@@ -1,8 +1,8 @@
-import { StyleSheet, View, TouchableOpacity, Animated } from "react-native";
+import { StyleSheet, View, Pressable, Animated } from "react-native";
 import { Route, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 import { ThemedText } from "@/components/themed-text";
 import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
@@ -56,8 +56,8 @@ export function Sidebar({ width }: SidebarProps) {
   const insets = useSafeAreaInsets();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const animatedWidth = useRef(new Animated.Value(width)).current;
-  const animatedTextOpacity = useRef(new Animated.Value(1)).current;
+  const [animatedWidth] = useState(() => new Animated.Value(width));
+  const [animatedTextOpacity] = useState(() => new Animated.Value(1));
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -132,17 +132,19 @@ export function Sidebar({ width }: SidebarProps) {
             Kanaji
           </ThemedText>
         </Animated.View>
-        <TouchableOpacity
+        <Pressable
           onPress={toggleSidebar}
-          style={styles.toggleButton}
-          activeOpacity={0.7}
+          style={({ pressed }) => [
+            styles.toggleButton,
+            pressed && { opacity: 0.7 },
+          ]}
         >
           <IconSymbol
             name={isCollapsed ? "sidebar.right" : "sidebar.left"}
             size={20}
             color={tabIconDefault}
           />
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       {/* Navigation Items */}
@@ -150,14 +152,14 @@ export function Sidebar({ width }: SidebarProps) {
         {NAV_ITEMS.map((item) => {
           const active = isActive(item);
           return (
-            <TouchableOpacity
+            <Pressable
               key={item.name}
-              style={[
+              style={({ pressed }) => [
                 styles.navItem,
                 active && { backgroundColor: `${tintColor}15` },
+                pressed && { opacity: 0.7 },
               ]}
               onPress={() => handlePress(item)}
-              activeOpacity={0.7}
             >
               <IconSymbol
                 name={item.icon}
@@ -176,17 +178,16 @@ export function Sidebar({ width }: SidebarProps) {
                   {t(item.labelKey)}
                 </ThemedText>
               </Animated.View>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
 
       {/* Settings at bottom */}
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
-        <TouchableOpacity
-          style={styles.navItem}
+        <Pressable
+          style={({ pressed }) => [styles.navItem, pressed && { opacity: 0.7 }]}
           onPress={() => router.push("/settings")}
-          activeOpacity={0.7}
         >
           <IconSymbol name="gearshape.fill" size={22} color={tabIconDefault} />
           <Animated.View style={{ opacity: animatedTextOpacity, flex: 1 }}>
@@ -197,7 +198,7 @@ export function Sidebar({ width }: SidebarProps) {
               {t("settings.title")}
             </ThemedText>
           </Animated.View>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </Animated.View>
   );

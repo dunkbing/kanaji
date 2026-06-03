@@ -1,9 +1,4 @@
-import React, {
-  useState,
-  useCallback,
-  useImperativeHandle,
-  useRef,
-} from "react";
+import React, { useState, useImperativeHandle, useRef } from "react";
 import { View, StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Path, G, Line, Circle } from "react-native-svg";
@@ -102,7 +97,7 @@ export function StrokeCanvas({
     null,
   );
 
-  const clearCanvas = useCallback(() => {
+  const clearCanvas = () => {
     setCurrentPath("");
     setCompletedStrokes([]);
     setErrorHint(null);
@@ -119,10 +114,10 @@ export function StrokeCanvas({
     currentPointsRef.current = [];
     currentPathRef.current = "";
     onStrokeClear?.();
-  }, [onStrokeClear]);
+  };
 
   // Helper to immediately complete any pending animation
-  const finishPendingAnimation = useCallback(() => {
+  const finishPendingAnimation = () => {
     if (drawAnimationFrameRef.current && pendingAnimationRef.current) {
       cancelAnimationFrame(drawAnimationFrameRef.current);
       drawAnimationFrameRef.current = null;
@@ -131,10 +126,9 @@ export function StrokeCanvas({
       setAnimatingStroke(null);
       setCompletedStrokes((prev) => [...prev, { path, color, id: Date.now() }]);
     }
-  }, []);
+  };
 
-  const addCompletedStroke = useCallback(
-    (strokePath: string, color: string) => {
+  const addCompletedStroke = (strokePath: string, color: string) => {
       // If there's a pending animation, complete it immediately
       finishPendingAnimation();
 
@@ -224,12 +218,12 @@ export function StrokeCanvas({
 
       // Start morphing animation
       animate();
-    },
-    [finishPendingAnimation],
-  );
+  };
 
-  const showErrorHint = useCallback(
-    (hintType: "direction" | "position" | "shape", referenceStroke: string) => {
+  const showErrorHint = (
+    hintType: "direction" | "position" | "shape",
+    referenceStroke: string,
+  ) => {
       // Parse the reference stroke to get start point
       const match = referenceStroke.match(/M\s*([\d.]+)\s*,?\s*([\d.]+)/i);
       const startPoint = match
@@ -246,18 +240,19 @@ export function StrokeCanvas({
       setTimeout(() => {
         setErrorHint(null);
       }, 2000);
-    },
-    [],
-  );
+  };
 
-  const clearCurrentStroke = useCallback(() => {
+  const clearCurrentStroke = () => {
     setCurrentPath("");
     currentPointsRef.current = [];
     currentPathRef.current = "";
-  }, []);
+  };
 
-  const animateAutoCorrect = useCallback(
-    (userPoints: Point[], referenceStroke: string, color: string) => {
+  const animateAutoCorrect = (
+    userPoints: Point[],
+    referenceStroke: string,
+    color: string,
+  ) => {
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
@@ -314,32 +309,19 @@ export function StrokeCanvas({
       };
 
       step();
-    },
-    [addCompletedStroke],
-  );
+  };
 
   // Expose methods to parent via ref
-  useImperativeHandle(
-    ref,
-    () => ({
-      clear: clearCanvas,
-      addCompletedStroke,
-      showErrorHint,
-      clearCurrentStroke,
-      animateAutoCorrect,
-    }),
-    [
-      clearCanvas,
-      addCompletedStroke,
-      showErrorHint,
-      clearCurrentStroke,
-      animateAutoCorrect,
-    ],
-  );
+  useImperativeHandle(ref, () => ({
+    clear: clearCanvas,
+    addCompletedStroke,
+    showErrorHint,
+    clearCurrentStroke,
+    animateAutoCorrect,
+  }));
 
   // JS thread callbacks - these update refs and state
-  const handleStart = useCallback(
-    (x: number, y: number) => {
+  const handleStart = (x: number, y: number) => {
       // If there's an animation in progress, complete it immediately
       finishPendingAnimation();
 
@@ -350,28 +332,23 @@ export function StrokeCanvas({
       currentPathRef.current = path;
       currentPointsRef.current = [{ x: scaledX, y: scaledY }];
       setCurrentPath(path);
-    },
-    [size, finishPendingAnimation],
-  );
+  };
 
-  const handleUpdate = useCallback(
-    (x: number, y: number) => {
-      const scaledX = (x / size) * KANJI_SIZE;
-      const scaledY = (y / size) * KANJI_SIZE;
-      currentPathRef.current += ` L ${scaledX.toFixed(2)} ${scaledY.toFixed(2)}`;
-      currentPointsRef.current.push({ x: scaledX, y: scaledY });
-      setCurrentPath(currentPathRef.current);
-    },
-    [size],
-  );
+  const handleUpdate = (x: number, y: number) => {
+    const scaledX = (x / size) * KANJI_SIZE;
+    const scaledY = (y / size) * KANJI_SIZE;
+    currentPathRef.current += ` L ${scaledX.toFixed(2)} ${scaledY.toFixed(2)}`;
+    currentPointsRef.current.push({ x: scaledX, y: scaledY });
+    setCurrentPath(currentPathRef.current);
+  };
 
-  const handleEnd = useCallback(() => {
+  const handleEnd = () => {
     const points = currentPointsRef.current;
     const pathString = currentPathRef.current;
     if (points.length > 1 && onStrokeComplete) {
       onStrokeComplete([...points], pathString);
     }
-  }, [onStrokeComplete]);
+  };
 
   const panGesture = Gesture.Pan()
     .enabled(!disabled)

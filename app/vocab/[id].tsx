@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -46,38 +46,37 @@ export default function VocabDetailScreen() {
   const [vocab, setVocab] = useState<VocabWord | null>(null);
   const [sentences, setSentences] = useState<VocabSentence[]>([]);
 
-  const loadVocabData = useCallback(async () => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    const loadVocabData = async () => {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    try {
-      const vocabId = parseInt(id, 10);
-      const [data, sentenceData] = await Promise.all([
-        getVocabById(vocabId),
-        getVocabSentences(vocabId, 5),
-      ]);
-      setVocab(data);
-      setSentences(sentenceData);
-    } catch (error) {
-      console.error("Failed to load vocab data:", error);
-      setVocab(null);
-    } finally {
+      setLoading(true);
+      try {
+        const vocabId = parseInt(id, 10);
+        const [data, sentenceData] = await Promise.all([
+          getVocabById(vocabId),
+          getVocabSentences(vocabId, 5),
+        ]);
+        setVocab(data);
+        setSentences(sentenceData);
+      } catch (error) {
+        console.error("Failed to load vocab data:", error);
+        setVocab(null);
+      }
       setLoading(false);
-    }
+    };
+
+    loadVocabData();
   }, [id]);
 
-  useEffect(() => {
-    loadVocabData();
-  }, [loadVocabData]);
-
   // Open deck picker
-  const handleAddToDeck = useCallback(() => {
+  const handleAddToDeck = () => {
     if (!vocab) return;
     deckPickerRef.current?.openForVocab(vocab.id);
-  }, [vocab]);
+  };
 
   if (loading) {
     return (
@@ -202,7 +201,7 @@ export default function VocabDetailScreen() {
                     )}
                   <View style={styles.meaningsList}>
                     {meanings.map((meaning, index) => (
-                      <View key={index} style={styles.meaningItem}>
+                      <View key={`${meaning}-${index}`} style={styles.meaningItem}>
                         <ThemedText style={styles.meaningNumber}>
                           {senseIndex * 10 + index + 1}.
                         </ThemedText>
@@ -240,7 +239,7 @@ export default function VocabDetailScreen() {
               {t("vocab.examples")}
             </ThemedText>
             {sentences.map((sentence, index) => (
-              <View key={index}>
+              <View key={sentence.japanese}>
                 <SentenceCard sentence={sentence} />
                 {index < sentences.length - 1 && (
                   <View

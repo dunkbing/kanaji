@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View, TouchableOpacity, Share } from "react-native";
+import { StyleSheet, View, Pressable, Share } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 
@@ -57,31 +57,28 @@ export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
   return (
     <View style={styles.container}>
       {/* Practice */}
-      <TouchableOpacity
-        style={styles.button}
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         onPress={handlePracticePress}
-        activeOpacity={0.7}
       >
         <IconSymbol name="pencil.and.outline" size={28} color={iconColor} />
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Share */}
-      <TouchableOpacity
-        style={styles.button}
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         onPress={handleSharePress}
-        activeOpacity={0.7}
       >
         <IconSymbol name="square.and.arrow.up" size={28} color={iconColor} />
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Add to Deck */}
-      <TouchableOpacity
-        style={styles.button}
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         onPress={handleAddToDeckPress}
-        activeOpacity={0.7}
       >
         <IconSymbol name="bookmark" size={28} color={iconColor} />
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }

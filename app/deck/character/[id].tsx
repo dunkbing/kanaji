@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
   type ListRenderItemInfo,
   View,
-  TouchableOpacity,
+  Pressable,
   Alert,
 } from "react-native";
 import {
@@ -75,15 +75,12 @@ export default function DeckPracticeScreen() {
   >(new Map());
 
   // SRS colors based on theme
-  const srsColors = useMemo(
-    () => ({
-      new: Colors[colorScheme].srsNew,
-      learning: Colors[colorScheme].srsLearning,
-      due: Colors[colorScheme].srsDue,
-      mastered: Colors[colorScheme].srsMastered,
-    }),
-    [colorScheme],
-  );
+  const srsColors = {
+    new: Colors[colorScheme].srsNew,
+    learning: Colors[colorScheme].srsLearning,
+    due: Colors[colorScheme].srsDue,
+    mastered: Colors[colorScheme].srsMastered,
+  };
 
   useEffect(() => {
     (async () => {
@@ -99,28 +96,25 @@ export default function DeckPracticeScreen() {
         setEntries(entriesData);
       } catch (error) {
         console.error("Failed to load deck:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     })();
   }, [id]);
 
-  const loadSrsStatus = useCallback(async () => {
+  const loadSrsStatus = async () => {
     if (!entries.length) return;
     const characters = entries.map((e) => e.character);
     const statusMap = await getCharactersSrsStatus(characters, practiceType);
     setSrsStatusMap(statusMap);
-  }, [entries, practiceType]);
+  };
 
   // Reload SRS status when screen comes into focus (after returning from practice)
-  useFocusEffect(
-    useCallback(() => {
-      loadSrsStatus();
-    }, [loadSrsStatus]),
-  );
+  useFocusEffect(() => {
+    loadSrsStatus();
+  });
 
   // Split characters into groups of GROUP_SIZE
-  const groups: CharacterGroup[] = useMemo(() => {
+  const groups: CharacterGroup[] = (() => {
     const result: CharacterGroup[] = [];
     for (let i = 0; i < entries.length; i += GROUP_SIZE) {
       const groupCharacters = entries
@@ -133,42 +127,35 @@ export default function DeckPracticeScreen() {
       });
     }
     return result;
-  }, [entries]);
+  })();
 
-  const getSrsBorderColor = useCallback(
-    (character: string): string => {
-      const status = srsStatusMap.get(character) || "new";
-      return srsColors[status];
-    },
-    [srsColors, srsStatusMap],
-  );
+  const getSrsBorderColor = (character: string): string => {
+    const status = srsStatusMap.get(character) || "new";
+    return srsColors[status];
+  };
 
-  const startPractice = useCallback(
-    (group: CharacterGroup) => {
-      const charactersParam = encodeURIComponent(group.characters.join(","));
-      const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
-      router.push(`/practice/character/${route}?characters=${charactersParam}`);
-    },
-    [practiceType, router],
-  );
+  const startPractice = (group: CharacterGroup) => {
+    const charactersParam = encodeURIComponent(group.characters.join(","));
+    const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
+    router.push(`/practice/character/${route}?characters=${charactersParam}`);
+  };
 
-  const startAllPractice = useCallback(() => {
+  const startAllPractice = () => {
     const charactersParam = encodeURIComponent(
       entries.map((e) => e.character).join(","),
     );
     const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
     router.push(`/practice/character/${route}?characters=${charactersParam}`);
-  }, [entries, practiceType, router]);
+  };
 
-  const handleCharacterPress = useCallback(
-    (char: string) => {
-      router.push(`/kanji/${encodeURIComponent(char)}`);
-    },
-    [router],
-  );
+  const handleCharacterPress = (char: string) => {
+    router.push(`/kanji/${encodeURIComponent(char)}`);
+  };
 
-  const renderGroup = useCallback(
-    ({ item, index }: ListRenderItemInfo<CharacterGroup>) => {
+  const renderGroup = ({
+    item,
+    index,
+  }: ListRenderItemInfo<CharacterGroup>) => {
       const items = item.characters.map((char) => ({
         id: char,
         displayText: char,
@@ -194,18 +181,9 @@ export default function DeckPracticeScreen() {
           }}
         />
       );
-    },
-    [
-      getSrsBorderColor,
-      startPractice,
-      handleCharacterPress,
-      deckGridColumns,
-      practiceGroupItemsPerRow,
-    ],
-  );
+  };
 
-  const header = useMemo(
-    () => (
+  const header = (
       <>
         {/* Practice Type Selection */}
         <View style={styles.pickerRow}>
@@ -284,8 +262,6 @@ export default function DeckPracticeScreen() {
           </ThemedText>
         </View>
       </>
-    ),
-    [entries.length, practiceType, srsColors, startAllPractice, t],
   );
 
   const handleDeleteDeck = () => {
@@ -331,18 +307,22 @@ export default function DeckPracticeScreen() {
           headerBackTitle: t("common.back"),
           headerRight: () => (
             <View style={styles.headerButtons}>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => router.push(`/deck/character/edit/${id}`)}
+                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
               >
                 <ThemedText style={{ color: tintColor }}>
                   {t("common.edit")}
                 </ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleDeleteDeck}>
+              </Pressable>
+              <Pressable
+                onPress={handleDeleteDeck}
+                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+              >
                 <ThemedText style={{ color: "#EF4444" }}>
                   {t("common.delete")}
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           ),
         }}

@@ -1,12 +1,11 @@
 import React, {
   useState,
-  useCallback,
   useRef,
   useImperativeHandle,
   forwardRef,
   useEffect,
 } from "react";
-import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import { StyleSheet, View, Text, Pressable } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
@@ -85,13 +84,12 @@ export const StrokeEvaluator = forwardRef<
     }
   }, [hintMode, currentStrokeIndex, isComplete]);
 
-  const showFeedback = useCallback((message: string) => {
+  const showFeedback = (message: string) => {
     setFeedbackMessage(message);
     setTimeout(() => setFeedbackMessage(null), 1500);
-  }, []);
+  };
 
-  const handleStrokeComplete = useCallback(
-    (points: Point[], _userPathString: string) => {
+  const handleStrokeComplete = (points: Point[], _userPathString: string) => {
       if (isComplete || strokes.length === 0) return;
 
       const referenceStroke = strokes[currentStrokeIndex];
@@ -162,23 +160,9 @@ export const StrokeEvaluator = forwardRef<
           setShowHint(true);
         }
       }
-    },
-    [
-      isComplete,
-      strokes,
-      currentStrokeIndex,
-      hapticsEnabled,
-      consecutiveMistakes,
-      totalStrokes,
-      mistakes,
-      onComplete,
-      onStrokeComplete,
-      showFeedback,
-      t,
-    ],
-  );
+    };
 
-  const handleShowHint = useCallback(() => {
+  const handleShowHint = () => {
     // Count manual hint usage as a mistake (like Kanji-Dojo)
     setMistakes((prev) => prev + 1);
     setConsecutiveMistakes((prev) => prev + 1);
@@ -187,35 +171,29 @@ export const StrokeEvaluator = forwardRef<
     if (hintMode !== "always") {
       setTimeout(() => setShowHint(false), 3000);
     }
-  }, [hintMode]);
+  };
 
-  const handleDontKnow = useCallback(() => {
+  const handleDontKnow = () => {
     // Count as a mistake and show ALL remaining strokes as hints
     setMistakes((prev) => prev + 1);
     setConsecutiveMistakes((prev) => prev + 1);
     setShowAllGuides(true);
     // All guides stay visible permanently (user can still draw)
-  }, []);
-
-  const clear = useCallback(() => {
-    setCurrentStrokeIndex(0);
-    setMistakes(0);
-    setConsecutiveMistakes(0);
-    setCompletedStrokes([]);
-    setShowHint(false);
-    setShowAllGuides(false);
-    canvasRef.current?.clear();
-  }, []);
+  };
 
   // Expose methods to parent
-  useImperativeHandle(
-    ref,
-    () => ({
-      clear,
-      showAllStrokes: handleDontKnow,
-    }),
-    [clear, handleDontKnow],
-  );
+  useImperativeHandle(ref, () => ({
+    clear: () => {
+      setCurrentStrokeIndex(0);
+      setMistakes(0);
+      setConsecutiveMistakes(0);
+      setCompletedStrokes([]);
+      setShowHint(false);
+      setShowAllGuides(false);
+      canvasRef.current?.clear();
+    },
+    showAllStrokes: handleDontKnow,
+  }));
 
   return (
     <View style={styles.container}>
@@ -243,7 +221,10 @@ export const StrokeEvaluator = forwardRef<
 
       {/* Stroke Progress Row */}
       <View style={[styles.strokeProgressRow, { maxWidth: size }]}>
-        <TouchableOpacity onPress={() => setShowStrokeAnimation(true)}>
+        <Pressable
+          onPress={() => setShowStrokeAnimation(true)}
+          style={({ pressed }) => pressed && { opacity: 0.7 }}
+        >
           <ThemedText
             style={[
               styles.strokeText,
@@ -252,13 +233,13 @@ export const StrokeEvaluator = forwardRef<
           >
             {t("practice.strokeOrder")}: {currentStrokeIndex} / {totalStrokes}
           </ThemedText>
-        </TouchableOpacity>
+        </Pressable>
 
         {/* Stroke Dots */}
         <View style={styles.strokeDots}>
-          {strokes.map((_, index) => (
+          {strokes.map((stroke, index) => (
             <View
-              key={index}
+              key={`${stroke}-${index}`}
               style={[
                 styles.strokeDot,
                 index < currentStrokeIndex && styles.strokeDotComplete,

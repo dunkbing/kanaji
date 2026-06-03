@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Platform,
   useWindowDimensions,
@@ -89,56 +89,55 @@ export default function ReadingPracticeScreen() {
   const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
   const currentItem = practiceData[currentIndex];
 
-  const loadPracticeData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let characterList: string[] = [];
+  useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      try {
+        let characterList: string[] = [];
 
-      if (characters) {
-        characterList = decodeURIComponent(characters).split(",");
-      } else if (character) {
-        characterList = [decodeURIComponent(character)];
-      } else if (deckId) {
-        const entries = await getLetterDeckEntries(parseInt(deckId, 10));
-        characterList = entries.map((e) => e.character);
-      } else {
-        characterList = ["日", "本", "人"];
-      }
-
-      const items: ReadingItem[] = [];
-      for (const char of characterList) {
-        const [kanji, words] = await Promise.all([
-          getKanji(char),
-          getExpressionsContainingCharacter(char, 50),
-        ]);
-
-        if (kanji) {
-          items.push({
-            character: char,
-            meanings: kanji.meanings || [],
-            meaningsVi: kanji.meaningsVi || [],
-            onReadings: kanji.onReadings || [],
-            kunReadings: kanji.kunReadings || [],
-            words,
-          });
+        if (characters) {
+          characterList = decodeURIComponent(characters).split(",");
+        } else if (character) {
+          characterList = [decodeURIComponent(character)];
+        } else if (deckId) {
+          const entries = await getLetterDeckEntries(parseInt(deckId, 10));
+          characterList = entries.map((e) => e.character);
+        } else {
+          characterList = ["日", "本", "人"];
         }
-      }
 
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load reading practice data:", error);
-    } finally {
+        const items: ReadingItem[] = [];
+        for (const char of characterList) {
+          const [kanji, words] = await Promise.all([
+            getKanji(char),
+            getExpressionsContainingCharacter(char, 50),
+          ]);
+
+          if (kanji) {
+            items.push({
+              character: char,
+              meanings: kanji.meanings || [],
+              meaningsVi: kanji.meaningsVi || [],
+              onReadings: kanji.onReadings || [],
+              kunReadings: kanji.kunReadings || [],
+              words,
+            });
+          }
+        }
+
+        setPracticeData(items);
+      } catch (error) {
+        console.error("Failed to load reading practice data:", error);
+      }
       setLoading(false);
-    }
+    };
+
+    loadPracticeData();
   }, [character, characters, deckId]);
 
-  useEffect(() => {
-    loadPracticeData();
-  }, [loadPracticeData]);
-
-  const handleAddToDeck = useCallback((word: ExpressionWord) => {
+  const handleAddToDeck = (word: ExpressionWord) => {
     deckPickerRef.current?.openForVocab(word.id);
-  }, []);
+  };
 
   // Load FSRS card when current character changes
   useEffect(() => {
@@ -337,7 +336,7 @@ export default function ReadingPracticeScreen() {
                   <View style={styles.readingChips}>
                     {currentItem.onReadings.slice(0, 4).map((reading, idx) => (
                       <View
-                        key={idx}
+                        key={`${reading}-${idx}`}
                         style={[styles.chip, { backgroundColor: chipBgColor }]}
                       >
                         <ThemedText style={styles.chipText}>
@@ -354,7 +353,7 @@ export default function ReadingPracticeScreen() {
                   <View style={styles.readingChips}>
                     {currentItem.kunReadings.slice(0, 4).map((reading, idx) => (
                       <View
-                        key={idx}
+                        key={`${reading}-${idx}`}
                         style={[styles.chip, { backgroundColor: chipBgColor }]}
                       >
                         <ThemedText style={styles.chipText}>
@@ -383,7 +382,7 @@ export default function ReadingPracticeScreen() {
 
               return (
                 <View
-                  key={index}
+                  key={word.id}
                   style={[styles.wordItem, { borderBottomColor: borderColor }]}
                 >
                   <View style={styles.wordContent}>
@@ -409,8 +408,11 @@ export default function ReadingPracticeScreen() {
                       </ThemedText>
                     )}
                   </View>
-                  <TouchableOpacity
-                    style={styles.addButton}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.addButton,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={() => handleAddToDeck(word)}
                   >
                     <IconSymbol
@@ -418,19 +420,22 @@ export default function ReadingPracticeScreen() {
                       size={24}
                       color={tintColor}
                     />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               );
             })}
             {currentItem.words.length > 10 && (
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setWordsSheetOpen(true)}
-                style={styles.showMoreButton}
+                style={({ pressed }) => [
+                  styles.showMoreButton,
+                  pressed && { opacity: 0.7 },
+                ]}
               >
                 <ThemedText style={[styles.showMoreText, { color: tintColor }]}>
                   {t("common.showMore")} (+{currentItem.words.length - 10})
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             )}
           </View>
         )}
@@ -439,14 +444,18 @@ export default function ReadingPracticeScreen() {
       {/* Bottom Section */}
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
         {!showAnswer ? (
-          <TouchableOpacity
-            style={[styles.showAnswerButton, { borderTopColor: borderColor }]}
+          <Pressable
+            style={({ pressed }) => [
+              styles.showAnswerButton,
+              { borderTopColor: borderColor },
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={handleShowAnswer}
           >
             <ThemedText style={styles.showAnswerText}>
               {t("practice.showAnswer")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         ) : (
           <View style={styles.srsContainer}>
             <SrsRatingButtons
@@ -487,12 +496,15 @@ export default function ReadingPracticeScreen() {
               <ThemedText type="subtitle">
                 {t("kanji.expressions")} ({currentItem.words.length})
               </ThemedText>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setWordsSheetOpen(false)}
-                style={styles.sheetCloseButton}
+                style={({ pressed }) => [
+                  styles.sheetCloseButton,
+                  pressed && { opacity: 0.7 },
+                ]}
               >
                 <ThemedText style={styles.sheetCloseText}>×</ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
             <ScrollView
               style={styles.sheetContent}
@@ -505,7 +517,7 @@ export default function ReadingPracticeScreen() {
 
                 return (
                   <View
-                    key={index}
+                    key={word.id}
                     style={[
                       styles.sheetWordItem,
                       { borderBottomColor: borderColor },

@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   View,
   Text,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
 } from "react-native";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
@@ -23,6 +23,7 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
+  getVocabById,
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
@@ -54,7 +55,7 @@ function FuriganaDisplay({
   return (
     <View style={styles.furiganaContainer}>
       {segments.map((segment, index) => (
-        <View key={index} style={styles.furiganaSegment}>
+        <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
           {segment.annotation && (
             <Text
               style={[
@@ -103,41 +104,39 @@ export default function VocabFlashcardScreen() {
 
   const currentItem = practiceData[currentIndex];
 
-  const loadPracticeData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let vocabList: VocabWord[];
-
-      if (vocabIds) {
-        const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-        const { getVocabById } = await import("@/db");
-        const loadedVocab: VocabWord[] = [];
-        for (const id of ids) {
-          const vocab = await getVocabById(id);
-          if (vocab) loadedVocab.push(vocab);
-        }
-        vocabList = loadedVocab;
-      } else if (jlptLevel) {
-        vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
-      } else {
-        vocabList = await getRandomVocab(20);
-      }
-
-      // Shuffle the list
-      vocabList = vocabList.sort(() => Math.random() - 0.5);
-
-      const items: FlashcardItem[] = vocabList.map((vocab) => ({ vocab }));
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load vocab flashcard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [jlptLevel, vocabIds]);
-
   useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      try {
+        let vocabList: VocabWord[];
+
+        if (vocabIds) {
+          const ids = decodeURIComponent(vocabIds).split(",").map(Number);
+          const loadedVocab: VocabWord[] = [];
+          for (const id of ids) {
+            const vocab = await getVocabById(id);
+            if (vocab) loadedVocab.push(vocab);
+          }
+          vocabList = loadedVocab;
+        } else if (jlptLevel) {
+          vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
+        } else {
+          vocabList = await getRandomVocab(20);
+        }
+
+        // Shuffle the list
+        vocabList = vocabList.sort(() => Math.random() - 0.5);
+
+        const items: FlashcardItem[] = vocabList.map((vocab) => ({ vocab }));
+        setPracticeData(items);
+      } catch (error) {
+        console.error("Failed to load vocab flashcard data:", error);
+      }
+      setLoading(false);
+    };
+
     loadPracticeData();
-  }, [loadPracticeData]);
+  }, [jlptLevel, vocabIds]);
 
   useEffect(() => {
     const loadCard = async () => {
@@ -349,7 +348,7 @@ export default function VocabFlashcardScreen() {
               style={[styles.meaningsContainer, { marginTop: tabletSpacing }]}
             >
               {meanings.slice(0, 5).map((meaning, index) => (
-                <ThemedText key={index} style={styles.meaningText}>
+                <ThemedText key={`${meaning}-${index}`} style={styles.meaningText}>
                   {index + 1}. {meaning}
                 </ThemedText>
               ))}
@@ -361,14 +360,17 @@ export default function VocabFlashcardScreen() {
       {/* Bottom Section */}
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
         {!showAnswer ? (
-          <TouchableOpacity
-            style={styles.showAnswerButton}
+          <Pressable
+            style={({ pressed }) => [
+              styles.showAnswerButton,
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={handleShowAnswer}
           >
             <ThemedText style={styles.showAnswerText}>
               {t("practice.iDontKnow")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         ) : (
           <View style={styles.srsContainer}>
             <SrsRatingButtons

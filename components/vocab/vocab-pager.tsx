@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, Dimensions, View, Platform } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -76,22 +76,19 @@ export function VocabPager<T>({
     activeIndex.value = currentIndex;
   }, [currentIndex, translateY, activeIndex, cardHeightShared]);
 
-  const triggerHaptic = useCallback(() => {
+  const triggerHaptic = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, []);
+  };
 
-  const handleIndexChange = useCallback(
-    (newIndex: number) => {
-      if (newIndex !== currentIndex) {
-        onIndexChange(newIndex);
-        // Check if we need to load more
-        if (onEndReached && newIndex >= data.length - 3) {
-          onEndReached();
-        }
+  const handleIndexChange = (newIndex: number) => {
+    if (newIndex !== currentIndex) {
+      onIndexChange(newIndex);
+      // Check if we need to load more
+      if (onEndReached && newIndex >= data.length - 3) {
+        onEndReached();
       }
-    },
-    [currentIndex, onIndexChange, onEndReached, data.length],
-  );
+    }
+  };
 
   const panGesture = Gesture.Pan()
     .onStart(() => {

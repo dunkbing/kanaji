@@ -3,7 +3,7 @@ import {
   StyleSheet,
   View,
   Modal,
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
   ScrollView,
 } from "react-native";
@@ -88,12 +88,16 @@ export function PaywallModal() {
               {/* Header */}
               <View style={styles.header}>
                 <IconSymbol name="star.fill" size={32} color={tintColor} />
-                <TouchableOpacity
-                  style={[styles.closeButton, { backgroundColor: cardBgColor }]}
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.closeButton,
+                    { backgroundColor: cardBgColor },
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={handleClose}
                 >
                   <IconSymbol name="xmark" size={16} color={tintColor} />
-                </TouchableOpacity>
+                </Pressable>
               </View>
 
               {/* Title */}
@@ -175,13 +179,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: "hidden",
     maxHeight: "90%",
-    // Shadow for iOS
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 24,
-    // Shadow for Android
-    elevation: 16,
+    boxShadow: "0px 8px 24px rgba(0, 0, 0, 0.3)",
   },
   scrollContent: {
     padding: 24,

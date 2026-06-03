@@ -1,5 +1,4 @@
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
 
 // Configure notification handler
 Notifications.setNotificationHandler({
@@ -28,11 +27,6 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   }
 
   const { status } = await Notifications.requestPermissionsAsync();
-  return status === "granted";
-}
-
-export async function checkNotificationPermissions(): Promise<boolean> {
-  const { status } = await Notifications.getPermissionsAsync();
   return status === "granted";
 }
 
@@ -76,12 +70,6 @@ export async function cancelDailyReminder(): Promise<void> {
   }
 }
 
-export async function getScheduledNotifications(): Promise<
-  Notifications.NotificationRequest[]
-> {
-  return Notifications.getAllScheduledNotificationsAsync();
-}
-
 export function formatTime(hour: number, minute: number): string {
   const period = hour >= 12 ? "PM" : "AM";
   const displayHour = hour % 12 || 12;
@@ -89,33 +77,3 @@ export function formatTime(hour: number, minute: number): string {
   return `${displayHour}:${displayMinute} ${period}`;
 }
 
-export function parseTimeString(
-  timeString: string,
-): { hour: number; minute: number } | null {
-  const match = timeString.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return null;
-
-  let hour = parseInt(match[1], 10);
-  const minute = parseInt(match[2], 10);
-  const period = match[3].toUpperCase();
-
-  if (period === "PM" && hour !== 12) {
-    hour += 12;
-  } else if (period === "AM" && hour === 12) {
-    hour = 0;
-  }
-
-  return { hour, minute };
-}
-
-// Initialize notification channel for Android
-export async function initializeNotifications(): Promise<void> {
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("reminders", {
-      name: "Daily Reminders",
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#0A84FF",
-    });
-  }
-}

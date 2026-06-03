@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   Text,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
@@ -47,36 +47,35 @@ export default function EditVocabDeckScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<VocabWord[]>([]);
 
-  const loadDeckData = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      const deckId = parseInt(id, 10);
-      const [deckData, entriesData] = await Promise.all([
-        getVocabDeck(deckId),
-        getVocabDeckEntries(deckId),
-      ]);
-      setDeck(deckData);
-      setDeckName(deckData?.name || "");
-
-      // Load vocab data for each entry
-      const entriesWithData: VocabEntryWithData[] = await Promise.all(
-        entriesData.map(async (entry) => {
-          const vocab = await getVocabById(entry.expressionId);
-          return { ...entry, vocab };
-        }),
-      );
-      setEntries(entriesWithData);
-    } catch (error) {
-      console.error("Failed to load deck:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
   useEffect(() => {
+    const loadDeckData = async () => {
+      if (!id) return;
+
+      try {
+        const deckId = parseInt(id, 10);
+        const [deckData, entriesData] = await Promise.all([
+          getVocabDeck(deckId),
+          getVocabDeckEntries(deckId),
+        ]);
+        setDeck(deckData);
+        setDeckName(deckData?.name || "");
+
+        // Load vocab data for each entry
+        const entriesWithData: VocabEntryWithData[] = await Promise.all(
+          entriesData.map(async (entry) => {
+            const vocab = await getVocabById(entry.expressionId);
+            return { ...entry, vocab };
+          }),
+        );
+        setEntries(entriesWithData);
+      } catch (error) {
+        console.error("Failed to load deck:", error);
+      }
+      setLoading(false);
+    };
+
     loadDeckData();
-  }, [loadDeckData]);
+  }, [id]);
 
   useEffect(() => {
     const handleSearch = async () => {
@@ -107,9 +106,8 @@ export default function EditVocabDeckScreen() {
       router.back();
     } catch (error) {
       console.error("Failed to save deck:", error);
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const handleAddVocab = async (vocab: VocabWord) => {
@@ -166,13 +164,17 @@ export default function EditVocabDeckScreen() {
         options={{
           title: t("decks.editDeck"),
           headerRight: () => (
-            <TouchableOpacity onPress={handleSave} disabled={saving}>
+            <Pressable
+              onPress={handleSave}
+              disabled={saving}
+              style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+            >
               <ThemedText
                 style={{ color: tintColor, opacity: saving ? 0.5 : 1 }}
               >
                 {t("common.save")}
               </ThemedText>
-            </TouchableOpacity>
+            </Pressable>
           ),
         }}
       />
@@ -225,12 +227,15 @@ export default function EditVocabDeckScreen() {
                       {entry.vocab?.meanings[0]}
                     </ThemedText>
                   </View>
-                  <TouchableOpacity
-                    style={styles.removeButton}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.removeButton,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={() => handleRemoveVocab(entry.expressionId)}
                   >
                     <Text style={styles.removeButtonText}>✕</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               ))}
             </View>
@@ -259,9 +264,12 @@ export default function EditVocabDeckScreen() {
           {searchResults.length > 0 ? (
             <View style={styles.vocabList}>
               {searchResults.map((vocab) => (
-                <TouchableOpacity
+                <Pressable
                   key={vocab.id}
-                  style={styles.vocabItem}
+                  style={({ pressed }) => [
+                    styles.vocabItem,
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={() => handleAddVocab(vocab)}
                 >
                   <View style={styles.vocabInfo}>
@@ -282,7 +290,7 @@ export default function EditVocabDeckScreen() {
                   >
                     <Text style={styles.addButtonText}>+</Text>
                   </View>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           ) : searchQuery.length > 0 ? (

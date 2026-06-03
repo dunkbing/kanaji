@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   Text,
   StyleSheet,
   ActivityIndicator,
@@ -104,11 +104,10 @@ export function Button({
   };
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={handlePress}
       disabled={disabled || loading}
-      activeOpacity={0.7}
-      style={[
+      style={({ pressed }) => [
         styles.button,
         sizeStyles[size],
         {
@@ -117,6 +116,7 @@ export function Button({
           borderWidth: variant === 'outline' ? 2 : 0,
         },
         style,
+        pressed && { opacity: 0.7 },
       ]}
     >
       {loading ? (
@@ -138,7 +138,7 @@ export function Button({
           {icon && iconPosition === 'right' && icon}
         </>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import { useState, useEffect } from "react";
+import { StyleSheet, View, Text, Pressable } from "react-native";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +20,7 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
+  getVocabById,
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
@@ -176,48 +177,46 @@ export default function VocabReadingPracticeScreen() {
 
   const currentItem = practiceData[currentIndex];
 
-  const loadPracticeData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let vocabList: VocabWord[];
-
-      if (vocabIds) {
-        const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-        const { getVocabById } = await import("@/db");
-        const loadedVocab: VocabWord[] = [];
-        for (const id of ids) {
-          const vocab = await getVocabById(id);
-          if (vocab) loadedVocab.push(vocab);
-        }
-        vocabList = loadedVocab;
-      } else if (jlptLevel) {
-        vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
-      } else {
-        vocabList = await getRandomVocab(20);
-      }
-
-      // Shuffle and prepare items
-      vocabList = vocabList.sort(() => Math.random() - 0.5);
-
-      const items: VocabPracticeItem[] = [];
-      for (const vocab of vocabList) {
-        const item = prepareVocabItem(vocab);
-        if (item) {
-          items.push(item);
-        }
-      }
-
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load vocab practice data:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [jlptLevel, vocabIds]);
-
   useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      try {
+        let vocabList: VocabWord[];
+
+        if (vocabIds) {
+          const ids = decodeURIComponent(vocabIds).split(",").map(Number);
+          const loadedVocab: VocabWord[] = [];
+          for (const id of ids) {
+            const vocab = await getVocabById(id);
+            if (vocab) loadedVocab.push(vocab);
+          }
+          vocabList = loadedVocab;
+        } else if (jlptLevel) {
+          vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
+        } else {
+          vocabList = await getRandomVocab(20);
+        }
+
+        // Shuffle and prepare items
+        vocabList = vocabList.sort(() => Math.random() - 0.5);
+
+        const items: VocabPracticeItem[] = [];
+        for (const vocab of vocabList) {
+          const item = prepareVocabItem(vocab);
+          if (item) {
+            items.push(item);
+          }
+        }
+
+        setPracticeData(items);
+      } catch (error) {
+        console.error("Failed to load vocab practice data:", error);
+      }
+      setLoading(false);
+    };
+
     loadPracticeData();
-  }, [loadPracticeData]);
+  }, [jlptLevel, vocabIds]);
 
   useEffect(() => {
     const loadCard = async () => {
@@ -424,7 +423,7 @@ export default function VocabReadingPracticeScreen() {
         <View style={[styles.wordContainer, { marginBottom: 8 + tabletSpacing }]}>
           <View style={styles.wordRow}>
             {currentItem.displaySegments.map((segment, idx) => (
-              <View key={idx} style={styles.segmentContainer}>
+              <View key={`${segment.text}-${idx}`} style={styles.segmentContainer}>
                 {/* Show circle indicator above target kanji, or furigana after answer */}
                 {segment.isTarget && !currentItem.isKanaOnly && (
                   <Text style={[styles.circleIndicator, { color: textColor }]}>
@@ -467,17 +466,21 @@ export default function VocabReadingPracticeScreen() {
 
         {/* Options Grid (2 columns, 4 rows) */}
         <View style={[styles.optionsGrid, { marginBottom: 16 + tabletSpacing }]}>
-          {currentItem.options.map((option, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.optionButton, getOptionStyle(option)]}
+          {currentItem.options.map((option) => (
+            <Pressable
+              key={option}
+              style={({ pressed }) => [
+                styles.optionButton,
+                getOptionStyle(option),
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => handleSelectAnswer(option)}
               disabled={!!selectedAnswer}
             >
               <Text style={[styles.optionText, getOptionTextStyle(option)]}>
                 {option}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ))}
         </View>
 
