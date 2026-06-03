@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -65,6 +66,14 @@ export default function ReadingPracticeScreen() {
   const borderColor = useThemeColor({}, "divider");
   const chipBgColor = useThemeColor({}, "chip");
   const sheetBgColor = useThemeColor({}, "sheetBackground");
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const sheetHeight = Math.round(windowHeight * 0.6);
+  // Leave room for the drag indicator + bottom safe-area inset so the
+  // scrollable content isn't clipped by the sheet's bottom edge.
+  const sheetContentHeight = sheetHeight - 64;
+  // matchContents sizes the host to its content, so give it an explicit
+  // width (full sheet width minus the host's 16pt side padding).
+  const sheetContentWidth = windowWidth - 32;
   const { tabletTopPadding, tabletSpacing } = useResponsive();
   const [wordsSheetOpen, setWordsSheetOpen] = useState(false);
   const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
@@ -454,15 +463,24 @@ export default function ReadingPracticeScreen() {
       <BottomSheet
         isPresented={wordsSheetOpen}
         onDismiss={() => setWordsSheetOpen(false)}
-        snapPoints={["half"]}
+        snapPoints={[{ height: sheetHeight }]}
         modifiers={
           Platform.OS === "ios"
             ? [presentationBackground(sheetBgColor)]
             : undefined
         }
       >
-        <RNHostView>
-          <View style={[styles.sheetContainer, { backgroundColor: sheetBgColor }]}>
+        <RNHostView matchContents>
+          <View
+            style={[
+              styles.sheetContainer,
+              {
+                width: sheetContentWidth,
+                height: sheetContentHeight,
+                backgroundColor: sheetBgColor,
+              },
+            ]}
+          >
             <View
               style={[styles.sheetHeader, { borderBottomColor: borderColor }]}
             >
@@ -476,7 +494,10 @@ export default function ReadingPracticeScreen() {
                 <ThemedText style={styles.sheetCloseText}>×</ThemedText>
               </TouchableOpacity>
             </View>
-            <ScrollView style={styles.sheetContent}>
+            <ScrollView
+              style={styles.sheetContent}
+              contentContainerStyle={styles.sheetScrollContent}
+            >
               {currentItem.words.map((word, index) => {
                 const reading =
                   word.reading ||
@@ -667,7 +688,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   sheetContainer: {
-    flex: 1,
+    overflow: "hidden",
   },
   sheetHeader: {
     flexDirection: "row",
@@ -688,6 +709,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 16,
     paddingTop: 16,
+  },
+  sheetScrollContent: {
+    paddingBottom: 48,
   },
   sheetWordItem: {
     paddingVertical: 12,
