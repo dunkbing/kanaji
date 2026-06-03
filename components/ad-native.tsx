@@ -43,11 +43,17 @@ export function AdNative({ variant = "default", style }: AdNativeProps) {
   const cardBgColor = useThemeColor({}, "cardBackground");
   const tintColor = useThemeColor({}, "tint");
 
-  useEffect(() => {
-    if (isPremium || !NATIVE_AD_UNIT_ID) return;
-
+  // Reset to the loading state when premium status flips (render-time adjust
+  // so we don't trigger an extra commit from a setState-in-effect).
+  const [prevIsPremium, setPrevIsPremium] = useState(isPremium);
+  if (isPremium !== prevIsPremium) {
+    setPrevIsPremium(isPremium);
     setLoading(true);
     setError(false);
+  }
+
+  useEffect(() => {
+    if (isPremium || !NATIVE_AD_UNIT_ID) return;
 
     NativeAd.createForAdRequest(NATIVE_AD_UNIT_ID)
       .then((ad) => {

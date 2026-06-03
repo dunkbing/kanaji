@@ -350,6 +350,13 @@ export function StrokeCanvas({
     }
   };
 
+  // The gesture's JS-thread callbacks (handleStart/handleUpdate/handleEnd) read
+  // mutable refs to accumulate the in-progress stroke. They run on gesture
+  // events via scheduleOnRN, never during render, but react-hooks/refs can't
+  // see past the worklet boundary and reports a false positive on the gesture
+  // builder. Refs are the correct tool here (cross-callback mutable state that
+  // must not trigger re-renders), so the rule is scoped off for this block.
+  /* eslint-disable react-hooks/refs */
   const panGesture = Gesture.Pan()
     .enabled(!disabled)
     .minDistance(0)
@@ -365,6 +372,7 @@ export function StrokeCanvas({
       "worklet";
       scheduleOnRN(handleEnd);
     });
+  /* eslint-enable react-hooks/refs */
 
   return (
     <GestureDetector gesture={panGesture}>

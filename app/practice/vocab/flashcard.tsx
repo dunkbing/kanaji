@@ -99,7 +99,7 @@ export default function VocabFlashcardScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [itemStartTime, setItemStartTime] = useState<number>(Date.now());
+  const [itemStartTime, setItemStartTime] = useState<number>(() => Date.now());
   const [repeatQueue, setRepeatQueue] = useState<FlashcardItem[]>([]);
 
   const currentItem = practiceData[currentIndex];

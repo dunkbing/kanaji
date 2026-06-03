@@ -125,8 +125,6 @@ export function PracticeSummary({
   const { t } = useTranslation();
   const colorScheme = useEffectiveColorScheme();
   const backgroundColor = useThemeColor({}, "background");
-  const textColor = useThemeColor({}, "text");
-  const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
   const mutedColor = useThemeColor({}, "muted");
   const router = useRouter();

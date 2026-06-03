@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { View, StyleSheet, Pressable, Modal } from "react-native";
 import Svg, { Path, G, Line, Circle } from "react-native-svg";
 import { useTranslation } from "react-i18next";
@@ -48,20 +48,22 @@ export function AnimatedStrokeDisplay({
   const [tipPosition, setTipPosition] = useState<Point | null>(null);
 
   const animationRef = useRef<number | null>(null);
-  const strokePointsRef = useRef<Point[][]>([]);
   const pauseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Pre-parse all strokes into points
-  useEffect(() => {
-    strokePointsRef.current = strokes.map((stroke) => {
-      const segments = parseSvgPath(stroke);
-      return interpolatePath(segments, 60); // More points for smoother animation
-    });
-  }, [strokes]);
+  // Pre-parse all strokes into points (derived from props, no effect needed)
+  const strokePointsList = useMemo(
+    () =>
+      strokes.map((stroke) => interpolatePath(parseSvgPath(stroke), 60)), // More points for smoother animation
+    [strokes],
+  );
 
-  // Reset when modal opens
-  useEffect(() => {
+  // Reset playback state during render when the modal opens/closes (the
+  // "adjust state when input changes" pattern, so there's no extra commit).
+  // Visuals are only cleared on open to avoid flashing during the close fade.
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
     if (visible) {
       setCompletedStrokes([]);
       setCurrentStrokeIndex(0);
@@ -70,10 +72,14 @@ export function AnimatedStrokeDisplay({
       setIsPlaying(true);
     } else {
       setIsPlaying(false);
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-        animationRef.current = null;
-      }
+    }
+  }
+
+  // Cancel any running animation frame when the modal is hidden.
+  useEffect(() => {
+    if (!visible && animationRef.current) {
+      cancelAnimationFrame(animationRef.current);
+      animationRef.current = null;
     }
   }, [visible]);
 
@@ -83,13 +89,17 @@ export function AnimatedStrokeDisplay({
       return;
     }
 
-    const strokePoints = strokePointsRef.current[currentStrokeIndex];
+    const strokePoints = strokePointsList[currentStrokeIndex];
     if (!strokePoints || strokePoints.length === 0) {
-      // Move to next stroke if current has no points
+      // Move to next stroke if current has no points. Defer into a frame so the
+      // advance happens as part of the animation timeline rather than as a
+      // synchronous cascade within the effect.
       if (currentStrokeIndex < strokes.length - 1) {
-        setCompletedStrokes((prev) => [...prev, strokes[currentStrokeIndex]]);
-        setCurrentStrokeIndex((prev) => prev + 1);
-        setCurrentProgress(0);
+        animationRef.current = requestAnimationFrame(() => {
+          setCompletedStrokes((prev) => [...prev, strokes[currentStrokeIndex]]);
+          setCurrentStrokeIndex((prev) => prev + 1);
+          setCurrentProgress(0);
+        });
       }
       return;
     }
@@ -157,7 +167,7 @@ export function AnimatedStrokeDisplay({
         restartTimeoutRef.current = null;
       }
     };
-  }, [isPlaying, visible, currentStrokeIndex, strokes]);
+  }, [isPlaying, visible, currentStrokeIndex, strokes, strokePointsList]);
 
   const handlePlayPause = () => {
     setIsPlaying(!isPlaying);
@@ -176,7 +186,7 @@ export function AnimatedStrokeDisplay({
   };
 
   // Get current animated path
-  const currentStrokePoints = strokePointsRef.current[currentStrokeIndex] || [];
+  const currentStrokePoints = strokePointsList[currentStrokeIndex] || [];
   const visiblePoints = currentStrokePoints.slice(0, currentProgress);
   const currentAnimatedPath =
     visiblePoints.length > 0 ? buildPathFromPoints(visiblePoints) : "";

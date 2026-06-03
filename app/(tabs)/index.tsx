@@ -271,7 +271,10 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
-    loadData();
+    const run = async () => {
+      await loadData();
+    };
+    run();
   }, [reviewsPerDay]);
 
   const onRefresh = async () => {

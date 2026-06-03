@@ -171,7 +171,7 @@ export default function VocabReadingPracticeScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [itemStartTime, setItemStartTime] = useState<number>(Date.now());
+  const [itemStartTime, setItemStartTime] = useState<number>(() => Date.now());
   const [mistakes, setMistakes] = useState(0);
   const [repeatQueue, setRepeatQueue] = useState<VocabPracticeItem[]>([]);
 

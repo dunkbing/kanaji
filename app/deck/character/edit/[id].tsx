@@ -66,6 +66,10 @@ export default function EditDeckScreen() {
 
   useEffect(() => {
     const handleSearch = async () => {
+      if (searchQuery.length === 0) {
+        setSearchResults([]);
+        return;
+      }
       try {
         const results = await searchCharacters(searchQuery, 30);
         // Filter out characters already in deck
@@ -77,11 +81,7 @@ export default function EditDeckScreen() {
         console.error("Search failed:", error);
       }
     };
-    if (searchQuery.length > 0) {
-      handleSearch();
-    } else {
-      setSearchResults([]);
-    }
+    handleSearch();
   }, [entries, searchQuery]);
 
   const handleSave = async () => {

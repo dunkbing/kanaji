@@ -79,6 +79,10 @@ export default function EditVocabDeckScreen() {
 
   useEffect(() => {
     const handleSearch = async () => {
+      if (searchQuery.length === 0) {
+        setSearchResults([]);
+        return;
+      }
       try {
         const results = await searchVocab(searchQuery, 30);
         // Filter out vocab already in deck
@@ -90,11 +94,7 @@ export default function EditVocabDeckScreen() {
         console.error("Search failed:", error);
       }
     };
-    if (searchQuery.length > 0) {
-      handleSearch();
-    } else {
-      setSearchResults([]);
-    }
+    handleSearch();
   }, [entries, searchQuery]);
 
   const handleSave = async () => {

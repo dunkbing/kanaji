@@ -143,7 +143,10 @@ export default function DiscoverScreen() {
   };
 
   useEffect(() => {
-    loadInitialWords();
+    const run = async () => {
+      await loadInitialWords();
+    };
+    run();
   }, []);
 
   if (loading) {

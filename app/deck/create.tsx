@@ -196,7 +196,12 @@ export default function CreateDeckScreen() {
     };
   }, []);
 
-  useEffect(() => {
+  // Reset selections during render when switching between character/vocab mode
+  // (the documented "adjust state when input changes" pattern — avoids the extra
+  // commit a setState-in-effect would cause).
+  const [prevIsVocabMode, setPrevIsVocabMode] = useState(isVocabMode);
+  if (isVocabMode !== prevIsVocabMode) {
+    setPrevIsVocabMode(isVocabMode);
     setAvailableCharacters([]);
     setAvailableVocab([]);
     setSelectedCharacters(new Set());
@@ -204,6 +209,10 @@ export default function CreateDeckScreen() {
     setSelectedCharacterCategory("empty");
     setSelectedVocabCategory("empty");
     setLoadingCharacters(false);
+  }
+
+  // Side-effect cleanup on mode switch (caches & pending work).
+  useEffect(() => {
     if (pendingImmediateRef.current !== undefined) {
       clearImmediate(pendingImmediateRef.current);
     }

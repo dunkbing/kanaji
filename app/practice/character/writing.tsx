@@ -36,6 +36,7 @@ import { Colors } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
+import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
@@ -109,6 +110,15 @@ export default function WritingPracticeScreen() {
   const [showSummary, setShowSummary] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
   const [sessionStartTime] = useState(() => Date.now());
+  const [sessionEndTime, setSessionEndTime] = useState(0);
+
+  // Snapshot the end time when the session completes so the summary's duration
+  // is fixed at completion rather than recomputed on every render.
+  const finishSession = () => {
+    setSessionEndTime(now());
+    setShowSummary(true);
+    void maybeRequestReview();
+  };
 
   // Track stroke accuracy for summary
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
@@ -227,20 +237,20 @@ export default function WritingPracticeScreen() {
     loadCard();
   }, [currentIndex, currentItem]);
 
-  // Initialize session item statuses when practice data first loads
+  // Initialize session item statuses once practice data has loaded. Computed
+  // during render (the "derive state from props" pattern) so it runs a single
+  // time without the extra commit a setState-in-effect would trigger.
   const [initialItemCount, setInitialItemCount] = useState(0);
-  useEffect(() => {
-    if (practiceData.length > 0 && initialItemCount === 0) {
-      const statusMap = new Map<string, FsrsCardStatus>();
-      for (const item of practiceData) {
-        if (!statusMap.has(item.character)) {
-          statusMap.set(item.character, "new");
-        }
+  if (practiceData.length > 0 && initialItemCount === 0) {
+    const statusMap = new Map<string, FsrsCardStatus>();
+    for (const item of practiceData) {
+      if (!statusMap.has(item.character)) {
+        statusMap.set(item.character, "new");
       }
-      setSessionItemStatuses(statusMap);
-      setInitialItemCount(statusMap.size);
     }
-  }, [practiceData, initialItemCount]);
+    setSessionItemStatuses(statusMap);
+    setInitialItemCount(statusMap.size);
+  }
 
   // Calculate SRS status counts from tracked statuses
   const srsStatusCounts = (() => {
@@ -295,7 +305,7 @@ export default function WritingPracticeScreen() {
         difficulty: params.difficulty,
         lapses: rating === "again" ? card.lapses + 1 : card.lapses,
         repeats: card.repeats + 1,
-        lastReview: Date.now(),
+        lastReview: now(),
         interval,
       };
 
@@ -310,11 +320,11 @@ export default function WritingPracticeScreen() {
       });
 
       // Save review history
-      const duration = Date.now() - characterStartTime;
+      const duration = now() - characterStartTime;
       await addReviewHistory({
         key: currentItem.character,
         practiceType: PRACTICE_TYPE_WRITING,
-        timestamp: Date.now(),
+        timestamp: now(),
         duration,
         grade: rating,
         mistakes,
@@ -364,7 +374,7 @@ export default function WritingPracticeScreen() {
           60 * 1000,
         ); // minimum 1 minute
 
-        const dueTime = Date.now() + delayMs;
+        const dueTime = now() + delayMs;
         setRepeatQueue((prev) => {
           const newQueue = [...prev, { item: currentItem, dueTime }];
           // Sort by due time (earliest first)
@@ -402,8 +412,7 @@ export default function WritingPracticeScreen() {
       }
 
       if (allMastered) {
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       }
       return;
     }
@@ -467,13 +476,11 @@ export default function WritingPracticeScreen() {
 
       // Only show summary if truly all items are mastered and no queued items
       if (currentItemMastered && allOthersMastered && !hasQueuedItems) {
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       } else if (!hasQueuedItems) {
         // No queued items but not all mastered - this shouldn't happen normally
         // but handle it gracefully by showing summary anyway
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       } else {
         // Items in queue (or being added), process them
         processFromQueue();
@@ -527,7 +534,7 @@ export default function WritingPracticeScreen() {
     return (
       <PracticeSummary
         results={sessionResults}
-        totalDuration={Date.now() - sessionStartTime}
+        totalDuration={sessionEndTime - sessionStartTime}
         onClose={() => router.back()}
       />
     );

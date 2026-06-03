@@ -9,6 +9,14 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
+// This component drives a TikTok-style pager entirely through react-native-
+// reanimated shared values, which are mutated via `.value =` inside gesture
+// worklets and sync effects — that is reanimated's intended API. The React
+// Compiler's react-hooks/immutability rule does not model worklets / shared
+// values and reports these mutations as false positives, so it is disabled for
+// this file. (There is no non-mutating alternative for shared values.)
+/* eslint-disable react-hooks/immutability */
+
 const TAB_BAR_HEIGHT = Platform.OS === "ios" ? 85 : 60;
 
 function getCardHeight() {
