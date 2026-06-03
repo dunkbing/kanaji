@@ -1,19 +1,11 @@
 import { useImperativeHandle, forwardRef, useState } from "react";
-import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { BottomSheet, RNHostView } from "@expo/ui";
-import { presentationBackground } from "@expo/ui/swift-ui/modifiers";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import { ThemedBottomSheet } from "@/components/ui/themed-bottom-sheet";
 import {
   getAllLetterDecks,
   getAllVocabDecks,
@@ -40,15 +32,6 @@ export const DeckPickerBottomSheet = forwardRef<
 >(function DeckPickerBottomSheet({ onAdded }, ref) {
   const { t } = useTranslation();
   const router = useRouter();
-  const sheetBgColor = useThemeColor({}, "sheetBackground");
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const sheetHeight = Math.round(windowHeight * 0.6);
-  // Leave room for the drag indicator + bottom safe-area inset so the
-  // scrollable content isn't clipped by the sheet's bottom edge.
-  const sheetContentHeight = sheetHeight - 64;
-  // matchContents sizes the host to its content, so give it an explicit
-  // width (full sheet width minus the host's 16pt side padding).
-  const sheetContentWidth = windowWidth - 32;
 
   const [isPresented, setIsPresented] = useState(false);
   const [deckType, setDeckType] = useState<DeckType>("letter");
@@ -115,72 +98,46 @@ export const DeckPickerBottomSheet = forwardRef<
     deckType === "letter" ? t("decks.emptyDeck") : t("decks.noVocabDecks");
 
   return (
-    <BottomSheet
+    <ThemedBottomSheet
       isPresented={isPresented}
       onDismiss={() => setIsPresented(false)}
-      snapPoints={[{ height: sheetHeight }]}
-      modifiers={
-        Platform.OS === "ios"
-          ? [presentationBackground(sheetBgColor)]
-          : undefined
-      }
     >
-      <RNHostView matchContents>
-        <View
-          style={[
-            styles.sheetContainer,
-            {
-              width: sheetContentWidth,
-              height: sheetContentHeight,
-              backgroundColor: sheetBgColor,
-            },
-          ]}
-        >
-          <View style={styles.sheetHeader}>
-            <ThemedText style={styles.sheetTitle}>
-              {t("kanji.addToDeck")}
-            </ThemedText>
+      <View style={styles.sheetHeader}>
+        <ThemedText style={styles.sheetTitle}>{t("kanji.addToDeck")}</ThemedText>
+      </View>
+      <ScrollView
+        style={styles.sheetScroll}
+        contentContainerStyle={styles.sheetContent}
+      >
+        {decks.length === 0 ? (
+          <View style={styles.emptyDecks}>
+            <ThemedText style={styles.emptyDecksText}>{emptyMessage}</ThemedText>
+            <Button
+              title={t("decks.createDeck")}
+              onPress={handleCreateDeck}
+              variant="outline"
+              size="small"
+              style={{ marginTop: 12 }}
+            />
           </View>
-          <ScrollView
-            style={styles.sheetScroll}
-            contentContainerStyle={styles.sheetContent}
-          >
-            {decks.length === 0 ? (
-              <View style={styles.emptyDecks}>
-                <ThemedText style={styles.emptyDecksText}>
-                  {emptyMessage}
-                </ThemedText>
-                <Button
-                  title={t("decks.createDeck")}
-                  onPress={handleCreateDeck}
-                  variant="outline"
-                  size="small"
-                  style={{ marginTop: 12 }}
-                />
-              </View>
-            ) : (
-              decks.map((deck) => (
-                <Button
-                  key={deck.id}
-                  title={deck.name}
-                  onPress={() => handleDeckSelect(deck.id)}
-                  variant="ghost"
-                  size="medium"
-                  style={styles.deckButton}
-                />
-              ))
-            )}
-          </ScrollView>
-        </View>
-      </RNHostView>
-    </BottomSheet>
+        ) : (
+          decks.map((deck) => (
+            <Button
+              key={deck.id}
+              title={deck.name}
+              onPress={() => handleDeckSelect(deck.id)}
+              variant="ghost"
+              size="medium"
+              style={styles.deckButton}
+            />
+          ))
+        )}
+      </ScrollView>
+    </ThemedBottomSheet>
   );
 });
 
 const styles = StyleSheet.create({
-  sheetContainer: {
-    overflow: "hidden",
-  },
   sheetScroll: {
     flex: 1,
   },
