@@ -35,6 +35,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const placeholderColor = useThemeColor({}, "placeholder");
   const cardBgColor = useThemeColor({}, "cardBackground");
 
   const [title, setTitle] = useState("");
@@ -151,7 +152,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               value={title}
               onChangeText={setTitle}
               placeholder={t("bugReport.issueTitlePlaceholder")}
-              placeholderTextColor="#999"
+              placeholderTextColor={placeholderColor}
               autoFocus
             />
           </View>
@@ -169,7 +170,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               value={description}
               onChangeText={setDescription}
               placeholder={t("bugReport.descriptionPlaceholder")}
-              placeholderTextColor="#999"
+              placeholderTextColor={placeholderColor}
               multiline
               numberOfLines={6}
               textAlignVertical="top"

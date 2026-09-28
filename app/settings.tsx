@@ -38,6 +38,7 @@ import {
   formatTime,
 } from "@/lib/notifications";
 import { requestReview } from "@/lib/store-review";
+import { HairlineColor } from "@/constants/theme";
 
 function SettingRow({
   label,
@@ -469,8 +470,7 @@ export default function SettingsScreen() {
                   style={[
                     styles.pickerModalHeader,
                     {
-                      borderBottomColor:
-                        colorScheme === "dark" ? "#3A3A3C" : "#E5E7EB",
+                      borderBottomColor: HairlineColor,
                     },
                   ]}
                 >
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   settingLabel: {
     paddingBottom: 10,
@@ -760,7 +760,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   linkContent: {
     flexDirection: "row",
@@ -806,7 +806,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   pickerModalButton: {
     fontSize: 17,

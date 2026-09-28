@@ -34,11 +34,14 @@ export function ThemedBottomSheet({
   const sheetRef = useRef<ModalBottomSheetRef>(null);
   const [mount, setMount] = useState(isPresented);
 
+  // Mount immediately on present (state adjusted during render, not in an effect)
+  if (isPresented && !mount) {
+    setMount(true);
+  }
+
+  // Unmount only after the hide animation finishes
   useEffect(() => {
-    if (isPresented) {
-      setMount(true);
-      return;
-    }
+    if (isPresented) return;
     let cancelled = false;
     sheetRef.current?.hide().then(() => {
       if (!cancelled) setMount(false);

@@ -39,6 +39,7 @@ import {
   type DecompositionNode,
 } from "@/db";
 import type { Kanji } from "@/types";
+import { HairlineColor } from "@/constants/theme";
 
 interface KanjiDetailData extends Kanji {
   strokes: string[];
@@ -499,7 +500,7 @@ const styles = StyleSheet.create({
   wordItem: {
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   wordHeader: {
     flexDirection: "row",

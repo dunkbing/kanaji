@@ -1,5 +1,5 @@
 import { StyleSheet, View, Pressable, Animated } from "react-native";
-import { Route, usePathname, useRouter } from "expo-router";
+import { type Href, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
@@ -62,10 +62,7 @@ export function Sidebar({ width }: SidebarProps) {
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
-  const borderColor = useThemeColor(
-    { light: "#E5E7EB", dark: "#374151" },
-    "background",
-  );
+  const borderColor = useThemeColor({}, "divider");
 
   useEffect(() => {
     if (isCollapsed) {
@@ -105,7 +102,7 @@ export function Sidebar({ width }: SidebarProps) {
   };
 
   const handlePress = (item: NavItem) => {
-    router.push(item.path as Route);
+    router.push(item.path as Href);
   };
 
   const toggleSidebar = () => {

@@ -32,6 +32,7 @@ import {
   getVocabByClassification,
 } from "@/db";
 import type { VocabWord } from "@/db/repositories/vocabRepository";
+import { HairlineColor } from "@/constants/theme";
 
 type CharacterCategory =
   | "empty"
@@ -155,6 +156,7 @@ export default function CreateDeckScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const placeholderColor = useThemeColor({}, "placeholder");
   const textColor = useThemeColor({}, "text");
   const inputBgColor = useThemeColor({}, "inputBackground");
   const cardBgColor = useThemeColor({}, "card");
@@ -504,7 +506,7 @@ export default function CreateDeckScreen() {
             value={deckName}
             onChangeText={setDeckName}
             placeholder={t("decks.deckName")}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={placeholderColor}
             autoFocus
           />
         </View>
@@ -819,7 +821,7 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: HairlineColor,
   },
   section: {
     marginBottom: 24,

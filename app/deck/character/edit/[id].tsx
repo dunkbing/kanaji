@@ -31,6 +31,7 @@ export default function EditDeckScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const placeholderColor = useThemeColor({}, "placeholder");
   const textColor = useThemeColor({}, "text");
   const inputBgColor = useThemeColor({}, "inputBackground");
 
@@ -171,7 +172,7 @@ export default function EditDeckScreen() {
             value={deckName}
             onChangeText={setDeckName}
             placeholder={t("decks.deckName")}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={placeholderColor}
           />
         </View>
 
@@ -233,7 +234,7 @@ export default function EditDeckScreen() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search kanji by meaning or reading..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={placeholderColor}
           />
 
           {searchResults.length > 0 ? (

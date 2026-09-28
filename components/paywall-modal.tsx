@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-theme-color";
 import { usePurchaseStore } from "@/store";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { HairlineColor } from "@/constants/theme";
 
 interface FeatureItemProps {
   icon: string;
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: HairlineColor,
   },
   titleContainer: {
     alignItems: "center",

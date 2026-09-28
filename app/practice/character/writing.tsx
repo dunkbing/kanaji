@@ -24,7 +24,7 @@ import {
   SrsRatingButtons,
   ThemedBottomSheet,
 } from "@/components/ui";
-import { Colors } from "@/constants/theme";
+import { Colors, HairlineColor } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
@@ -876,7 +876,7 @@ const styles = StyleSheet.create({
     gap: 32,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: HairlineColor,
   },
   statItem: {
     flexDirection: "row",
@@ -916,7 +916,7 @@ const styles = StyleSheet.create({
   wordItem: {
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   wordRow: {
     flexDirection: "row",

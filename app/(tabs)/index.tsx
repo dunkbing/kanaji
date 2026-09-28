@@ -275,6 +275,9 @@ export default function HomeScreen() {
       await loadData();
     };
     run();
+    // ponytail: loadData is recreated every render; only reviewsPerDay should trigger a reload.
+    // Memoizing it would cascade into buildQuickCram/buildTodayPlan for no behavior change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewsPerDay]);
 
   const onRefresh = async () => {

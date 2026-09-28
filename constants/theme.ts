@@ -60,14 +60,14 @@ const darkColors = {
   onErrorContainer: "#FFFFFF",
   background: "#1A1A1A", // Very dark gray - night sky
   onBackground: "#F5F5DC", // Beige - moonlight
-  surface: "#1A1A1A", // Very dark gray
+  surface: "#242120", // Warm charcoal, one step above background
   onSurface: "#F5F5DC", // Beige
   surfaceVariant: "#2D2D2D", // Dark gray - stone color
   onSurfaceVariant: "#DEB887", // Burlywood
   outline: "#8B7355", // Tan
   outlineVariant: "#5A4A3A", // Darker tan
   link: "#4A9EFF", // Light blue
-  success: "#90EE90", // Light green
+  success: "#7FB88A", // Soft green (less neon)
   pending: "#DEB887", // Burlywood
   due: "#FFD700", // Gold
   new: "#4A9EFF", // Light blue
@@ -97,15 +97,16 @@ export const Colors = {
     srsDue: lightColors.due,
     srsMastered: lightColors.success,
     // UI element colors
-    cardBackground: "#F3F4F6",
-    inputBackground: "#F3F4F6",
-    sheetBackground: "#FFFFFF",
-    sheetHandle: "#D1D5DB",
-    divider: "#E5E7EB",
-    grid: "#E0E0E0",
-    muted: "#6B7280",
-    placeholder: "#9CA3AF",
-    chip: "#E5E7EB",
+    // Warm neutrals to match the cream background (not cool Tailwind grays)
+    cardBackground: lightColors.surfaceVariant,
+    inputBackground: lightColors.surfaceVariant,
+    sheetBackground: lightColors.surface,
+    sheetHandle: lightColors.outline,
+    divider: lightColors.outlineVariant,
+    grid: lightColors.outlineVariant,
+    muted: "#78716C",
+    placeholder: "#A8A29E",
+    chip: lightColors.outlineVariant,
   },
   dark: {
     text: darkColors.onSurface,
@@ -130,15 +131,16 @@ export const Colors = {
     srsDue: darkColors.due,
     srsMastered: darkColors.success,
     // UI element colors
-    cardBackground: "#1F2937",
-    inputBackground: "#1F2937",
-    sheetBackground: "#1F2937",
-    sheetHandle: "#4B5563",
-    divider: "#374151",
-    grid: "#333333",
-    muted: "#9CA3AF",
-    placeholder: "#6B7280",
-    chip: "#374151",
+    // Warm dark neutrals, lifted above the background so cards read as layers
+    cardBackground: "#262321",
+    inputBackground: "#2A2724",
+    sheetBackground: "#242120",
+    sheetHandle: "#57504A",
+    divider: "#3A3531",
+    grid: "#33302C",
+    muted: "#A8A29E",
+    placeholder: "#78716C",
+    chip: "#3A3531",
   },
 };
 
@@ -163,3 +165,7 @@ export const Fonts = Platform.select({
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });
+
+// Hairline border that reads on both light and dark backgrounds.
+// Use in static StyleSheets where the `divider` theme token isn't reachable.
+export const HairlineColor = "rgba(128, 120, 110, 0.22)";

@@ -1,5 +1,5 @@
 import { Share } from "react-native";
-import { File, Paths } from "expo-file-system/next";
+import { File, Paths } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { getUserDatabase } from "@/db/database";

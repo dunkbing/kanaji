@@ -17,7 +17,7 @@ import {
 } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Button, SrsRatingButtons } from "@/components/ui";
-import { Colors } from "@/constants/theme";
+import { Colors, HairlineColor } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    borderColor: "#E5E7EB",
+    borderColor: HairlineColor,
     borderRadius: 8,
   },
   noStrokesChar: {
@@ -893,7 +893,7 @@ const styles = StyleSheet.create({
     gap: 32,
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: HairlineColor,
   },
   statItem: {
     flexDirection: "row",

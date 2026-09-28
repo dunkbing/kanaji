@@ -13,6 +13,7 @@ import {
   addVocabDeckEntry,
 } from "@/db";
 import type { LetterDeck, VocabDeck } from "@/types";
+import { HairlineColor } from "@/constants/theme";
 
 export type DeckType = "letter" | "vocab";
 
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   sheetTitle: {
     fontSize: 18,

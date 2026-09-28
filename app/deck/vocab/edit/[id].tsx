@@ -36,6 +36,7 @@ export default function EditVocabDeckScreen() {
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const placeholderColor = useThemeColor({}, "placeholder");
   const textColor = useThemeColor({}, "text");
   const inputBgColor = useThemeColor({}, "inputBackground");
 
@@ -195,7 +196,7 @@ export default function EditVocabDeckScreen() {
             value={deckName}
             onChangeText={setDeckName}
             placeholder={t("decks.deckName")}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={placeholderColor}
           />
         </View>
 
@@ -258,7 +259,7 @@ export default function EditVocabDeckScreen() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder={t("search.placeholder")}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={placeholderColor}
           />
 
           {searchResults.length > 0 ? (

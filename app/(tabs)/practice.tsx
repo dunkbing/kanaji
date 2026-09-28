@@ -7,7 +7,7 @@ import {
   Pressable,
   RefreshControl,
 } from "react-native";
-import { Route, useFocusEffect, useRouter } from "expo-router";
+import { type Href, useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle } from "react-native-svg";
 
@@ -384,7 +384,7 @@ export default function PracticeScreen() {
       router.push(
         `${practiceRoute}?deckId=${deckId}&vocabIds=${encodeURIComponent(
           filteredIds.join(","),
-        )}` as Route,
+        )}` as Href,
       );
     } catch (error) {
       console.error("Failed to start vocab practice:", error);
