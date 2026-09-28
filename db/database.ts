@@ -2,6 +2,7 @@ import * as SQLite from "expo-sqlite";
 import { File, Paths } from "expo-file-system";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { USER_DATA_SCHEMA } from "./schema";
+import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
 const DB_SCHEMA_VERSION = 7; // v7: Added hanviet column to kanji_data
@@ -14,7 +15,8 @@ let appDataDb: SQLite.SQLiteDatabase | null = null;
 
 // App data database name
 const APP_DATA_DB_NAME = "kanaji_data.db";
-const USER_DATA_DB_NAME = "kanaji_user.db";
+// Demo mode (dev only) uses its own DB so store captures never touch real data
+const USER_DATA_DB_NAME = DEMO_MODE ? "kanaji_demo.db" : "kanaji_user.db";
 
 // Basic hiragana characters
 export const BASIC_HIRAGANA = [

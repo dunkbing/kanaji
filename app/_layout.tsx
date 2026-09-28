@@ -22,6 +22,8 @@ import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { performFullSync } from "@/lib/icloud-sync";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
+import { DEMO_MODE } from "@/lib/demo";
+import { seedDemoData } from "@/lib/demo-seed";
 
 if (!__DEV__) {
   vexo(process.env.EXPO_PUBLIC_VEXO_TOKEN ?? "");
@@ -87,6 +89,16 @@ export default function RootLayout() {
         // databases
         await Promise.all([initUserDatabase(), initAppDataDatabase()]);
 
+        if (DEMO_MODE) {
+          // Store captures: seeded learner data, premium (no ads/paywall), no
+          // network services. Dev builds only (see lib/demo.ts).
+          await seedDemoData();
+          usePurchaseStore.setState({ isPremium: true, isInitialized: true });
+          setInitialized(true);
+          setIsReady(true);
+          return;
+        }
+
         // Seed default decks with characters (after both DBs are ready)
         void seedDefaultDecks();
 
@@ -138,7 +150,7 @@ export default function RootLayout() {
 
   // Sync when app comes to foreground
   useEffect(() => {
-    if (Platform.OS !== "ios" || !iCloudSyncEnabled) {
+    if (Platform.OS !== "ios" || !iCloudSyncEnabled || DEMO_MODE) {
       return;
     }
 
@@ -168,6 +180,7 @@ export default function RootLayout() {
           <ThemeProvider value={navigationTheme}>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="demo" options={{ headerShown: false, animation: "none" }} />
               <Stack.Screen
                 name="kanji/[character]"
                 options={{

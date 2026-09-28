@@ -1,4 +1,5 @@
 import { getUserDatabase } from "../database";
+import { countStreak } from "@/lib/time";
 import type {
   FsrsCard,
   FsrsCardStatus,
@@ -256,31 +257,10 @@ export const getReviewStreak = async (): Promise<number> => {
      ORDER BY day DESC`,
   );
 
-  if (results.length === 0) return 0;
-
-  let streak = 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  for (let i = 0; i < results.length; i++) {
-    const reviewDate = new Date(results[i].day);
-    const expectedDate = new Date(today);
-    expectedDate.setDate(expectedDate.getDate() - i);
-
-    if (reviewDate.getTime() === expectedDate.getTime()) {
-      streak++;
-    } else if (
-      i === 0 &&
-      reviewDate.getTime() === expectedDate.getTime() - 86400000
-    ) {
-      // Allow for yesterday if no review today yet
-      streak++;
-    } else {
-      break;
-    }
-  }
-
-  return streak;
+  return countStreak(
+    results.map((r) => r.day),
+    new Date(),
+  );
 };
 
 export const getTotalReviewCount = async (): Promise<number> => {

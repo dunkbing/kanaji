@@ -10,7 +10,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
 import { StrokeCanvas, type StrokeCanvasRef } from "./stroke-canvas";
-import { DEMO_AUTO_DRAW } from "@/lib/demo";
+import { DEMO_AUTO_DRAW, DEMO_MODE, demoState } from "@/lib/demo";
 import { AnimatedStrokeDisplay } from "./animated-stroke-display";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui";
@@ -78,7 +78,7 @@ export const StrokeEvaluator = forwardRef<
 
   // Show hint based on hintMode
   useEffect(() => {
-    if (hintMode === "always" && !isComplete) {
+    if ((hintMode === "always" || (DEMO_MODE && demoState.alwaysHint)) && !isComplete) {
       setShowHint(true);
     } else if (hintMode === "never") {
       setShowHint(false);
@@ -105,6 +105,7 @@ export const StrokeEvaluator = forwardRef<
   // Demo mode: draw the current stroke automatically (store video footage)
   useEffect(() => {
     if (!DEMO_AUTO_DRAW || isComplete || disabled) return;
+    if (currentStrokeIndex >= demoState.autoDrawStrokes) return;
     const stroke = strokes[currentStrokeIndex];
     const timer = setTimeout(() => {
       canvasRef.current?.simulateStroke(stroke, 550);

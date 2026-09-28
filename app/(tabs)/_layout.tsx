@@ -1,4 +1,5 @@
-import { Tabs, Slot } from "expo-router";
+import { Tabs, Slot, type Href, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useTranslation } from "react-i18next";
 import { Platform, View, StyleSheet } from "react-native";
@@ -9,8 +10,17 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Sidebar } from "@/components/navigation/sidebar";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
+import { getDemoLaunchPath } from "@/lib/demo";
 
 export default function TabLayout() {
+  const router = useRouter();
+
+  // Demo mode (dev only): jump to the screen named in the launch argument
+  useEffect(() => {
+    const path = getDemoLaunchPath();
+    if (path) router.replace(path as Href);
+  }, [router]);
+
   const { t } = useTranslation();
   const { isTablet, sidebarWidth, tabletTopPadding } = useResponsive();
   const tintColor = useThemeColor({}, "tint");
