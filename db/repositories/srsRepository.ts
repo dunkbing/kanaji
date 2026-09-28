@@ -104,7 +104,6 @@ export const getDueCards = async (
   practiceType: number,
 ): Promise<FsrsCard[]> => {
   const db = await getUserDatabase();
-  const now = Date.now();
 
   const results = await db.getAllAsync<{
     key: string;
@@ -121,7 +120,7 @@ export const getDueCards = async (
      WHERE practice_type = ?
      AND (status IN (1, 3) OR (status = 2 AND last_review + (interval * 86400000) <= ?))
      ORDER BY last_review ASC`,
-    [practiceType, now],
+    [practiceType, endOfToday()],
   );
 
   return results.map((r) => ({
@@ -465,167 +464,115 @@ export interface CharacterSrsStatus {
   status: SrsDisplayStatus;
 }
 
-export const getCharactersSrsStatus = async (
-  characters: string[],
+interface CardRow {
+  key: string;
+  status: number;
+  last_review: number | null;
+  interval: number;
+}
+
+/**
+ * Cards due any time today count as due now, so a card scheduled for 3pm
+ * shows up in the morning session instead of forcing a second session.
+ */
+const endOfToday = (): number => {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
+};
+
+const dueAt = (row: CardRow): number =>
+  (row.last_review ?? 0) + row.interval * 86400000;
+
+const classifyCard = (
+  row: CardRow | undefined,
+  cutoff: number,
+): SrsDisplayStatus => {
+  switch (row?.status) {
+    case 1: // learning
+    case 3: // relearning
+      return "learning";
+    case 2: // review
+      return row.last_review && dueAt(row) <= cutoff ? "due" : "mastered";
+    default:
+      return "new";
+  }
+};
+
+const getCardRows = async (
+  keys: string[],
   practiceType: number,
-): Promise<Map<string, SrsDisplayStatus>> => {
-  if (characters.length === 0) return new Map();
-
+): Promise<Map<string, CardRow>> => {
+  if (keys.length === 0) return new Map();
   const db = await getUserDatabase();
-  const now = Date.now();
-  const placeholders = characters.map(() => "?").join(",");
-
-  const results = await db.getAllAsync<{
-    key: string;
-    status: number;
-    last_review: number | null;
-    interval: number;
-  }>(
+  const placeholders = keys.map(() => "?").join(",");
+  const rows = await db.getAllAsync<CardRow>(
     `SELECT key, status, last_review, interval FROM fsrs_card
      WHERE key IN (${placeholders}) AND practice_type = ?`,
-    [...characters, practiceType],
+    [...keys, practiceType],
   );
-
-  const statusMap = new Map<string, SrsDisplayStatus>();
-
-  // First, mark all characters as 'new' by default
-  for (const char of characters) {
-    statusMap.set(char, "new");
-  }
-
-  // Update with actual status from database
-  for (const row of results) {
-    let displayStatus: SrsDisplayStatus;
-
-    switch (row.status) {
-      case 0: // new
-        displayStatus = "new";
-        break;
-      case 1: // learning
-      case 3: // relearning
-        displayStatus = "learning";
-        break;
-      case 2: // review
-        // Check if due for review
-        if (
-          row.last_review &&
-          row.last_review + row.interval * 86400000 <= now
-        ) {
-          displayStatus = "due";
-        } else {
-          displayStatus = "mastered";
-        }
-        break;
-      default:
-        displayStatus = "new";
-    }
-
-    statusMap.set(row.key, displayStatus);
-  }
-
-  return statusMap;
+  return new Map(rows.map((r) => [r.key, r]));
 };
+
+const getKeysSrsStatus = async (
+  keys: string[],
+  practiceType: number,
+): Promise<Map<string, SrsDisplayStatus>> => {
+  const rows = await getCardRows(keys, practiceType);
+  const cutoff = endOfToday();
+  return new Map(keys.map((k) => [k, classifyCard(rows.get(k), cutoff)]));
+};
+
+export const getCharactersSrsStatus = getKeysSrsStatus;
 
 // Get deck-specific SRS stats
 export interface DeckSrsStats {
   total: number;
   mastered: number;
-  due: number;
+  due: number; // includes learning/relearning
   newCount: number;
   lastReview: number | null;
 }
+
+const getKeysSrsStats = async (
+  keys: string[],
+  practiceType: number,
+): Promise<DeckSrsStats> => {
+  const rows = await getCardRows(keys, practiceType);
+  const cutoff = endOfToday();
+  const stats: DeckSrsStats = {
+    total: keys.length,
+    mastered: 0,
+    due: 0,
+    newCount: 0,
+    lastReview: null,
+  };
+  for (const key of keys) {
+    const row = rows.get(key);
+    const status = classifyCard(row, cutoff);
+    if (status === "new") stats.newCount++;
+    else if (status === "mastered") stats.mastered++;
+    else stats.due++;
+    if (row?.last_review && row.last_review > (stats.lastReview ?? 0)) {
+      stats.lastReview = row.last_review;
+    }
+  }
+  return stats;
+};
 
 export const getDeckSrsStats = async (
   deckId: number,
   practiceType: number,
 ): Promise<DeckSrsStats> => {
   const db = await getUserDatabase();
-  const now = Date.now();
-
-  // Get all characters in the deck
-  const deckEntries = await db.getAllAsync<{ character: string }>(
+  const entries = await db.getAllAsync<{ character: string }>(
     `SELECT character FROM letter_deck_entry WHERE deck_id = ?`,
     [deckId],
   );
-
-  if (deckEntries.length === 0) {
-    return { total: 0, mastered: 0, due: 0, newCount: 0, lastReview: null };
-  }
-
-  const characters = deckEntries.map((e) => e.character);
-  const placeholders = characters.map(() => "?").join(",");
-
-  // Get SRS cards for these characters
-  const results = await db.getAllAsync<{
-    key: string;
-    status: number;
-    last_review: number | null;
-    interval: number;
-  }>(
-    `SELECT key, status, last_review, interval FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ?`,
-    [...characters, practiceType],
+  return getKeysSrsStats(
+    entries.map((e) => e.character),
+    practiceType,
   );
-
-  // Create a map for quick lookup
-  const cardMap = new Map<
-    string,
-    { status: number; lastReview: number | null; interval: number }
-  >();
-  let latestReview: number | null = null;
-
-  for (const row of results) {
-    cardMap.set(row.key, {
-      status: row.status,
-      lastReview: row.last_review,
-      interval: row.interval,
-    });
-    if (row.last_review && (!latestReview || row.last_review > latestReview)) {
-      latestReview = row.last_review;
-    }
-  }
-
-  let mastered = 0;
-  let due = 0;
-  let newCount = 0;
-
-  for (const char of characters) {
-    const card = cardMap.get(char);
-    if (!card) {
-      // No SRS card = new
-      newCount++;
-    } else {
-      switch (card.status) {
-        case 0: // new
-          newCount++;
-          break;
-        case 1: // learning
-        case 3: // relearning
-          due++;
-          break;
-        case 2: // review
-          if (
-            card.lastReview &&
-            card.lastReview + card.interval * 86400000 <= now
-          ) {
-            due++;
-          } else {
-            mastered++;
-          }
-          break;
-        default:
-          newCount++;
-      }
-    }
-  }
-
-  return {
-    total: characters.length,
-    mastered,
-    due,
-    newCount,
-    lastReview: latestReview,
-  };
 };
 
 // Get vocab deck SRS stats
@@ -634,92 +581,49 @@ export const getVocabDeckSrsStats = async (
   practiceType: number,
 ): Promise<DeckSrsStats> => {
   const db = await getUserDatabase();
-  const now = Date.now();
-
-  // Get all expression IDs in the deck
-  const deckEntries = await db.getAllAsync<{ expression_id: number }>(
+  const entries = await db.getAllAsync<{ expression_id: number }>(
     `SELECT expression_id FROM vocab_deck_entry WHERE deck_id = ?`,
     [deckId],
   );
-
-  if (deckEntries.length === 0) {
-    return { total: 0, mastered: 0, due: 0, newCount: 0, lastReview: null };
-  }
-
-  const vocabKeys = deckEntries.map((e) => `vocab_${e.expression_id}`);
-  const placeholders = vocabKeys.map(() => "?").join(",");
-
-  // Get SRS cards for these vocab items
-  const results = await db.getAllAsync<{
-    key: string;
-    status: number;
-    last_review: number | null;
-    interval: number;
-  }>(
-    `SELECT key, status, last_review, interval FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ?`,
-    [...vocabKeys, practiceType],
+  return getKeysSrsStats(
+    entries.map((e) => `vocab_${e.expression_id}`),
+    practiceType,
   );
+};
 
-  // Create a map for quick lookup
-  const cardMap = new Map<
-    string,
-    { status: number; lastReview: number | null; interval: number }
-  >();
-  let latestReview: number | null = null;
+/**
+ * Pick which cards to practice for a status filter, in the order they should
+ * be studied, capped at `limit`:
+ * - "due": learning cards first, then reviews most overdue relative to their
+ *   interval (the ones most likely forgotten)
+ * - "new" / "mastered" / "all": deck order
+ */
+export const getPracticeQueue = async (
+  keys: string[],
+  practiceType: number,
+  status: SrsDisplayStatus | "all",
+  limit: number = Infinity,
+): Promise<string[]> => {
+  if (status === "all") return keys.slice(0, limit);
 
-  for (const row of results) {
-    cardMap.set(row.key, {
-      status: row.status,
-      lastReview: row.last_review,
-      interval: row.interval,
-    });
-    if (row.last_review && (!latestReview || row.last_review > latestReview)) {
-      latestReview = row.last_review;
-    }
+  const rows = await getCardRows(keys, practiceType);
+  const cutoff = endOfToday();
+  const now = Date.now();
+  const matching = keys.filter((k) => {
+    const s = classifyCard(rows.get(k), cutoff);
+    return status === "due" ? s === "due" || s === "learning" : s === status;
+  });
+
+  if (status === "due") {
+    // Learning cards have overdueness Infinity so they sort first
+    const overdueness = (k: string) => {
+      const row = rows.get(k);
+      if (!row || row.status !== 2) return Infinity;
+      return (now - (row.last_review ?? 0)) / Math.max(row.interval, 1);
+    };
+    matching.sort((a, b) => overdueness(b) - overdueness(a));
   }
-
-  let mastered = 0;
-  let due = 0;
-  let newCount = 0;
-
-  for (const key of vocabKeys) {
-    const card = cardMap.get(key);
-    if (!card) {
-      // No SRS card = new
-      newCount++;
-    } else {
-      switch (card.status) {
-        case 0: // new
-          newCount++;
-          break;
-        case 1: // learning
-        case 3: // relearning
-          due++;
-          break;
-        case 2: // review
-          if (
-            card.lastReview &&
-            card.lastReview + card.interval * 86400000 <= now
-          ) {
-            due++;
-          } else {
-            mastered++;
-          }
-          break;
-        default:
-          newCount++;
-      }
-    }
-  }
-
-  return {
-    total: deckEntries.length,
-    mastered,
-    due,
-    newCount,
-    lastReview: latestReview,
-  };
+  return matching.slice(0, limit);
 };
 
 // Daily limits tracking
@@ -841,65 +745,11 @@ export const getVocabSrsStatus = async (
   expressionIds: number[],
   practiceType: number,
 ): Promise<Map<number, SrsDisplayStatus>> => {
-  if (expressionIds.length === 0) return new Map();
-
-  const db = await getUserDatabase();
-  const now = Date.now();
-  const vocabKeys = expressionIds.map((id) => `vocab_${id}`);
-  const placeholders = vocabKeys.map(() => "?").join(",");
-
-  const results = await db.getAllAsync<{
-    key: string;
-    status: number;
-    last_review: number | null;
-    interval: number;
-  }>(
-    `SELECT key, status, last_review, interval FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ?`,
-    [...vocabKeys, practiceType],
+  const statuses = await getKeysSrsStatus(
+    expressionIds.map((id) => `vocab_${id}`),
+    practiceType,
   );
-
-  const statusMap = new Map<number, SrsDisplayStatus>();
-
-  // First, mark all as 'new' by default
-  for (const id of expressionIds) {
-    statusMap.set(id, "new");
-  }
-
-  // Update with actual status from database
-  for (const row of results) {
-    // Extract expression ID from key (vocab_123 -> 123)
-    const idMatch = row.key.match(/^vocab_(\d+)$/);
-    if (!idMatch) continue;
-    const expressionId = parseInt(idMatch[1], 10);
-
-    let displayStatus: SrsDisplayStatus;
-
-    switch (row.status) {
-      case 0: // new
-        displayStatus = "new";
-        break;
-      case 1: // learning
-      case 3: // relearning
-        displayStatus = "learning";
-        break;
-      case 2: // review
-        // Check if due for review
-        if (
-          row.last_review &&
-          row.last_review + row.interval * 86400000 <= now
-        ) {
-          displayStatus = "due";
-        } else {
-          displayStatus = "mastered";
-        }
-        break;
-      default:
-        displayStatus = "new";
-    }
-
-    statusMap.set(expressionId, displayStatus);
-  }
-
-  return statusMap;
+  return new Map(
+    expressionIds.map((id) => [id, statuses.get(`vocab_${id}`) ?? "new"]),
+  );
 };

@@ -276,20 +276,10 @@ export default function VocabWritingPracticeScreen() {
 
     try {
       // Calculate new card parameters based on rating
-      const params = fsrs.updateParams(card, rating);
-      const interval = fsrs.nextInterval(params);
-
-      // Create updated card
       const updatedCard: FsrsCard = {
+        ...fsrs.schedule(card, rating, now()),
         key: `vocab_${currentItem.vocab.id}`,
         practiceType: PRACTICE_TYPE_VOCAB_WRITING,
-        status: params.status,
-        stability: params.stability,
-        difficulty: params.difficulty,
-        lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-        repeats: card.repeats + 1,
-        lastReview: now(),
-        interval,
       };
 
       // Save to database

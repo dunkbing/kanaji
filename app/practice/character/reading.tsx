@@ -154,20 +154,10 @@ export default function ReadingPracticeScreen() {
     if (!currentItem) return;
 
     // Calculate new card parameters based on rating
-    const params = fsrs.updateParams(card, rating);
-    const interval = fsrs.nextInterval(params);
-
-    // Create updated card
     const updatedCard: FsrsCard = {
+      ...fsrs.schedule(card, rating),
       key: currentItem.character,
       practiceType: PRACTICE_TYPE_READING,
-      status: params.status,
-      stability: params.stability,
-      difficulty: params.difficulty,
-      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-      repeats: card.repeats + 1,
-      lastReview: Date.now(),
-      interval,
     };
 
     // Save to database

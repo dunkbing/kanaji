@@ -84,10 +84,22 @@ export const StrokeEvaluator = forwardRef<
     }
   }, [hintMode, currentStrokeIndex, isComplete]);
 
-  const showFeedback = (message: string) => {
-    setFeedbackMessage(message);
-    setTimeout(() => setFeedbackMessage(null), 1500);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissFeedback = () => {
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = null;
+    setFeedbackMessage(null);
   };
+
+  const showFeedback = (message: string) => {
+    // Reset the timer so an older message's timeout can't cut this one short
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    setFeedbackMessage(message);
+    feedbackTimerRef.current = setTimeout(dismissFeedback, 1500);
+  };
+
+  useEffect(() => dismissFeedback, []);
 
   const handleStrokeComplete = (points: Point[], _userPathString: string) => {
       if (isComplete || strokes.length === 0) return;
@@ -207,6 +219,7 @@ export const StrokeEvaluator = forwardRef<
           showGuide={showHint}
           showAllGuides={showAllGuides}
           showGrid={true}
+          onStrokeStart={dismissFeedback}
           onStrokeComplete={handleStrokeComplete}
           disabled={disabled || isComplete}
           showComplete={isComplete}

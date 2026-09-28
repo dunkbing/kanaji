@@ -23,17 +23,17 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
-import { usePurchaseStore } from "@/store";
+import { useAppStore, usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
   getLetterDeckCharacterCount,
   getDeckSrsStats,
   getLetterDeckEntries,
-  getCharactersSrsStatus,
   getAllVocabDecks,
   getVocabDeckEntries,
   getVocabDeckSrsStats,
-  getVocabSrsStatus,
+  getPracticeQueue,
+  getRemainingDailyAllowance,
   type DeckSrsStats,
   type SrsDisplayStatus,
 } from "@/db";
@@ -67,6 +67,8 @@ function CompletionRing({
   const colorScheme = useEffectiveColorScheme();
   const tintColor = Colors[colorScheme].tint;
   const successColor = Colors[colorScheme].success;
+  const dueColor = Colors[colorScheme].srsDue;
+  const trackColor = Colors[colorScheme].grid;
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -102,7 +104,7 @@ function CompletionRing({
           cx={center}
           cy={center}
           r={radius}
-          stroke="#3A3A3C"
+          stroke={trackColor}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -127,7 +129,7 @@ function CompletionRing({
             cx={center}
             cy={center}
             r={radius}
-            stroke="#FFD60A"
+            stroke={dueColor}
             strokeWidth={strokeWidth}
             fill="none"
             strokeDasharray={`${dueLength} ${circumference}`}
@@ -189,6 +191,10 @@ export default function PracticeScreen() {
   const colorScheme = useEffectiveColorScheme();
   const successColor = Colors[colorScheme].success;
   const cardBgColor = useThemeColor({}, "cardBackground");
+  const dueColor = Colors[colorScheme].srsDue;
+  const mutedColor = useThemeColor({}, "muted");
+  const newCardsPerDay = useAppStore((s) => s.newCardsPerDay);
+  const reviewsPerDay = useAppStore((s) => s.reviewsPerDay);
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
 
@@ -204,6 +210,34 @@ export default function PracticeScreen() {
     "characters",
   );
   const [refreshing, setRefreshing] = useState(false);
+  // Today's remaining new/review allowance for the selected practice types
+  const [allowance, setAllowance] = useState({
+    newCards: Infinity,
+    reviews: Infinity,
+  });
+  const [vocabAllowance, setVocabAllowance] = useState({
+    newCards: Infinity,
+    reviews: Infinity,
+  });
+
+  const loadAllowances = async () => {
+    const [chars, vocab] = await Promise.all([
+      getRemainingDailyAllowance(newCardsPerDay, reviewsPerDay, practiceType),
+      getRemainingDailyAllowance(
+        newCardsPerDay,
+        reviewsPerDay,
+        vocabPracticeType,
+      ),
+    ]);
+    setAllowance({
+      newCards: chars.newCardsRemaining,
+      reviews: chars.reviewsRemaining,
+    });
+    setVocabAllowance({
+      newCards: vocab.newCardsRemaining,
+      reviews: vocab.reviewsRemaining,
+    });
+  };
 
   const loadDecks = async () => {
     try {
@@ -252,13 +286,14 @@ export default function PracticeScreen() {
   useFocusEffect(() => {
     loadDecks();
     loadVocabDecks();
+    loadAllowances();
   });
 
   // Pull to refresh handler
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([loadDecks(), loadVocabDecks()]);
+      await Promise.all([loadDecks(), loadVocabDecks(), loadAllowances()]);
     } catch (error) {
       console.error("Failed to refresh:", error);
     }
@@ -284,50 +319,38 @@ export default function PracticeScreen() {
     );
   };
 
+  // Cap New/Due sessions at what's left of today's limits (per practice type)
+  const getSessionLimit = async (
+    status: SrsDisplayStatus | "all",
+    type: PracticeType,
+  ): Promise<number> => {
+    if (status !== "new" && status !== "due") return Infinity;
+    const { newCardsRemaining, reviewsRemaining } =
+      await getRemainingDailyAllowance(newCardsPerDay, reviewsPerDay, type);
+    return status === "new" ? newCardsRemaining : reviewsRemaining;
+  };
+
   const handlePracticeByStatus = async (
     deckId: number,
     status: SrsDisplayStatus | "all",
   ) => {
     try {
-      // Get all characters in the deck
       const entries = await getLetterDeckEntries(deckId);
-      const characters = entries.map((e) => e.character);
-
+      const characters = await getPracticeQueue(
+        entries.map((e) => e.character),
+        practiceType,
+        status,
+        await getSessionLimit(status, practiceType),
+      );
       if (characters.length === 0) return;
 
-      let filteredCharacters: string[];
-
-      if (status === "all") {
-        filteredCharacters = characters;
-      } else {
-        // Get SRS status for all characters
-        const srsStatusMap = await getCharactersSrsStatus(
-          characters,
-          practiceType,
-        );
-
-        // Filter by status
-        // Note: "due" in stats includes both "due" and "learning" statuses
-        filteredCharacters = characters.filter((char) => {
-          const charStatus = srsStatusMap.get(char) || "new";
-          if (status === "due") {
-            // Due includes both "due" and "learning" statuses
-            return charStatus === "due" || charStatus === "learning";
-          }
-          return charStatus === status;
-        });
-      }
-
-      if (filteredCharacters.length === 0) return;
-
-      // Navigate to practice screen
       const practiceRoute =
         practiceType === 0
           ? "/practice/character/writing"
           : "/practice/character/reading";
       router.push(
         `${practiceRoute}?deckId=${deckId}&characters=${encodeURIComponent(
-          filteredCharacters.join(","),
+          characters.join(","),
         )}`,
       );
     } catch (error) {
@@ -335,68 +358,30 @@ export default function PracticeScreen() {
     }
   };
 
-  const handlePracticeNew = (deckId: number) => {
-    handlePracticeByStatus(deckId, "new");
-  };
-
-  const handlePracticeDue = (deckId: number) => {
-    handlePracticeByStatus(deckId, "due");
-  };
-
-  // Vocab practice handlers
   const handleVocabPracticeByStatus = async (
     deckId: number,
     status: SrsDisplayStatus | "all",
   ) => {
     try {
-      // Get all vocab IDs in the deck
       const entries = await getVocabDeckEntries(deckId);
-      const expressionIds = entries.map((e) => e.expressionId);
+      const keys = await getPracticeQueue(
+        entries.map((e) => `vocab_${e.expressionId}`),
+        vocabPracticeType,
+        status,
+        await getSessionLimit(status, vocabPracticeType),
+      );
+      if (keys.length === 0) return;
 
-      if (expressionIds.length === 0) return;
-
-      let filteredIds: number[];
-
-      if (status === "all") {
-        filteredIds = expressionIds;
-      } else {
-        // Get SRS status for all vocab items
-        const srsStatusMap = await getVocabSrsStatus(
-          expressionIds,
-          vocabPracticeType,
-        );
-
-        // Filter by status
-        filteredIds = expressionIds.filter((id) => {
-          const vocabStatus = srsStatusMap.get(id) || "new";
-          if (status === "due") {
-            return vocabStatus === "due" || vocabStatus === "learning";
-          }
-          return vocabStatus === status;
-        });
-      }
-
-      if (filteredIds.length === 0) return;
-
-      // Navigate to appropriate practice screen based on practice type
+      const vocabIds = keys.map((k) => k.slice("vocab_".length));
       const practiceRoute = `/practice/vocab/${VOCAB_PRACTICE_ROUTES[vocabPracticeType]}`;
-
       router.push(
         `${practiceRoute}?deckId=${deckId}&vocabIds=${encodeURIComponent(
-          filteredIds.join(","),
+          vocabIds.join(","),
         )}` as Href,
       );
     } catch (error) {
       console.error("Failed to start vocab practice:", error);
     }
-  };
-
-  const handleVocabPracticeNew = (deckId: number) => {
-    handleVocabPracticeByStatus(deckId, "new");
-  };
-
-  const handleVocabPracticeDue = (deckId: number) => {
-    handleVocabPracticeByStatus(deckId, "due");
   };
 
   return (
@@ -526,7 +511,7 @@ export default function PracticeScreen() {
                     </View>
                     <View style={styles.deckRight}>
                       <View style={styles.countBadges}>
-                        <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                        <Text style={[styles.countBadge, { color: dueColor }]}>
                           {stats?.due ?? 0}
                         </Text>
                         <Text style={styles.countDivider}>|</Text>
@@ -572,7 +557,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#8E8E93" },
+                                { backgroundColor: mutedColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -636,7 +621,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#FFD60A" },
+                                { backgroundColor: dueColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -708,20 +693,28 @@ export default function PracticeScreen() {
                         </ThemedText>
                         <View style={styles.practiceButtons}>
                           <Button
-                            title={`New (${stats.newCount})`}
-                            onPress={() => handlePracticeNew(deck.id)}
+                            title={`New (${Math.min(stats.newCount, allowance.newCards)})`}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "new")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.newCount === 0}
+                            disabled={
+                              Math.min(stats.newCount, allowance.newCards) === 0
+                            }
                           />
                           <Button
-                            title={`Due (${stats.due})`}
-                            onPress={() => handlePracticeDue(deck.id)}
+                            title={`Due (${Math.min(stats.due, allowance.reviews)})`}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "due")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.due === 0}
+                            disabled={
+                              Math.min(stats.due, allowance.reviews) === 0
+                            }
                           />
                         </View>
                       </View>
@@ -808,7 +801,7 @@ export default function PracticeScreen() {
                     </View>
                     <View style={styles.deckRight}>
                       <View style={styles.countBadges}>
-                        <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                        <Text style={[styles.countBadge, { color: dueColor }]}>
                           {stats?.due ?? 0}
                         </Text>
                         <Text style={styles.countDivider}>|</Text>
@@ -854,7 +847,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#8E8E93" },
+                                { backgroundColor: mutedColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -918,7 +911,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#FFD60A" },
+                                { backgroundColor: dueColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -990,20 +983,31 @@ export default function PracticeScreen() {
                         </ThemedText>
                         <View style={styles.practiceButtons}>
                           <Button
-                            title={`New (${stats.newCount})`}
-                            onPress={() => handleVocabPracticeNew(deck.id)}
+                            title={`New (${Math.min(stats.newCount, vocabAllowance.newCards)})`}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "new")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.newCount === 0}
+                            disabled={
+                              Math.min(
+                                stats.newCount,
+                                vocabAllowance.newCards,
+                              ) === 0
+                            }
                           />
                           <Button
-                            title={`Due (${stats.due})`}
-                            onPress={() => handleVocabPracticeDue(deck.id)}
+                            title={`Due (${Math.min(stats.due, vocabAllowance.reviews)})`}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "due")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.due === 0}
+                            disabled={
+                              Math.min(stats.due, vocabAllowance.reviews) === 0
+                            }
                           />
                         </View>
                       </View>

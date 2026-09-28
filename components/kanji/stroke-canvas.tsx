@@ -33,6 +33,7 @@ interface StrokeCanvasProps {
   showGuide?: boolean;
   showAllGuides?: boolean; // Show all remaining strokes as hints
   showGrid?: boolean;
+  onStrokeStart?: () => void;
   onStrokeComplete?: (points: Point[], pathString: string) => void;
   onStrokeClear?: () => void;
   strokeColor?: string;
@@ -49,6 +50,7 @@ export function StrokeCanvas({
   showGuide = false,
   showAllGuides = false,
   showGrid = true,
+  onStrokeStart,
   onStrokeComplete,
   onStrokeClear,
   strokeColor,
@@ -326,6 +328,7 @@ export function StrokeCanvas({
       finishPendingAnimation();
 
       setErrorHint(null); // Clear any existing hint
+      onStrokeStart?.();
       const scaledX = (x / size) * KANJI_SIZE;
       const scaledY = (y / size) * KANJI_SIZE;
       const path = `M ${scaledX.toFixed(2)} ${scaledY.toFixed(2)}`;

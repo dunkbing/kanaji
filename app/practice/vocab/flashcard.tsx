@@ -163,19 +163,10 @@ export default function VocabFlashcardScreen() {
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem) return;
 
-    const params = fsrs.updateParams(card, rating);
-    const interval = fsrs.nextInterval(params);
-
     const updatedCard: FsrsCard = {
+      ...fsrs.schedule(card, rating),
       key: `vocab_${currentItem.vocab.id}`,
       practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
-      status: params.status,
-      stability: params.stability,
-      difficulty: params.difficulty,
-      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-      repeats: card.repeats + 1,
-      lastReview: Date.now(),
-      interval,
     };
 
     await upsertFsrsCard(updatedCard);
