@@ -24,6 +24,8 @@ export interface StrokeCanvasRef {
     referenceStroke: string,
     color: string,
   ) => void;
+  /** Demo mode: draw a stroke as if by finger, through the normal gesture handlers. */
+  simulateStroke: (referenceStroke: string, durationMs: number) => Promise<void>;
 }
 
 interface StrokeCanvasProps {
@@ -314,13 +316,6 @@ export function StrokeCanvas({
   };
 
   // Expose methods to parent via ref
-  useImperativeHandle(ref, () => ({
-    clear: clearCanvas,
-    addCompletedStroke,
-    showErrorHint,
-    clearCurrentStroke,
-    animateAutoCorrect,
-  }));
 
   // JS thread callbacks - these update refs and state
   const handleStart = (x: number, y: number) => {
@@ -352,6 +347,41 @@ export function StrokeCanvas({
       onStrokeComplete([...points], pathString);
     }
   };
+
+  const simulateStroke = (referenceStroke: string, durationMs: number) =>
+    new Promise<void>((resolve) => {
+      // Slight wobble so it reads as handwriting, well inside evaluation tolerance
+      const wobble = () => (Math.random() - 0.5) * 1.2;
+      const points = interpolatePath(parseSvgPath(referenceStroke), 40).map(
+        (p) => ({
+          x: ((p.x + wobble()) / KANJI_SIZE) * size,
+          y: ((p.y + wobble()) / KANJI_SIZE) * size,
+        }),
+      );
+      if (points.length < 2) return resolve();
+      const stepMs = durationMs / points.length;
+      handleStart(points[0].x, points[0].y);
+      let i = 1;
+      const timer = setInterval(() => {
+        if (i < points.length) {
+          handleUpdate(points[i].x, points[i].y);
+          i++;
+          return;
+        }
+        clearInterval(timer);
+        handleEnd();
+        resolve();
+      }, stepMs);
+    });
+
+  useImperativeHandle(ref, () => ({
+    clear: clearCanvas,
+    addCompletedStroke,
+    showErrorHint,
+    clearCurrentStroke,
+    animateAutoCorrect,
+    simulateStroke,
+  }));
 
   // The gesture's JS-thread callbacks (handleStart/handleUpdate/handleEnd) read
   // mutable refs to accumulate the in-progress stroke. They run on gesture
