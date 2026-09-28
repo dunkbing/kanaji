@@ -1,5 +1,5 @@
-// Validate store/metadata.json against App Store / Google Play limits.
-// Run: bun store/validate-metadata.ts   (exits 1 on any error)
+// Validate aso/metadata.json against App Store / Google Play limits.
+// Run: bun aso/validate-metadata.ts   (exits 1 on any error)
 
 import metadata from "./metadata.json";
 

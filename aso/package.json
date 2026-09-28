@@ -1,0 +1,8 @@
+{
+  "name": "kanaji-store-assets",
+  "private": true,
+  "description": "Store screenshot framing (Playwright). Run with bun from this folder.",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

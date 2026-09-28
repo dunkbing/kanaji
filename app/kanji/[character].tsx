@@ -40,6 +40,7 @@ import {
 } from "@/db";
 import type { Kanji } from "@/types";
 import { HairlineColor } from "@/constants/theme";
+import { DEMO_MODE, demoState } from "@/lib/demo";
 
 interface KanjiDetailData extends Kanji {
   strokes: string[];
@@ -63,7 +64,9 @@ export default function KanjiDetailScreen() {
   const [decomposition, setDecomposition] = useState<DecompositionNode | null>(
     null,
   );
-  const [showStrokeAnimation, setShowStrokeAnimation] = useState(false);
+  const [showStrokeAnimation, setShowStrokeAnimation] = useState(
+    DEMO_MODE && demoState.autoPlayStrokeOrder,
+  );
 
   const decodedCharacter = decodeURIComponent(character || "");
 

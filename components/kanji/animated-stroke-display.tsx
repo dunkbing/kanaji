@@ -61,7 +61,8 @@ export function AnimatedStrokeDisplay({
   // Reset playback state during render when the modal opens/closes (the
   // "adjust state when input changes" pattern, so there's no extra commit).
   // Visuals are only cleared on open to avoid flashing during the close fade.
-  const [prevVisible, setPrevVisible] = useState(visible);
+  // Starts false so a modal mounted already visible also auto-plays.
+  const [prevVisible, setPrevVisible] = useState(false);
   if (visible !== prevVisible) {
     setPrevVisible(visible);
     if (visible) {

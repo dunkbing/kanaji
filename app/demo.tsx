@@ -1,7 +1,7 @@
 // Store-asset demo entry point: kanaji://demo?shot=kanji&lang=ja&theme=light
 // Dev builds with EXPO_PUBLIC_DEMO=1 only; any other build redirects home.
 //
-// shot:   home | practice | writing | writing-hint | kanji | deck | search |
+// shot:   home | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
 //         radical | vocab            (default: home)
 // lang:   en | ja | vi               theme: light | dark
 // char:   character for writing/kanji (default 書)
@@ -42,6 +42,7 @@ const resolveHref = async (p: DemoParams): Promise<Href> => {
         n5Deck ? `&deckId=${n5Deck.id}` : ""
       }` as Href;
     case "kanji":
+    case "kanji-anim":
       return `/kanji/${encodeURIComponent(char)}` as Href;
     case "deck":
       return n5Deck ? (`/deck/character/${n5Deck.id}?practiceType=writing` as Href) : "/practice";
@@ -80,6 +81,7 @@ export default function DemoScreen() {
           ? 3
           : Infinity;
       demoState.alwaysHint = params.shot === "writing-hint";
+      demoState.autoPlayStrokeOrder = params.shot === "kanji-anim";
 
       const href = await resolveHref(params);
       router.replace(href);

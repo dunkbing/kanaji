@@ -1,1 +1,4 @@
 assets/kanaji_data.db filter=lfs diff=lfs merge=lfs -text
+aso/screenshots/final/**/*.png filter=lfs diff=lfs merge=lfs -text
+aso/feature-graphic/*.png filter=lfs diff=lfs merge=lfs -text
+aso/video/app-preview/media/*.ttf filter=lfs diff=lfs merge=lfs -text

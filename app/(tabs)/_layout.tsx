@@ -26,6 +26,7 @@ export default function TabLayout() {
   const tintColor = useThemeColor({}, "tint");
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
   const insets = useSafeAreaInsets();
 
   if (isTablet) {
@@ -112,6 +113,9 @@ export default function TabLayout() {
         tabBarActiveTintColor: tintColor,
         tabBarInactiveTintColor: tabIconDefault,
         headerShown: true,
+        headerStyle: { backgroundColor },
+        headerTintColor: textColor,
+        headerShadowVisible: false,
         tabBarButton: HapticTab,
         tabBarStyle: {
           backgroundColor,
@@ -122,6 +126,9 @@ export default function TabLayout() {
         name="index"
         options={{
           title: t("tabs.home"),
+          // Home has its own large title; the header only duplicated it
+          headerShown: false,
+          sceneStyle: { backgroundColor, paddingTop: insets.top },
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="house.fill" color={color} />
           ),

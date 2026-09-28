@@ -1,5 +1,0 @@
-# fframes build output and raw captures
-video/**/target/
-video/.fframes-*.log
-video/out/
-screenshots/raw/

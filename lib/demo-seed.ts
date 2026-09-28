@@ -24,8 +24,10 @@ const rng = (() => {
 
 type CardPlan = "mastered" | "due" | "learning" | "new";
 
+// Earlier items (studied first) are mostly mastered; noise mixes statuses so
+// any visible slice of a deck shows the full colour legend.
 const planFor = (index: number, total: number): CardPlan => {
-  const r = index / total;
+  const r = Math.min(index / total, 1) * 0.6 + rng() * 0.4;
   if (r < 0.55) return "mastered";
   if (r < 0.7) return "due";
   if (r < 0.78) return "learning";
