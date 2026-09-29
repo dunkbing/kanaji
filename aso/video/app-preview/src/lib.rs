@@ -7,9 +7,8 @@
 //!
 //! Clips come from `../rec-prep/<lang>/` (see `../prep-clips.sh`), loaded at runtime.
 use fframes::{
-    AudioMap, Color, Duration, FFramesContext, FFramesSyncedVideoFrame, FontQuery, Frame, Overlap, Scene, Scenes, Svgr,
-    SyncVideoFrameInput, Transform, Video, animation::Easing, include_media_dir,
-    media::{FrameConvertOptions, ResizeVideoFrame},
+    AudioMap, Color, Duration, FFramesContext, FontQuery, Frame, Overlap, Scene, Scenes, Svgr, Transform,
+    Video, animation::Easing, include_media_dir,
 };
 
 mod strokes;
@@ -167,15 +166,17 @@ fn caption<'a>(frame: &mut Frame, ctx: &FFramesContext<'a, '_>, font: &'a str, (
 }
 
 /// Phone bezel with the clip's current frame on the screen.
-/// The current frame of a recorded clip, filling the phone screen.
+/// The current frame of a recorded clip, filling the phone screen. Clips are
+/// numbered stills (`<clip>-0001.jpg`, 30 fps, from `../prep-clips.sh`):
+/// decoding the mp4 inside the parallel renderer occasionally returned no frame,
+/// which flashed a blank screen for one frame.
 fn clip_screen<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> Svgr<'a> {
-    frame
-        .get_synced_video_frame(ctx, clip, &SyncVideoFrameInput { start_from: 0.0, looping: false, editor_fallback_image: None })
-        .and_then(|f| {
-            f.into_resized_image(&FrameConvertOptions {
-                resize: ResizeVideoFrame { width: (SCREEN_W * 2.0) as u32, height: (SCREEN_H * 2.0) as u32 },
-            })
-        })
+    let wanted = (frame.seconds().max(0.0) * 30.0) as usize + 1;
+    // Past the last exported still, hold the last one.
+    (1..=wanted)
+        .rev()
+        .take(300)
+        .find_map(|n| ctx.get_image(format!("{clip}-{n:04}.jpg")))
         .map(|img| {
             fframes::svgr!(
                 <image href={img.href()} x={SCREEN_X} y={SCREEN_Y} width={SCREEN_W} height={SCREEN_H} clip-path="url(#screen)" preserveAspectRatio="xMidYMid slice" />
@@ -333,7 +334,7 @@ fn phone<'a>(screen: Svgr<'a>) -> Svgr<'a> {
 /// What the phone shows in a segment.
 #[derive(Debug)]
 pub enum Screen {
-    /// A recording from `../rec-prep/<lang>/`.
+    /// A recording from `../rec-prep/<lang>/` (numbered stills).
     Clip(&'static str),
     /// A character drawn stroke by stroke from `strokes.rs`.
     Drawing(&'static [&'static [(f32, f32)]], Label),
@@ -447,8 +448,8 @@ impl AppPreviewVideo {
             segments: vec![
                 seg(Screen::Drawing(strokes::SHO, c.sho), c.writing, 9.0),
                 seg(Screen::Drawing(strokes::HIRAGANA_A, c.kana_a), c.kana, 4.8),
-                seg(Screen::Clip("stroke-order.mp4"), c.stroke_order, 5.5),
-                seg(Screen::Clip("home.mp4"), c.review, 3.4),
+                seg(Screen::Clip("stroke-order"), c.stroke_order, 5.5),
+                seg(Screen::Clip("home"), c.review, 3.4),
             ],
             outro: Card { title: c.outro, badge: Some(c.badge), font: c.font, seconds: 3.0, fade_in: true },
         }

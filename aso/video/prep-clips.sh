@@ -12,9 +12,12 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 LANGS="${*:-en vi ja}"
 
-# clip|speed (auto-draw and the stroke animation run at a human pace; a little
-# faster keeps the App Store preview under 30 s)
-CLIPS=("writing|1.2" "kana|1.0" "stroke-order|1.4" "home|1.0")
+# clip|speed (the stroke animation runs at a human pace; a little faster keeps
+# the App Store preview under 30 s). Writing/kana scenes are drawn from stroke
+# data in the editor, so only these two recordings are used.
+CLIPS=("stroke-order|1.4" "home|1.0")
+# Seconds of stills to export per clip (longest segment + cross-fade, with margin)
+FRAME_SECONDS=7
 
 # The splash is yellow-green (#E0E994: low U), the app background cream (U ~126),
 # and right after the splash the app shows an empty cream screen while the demo
@@ -41,5 +44,10 @@ for lang in $LANGS; do
       -an -c:v libx264 -crf 16 -preset fast "$DIR/rec-prep/$lang/$name.mp4"
     dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/rec-prep/$lang/$name.mp4")
     echo "rec-prep/$lang/$name.mp4  start=${start}s  speed=${speed}x  length=${dur%.*}s"
+    # Numbered stills for the editor: decoding the mp4 inside the parallel
+    # renderer occasionally returned no frame (a one-frame blank flash).
+    rm -f "$DIR/rec-prep/$lang/$name"-*.jpg
+    ffmpeg -loglevel error -y -i "$DIR/rec-prep/$lang/$name.mp4" -t "$FRAME_SECONDS" \
+      -vf "scale=560:1217:flags=lanczos" -q:v 3 "$DIR/rec-prep/$lang/$name-%04d.jpg"
   done
 done
