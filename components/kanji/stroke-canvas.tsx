@@ -350,12 +350,13 @@ export function StrokeCanvas({
 
   const simulateStroke = (referenceStroke: string, durationMs: number) =>
     new Promise<void>((resolve) => {
-      // Slight wobble so it reads as handwriting, well inside evaluation tolerance
-      const wobble = () => (Math.random() - 0.5) * 1.2;
+      // A smooth, slight sway so it reads as handwriting without per-point
+      // jitter (which zigzags the line); well inside evaluation tolerance.
+      const phase = Math.random() * Math.PI * 2;
       const points = interpolatePath(parseSvgPath(referenceStroke), 40).map(
-        (p) => ({
-          x: ((p.x + wobble()) / KANJI_SIZE) * size,
-          y: ((p.y + wobble()) / KANJI_SIZE) * size,
+        (p, i) => ({
+          x: ((p.x + Math.sin(i / 7 + phase) * 0.6) / KANJI_SIZE) * size,
+          y: ((p.y + Math.cos(i / 9 + phase) * 0.6) / KANJI_SIZE) * size,
         }),
       );
       if (points.length < 2) return resolve();
@@ -460,7 +461,8 @@ export function StrokeCanvas({
           {/* Animating stroke with morph effect */}
           {animatingStroke && (
             <>
-              {/* Soft glow effect */}
+              {/* Soft glow, fading out so the last frame matches the
+                  completed stroke (no pop when the animation ends) */}
               <Path
                 key={`animating-glow-${animatingStroke.id}`}
                 d={animatingStroke.path}
@@ -469,7 +471,7 @@ export function StrokeCanvas({
                 fill="none"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                opacity={0.25}
+                opacity={0.25 * (1 - animatingStroke.progress)}
               />
               {/* Main stroke */}
               <Path
@@ -496,17 +498,18 @@ export function StrokeCanvas({
                 fill="none"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                opacity={0.18 + 0.22 * (1 - autoCorrectStroke.progress)}
+                opacity={0.4 * (1 - autoCorrectStroke.progress)}
               />
               <Path
                 key={`auto-correct-${autoCorrectStroke.id}`}
                 d={autoCorrectStroke.path}
                 stroke={autoCorrectStroke.color}
-                strokeWidth={4}
+                // Ends at the completed stroke's width/opacity (3, 1)
+                strokeWidth={4 - autoCorrectStroke.progress}
                 fill="none"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                opacity={0.85}
+                opacity={0.85 + 0.15 * autoCorrectStroke.progress}
               />
             </>
           )}
