@@ -14,7 +14,7 @@ screenshots, feature graphic and preview videos. The plan is `../ASO_PLAN.md`.
 | `validate-metadata.ts` | Limits, keyword-field rules, banned competitor names |
 | `capture-ios.sh`, `capture-android.sh` | Raw screenshots from the app's demo mode |
 | `compose.ts` | Frames raw captures + feature graphic (Playwright) |
-| `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes) |
+| `video/export-strokes.ts`, `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes) |
 
 Generated, gitignored: `screenshots/raw/`, `video/rec*/`, `video/out/`,
 `video/app-preview/target/`. Committed finals: `screenshots/final/`,
@@ -53,7 +53,8 @@ aso/capture-android.sh tablet emulator-5556
 cd aso && bun install && bun compose.ts    # -> screenshots/final/*, feature-graphic/*
 
 # 2. Videos
-aso/video/record-ios.sh                    # simctl recordings of the demo shots
+bun aso/video/export-strokes.ts            # stroke data -> app-preview/src/strokes.rs
+aso/video/record-ios.sh                    # simctl recordings (stroke-order + home clips)
 aso/video/prep-clips.sh                    # trim splash/loading, 30 fps, speed-ups
 aso/video/render.sh                        # -> video/out/app-preview-<lang>.mp4, play-<lang>.mp4
 
@@ -93,3 +94,8 @@ Review loop for the video: `cd aso/video/app-preview && ./target/release/app-pre
   `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk BINDGEN_EXTRA_CLANG_ARGS="-isysroot $SDKROOT" cargo build --release`
   (`render.sh` does this).
 - Video fonts are Noto Sans / Noto Sans JP (OFL) in `video/app-preview/media/`.
+- **Writing scenes are drawn from stroke data, not recorded**: screen
+  recordings of the live canvas flickered (animation frames vs 30 fps capture).
+  `export-strokes.ts` samples the DB's SVG paths with `lib/svgPath.ts` and the
+  video draws them in the app's style (ink, then green; progress dots; badge).
+  The stroke-order and home scenes are still real app recordings.

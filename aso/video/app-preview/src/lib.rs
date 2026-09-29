@@ -1,5 +1,6 @@
-//! Kanaji store preview: real app recordings (demo mode, auto-drawn strokes) in a
-//! phone frame with localized captions.
+//! Kanaji store preview: a phone frame with localized captions. Writing scenes
+//! are drawn from the app's stroke data (`strokes.rs`, generated from the bundled
+//! DB) so the strokes animate smoothly; other scenes are real app recordings.
 //!
 //! - default build: App Store app preview, 886x1920 portrait (6.9" slot)
 //! - `--features landscape`: Google Play promo video, 1920x1080
@@ -10,6 +11,8 @@ use fframes::{
     SyncVideoFrameInput, Transform, Video, animation::Easing, include_media_dir,
     media::{FrameConvertOptions, ResizeVideoFrame},
 };
+
+mod strokes;
 
 include_media_dir!(pub struct AppPreviewMedia, "media");
 
@@ -61,6 +64,18 @@ struct Copy {
     review: (&'static str, &'static str),
     outro: (&'static str, &'static str),
     badge: &'static str,
+    /// Heading and reading shown above the practice canvas, as in the app.
+    sho: Label,
+    kana_a: Label,
+}
+
+/// Text above the practice canvas: (text, font) for the meaning and the reading.
+#[derive(Debug, Clone, Copy)]
+pub struct Label {
+    meaning: (&'static str, &'static str),
+    reading: (&'static str, &'static str),
+    /// Badge shown once every stroke is done.
+    done: (&'static str, &'static str),
 }
 
 fn copy_for(lang: &str) -> Copy {
@@ -74,6 +89,8 @@ fn copy_for(lang: &str) -> Copy {
             review: ("Ôn đúng lúc sắp quên", "Lặp lại ngắt quãng FSRS, chuỗi ngày học"),
             outro: ("Kanaji", "Học Kanji, Luyện Viết"),
             badge: "JLPT N5–N1 · Âm Hán Việt",
+            sho: Label { meaning: ("viết", "Noto Sans"), reading: ("Hán Việt: thư", "Noto Sans"), done: ("✓ Chính xác!", "Noto Sans") },
+            kana_a: Label { meaning: ("あ", "Noto Sans JP"), reading: ("hiragana · a", "Noto Sans"), done: ("✓ Chính xác!", "Noto Sans") },
         },
         "ja" => Copy {
             font: "Noto Sans JP",
@@ -84,6 +101,8 @@ fn copy_for(lang: &str) -> Copy {
             review: ("忘れる前に復習", "間隔反復FSRSと連続学習日数"),
             outro: ("Kanaji", "漢字の書き順・手書き練習"),
             badge: "JLPT N5〜N1対応",
+            sho: Label { meaning: ("書く", "Noto Sans JP"), reading: ("音読み ショ", "Noto Sans JP"), done: ("✓ 完璧！", "Noto Sans JP") },
+            kana_a: Label { meaning: ("あ", "Noto Sans JP"), reading: ("ひらがな", "Noto Sans JP"), done: ("✓ 完璧！", "Noto Sans JP") },
         },
         _ => Copy {
             font: "Noto Sans",
@@ -94,6 +113,8 @@ fn copy_for(lang: &str) -> Copy {
             review: ("Review at the right moment", "FSRS spaced repetition and daily streaks"),
             outro: ("Kanaji", "Kanji & Kana Writing"),
             badge: "JLPT N5–N1 · FSRS",
+            sho: Label { meaning: ("write", "Noto Sans"), reading: ("ショ · かく", "Noto Sans JP"), done: ("✓ Perfect!", "Noto Sans") },
+            kana_a: Label { meaning: ("あ", "Noto Sans JP"), reading: ("hiragana · a", "Noto Sans"), done: ("✓ Perfect!", "Noto Sans") },
         },
     }
 }
@@ -146,8 +167,9 @@ fn caption<'a>(frame: &mut Frame, ctx: &FFramesContext<'a, '_>, font: &'a str, (
 }
 
 /// Phone bezel with the clip's current frame on the screen.
-fn phone<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> Svgr<'a> {
-    let screen = frame
+/// The current frame of a recorded clip, filling the phone screen.
+fn clip_screen<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> Svgr<'a> {
+    frame
         .get_synced_video_frame(ctx, clip, &SyncVideoFrameInput { start_from: 0.0, looping: false, editor_fallback_image: None })
         .and_then(|f| {
             f.into_resized_image(&FrameConvertOptions {
@@ -159,7 +181,138 @@ fn phone<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> Svgr<'a
                 <image href={img.href()} x={SCREEN_X} y={SCREEN_Y} width={SCREEN_W} height={SCREEN_H} clip-path="url(#screen)" preserveAspectRatio="xMidYMid slice" />
             )
         })
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+const INK: &str = "#3D3D3D";
+const CORRECT: &str = "#4CAF50"; // the app's correct-stroke green
+const LEAD_IN: f32 = 0.6; // seconds before the first stroke starts
+const STROKE_GAP: f32 = 0.18;
+const DRAW_SPEED: f32 = 120.0; // viewbox units per second
+
+/// Start time and duration of every stroke, pacing by stroke length like a hand would.
+fn stroke_timings(strokes: &[&[(f32, f32)]]) -> Vec<(f32, f32)> {
+    let mut t = LEAD_IN;
+    strokes
+        .iter()
+        .map(|pts| {
+            let len: f32 = pts.windows(2).map(|w| ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt()).sum();
+            let dur = (len / DRAW_SPEED).clamp(0.28, 0.8);
+            let start = t;
+            t += dur + STROKE_GAP;
+            (start, dur)
+        })
+        .collect()
+}
+
+/// The app's practice screen, redrawn: meaning + reading, the canvas with its
+/// dashed grid and a faint guide, strokes drawn in order (ink, then green), and
+/// progress dots.
+fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], label: Label) -> Svgr<'a> {
+    let t = frame.seconds();
+    let size = SCREEN_W * 0.9;
+    let cx = SCREEN_X + (SCREEN_W - size) / 2.0;
+    let cy = SCREEN_Y + SCREEN_H * 0.22;
+    let scale = size / 109.0;
+    let px = |(x, y): (f32, f32)| (cx + x * scale, cy + y * scale);
+    let path_of = |pts: &[(f32, f32)]| {
+        pts.iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let (x, y) = px(*p);
+                format!("{}{x:.1} {y:.1}", if i == 0 { "M" } else { " L" })
+            })
+            .collect::<String>()
+    };
+
+    let guide: Vec<Svgr> = strokes
+        .iter()
+        .map(|pts| fframes::svgr!(<path d={path_of(pts)} stroke="#E6E0D5" stroke-width={3.0 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" />))
+        .collect();
+
+    let timings = stroke_timings(strokes);
+    let mut done = 0;
+    let mut drawn: Vec<Svgr> = Vec::new();
+    for (pts, &(start, dur)) in strokes.iter().zip(&timings) {
+        if t <= start {
+            break;
+        }
+        let p = ((t - start) / dur).min(1.0);
+        // Ease in/out so each stroke accelerates and settles like a pen.
+        let eased = if p < 0.5 { 2.0 * p * p } else { 1.0 - (-2.0 * p + 2.0).powi(2) / 2.0 };
+        let n = ((pts.len() - 1) as f32 * eased).floor() as usize;
+        let frac = (pts.len() - 1) as f32 * eased - n as f32;
+        let mut partial: Vec<(f32, f32)> = pts[..=n].to_vec();
+        if n + 1 < pts.len() {
+            let (a, b) = (pts[n], pts[n + 1]);
+            partial.push((a.0 + (b.0 - a.0) * frac, a.1 + (b.1 - a.1) * frac));
+        }
+        // Once complete, the ink fades to green over 0.25 s.
+        let green = ((t - start - dur) / 0.25).clamp(0.0, 1.0);
+        drawn.push(fframes::svgr!(
+            <g>
+                <path d={path_of(&partial)} stroke={INK} stroke-width={3.4 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" opacity={1.0 - green} />
+                <path d={path_of(&partial)} stroke={CORRECT} stroke-width={3.4 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" opacity={green} />
+            </g>
+        ));
+        if p < 1.0 {
+            let (tx, ty) = px(*partial.last().unwrap_or(&pts[0]));
+            drawn.push(fframes::svgr!(<circle cx={tx} cy={ty} r={2.6 * scale} fill={INK} />));
+        } else {
+            done += 1;
+        }
+    }
+
+    let dot_r = SCREEN_W * 0.012;
+    let dots_w = strokes.len() as f32 * dot_r * 3.2;
+    let dots: Vec<Svgr> = (0..strokes.len())
+        .map(|i| {
+            let x = SCREEN_X + (SCREEN_W - dots_w) / 2.0 + dot_r * 1.6 + i as f32 * dot_r * 3.2;
+            let y = cy + size + SCREEN_H * 0.05;
+            if i < done {
+                fframes::svgr!(<circle cx={x} cy={y} r={dot_r} fill={GREEN} />)
+            } else {
+                fframes::svgr!(<circle cx={x} cy={y} r={dot_r * 0.85} fill="none" stroke="#A8A29E" stroke-width={dot_r * 0.3} />)
+            }
+        })
+        .collect();
+
+    // Counter under the dots, then a badge once the character is complete.
+    let all_done_at = timings.last().map(|&(s, d)| s + d).unwrap_or(0.0);
+    let badge_fade = ((t - all_done_at - 0.2) / 0.35).clamp(0.0, 1.0);
+    let counter_y = cy + size + SCREEN_H * 0.1;
+    let badge_w = SCREEN_W * 0.46;
+    let badge_h = SCREEN_W * 0.11;
+    let status_size = SCREEN_W * 0.042;
+
+    let (mid, q) = (cx + size / 2.0, size / 2.0);
+    fframes::svgr!(
+        <g clip-path="url(#screen)">
+            <text x={SCREEN_X + SCREEN_W * 0.12} y={SCREEN_Y + SCREEN_H * 0.035} font-family="Noto Sans" font-size={status_size} font-weight="800" fill={INK}>"9:41"</text>
+            <rect x={SCREEN_X + SCREEN_W * 0.36} y={SCREEN_Y + SCREEN_H * 0.012} width={SCREEN_W * 0.28} height={SCREEN_H * 0.028} rx={SCREEN_H * 0.014} fill="#141a16" />
+            <text x={SCREEN_X + SCREEN_W / 2.0} y={SCREEN_Y + SCREEN_H * 0.13} font-family={label.meaning.1} font-size={SCREEN_W * 0.075} font-weight="800" fill={INK} text-anchor="middle">{label.meaning.0}</text>
+            <text x={SCREEN_X + SCREEN_W / 2.0} y={SCREEN_Y + SCREEN_H * 0.17} font-family={label.reading.1} font-size={SCREEN_W * 0.04} font-weight="500" fill="#78716C" text-anchor="middle">{label.reading.0}</text>
+            <rect x={cx} y={cy} width={size} height={size} rx={size * 0.04} fill="#FBF9F4" stroke="#E8E4DB" stroke-width="1.5" />
+            <g stroke="#E3DDD2" stroke-width="1.2" stroke-dasharray="6 6">
+                <line x1={mid} y1={cy} x2={mid} y2={cy + size} />
+                <line x1={cx} y1={cy + q} x2={cx + size} y2={cy + q} />
+                <line x1={cx} y1={cy} x2={cx + size} y2={cy + size} />
+                <line x1={cx + size} y1={cy} x2={cx} y2={cy + size} />
+            </g>
+            {guide}
+            {drawn}
+            {dots}
+            <text x={SCREEN_X + SCREEN_W / 2.0} y={counter_y} font-family="Noto Sans" font-size={SCREEN_W * 0.04} font-weight="500" fill="#78716C" text-anchor="middle" opacity={1.0 - badge_fade}>{format!("{} / {}", done, strokes.len())}</text>
+            <g opacity={badge_fade}>
+                <rect x={SCREEN_X + (SCREEN_W - badge_w) / 2.0} y={counter_y - badge_h * 0.72} width={badge_w} height={badge_h} rx={badge_h / 2.0} fill={GREEN} />
+                <text x={SCREEN_X + SCREEN_W / 2.0} y={counter_y + badge_h * 0.02} font-family={label.done.1} font-size={SCREEN_W * 0.048} font-weight="800" fill="#ffffff" text-anchor="middle">{label.done.0}</text>
+            </g>
+        </g>
+    )
+}
+
+/// Phone bezel around `screen` content.
+fn phone<'a>(screen: Svgr<'a>) -> Svgr<'a> {
     fframes::svgr!(
         <g>
             <defs>
@@ -177,10 +330,19 @@ fn phone<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> Svgr<'a
     )
 }
 
-/// A recording on the phone with its caption.
+/// What the phone shows in a segment.
+#[derive(Debug)]
+pub enum Screen {
+    /// A recording from `../rec-prep/<lang>/`.
+    Clip(&'static str),
+    /// A character drawn stroke by stroke from `strokes.rs`.
+    Drawing(&'static [&'static [(f32, f32)]], Label),
+}
+
+/// A phone screen with its caption.
 #[derive(Debug)]
 pub struct Segment {
-    clip: &'static str,
+    screen: Screen,
     caption: (&'static str, &'static str),
     font: &'static str,
     seconds: f32,
@@ -195,8 +357,11 @@ impl Scene for Segment {
     }
     fn render_frame<'a>(&'a self, mut frame: Frame, ctx: &FFramesContext<'a, '_>) -> Svgr<'a> {
         let caption = caption(&mut frame, ctx, self.font, self.caption, 0.15);
-        let phone = phone(&frame, ctx, self.clip);
-        fframes::svgr!(<g>{background()}{caption}{phone}</g>)
+        let screen = match &self.screen {
+            Screen::Clip(clip) => clip_screen(&frame, ctx, clip),
+            Screen::Drawing(strokes, label) => drawing_screen(&frame, strokes, *label),
+        };
+        fframes::svgr!(<g>{background()}{caption}{phone(screen)}</g>)
     }
 }
 
@@ -276,14 +441,14 @@ impl AppPreviewVideo {
     pub fn new(lang: &str) -> Self {
         let c = copy_for(lang);
         // Seconds per segment; the App Store preview must be 15-30 s in total.
-        let seg = |clip, caption, seconds| Segment { clip, caption, font: c.font, seconds };
+        let seg = |screen, caption, seconds| Segment { screen, caption, font: c.font, seconds };
         Self {
             intro: Card { title: c.intro, badge: None, font: c.font, seconds: 2.2, fade_in: false },
             segments: vec![
-                seg("writing.mp4", c.writing, 9.0),
-                seg("kana.mp4", c.kana, 4.8),
-                seg("stroke-order.mp4", c.stroke_order, 5.5),
-                seg("home.mp4", c.review, 3.4),
+                seg(Screen::Drawing(strokes::SHO, c.sho), c.writing, 9.0),
+                seg(Screen::Drawing(strokes::HIRAGANA_A, c.kana_a), c.kana, 4.8),
+                seg(Screen::Clip("stroke-order.mp4"), c.stroke_order, 5.5),
+                seg(Screen::Clip("home.mp4"), c.review, 3.4),
             ],
             outro: Card { title: c.outro, badge: Some(c.badge), font: c.font, seconds: 3.0, fade_in: true },
         }
