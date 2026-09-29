@@ -12,12 +12,13 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 LANGS="${*:-en vi ja}"
 
-# clip|speed (the stroke animation runs at a human pace; a little faster keeps
+# clip|speed|extra seconds to skip (home: counts load and a card pops in during
+# the first ~0.4 s). The stroke animation runs at a human pace; a little faster keeps
 # the App Store preview under 30 s). Writing/kana scenes are drawn from stroke
 # data in the editor, so only these two recordings are used.
-CLIPS=("stroke-order|1.4" "home|1.0")
+CLIPS=("stroke-order|1.6|0" "home|1.0|0.5")
 # Seconds of stills to export per clip (longest segment + cross-fade, with margin)
-FRAME_SECONDS=7
+FRAME_SECONDS=8
 
 # The splash is yellow-green (#E0E994: low U), the app background cream (U ~126),
 # and right after the splash the app shows an empty cream screen while the demo
@@ -35,10 +36,10 @@ content_start() {
 for lang in $LANGS; do
   mkdir -p "$DIR/rec-prep/$lang"
   for entry in "${CLIPS[@]}"; do
-    IFS='|' read -r name speed <<<"$entry"
+    IFS='|' read -r name speed skip <<<"$entry"
     src="$DIR/rec/$lang/$name.mp4"
     [ -f "$src" ] || { echo "missing $src" >&2; continue; }
-    start=$(content_start "$src")
+    start=$(echo "$(content_start "$src") + $skip" | bc)
     ffmpeg -loglevel error -y -ss "$start" -i "$src" \
       -vf "setpts=PTS/$speed,fps=30,tpad=stop_mode=clone:stop_duration=8,scale=660:1434:flags=lanczos,format=yuv420p" \
       -an -c:v libx264 -crf 16 -preset fast "$DIR/rec-prep/$lang/$name.mp4"

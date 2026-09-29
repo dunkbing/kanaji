@@ -448,7 +448,8 @@ impl AppPreviewVideo {
             segments: vec![
                 seg(Screen::Drawing(strokes::SHO, c.sho), c.writing, 9.0),
                 seg(Screen::Drawing(strokes::HIRAGANA_A, c.kana_a), c.kana, 4.8),
-                seg(Screen::Clip("stroke-order"), c.stroke_order, 5.5),
+                // Long enough for all 10 strokes to finish (~6.1 s at 1.6x) before the app loops.
+                seg(Screen::Clip("stroke-order"), c.stroke_order, 6.6),
                 seg(Screen::Clip("home"), c.review, 3.4),
             ],
             outro: Card { title: c.outro, badge: Some(c.badge), font: c.font, seconds: 3.0, fade_in: true },
