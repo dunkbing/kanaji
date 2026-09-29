@@ -16,7 +16,7 @@ LANGS="${*:-en vi ja}"
 # the first ~0.4 s). The stroke animation runs at a human pace; a little faster keeps
 # the App Store preview under 30 s). Writing/kana scenes are drawn from stroke
 # data in the editor, so only these two recordings are used.
-CLIPS=("stroke-order|1.6|0" "home|1.0|0.5")
+CLIPS=("stroke-order|1.2|0" "home|1.0|0.5")
 # Seconds of stills to export per clip (longest segment + cross-fade, with margin)
 FRAME_SECONDS=8
 

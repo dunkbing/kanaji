@@ -2,7 +2,7 @@
 # Record the app-preview clips from the demo mode (real app UI, auto-drawn strokes).
 #
 #   EXPO_PUBLIC_DEMO=1 bunx expo start --port 8082     # in another terminal
-#   aso/video/record-ios.sh [en vi ja]
+#   aso/video/record-ios.sh [en vi ja]        (ONLY="stroke-order" limits the clips)
 #
 # Uses the "Kanaji Capture iPhone" simulator (see aso/capture-ios.sh).
 # Output: aso/video/rec/<lang>/<clip>.mp4 (gitignored)
@@ -19,7 +19,7 @@ LANGS="${*:-en vi ja}"
 CLIPS=(
   "writing|shot=writing&char=%E6%9B%B8|27"
   "kana|shot=writing&char=%E3%81%82|19"
-  "stroke-order|shot=kanji-anim&char=%E6%9B%B8|25"
+  "stroke-order|shot=kanji-anim&char=%E5%AD%A6|25"
   "home|shot=home|15"
 )
 
@@ -48,6 +48,7 @@ for lang in $LANGS; do
   out="$DIR/rec/$lang"; mkdir -p "$out"
   for entry in "${CLIPS[@]}"; do
     IFS='|' read -r name query secs <<<"$entry"
+    if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $name "* ]]; then continue; fi
     xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
     xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$out/$name.mp4" 2>/dev/null &
     rec=$!

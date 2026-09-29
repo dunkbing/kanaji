@@ -448,7 +448,7 @@ impl AppPreviewVideo {
             segments: vec![
                 seg(Screen::Drawing(strokes::SHO, c.sho), c.writing, 9.0),
                 seg(Screen::Drawing(strokes::HIRAGANA_A, c.kana_a), c.kana, 4.8),
-                // Long enough for all 10 strokes to finish (~6.1 s at 1.6x) before the app loops.
+                // 学 (8 strokes) finishes at ~6.3 s at 1.2x and the app loops at ~7.3 s.
                 seg(Screen::Clip("stroke-order"), c.stroke_order, 6.6),
                 seg(Screen::Clip("home"), c.review, 3.4),
             ],
