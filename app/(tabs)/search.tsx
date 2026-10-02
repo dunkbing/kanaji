@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -69,61 +69,73 @@ export default function SearchScreen() {
   }, []);
 
   // Create debounced kanji search function
-  const debouncedKanjiSearch = debounce(
-    async (
-      query: string,
-      jlpt: number | null,
-      strokes: number | null | "11+",
-      lang: string,
-    ) => {
-      if (!query.trim() && !jlpt && strokes === null) {
-        setKanjiResults([]);
-        setIsSearching(false);
-        return;
-      }
+  // useMemo is needed: React Compiler skips this component (try/catch), and a
+  // new debounce per render gets cancelled by the cleanup effect below
+  const debouncedKanjiSearch = useMemo(
+    () =>
+      debounce(
+        async (
+          query: string,
+          jlpt: number | null,
+          strokes: number | null | "11+",
+          lang: string,
+        ) => {
+          if (!query.trim() && !jlpt && strokes === null) {
+            setKanjiResults([]);
+            setIsSearching(false);
+            return;
+          }
 
-      setIsSearching(true);
-      try {
-        const results = await searchKanji({
-          query: query.trim() || undefined,
-          jlptLevel: jlpt || undefined,
-          strokeCount:
-            strokes === "11+"
-              ? null
-              : strokes === null
-                ? undefined
-                : strokes,
-          limit: 50,
-          language: lang as "en" | "vi" | "ja",
-        });
-        setKanjiResults(results);
-      } catch (error) {
-        console.error("Kanji search error:", error);
-        setKanjiResults([]);
-      }
-      setIsSearching(false);
-    },
-    300,
+          setIsSearching(true);
+          try {
+            const results = await searchKanji({
+              query: query.trim() || undefined,
+              jlptLevel: jlpt || undefined,
+              strokeCount:
+                strokes === "11+"
+                  ? null
+                  : strokes === null
+                    ? undefined
+                    : strokes,
+              limit: 50,
+              language: lang as "en" | "vi" | "ja",
+            });
+            setKanjiResults(results);
+          } catch (error) {
+            console.error("Kanji search error:", error);
+            setKanjiResults([]);
+          } finally {
+            setIsSearching(false);
+          }
+        },
+        300,
+      ),
+    [],
   );
 
   // Create debounced vocab search function
-  const debouncedVocabSearch = debounce(async (query: string) => {
-    if (!query.trim()) {
-      setVocabResults([]);
-      setIsSearching(false);
-      return;
-    }
+  const debouncedVocabSearch = useMemo(
+    () =>
+      debounce(async (query: string) => {
+        if (!query.trim()) {
+          setVocabResults([]);
+          setIsSearching(false);
+          return;
+        }
 
-    setIsSearching(true);
-    try {
-      const results = await searchVocab(query.trim(), 50);
-      setVocabResults(results);
-    } catch (error) {
-      console.error("Vocab search error:", error);
-      setVocabResults([]);
-    }
-    setIsSearching(false);
-  }, 300);
+        setIsSearching(true);
+        try {
+          const results = await searchVocab(query.trim(), 50);
+          setVocabResults(results);
+        } catch (error) {
+          console.error("Vocab search error:", error);
+          setVocabResults([]);
+        } finally {
+          setIsSearching(false);
+        }
+      }, 300),
+    [],
+  );
 
   // Cleanup debounce on unmount
   useEffect(() => {

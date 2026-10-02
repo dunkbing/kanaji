@@ -501,33 +501,41 @@ export const searchKanji = async (options: {
     }
   }
 
-  // Add query filter (search in meanings by language and readings)
-  if (query && query.trim()) {
-    const q = query.trim();
-    const meaningColumn = language === "vi" ? "meaning_vi" : "meaning";
+  // Add query filter (search in meanings, readings and Hán Việt)
+  // Vietnamese keyboards can send decomposed accents (NFD) and SQLite's LIKE
+  // only ignores case for ASCII, so match the DB's lowercase NFC text
+  const q = query?.trim().normalize("NFC").toLowerCase() ?? "";
+  // Ranks exact kanji / Hán Việt matches first so the LIMIT doesn't cut them
+  let orderBy = "";
+  if (q) {
+    // Vietnamese letters search Vietnamese meanings whatever the app language
+    const searchVi = language === "vi" || /[À-ỹ]/.test(q);
+    const meaningFilter = [
+      language !== "vi" && "meaning LIKE ?",
+      searchVi && "meaning_vi LIKE ?",
+    ].filter(Boolean);
 
-    if (q.length === 1) {
-      // For single character, prioritize exact match
-      conditions.push(`(
-        kd.kanji = ? OR
-        kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningColumn} LIKE ?) OR
-        kd.kanji IN (SELECT kanji FROM kanji_reading WHERE reading LIKE ?)
-      )`);
-      params.push(q, `%${q}%`, `%${q}%`);
-    } else {
-      conditions.push(`(
-        kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningColumn} LIKE ?) OR
-        kd.kanji IN (SELECT kanji FROM kanji_reading WHERE reading LIKE ?)
-      )`);
-      params.push(`%${q}%`, `%${q}%`);
-    }
+    conditions.push(`(
+      kd.kanji = ? OR
+      kd.hanviet LIKE ? OR
+      kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningFilter.join(" OR ")}) OR
+      kd.kanji IN (SELECT kanji FROM kanji_reading WHERE reading LIKE ?)
+    )`);
+    params.push(q, `%${q}%`, ...meaningFilter.map(() => `%${q}%`), `%${q}%`);
+
+    orderBy = `ORDER BY
+      CASE WHEN kd.kanji = ? THEN 0
+           WHEN ', ' || kd.hanviet || ',' LIKE ? THEN 1
+           ELSE 2 END,
+      kd.frequency IS NULL, kd.frequency`;
   }
 
   if (conditions.length > 0) {
     baseQuery += ` WHERE ${conditions.join(" AND ")}`;
   }
 
-  baseQuery += ` LIMIT ?`;
+  baseQuery += ` ${orderBy} LIMIT ?`;
+  if (q) params.push(q, `%, ${q},%`);
   params.push(limit);
 
   const kanjiList = await db.getAllAsync<{ kanji: string }>(baseQuery, params);
