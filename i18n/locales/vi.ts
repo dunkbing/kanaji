@@ -63,6 +63,12 @@ export default {
     cramWords: "Ôn từ",
   },
   practice: {
+    typeReading: "Gõ cách đọc",
+    pickReading: "Chọn đáp án",
+    typeReadingPlaceholder: "Gõ romaji hoặc kana",
+    check: "Kiểm tra",
+    whyWrong: "Tại sao?",
+    whyWrongError: "Không giải thích được. Vui lòng thử lại.",
     title: "Luyện tập",
     characters: "Ký tự",
     writing: "Viết",

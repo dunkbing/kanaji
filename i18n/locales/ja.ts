@@ -63,6 +63,12 @@ export default {
     cramWords: "単語を詰め込む",
   },
   practice: {
+    typeReading: "読みを入力",
+    pickReading: "選択肢から選ぶ",
+    typeReadingPlaceholder: "ローマ字かかなで入力",
+    check: "答え合わせ",
+    whyWrong: "なぜ？",
+    whyWrongError: "説明を作成できませんでした。もう一度お試しください。",
     title: "練習",
     characters: "文字",
     writing: "書き取り",

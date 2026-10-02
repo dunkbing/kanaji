@@ -3,7 +3,11 @@ import { describe, expect, test } from "bun:test";
 // searchKanji runs against the real bundled kanji DB (see ../test-database)
 import "../test-database";
 
-const { searchKanji } = await import("./kanjiRepository");
+const {
+  searchKanji,
+  getKanjiWordReadings,
+  getRandomReadings,
+} = await import("./kanjiRepository");
 
 const search = async (
   query: string,
@@ -79,5 +83,27 @@ describe("searchKanji", () => {
       expect(results.length).toBeGreaterThan(0);
       expect(results.every((r) => r.strokeCount === 8)).toBe(true);
     });
+  });
+});
+
+describe("quiz readings", () => {
+  test("a kanji's readings as they appear in words, in hiragana", async () => {
+    const readings = await getKanjiWordReadings(["学", "休"]);
+    // on'yomi ガク → がく, kun'yomi まな.ぶ → まな
+    expect(readings.get("学")).toEqual(
+      expect.arrayContaining(["がく", "まな"]),
+    );
+    expect(readings.get("休")).toEqual(
+      expect.arrayContaining(["きゅう", "やす"]),
+    );
+  });
+
+  test("random readings have the requested length and are hiragana", async () => {
+    const readings = await getRandomReadings(2, 10);
+    expect(readings).toHaveLength(10);
+    for (const reading of readings) {
+      expect([...reading]).toHaveLength(2);
+      expect(reading).toMatch(/^[\u3041-\u3096ー]+$/);
+    }
   });
 });

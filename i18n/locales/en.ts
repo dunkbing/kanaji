@@ -63,6 +63,12 @@ export default {
     cramWords: "Cram words",
   },
   practice: {
+    typeReading: "Type the reading",
+    pickReading: "Pick from choices",
+    typeReadingPlaceholder: "Type in romaji or kana",
+    check: "Check",
+    whyWrong: "Why?",
+    whyWrongError: "Couldn't explain this one. Please try again.",
     title: "Practice",
     characters: "Characters",
     writing: "Writing",

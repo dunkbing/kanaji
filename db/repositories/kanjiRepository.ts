@@ -1032,3 +1032,41 @@ export const getComponentMeanings = async (
   }
   return meanings;
 };
+
+// A kanji's readings as they appear over it in words: on'yomi in hiragana
+// (ガク → がく) and kun'yomi without okurigana or affix marks (まな.ぶ → まな)
+export const getKanjiWordReadings = async (
+  kanji: string[],
+): Promise<Map<string, string[]>> => {
+  if (kanji.length === 0) return new Map();
+  const db = await getAppDataDatabase();
+  const rows = await db.getAllAsync<{ kanji: string; reading: string }>(
+    `SELECT kanji, reading FROM kanji_reading WHERE kanji IN (${kanji
+      .map(() => "?")
+      .join(",")})`,
+    kanji,
+  );
+  const readings = new Map<string, string[]>();
+  for (const row of rows) {
+    const reading = toHiragana(row.reading.split(".")[0].replaceAll("-", ""));
+    const list = readings.get(row.kanji) ?? [];
+    if (reading && !list.includes(reading)) list.push(reading);
+    readings.set(row.kanji, list);
+  }
+  return readings;
+};
+
+// Random real on'yomi of a given length in hiragana, as quiz distractors
+export const getRandomReadings = async (
+  length: number,
+  limit: number,
+): Promise<string[]> => {
+  const db = await getAppDataDatabase();
+  const rows = await db.getAllAsync<{ reading: string }>(
+    `SELECT DISTINCT reading FROM kanji_reading
+     WHERE reading_type = 'on' AND length(reading) = ?
+     ORDER BY RANDOM() LIMIT ?`,
+    [length, limit],
+  );
+  return rows.map((r) => toHiragana(r.reading));
+};

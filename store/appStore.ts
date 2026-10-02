@@ -12,6 +12,8 @@ interface AppState {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   iCloudSyncEnabled: boolean;
+  // Vocab reading practice: type the reading instead of picking it
+  typedReadingAnswers: boolean;
 
   // Notification settings
   notificationsEnabled: boolean;
@@ -32,6 +34,7 @@ interface AppState {
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setICloudSyncEnabled: (enabled: boolean) => void;
+  setTypedReadingAnswers: (enabled: boolean) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
   setNewCardsPerDay: (count: number) => void;
@@ -49,6 +52,7 @@ export const useAppStore = create<AppState>()(
       soundEnabled: true,
       hapticsEnabled: true,
       iCloudSyncEnabled: false,
+      typedReadingAnswers: false,
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
@@ -63,6 +67,7 @@ export const useAppStore = create<AppState>()(
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
+      setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
@@ -79,6 +84,7 @@ export const useAppStore = create<AppState>()(
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
         iCloudSyncEnabled: state.iCloudSyncEnabled,
+        typedReadingAnswers: state.typedReadingAnswers,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,
