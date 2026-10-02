@@ -1,4 +1,5 @@
-import { getUserDatabase } from "../database";
+import type { DailyProgress, FsrsCardRow } from "../schema";
+import { userStore } from "../user-store";
 import { countStreak } from "@/lib/time";
 import type {
   FsrsCard,
@@ -39,146 +40,77 @@ const RATING_TO_NUMBER: Record<FsrsRating, number> = {
 
 // FSRS Card Repository
 
+const DAY = 86400000;
+
+const toCard = (r: FsrsCardRow): FsrsCard => ({
+  key: r.key,
+  practiceType: r.practice_type,
+  status: STATUS_MAP[r.status] || "new",
+  stability: r.stability,
+  difficulty: r.difficulty,
+  lapses: r.lapses,
+  repeats: r.repeats,
+  lastReview: r.last_review,
+  interval: r.interval,
+});
+
+// Learning/relearning cards, plus reviews due by `cutoff`
+const isDue = (r: FsrsCardRow, cutoff: number): boolean =>
+  r.status === 1 ||
+  r.status === 3 ||
+  (r.status === 2 &&
+    r.last_review !== null &&
+    r.last_review + r.interval * DAY <= cutoff);
+
 export const getFsrsCard = async (
   key: string,
   practiceType: number,
 ): Promise<FsrsCard | null> => {
-  const db = await getUserDatabase();
-  const result = await db.getFirstAsync<{
-    key: string;
-    practice_type: number;
-    status: number;
-    stability: number;
-    difficulty: number;
-    lapses: number;
-    repeats: number;
-    last_review: number | null;
-    interval: number;
-  }>("SELECT * FROM fsrs_card WHERE key = ? AND practice_type = ?", [
-    key,
-    practiceType,
-  ]);
-
-  if (!result) return null;
-
-  return {
-    key: result.key,
-    practiceType: result.practice_type,
-    status: STATUS_MAP[result.status] || "new",
-    stability: result.stability,
-    difficulty: result.difficulty,
-    lapses: result.lapses,
-    repeats: result.repeats,
-    lastReview: result.last_review,
-    interval: result.interval,
-  };
+  const [row] = await userStore.getCards(practiceType, [key]);
+  return row ? toCard(row) : null;
 };
 
 export const upsertFsrsCard = async (card: FsrsCard): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync(
-    `INSERT INTO fsrs_card (key, practice_type, status, stability, difficulty, lapses, repeats, last_review, interval)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(key, practice_type) DO UPDATE SET
-       status = excluded.status,
-       stability = excluded.stability,
-       difficulty = excluded.difficulty,
-       lapses = excluded.lapses,
-       repeats = excluded.repeats,
-       last_review = excluded.last_review,
-       interval = excluded.interval`,
-    [
-      card.key,
-      card.practiceType,
-      STATUS_TO_NUMBER[card.status],
-      card.stability,
-      card.difficulty,
-      card.lapses,
-      card.repeats,
-      card.lastReview,
-      card.interval,
-    ],
-  );
+  await userStore.upsertCard({
+    key: card.key,
+    practice_type: card.practiceType,
+    status: STATUS_TO_NUMBER[card.status],
+    stability: card.stability,
+    difficulty: card.difficulty,
+    lapses: card.lapses,
+    repeats: card.repeats,
+    last_review: card.lastReview,
+    interval: card.interval,
+  });
 };
 
 export const getDueCards = async (
   practiceType: number,
 ): Promise<FsrsCard[]> => {
-  const db = await getUserDatabase();
-
-  const results = await db.getAllAsync<{
-    key: string;
-    practice_type: number;
-    status: number;
-    stability: number;
-    difficulty: number;
-    lapses: number;
-    repeats: number;
-    last_review: number | null;
-    interval: number;
-  }>(
-    `SELECT * FROM fsrs_card
-     WHERE practice_type = ?
-     AND (status IN (1, 3) OR (status = 2 AND last_review + (interval * 86400000) <= ?))
-     ORDER BY last_review ASC`,
-    [practiceType, endOfToday()],
-  );
-
-  return results.map((r) => ({
-    key: r.key,
-    practiceType: r.practice_type,
-    status: STATUS_MAP[r.status] || "new",
-    stability: r.stability,
-    difficulty: r.difficulty,
-    lapses: r.lapses,
-    repeats: r.repeats,
-    lastReview: r.last_review,
-    interval: r.interval,
-  }));
+  const cutoff = endOfToday();
+  const rows = await userStore.getCards(practiceType, null);
+  return rows
+    .filter((r) => isDue(r, cutoff))
+    .sort((a, b) => (a.last_review ?? 0) - (b.last_review ?? 0))
+    .map(toCard);
 };
 
 export const getNewCardsCount = async (
   keys: string[],
   practiceType: number,
 ): Promise<number> => {
-  if (keys.length === 0) return 0;
-  const db = await getUserDatabase();
-
-  const placeholders = keys.map(() => "?").join(",");
-  const result = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(*) as count FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ? AND status = 0`,
-    [...keys, practiceType],
-  );
-
-  // Cards that don't exist in fsrs_card are also "new"
-  const existingCount = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(*) as count FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ?`,
-    [...keys, practiceType],
-  );
-
-  const notInDb = keys.length - (existingCount?.count ?? 0);
-  return (result?.count ?? 0) + notInDb;
+  const rows = await userStore.getCards(practiceType, keys);
+  // Cards that don't exist yet are also "new"
+  return rows.filter((r) => r.status === 0).length + keys.length - rows.length;
 };
 
 export const getDueCardsCount = async (
   keys: string[],
   practiceType: number,
 ): Promise<number> => {
-  if (keys.length === 0) return 0;
-  const db = await getUserDatabase();
   const now = Date.now();
-
-  const placeholders = keys.map(() => "?").join(",");
-  const result = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(*) as count FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ?
-     AND (status IN (1, 3) OR (status = 2 AND last_review + (interval * 86400000) <= ?))`,
-    [...keys, practiceType, now],
-  );
-
-  return result?.count ?? 0;
+  const rows = await userStore.getCards(practiceType, keys);
+  return rows.filter((r) => isDue(r, now)).length;
 };
 
 // Review History Repository
@@ -186,20 +118,15 @@ export const getDueCardsCount = async (
 export const addReviewHistory = async (
   review: ReviewHistory,
 ): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync(
-    `INSERT INTO review_history (key, practice_type, timestamp, duration, grade, mistakes, deck_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      review.key,
-      review.practiceType,
-      review.timestamp,
-      review.duration,
-      RATING_TO_NUMBER[review.grade],
-      review.mistakes,
-      review.deckId,
-    ],
-  );
+  await userStore.addReview({
+    key: review.key,
+    practice_type: review.practiceType,
+    timestamp: review.timestamp,
+    duration: review.duration,
+    grade: RATING_TO_NUMBER[review.grade],
+    mistakes: review.mistakes,
+    deck_id: review.deckId,
+  });
 };
 
 export const getReviewHistory = async (
@@ -207,23 +134,8 @@ export const getReviewHistory = async (
   practiceType: number,
   limit = 10,
 ): Promise<ReviewHistory[]> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<{
-    key: string;
-    practice_type: number;
-    timestamp: number;
-    duration: number;
-    grade: number;
-    mistakes: number;
-    deck_id: number | null;
-  }>(
-    `SELECT * FROM review_history
-     WHERE key = ? AND practice_type = ?
-     ORDER BY timestamp DESC LIMIT ?`,
-    [key, practiceType, limit],
-  );
-
-  return results.map((r) => ({
+  const rows = await userStore.getReviews(key, practiceType, limit);
+  return rows.map((r) => ({
     key: r.key,
     practiceType: r.practice_type,
     timestamp: r.timestamp,
@@ -234,127 +146,60 @@ export const getReviewHistory = async (
   }));
 };
 
-export const getTodayReviewCount = async (): Promise<number> => {
-  const db = await getUserDatabase();
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ?",
-    [startOfDay.getTime()],
-  );
-
-  return result?.count ?? 0;
+const startOfToday = (): number => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
 };
+
+const countReviewsSince = (since: number): Promise<number> =>
+  userStore.countReviews(since, 0);
+
+// Local "YYYY-MM-DD" -> number of reviews that day
+const reviewDays = (
+  since = 0,
+  until = Number.MAX_SAFE_INTEGER,
+): Promise<Record<string, number>> => userStore.reviewDayCounts(since, until);
+
+export const getTodayReviewCount = (): Promise<number> =>
+  countReviewsSince(startOfToday());
 
 export const getReviewStreak = async (): Promise<number> => {
-  const db = await getUserDatabase();
-
-  // Get distinct days with reviews, ordered by most recent
-  const results = await db.getAllAsync<{ day: string }>(
-    `SELECT DISTINCT date(timestamp / 1000, 'unixepoch', 'localtime') as day
-     FROM review_history
-     ORDER BY day DESC`,
-  );
-
-  return countStreak(
-    results.map((r) => r.day),
-    new Date(),
-  );
+  const days = Object.keys(await reviewDays())
+    .sort()
+    .reverse();
+  return countStreak(days, new Date());
 };
 
-export const getTotalReviewCount = async (): Promise<number> => {
-  const db = await getUserDatabase();
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM review_history",
-  );
-  return result?.count ?? 0;
-};
+export const getTotalReviewCount = (): Promise<number> => countReviewsSince(0);
 
 export const getAccuracy = async (days = 30): Promise<number> => {
-  const db = await getUserDatabase();
-  const startTime = Date.now() - days * 86400000;
-
-  const result = await db.getFirstAsync<{ total: number; correct: number }>(
-    `SELECT
-       COUNT(*) as total,
-       SUM(CASE WHEN grade >= 3 THEN 1 ELSE 0 END) as correct
-     FROM review_history
-     WHERE timestamp >= ?`,
-    [startTime],
-  );
-
-  if (!result || result.total === 0) return 0;
-  return (result.correct / result.total) * 100;
+  const since = Date.now() - days * DAY;
+  const total = await countReviewsSince(since);
+  if (total === 0) return 0;
+  const correct = await userStore.countReviews(since, 3);
+  return (correct / total) * 100;
 };
 
-export const getWeekReviewCount = async (): Promise<number> => {
-  const db = await getUserDatabase();
-  const startTime = Date.now() - 7 * 86400000;
+export const getWeekReviewCount = (): Promise<number> =>
+  countReviewsSince(Date.now() - 7 * DAY);
 
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ?",
-    [startTime],
-  );
+export const getMonthReviewCount = (): Promise<number> =>
+  countReviewsSince(Date.now() - 30 * DAY);
 
-  return result?.count ?? 0;
-};
+export const getYearReviewCount = (): Promise<number> =>
+  countReviewsSince(Date.now() - 365 * DAY);
 
-export const getMonthReviewCount = async (): Promise<number> => {
-  const db = await getUserDatabase();
-  const startTime = Date.now() - 30 * 86400000;
-
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ?",
-    [startTime],
-  );
-
-  return result?.count ?? 0;
-};
-
-export const getYearReviewCount = async (): Promise<number> => {
-  const db = await getUserDatabase();
-  const startTime = Date.now() - 365 * 86400000;
-
-  const result = await db.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM review_history WHERE timestamp >= ?",
-    [startTime],
-  );
-
-  return result?.count ?? 0;
-};
-
-export const getDaysPracticedThisYear = async (): Promise<number> => {
-  const db = await getUserDatabase();
-  const startTime = Date.now() - 365 * 86400000;
-
-  const result = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(DISTINCT date(timestamp / 1000, 'unixepoch', 'localtime')) as count
-     FROM review_history
-     WHERE timestamp >= ?`,
-    [startTime],
-  );
-
-  return result?.count ?? 0;
-};
+export const getDaysPracticedThisYear = async (): Promise<number> =>
+  Object.keys(await reviewDays(Date.now() - 365 * DAY)).length;
 
 export const getDaysPracticedThisMonth = async (): Promise<number> => {
-  const db = await getUserDatabase();
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  const result = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(DISTINCT date(timestamp / 1000, 'unixepoch', 'localtime')) as count
-     FROM review_history
-     WHERE timestamp >= ?`,
-    [startOfMonth.getTime()],
-  );
-
-  return result?.count ?? 0;
+  return Object.keys(await reviewDays(startOfMonth.getTime())).length;
 };
 
 export const getMonthlyCalendarData = async (): Promise<Set<number>> => {
-  const db = await getUserDatabase();
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const endOfMonth = new Date(
@@ -366,35 +211,12 @@ export const getMonthlyCalendarData = async (): Promise<Set<number>> => {
     59,
     999,
   );
-
-  const results = await db.getAllAsync<{ day: number }>(
-    `SELECT DISTINCT CAST(strftime('%d', timestamp / 1000, 'unixepoch', 'localtime') AS INTEGER) as day
-     FROM review_history
-     WHERE timestamp >= ? AND timestamp <= ?`,
-    [startOfMonth.getTime(), endOfMonth.getTime()],
-  );
-
-  return new Set(results.map((r) => r.day));
+  const days = await reviewDays(startOfMonth.getTime(), endOfMonth.getTime());
+  return new Set(Object.keys(days).map((day) => parseInt(day.slice(8), 10)));
 };
 
-export const getYearlyActivityData = async (): Promise<Map<string, number>> => {
-  const db = await getUserDatabase();
-  const startTime = Date.now() - 365 * 86400000;
-
-  const results = await db.getAllAsync<{ day: string; count: number }>(
-    `SELECT date(timestamp / 1000, 'unixepoch', 'localtime') as day, COUNT(*) as count
-     FROM review_history
-     WHERE timestamp >= ?
-     GROUP BY day`,
-    [startTime],
-  );
-
-  const activityMap = new Map<string, number>();
-  for (const row of results) {
-    activityMap.set(row.day, row.count);
-  }
-  return activityMap;
-};
+export const getYearlyActivityData = async (): Promise<Map<string, number>> =>
+  new Map(Object.entries(await reviewDays(Date.now() - 365 * DAY)));
 
 export interface LearningProgressStats {
   mastered: number; // status = 2 (review) with high stability
@@ -405,31 +227,12 @@ export interface LearningProgressStats {
 
 export const getLearningProgressStats =
   async (): Promise<LearningProgressStats> => {
-    const db = await getUserDatabase();
+    const counts = await userStore.countCardsByStatus();
+    const count = (status: number) => counts[String(status)] ?? 0;
 
-    // Get counts by status
-    const results = await db.getAllAsync<{ status: number; count: number }>(
-      `SELECT status, COUNT(*) as count FROM fsrs_card GROUP BY status`,
-    );
-
-    let mastered = 0;
-    let learning = 0;
-    let newCount = 0;
-
-    for (const row of results) {
-      switch (row.status) {
-        case 0: // new
-          newCount += row.count;
-          break;
-        case 1: // learning
-        case 3: // relearning
-          learning += row.count;
-          break;
-        case 2: // review (mastered)
-          mastered += row.count;
-          break;
-      }
-    }
+    const mastered = count(2); // review
+    const learning = count(1) + count(3); // learning + relearning
+    const newCount = count(0);
 
     const total = mastered + learning + newCount;
 
@@ -483,14 +286,7 @@ const getCardRows = async (
   keys: string[],
   practiceType: number,
 ): Promise<Map<string, CardRow>> => {
-  if (keys.length === 0) return new Map();
-  const db = await getUserDatabase();
-  const placeholders = keys.map(() => "?").join(",");
-  const rows = await db.getAllAsync<CardRow>(
-    `SELECT key, status, last_review, interval FROM fsrs_card
-     WHERE key IN (${placeholders}) AND practice_type = ?`,
-    [...keys, practiceType],
-  );
+  const rows = await userStore.getCards(practiceType, keys);
   return new Map(rows.map((r) => [r.key, r]));
 };
 
@@ -544,13 +340,9 @@ export const getDeckSrsStats = async (
   deckId: number,
   practiceType: number,
 ): Promise<DeckSrsStats> => {
-  const db = await getUserDatabase();
-  const entries = await db.getAllAsync<{ character: string }>(
-    `SELECT character FROM letter_deck_entry WHERE deck_id = ?`,
-    [deckId],
-  );
+  const entries = await userStore.listEntries("letter", deckId);
   return getKeysSrsStats(
-    entries.map((e) => e.character),
+    entries.map((e) => e.item),
     practiceType,
   );
 };
@@ -560,13 +352,9 @@ export const getVocabDeckSrsStats = async (
   deckId: number,
   practiceType: number,
 ): Promise<DeckSrsStats> => {
-  const db = await getUserDatabase();
-  const entries = await db.getAllAsync<{ expression_id: number }>(
-    `SELECT expression_id FROM vocab_deck_entry WHERE deck_id = ?`,
-    [deckId],
-  );
+  const entries = await userStore.listEntries("vocab", deckId);
   return getKeysSrsStats(
-    entries.map((e) => `vocab_${e.expression_id}`),
+    entries.map((e) => `vocab_${e.item}`),
     practiceType,
   );
 };
@@ -608,102 +396,15 @@ export const getPracticeQueue = async (
 
 // Daily limits tracking
 
-export interface DailyProgress {
-  newCardsToday: number;
-  reviewsToday: number;
-}
-
 /**
  * Get today's practice progress for daily limits
  * - newCardsToday: count of cards reviewed for the first time today
  * - reviewsToday: count of cards that were already known and reviewed today
  */
-export const getTodayProgress = async (
+export const getTodayProgress = (
   practiceType?: number,
-): Promise<DailyProgress> => {
-  const db = await getUserDatabase();
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const startTimestamp = startOfDay.getTime();
-
-  // Query to get new cards (first review) and reviews (repeat reviews) today
-  // A "new card" is one where this is the first review ever (no earlier review exists)
-  // A "review" is one where the card was reviewed before today
-
-  const practiceTypeFilter = practiceType !== undefined
-    ? "AND practice_type = ?"
-    : "";
-  const params: (number | string)[] = practiceType !== undefined
-    ? [startTimestamp, practiceType, startTimestamp, practiceType]
-    : [startTimestamp, startTimestamp];
-
-  // Get cards reviewed today that had no review before today (new cards)
-  const newCardsQuery = practiceType !== undefined
-    ? `SELECT COUNT(DISTINCT key) as count
-       FROM review_history r1
-       WHERE timestamp >= ?
-       AND practice_type = ?
-       AND NOT EXISTS (
-         SELECT 1 FROM review_history r2
-         WHERE r2.key = r1.key
-         AND r2.practice_type = r1.practice_type
-         AND r2.timestamp < ?
-       )`
-    : `SELECT COUNT(DISTINCT key || '_' || practice_type) as count
-       FROM review_history r1
-       WHERE timestamp >= ?
-       AND NOT EXISTS (
-         SELECT 1 FROM review_history r2
-         WHERE r2.key = r1.key
-         AND r2.practice_type = r1.practice_type
-         AND r2.timestamp < ?
-       )`;
-
-  const newCardsParams = practiceType !== undefined
-    ? [startTimestamp, practiceType, startTimestamp]
-    : [startTimestamp, startTimestamp];
-
-  const newCardsResult = await db.getFirstAsync<{ count: number }>(
-    newCardsQuery,
-    newCardsParams,
-  );
-
-  // Get cards reviewed today that had a review before today (review cards)
-  const reviewsQuery = practiceType !== undefined
-    ? `SELECT COUNT(DISTINCT key) as count
-       FROM review_history r1
-       WHERE timestamp >= ?
-       AND practice_type = ?
-       AND EXISTS (
-         SELECT 1 FROM review_history r2
-         WHERE r2.key = r1.key
-         AND r2.practice_type = r1.practice_type
-         AND r2.timestamp < ?
-       )`
-    : `SELECT COUNT(DISTINCT key || '_' || practice_type) as count
-       FROM review_history r1
-       WHERE timestamp >= ?
-       AND EXISTS (
-         SELECT 1 FROM review_history r2
-         WHERE r2.key = r1.key
-         AND r2.practice_type = r1.practice_type
-         AND r2.timestamp < ?
-       )`;
-
-  const reviewsParams = practiceType !== undefined
-    ? [startTimestamp, practiceType, startTimestamp]
-    : [startTimestamp, startTimestamp];
-
-  const reviewsResult = await db.getFirstAsync<{ count: number }>(
-    reviewsQuery,
-    reviewsParams,
-  );
-
-  return {
-    newCardsToday: newCardsResult?.count ?? 0,
-    reviewsToday: reviewsResult?.count ?? 0,
-  };
-};
+): Promise<DailyProgress> =>
+  userStore.todayProgress(startOfToday(), practiceType ?? null);
 
 /**
  * Get remaining daily allowance based on limits

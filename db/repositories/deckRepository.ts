@@ -1,171 +1,61 @@
-import { getUserDatabase } from '../database';
+import { userStore } from '../user-store';
 import type { LetterDeck, LetterDeckEntry, VocabDeck, VocabDeckEntry } from '@/types';
 
 // Letter Deck Repository
 
-export const getAllLetterDecks = async (): Promise<LetterDeck[]> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<LetterDeck>(
-    'SELECT id, name, position FROM letter_deck ORDER BY position ASC'
-  );
-  return results;
-};
+export const getAllLetterDecks = (): Promise<LetterDeck[]> => userStore.listDecks('letter');
 
-export const getLetterDeck = async (id: number): Promise<LetterDeck | null> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<LetterDeck>(
-    'SELECT id, name, position FROM letter_deck WHERE id = ?',
-    [id]
-  );
-  return results[0] || null;
-};
+export const getLetterDeck = (id: number): Promise<LetterDeck | null> =>
+  userStore.getDeck('letter', id);
 
-export const createLetterDeck = async (name: string): Promise<number> => {
-  const db = await getUserDatabase();
-  const maxPosition = await db.getFirstAsync<{ max_pos: number | null }>(
-    'SELECT MAX(position) as max_pos FROM letter_deck'
-  );
-  const position = (maxPosition?.max_pos ?? -1) + 1;
+export const createLetterDeck = (name: string): Promise<number> =>
+  userStore.createDeck('letter', name);
 
-  const result = await db.runAsync(
-    'INSERT INTO letter_deck (name, position) VALUES (?, ?)',
-    [name, position]
-  );
-  return result.lastInsertRowId;
-};
+export const updateLetterDeck = (id: number, name: string): Promise<void> =>
+  userStore.renameDeck('letter', id, name);
 
-export const updateLetterDeck = async (id: number, name: string): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync('UPDATE letter_deck SET name = ? WHERE id = ?', [name, id]);
-};
-
-export const deleteLetterDeck = async (id: number): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync('DELETE FROM letter_deck WHERE id = ?', [id]);
-};
+export const deleteLetterDeck = (id: number): Promise<void> => userStore.deleteDeck('letter', id);
 
 export const getLetterDeckEntries = async (deckId: number): Promise<LetterDeckEntry[]> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<{ deck_id: number; character: string; position: number }>(
-    'SELECT deck_id, character, position FROM letter_deck_entry WHERE deck_id = ? ORDER BY position ASC',
-    [deckId]
-  );
-  return results.map((r) => ({
-    deckId: r.deck_id,
-    character: r.character,
-    position: r.position,
-  }));
+  const entries = await userStore.listEntries('letter', deckId);
+  return entries.map((e) => ({ deckId, character: e.item, position: e.position }));
 };
 
-export const addLetterDeckEntry = async (deckId: number, character: string): Promise<void> => {
-  const db = await getUserDatabase();
-  const maxPosition = await db.getFirstAsync<{ max_pos: number | null }>(
-    'SELECT MAX(position) as max_pos FROM letter_deck_entry WHERE deck_id = ?',
-    [deckId]
-  );
-  const position = (maxPosition?.max_pos ?? -1) + 1;
+export const addLetterDeckEntry = (deckId: number, character: string): Promise<void> =>
+  userStore.addEntries('letter', deckId, [character]);
 
-  await db.runAsync(
-    'INSERT OR IGNORE INTO letter_deck_entry (deck_id, character, position) VALUES (?, ?, ?)',
-    [deckId, character, position]
-  );
-};
+export const removeLetterDeckEntry = (deckId: number, character: string): Promise<void> =>
+  userStore.removeEntry('letter', deckId, character);
 
-export const removeLetterDeckEntry = async (deckId: number, character: string): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync('DELETE FROM letter_deck_entry WHERE deck_id = ? AND character = ?', [
-    deckId,
-    character,
-  ]);
-};
-
-export const getLetterDeckCharacterCount = async (deckId: number): Promise<number> => {
-  const db = await getUserDatabase();
-  const result = await db.getFirstAsync<{ count: number }>(
-    'SELECT COUNT(*) as count FROM letter_deck_entry WHERE deck_id = ?',
-    [deckId]
-  );
-  return result?.count ?? 0;
-};
+export const getLetterDeckCharacterCount = async (deckId: number): Promise<number> =>
+  (await userStore.listEntries('letter', deckId)).length;
 
 // Vocab Deck Repository
 
-export const getAllVocabDecks = async (): Promise<VocabDeck[]> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<VocabDeck>(
-    'SELECT id, name, position FROM vocab_deck ORDER BY position ASC'
-  );
-  return results;
-};
+export const getAllVocabDecks = (): Promise<VocabDeck[]> => userStore.listDecks('vocab');
 
-export const getVocabDeck = async (id: number): Promise<VocabDeck | null> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<VocabDeck>(
-    'SELECT id, name, position FROM vocab_deck WHERE id = ?',
-    [id]
-  );
-  return results[0] || null;
-};
+export const getVocabDeck = (id: number): Promise<VocabDeck | null> =>
+  userStore.getDeck('vocab', id);
 
-export const createVocabDeck = async (name: string): Promise<number> => {
-  const db = await getUserDatabase();
-  const maxPosition = await db.getFirstAsync<{ max_pos: number | null }>(
-    'SELECT MAX(position) as max_pos FROM vocab_deck'
-  );
-  const position = (maxPosition?.max_pos ?? -1) + 1;
+export const createVocabDeck = (name: string): Promise<number> =>
+  userStore.createDeck('vocab', name);
 
-  const result = await db.runAsync(
-    'INSERT INTO vocab_deck (name, position) VALUES (?, ?)',
-    [name, position]
-  );
-  return result.lastInsertRowId;
-};
+export const updateVocabDeck = (id: number, name: string): Promise<void> =>
+  userStore.renameDeck('vocab', id, name);
 
-export const updateVocabDeck = async (id: number, name: string): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync('UPDATE vocab_deck SET name = ? WHERE id = ?', [name, id]);
-};
-
-export const deleteVocabDeck = async (id: number): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync('DELETE FROM vocab_deck WHERE id = ?', [id]);
-};
+export const deleteVocabDeck = (id: number): Promise<void> => userStore.deleteDeck('vocab', id);
 
 export const getVocabDeckEntries = async (deckId: number): Promise<VocabDeckEntry[]> => {
-  const db = await getUserDatabase();
-  const results = await db.getAllAsync<{
-    deck_id: number;
-    expression_id: number;
-    position: number;
-  }>(
-    'SELECT deck_id, expression_id, position FROM vocab_deck_entry WHERE deck_id = ? ORDER BY position ASC',
-    [deckId]
-  );
-  return results.map((r) => ({
-    deckId: r.deck_id,
-    expressionId: r.expression_id,
-    position: r.position,
+  const entries = await userStore.listEntries('vocab', deckId);
+  return entries.map((e) => ({
+    deckId,
+    expressionId: Number(e.item),
+    position: e.position,
   }));
 };
 
-export const addVocabDeckEntry = async (deckId: number, expressionId: number): Promise<void> => {
-  const db = await getUserDatabase();
-  const maxPosition = await db.getFirstAsync<{ max_pos: number | null }>(
-    'SELECT MAX(position) as max_pos FROM vocab_deck_entry WHERE deck_id = ?',
-    [deckId]
-  );
-  const position = (maxPosition?.max_pos ?? -1) + 1;
+export const addVocabDeckEntry = (deckId: number, expressionId: number): Promise<void> =>
+  userStore.addEntries('vocab', deckId, [String(expressionId)]);
 
-  await db.runAsync(
-    'INSERT OR IGNORE INTO vocab_deck_entry (deck_id, expression_id, position) VALUES (?, ?, ?)',
-    [deckId, expressionId, position]
-  );
-};
-
-export const removeVocabDeckEntry = async (deckId: number, expressionId: number): Promise<void> => {
-  const db = await getUserDatabase();
-  await db.runAsync('DELETE FROM vocab_deck_entry WHERE deck_id = ? AND expression_id = ?', [
-    deckId,
-    expressionId,
-  ]);
-};
+export const removeVocabDeckEntry = (deckId: number, expressionId: number): Promise<void> =>
+  userStore.removeEntry('vocab', deckId, String(expressionId));

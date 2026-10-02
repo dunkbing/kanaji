@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState, Platform } from "react-native";
+import { Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -13,14 +13,11 @@ import { vexo } from "vexo-analytics";
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
 import { Colors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
-import {
-  initUserDatabase,
-  initAppDataDatabase,
-  seedDefaultDecks,
-} from "@/db/database";
+import { initUserDatabase, initAppDataDatabase } from "@/db/database";
+import { seedDefaultDecks } from "@/db/seed-default-decks";
+import { migrateSQLiteToUserStore } from "@/db/user-store";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
-import { performFullSync } from "@/lib/icloud-sync";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
@@ -77,7 +74,6 @@ const DarkNavigationTheme: Theme = {
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const setInitialized = useAppStore((state) => state.setInitialized);
-  const iCloudSyncEnabled = useAppStore((state) => state.iCloudSyncEnabled);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
 
@@ -99,19 +95,18 @@ export default function RootLayout() {
           return;
         }
 
+        // iOS: copy pre-SwiftData user data over once, before anything reads it.
+        // A failure is retried next launch; the SQLite data stays untouched.
+        await migrateSQLiteToUserStore().catch((error) => {
+          console.error("[user-store] SQLite migration failed:", error);
+        });
+
         // Seed default decks with characters (after both DBs are ready)
         void seedDefaultDecks();
 
         // Sync database to App Group for widget (iOS only)
         if (Platform.OS === "ios") {
           void syncWidgetDatabase();
-        }
-
-        // iCloud sync on launch (if enabled)
-        if (Platform.OS === "ios" && iCloudSyncEnabled) {
-          void performFullSync().catch((error) => {
-            console.log("[icloud-sync] Initial sync failed:", error);
-          });
         }
 
         // Ads SDK - Configure for Families policy compliance
@@ -140,32 +135,13 @@ export default function RootLayout() {
     }
 
     prepare();
-  }, [setInitialized, initializePurchases, iCloudSyncEnabled]);
+  }, [setInitialized, initializePurchases]);
 
   useEffect(() => {
     if (isReady) {
       SplashScreen.hide();
     }
   }, [isReady]);
-
-  // Sync when app comes to foreground
-  useEffect(() => {
-    if (Platform.OS !== "ios" || !iCloudSyncEnabled || DEMO_MODE) {
-      return;
-    }
-
-    const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (nextAppState === "active") {
-        void performFullSync().catch((error) => {
-          console.log("[icloud-sync] Background sync failed:", error);
-        });
-      }
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [iCloudSyncEnabled]);
 
   if (!isReady) {
     return null;

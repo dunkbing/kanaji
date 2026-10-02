@@ -14,6 +14,7 @@
       "bundleIdentifier": "kanaji.db99.dev.kanajiIOS",
       "usesIcloudStorage": true,
       "entitlements": {
+        "aps-environment": "development",
         "com.apple.developer.icloud-container-identifiers": [
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
@@ -24,6 +25,7 @@
         ]
       },
       "infoPlist": {
+        "UIBackgroundModes": ["remote-notification"],
         "CFBundleLocalizations": [
           "en",
           "ja",
@@ -119,7 +121,8 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static"
+            "useFrameworks": "static",
+            "deploymentTarget": "17.0"
           }
         }
       ],

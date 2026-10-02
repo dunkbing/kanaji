@@ -2419,6 +2419,8 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - UserStore (1.0.0):
+    - ExpoModulesCore
   - VexoAnalytics (0.6.0)
   - WidgetDataSync (1.0.0):
     - ExpoModulesCore
@@ -2545,6 +2547,7 @@ DEPENDENCIES:
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNVexoAnalytics (from `../node_modules/vexo-analytics`)
   - RNWorklets (from `../node_modules/react-native-worklets`)
+  - UserStore (from `../modules/user-store/ios`)
   - WidgetDataSync (from `../modules/widget-data-sync/ios`)
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
 
@@ -2796,6 +2799,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/vexo-analytics"
   RNWorklets:
     :path: "../node_modules/react-native-worklets"
+  UserStore:
+    :path: "../modules/user-store/ios"
   WidgetDataSync:
     :path: "../modules/widget-data-sync/ios"
   Yoga:
@@ -2925,6 +2930,7 @@ SPEC CHECKSUMS:
   RNSVG: 68c366b996064ea99cee1e55da62b8feafb33a78
   RNVexoAnalytics: 365ccd419a0d1812aea5d54effb8bb9d12af9684
   RNWorklets: 43af89f696342f91118a2f1f3a879056e2f47331
+  UserStore: a754177288430869114a1c1a9c564ed1d80bf1e9
   VexoAnalytics: 3579bc9e7f2ad0aac4255a7001df0bb1bd15219c
   WidgetDataSync: 203ccfe41c44c918650b107e76f606984200d8e3
   Yoga: 269d501078efa6b25cd57f7f326fc3da213580be
