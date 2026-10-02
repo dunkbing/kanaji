@@ -38,8 +38,11 @@ import {
   getVocabDeckEntries,
   getCharactersSrsStatus,
   getVocabSrsStatus,
+  getLeechCharacters,
   type LearningProgressStats,
+  type LeechCharacter,
 } from "@/db";
+import { canExplainKanji } from "@/lib/kanji-explainer";
 import type { LetterDeck, VocabDeck } from "@/types";
 import { BugReportModal } from "@/components/bug-report-modal";
 import { ChangelogModal } from "@/components/changelog-modal";
@@ -56,7 +59,7 @@ const pickRandomItems = <T,>(items: T[], limit: number): T[] => {
 };
 
 export default function HomeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { isTablet, contentPadding } = useResponsive();
   const colorScheme = useEffectiveColorScheme();
@@ -106,6 +109,8 @@ export default function HomeScreen() {
     masteredCount: 0,
     target: 0,
   });
+
+  const [leeches, setLeeches] = useState<LeechCharacter[]>([]);
 
   const yearActivityScrollRef = useRef<ScrollView>(null);
   const [showBugReportModal, setShowBugReportModal] = useState(false);
@@ -261,6 +266,7 @@ export default function HomeScreen() {
       setMonthlyCalendar(monthCalendar);
       setYearlyActivity(yearActivity);
       setDaysPracticedYear(yearDays);
+      setLeeches(await getLeechCharacters());
       const cramData = await buildQuickCram(deckList, vocabDeckList);
       setQuickCram(cramData);
       const planData = await buildTodayPlan(deckList, reviewsPerDay);
@@ -405,6 +411,14 @@ export default function HomeScreen() {
     router.push(
       `/practice/vocab/reading?vocabIds=${encodeURIComponent(
         quickCram.vocabIds.join(","),
+      )}`,
+    );
+  };
+
+  const handleStartLeeches = () => {
+    router.push(
+      `/practice/character/writing?characters=${encodeURIComponent(
+        leeches.map((l) => l.character).join(","),
       )}`,
     );
   };
@@ -586,6 +600,52 @@ export default function HomeScreen() {
                 title={t("home.todayPlanStart")}
                 onPress={handleStartTodayPlan}
                 variant="primary"
+                size="medium"
+              />
+            </Card>
+          </View>
+        )}
+
+        {/* Hard to remember: characters forgotten repeatedly after learning */}
+        {leeches.length > 0 && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("home.leechTitle")}
+            </ThemedText>
+            <Card variant="elevated" style={styles.planCard}>
+              <ThemedText style={styles.planDescription}>
+                {canExplainKanji(i18n.language)
+                  ? t("home.leechDescriptionStory")
+                  : t("home.leechDescription")}
+              </ThemedText>
+              <View style={styles.leechRow}>
+                {leeches.slice(0, 12).map((leech) => (
+                  <Pressable
+                    key={leech.character}
+                    onPress={() =>
+                      router.push(
+                        `/kanji/${encodeURIComponent(leech.character)}`,
+                      )
+                    }
+                    style={({ pressed }) => [
+                      styles.leechChip,
+                      { borderColor },
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <ThemedText style={styles.leechCharacter}>
+                      {leech.character}
+                    </ThemedText>
+                    <ThemedText style={styles.leechLapses}>
+                      ×{leech.lapses}
+                    </ThemedText>
+                  </Pressable>
+                ))}
+              </View>
+              <Button
+                title={t("home.leechPractice")}
+                onPress={handleStartLeeches}
+                variant="secondary"
                 size="medium"
               />
             </Card>
@@ -1144,6 +1204,27 @@ const styles = StyleSheet.create({
   planDescription: {
     fontSize: 13,
     opacity: 0.7,
+  },
+  leechRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  leechChip: {
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  leechCharacter: {
+    fontSize: 24,
+    lineHeight: 32,
+  },
+  leechLapses: {
+    fontSize: 11,
+    lineHeight: 14,
+    opacity: 0.6,
   },
   planStatsRow: {
     flexDirection: "row",

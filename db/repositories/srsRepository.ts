@@ -434,3 +434,29 @@ export const getVocabSrsStatus = async (
     expressionIds.map((id) => [id, statuses.get(`vocab_${id}`) ?? "new"]),
   );
 };
+
+// Cards forgotten again and again after being learned ("leeches", as in Anki).
+// More of the same drilling rarely helps; they need a new way to remember.
+export const LEECH_LAPSES = 4;
+
+export interface LeechCharacter {
+  character: string;
+  lapses: number;
+}
+
+// Character practice types: 0 = writing, 1 = reading
+const CHARACTER_PRACTICE_TYPES = [0, 1];
+
+// Characters (not vocab) that are leeches in writing or reading, worst first
+export const getLeechCharacters = async (): Promise<LeechCharacter[]> => {
+  const worst = new Map<string, number>();
+  for (const practiceType of CHARACTER_PRACTICE_TYPES) {
+    for (const card of await userStore.getCards(practiceType, null)) {
+      if (card.key.startsWith("vocab_") || card.lapses < LEECH_LAPSES) continue;
+      worst.set(card.key, Math.max(worst.get(card.key) ?? 0, card.lapses));
+    }
+  }
+  return [...worst]
+    .map(([character, lapses]) => ({ character, lapses }))
+    .sort((a, b) => b.lapses - a.lapses);
+};
