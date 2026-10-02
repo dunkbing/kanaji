@@ -657,20 +657,22 @@ export default function VocabWritingPracticeScreen() {
               <ThemedText style={styles.noStrokesText}>
                 No stroke data
               </ThemedText>
-              <Button
-                title={t("common.next")}
-                onPress={() => {
-                  if (currentCharIndex < currentItem.characters.length - 1) {
-                    setCurrentCharIndex((prev) => prev + 1);
-                    evaluatorRef.current?.clear();
-                  } else {
-                    setIsCharacterComplete(true);
-                  }
-                }}
-                variant="primary"
-                size="small"
-                style={{ marginTop: 12 }}
-              />
+              {!isCharacterComplete && (
+                <Button
+                  title={t("common.next")}
+                  onPress={() => {
+                    if (currentCharIndex < currentItem.characters.length - 1) {
+                      setCurrentCharIndex((prev) => prev + 1);
+                      evaluatorRef.current?.clear();
+                    } else {
+                      setIsCharacterComplete(true);
+                    }
+                  }}
+                  variant="primary"
+                  size="small"
+                  style={{ marginTop: 12 }}
+                />
+              )}
             </View>
           ) : (
             <StrokeEvaluator
@@ -692,7 +694,7 @@ export default function VocabWritingPracticeScreen() {
         </View>
 
         {/* Completion Buttons (only shown after last character is complete) */}
-        {hasStrokes && isVocabComplete && (
+        {isVocabComplete && (
           <View style={styles.srsContainer}>
             {isFirstTimePractice && !hasReviewedInSession ? (
               // First-time practice (first pass): show only Review button
