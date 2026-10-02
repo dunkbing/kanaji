@@ -120,6 +120,11 @@
       [
         "expo-build-properties",
         {
+          "android": {
+            "compileSdkVersion": 37,
+            "targetSdkVersion": 36,
+            "buildToolsVersion": "37.0.0"
+          },
           "ios": {
             "useFrameworks": "static",
             "deploymentTarget": "17.0"
