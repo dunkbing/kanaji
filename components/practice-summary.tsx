@@ -337,6 +337,8 @@ const styles = StyleSheet.create({
   },
   characterText: {
     fontSize: 28,
+    // ThemedText's default lineHeight (24) is shorter than the glyph and clips its top on iOS
+    lineHeight: 36,
     fontWeight: "500",
   },
   resultStats: {
