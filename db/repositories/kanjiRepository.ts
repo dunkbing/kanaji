@@ -990,3 +990,45 @@ export const getKanjiByRadical = async (
 
   return results;
 };
+
+// Meaning of each kanji component: the radical's name if it has one,
+// otherwise the component's own kanji meaning. Components with neither
+// (rare variant shapes) are left out.
+export const getComponentMeanings = async (
+  components: string[],
+  language: "en" | "vi" | "ja",
+): Promise<Map<string, string>> => {
+  if (components.length === 0) return new Map();
+  const db = await getAppDataDatabase();
+  const placeholders = components.map(() => "?").join(",");
+  const pick = (en: string | null, vi: string | null) =>
+    (language === "vi" && vi) || en || "";
+
+  const radicals = await db.getAllAsync<{
+    radical: string;
+    meaning: string | null;
+    meaning_vi: string | null;
+  }>(
+    `SELECT radical, meaning, meaning_vi FROM radical WHERE radical IN (${placeholders})`,
+    components,
+  );
+  const kanjiMeanings = await db.getAllAsync<{
+    kanji: string;
+    meaning: string;
+    meaning_vi: string | null;
+  }>(
+    `SELECT kanji, meaning, meaning_vi FROM kanji_meaning
+     WHERE kanji IN (${placeholders}) ORDER BY priority DESC`,
+    components,
+  );
+
+  const meanings = new Map<string, string>();
+  // Highest priority last, so the most common meaning wins
+  for (const m of kanjiMeanings)
+    meanings.set(m.kanji, pick(m.meaning, m.meaning_vi));
+  for (const r of radicals) {
+    const meaning = pick(r.meaning, r.meaning_vi);
+    if (meaning) meanings.set(r.radical, meaning);
+  }
+  return meanings;
+};

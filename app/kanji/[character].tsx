@@ -28,6 +28,7 @@ import {
   KanjiDisplay,
   AnimatedStrokeDisplay,
   DecompositionTree,
+  MemoryStoryCard,
 } from "@/components/kanji";
 import {
   getKanji,
@@ -344,6 +345,14 @@ export default function KanjiDetailScreen() {
               rootCharacter={kanjiData.character}
             />
           </Card>
+        )}
+
+        {/* Memory story (Apple Intelligence, hidden where unavailable) */}
+        {hasMeanings && (
+          <MemoryStoryCard
+            kanji={kanjiData}
+            components={decomposition?.children.map((c) => c.character) ?? []}
+          />
         )}
 
         {/* Words containing this character */}
