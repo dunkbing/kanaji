@@ -226,6 +226,8 @@ export default {
     onYomi: "Âm On",
     kunYomi: "Âm Kun",
     hanviet: "Âm Hán Việt",
+    lookAlikes: "Chữ dễ nhầm lẫn",
+    lookAlikesPractice: "Luyện tập cùng nhau",
     memoryStory: "Câu chuyện ghi nhớ",
     memoryStoryCreate: "Tạo bằng Apple Intelligence",
     memoryStoryNote: "Do Apple Intelligence tạo, có thể có sai sót.",

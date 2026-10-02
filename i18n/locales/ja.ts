@@ -226,6 +226,8 @@ export default {
     onYomi: "音読み",
     kunYomi: "訓読み",
     hanviet: "漢越音",
+    lookAlikes: "似ている漢字",
+    lookAlikesPractice: "一緒に練習",
     memoryStory: "覚え方ストーリー",
     memoryStoryCreate: "Apple Intelligenceで作成",
     memoryStoryNote: "Apple Intelligenceが作成しました。誤りを含む場合があります。",

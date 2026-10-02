@@ -228,6 +228,8 @@ export default {
     onYomi: "On'yomi",
     kunYomi: "Kun'yomi",
     hanviet: "Sino-Vietnamese",
+    lookAlikes: "Look-alike kanji",
+    lookAlikesPractice: "Practice together",
     memoryStory: "Memory story",
     memoryStoryCreate: "Create with Apple Intelligence",
     memoryStoryNote: "Written by Apple Intelligence. It may contain mistakes.",

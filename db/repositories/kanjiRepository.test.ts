@@ -7,6 +7,7 @@ const {
   searchKanji,
   getKanjiWordReadings,
   getRandomReadings,
+  getLookAlikeKanji,
 } = await import("./kanjiRepository");
 
 const search = async (
@@ -107,3 +108,25 @@ describe("quiz readings", () => {
     }
   });
 });
+
+describe("look-alike kanji", () => {
+  test("finds classic confusable pairs", async () => {
+    expect(await getLookAlikeKanji("未")).toContain("末");
+    expect(await getLookAlikeKanji("読")).toContain("続");
+    expect(await getLookAlikeKanji("休")).toContain("体");
+    expect(await getLookAlikeKanji("待")).toEqual(
+      expect.arrayContaining(["持", "特", "侍"]),
+    );
+  });
+
+  test("leaves out the kanji's own components", async () => {
+    expect(await getLookAlikeKanji("休")).not.toContain("木");
+    expect(await getLookAlikeKanji("間")).not.toContain("門");
+  });
+
+  test("respects the limit, and simple kanji may have none", async () => {
+    expect((await getLookAlikeKanji("待", 2)).length).toBeLessThanOrEqual(2);
+    expect(await getLookAlikeKanji("土")).toEqual([]);
+  });
+});
+

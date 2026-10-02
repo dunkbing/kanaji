@@ -1070,3 +1070,47 @@ export const getRandomReadings = async (
   );
   return rows.map((r) => toHiragana(r.reading));
 };
+
+// Kanji that are easy to confuse with `kanji` (未/末, 読/続, 待/持): most
+// shared components (Jaccard ≥ 0.5 over kanji_radical), similar stroke
+// count, common kanji only. Its own components (木 in 休) don't count.
+// ponytail: component overlap only; simple kanji without components (土/士,
+// 日/目) get none. Add a hand-made pair list if those matter.
+export const getLookAlikeKanji = async (
+  kanji: string,
+  limit = 6,
+): Promise<string[]> => {
+  const db = await getAppDataDatabase();
+  const rows = await db.getAllAsync<{ kanji: string }>(
+    `WITH mine AS (
+       SELECT DISTINCT radical FROM kanji_radical WHERE kanji = ? AND radical <> ?
+     ),
+     strokes AS (
+       SELECT character, COUNT(*) AS n FROM character_stroke GROUP BY character
+     ),
+     candidates AS (
+       SELECT kr.kanji, COUNT(DISTINCT kr.radical) AS shared
+       FROM kanji_radical kr JOIN mine ON kr.radical = mine.radical
+       WHERE kr.kanji <> ? AND kr.kanji NOT IN (SELECT radical FROM mine)
+       GROUP BY kr.kanji
+     ),
+     scored AS (
+       SELECT c.kanji, c.shared * 1.0 / (
+         (SELECT COUNT(*) FROM mine)
+         + (SELECT COUNT(DISTINCT radical) FROM kanji_radical
+            WHERE kanji = c.kanji AND radical <> c.kanji)
+         - c.shared
+       ) AS score
+       FROM candidates c
+     )
+     SELECT s.kanji FROM scored s
+     JOIN kanji_data kd ON kd.kanji = s.kanji
+     JOIN strokes a ON a.character = s.kanji
+     JOIN strokes b ON b.character = ?
+     WHERE s.score >= 0.5 AND kd.frequency IS NOT NULL AND abs(a.n - b.n) <= 3
+     ORDER BY s.score DESC, kd.frequency
+     LIMIT ?`,
+    [kanji, kanji, kanji, kanji, limit],
+  );
+  return rows.map((r) => r.kanji);
+};

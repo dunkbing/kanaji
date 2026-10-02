@@ -29,6 +29,7 @@ import {
   AnimatedStrokeDisplay,
   DecompositionTree,
   MemoryStoryCard,
+  LookAlikeCard,
 } from "@/components/kanji";
 import {
   getKanji,
@@ -354,6 +355,9 @@ export default function KanjiDetailScreen() {
             components={decomposition?.children.map((c) => c.character) ?? []}
           />
         )}
+
+        {/* Easy-to-confuse kanji (shared components) */}
+        <LookAlikeCard character={kanjiData.character} />
 
         {/* Words containing this character */}
         {expressions.length > 0 && (
