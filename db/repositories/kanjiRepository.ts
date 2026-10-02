@@ -447,6 +447,18 @@ export interface KanjiSearchResult {
   jlptLevel?: number;
 }
 
+// Readings are stored as katakana on'yomi (ガク) and hiragana kun'yomi with
+// okurigana and affix marks (まな.ぶ, -しる). Search matches either kana
+// script and ignores the marks, so がく and まなぶ both find 学.
+const shiftKana = (text: string, from: number, to: number, offset: number) =>
+  Array.from(text, (ch) => {
+    const code = ch.codePointAt(0) ?? 0;
+    return code >= from && code <= to ? String.fromCodePoint(code + offset) : ch;
+  }).join("");
+const toKatakana = (text: string) => shiftKana(text, 0x3041, 0x3096, 0x60);
+const toHiragana = (text: string) => shiftKana(text, 0x30a1, 0x30f6, -0x60);
+const BARE_READING = "REPLACE(REPLACE(reading, '.', ''), '-', '')";
+
 // Advanced search with filters - optimized with batch queries
 export const searchKanji = async (options: {
   query?: string;
@@ -505,8 +517,9 @@ export const searchKanji = async (options: {
   // Vietnamese keyboards can send decomposed accents (NFD) and SQLite's LIKE
   // only ignores case for ASCII, so match the DB's lowercase NFC text
   const q = query?.trim().normalize("NFC").toLowerCase() ?? "";
-  // Ranks exact kanji / Hán Việt matches first so the LIMIT doesn't cut them
+  // Ranks exact kanji / Hán Việt / reading matches first so the LIMIT doesn't cut them
   let orderBy = "";
+  const kana = [toHiragana(q), toKatakana(q)];
   if (q) {
     // Vietnamese letters search Vietnamese meanings whatever the app language
     const searchVi = language === "vi" || /[À-ỹ]/.test(q);
@@ -519,13 +532,19 @@ export const searchKanji = async (options: {
       kd.kanji = ? OR
       kd.hanviet LIKE ? OR
       kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningFilter.join(" OR ")}) OR
-      kd.kanji IN (SELECT kanji FROM kanji_reading WHERE reading LIKE ?)
+      kd.kanji IN (SELECT kanji FROM kanji_reading WHERE ${BARE_READING} LIKE ? OR ${BARE_READING} LIKE ?)
     )`);
-    params.push(q, `%${q}%`, ...meaningFilter.map(() => `%${q}%`), `%${q}%`);
+    params.push(
+      q,
+      `%${q}%`,
+      ...meaningFilter.map(() => `%${q}%`),
+      ...kana.map((k) => `%${k}%`),
+    );
 
     orderBy = `ORDER BY
       CASE WHEN kd.kanji = ? THEN 0
            WHEN ', ' || kd.hanviet || ',' LIKE ? THEN 1
+           WHEN kd.kanji IN (SELECT kanji FROM kanji_reading WHERE ${BARE_READING} IN (?, ?)) THEN 1
            ELSE 2 END,
       kd.frequency IS NULL, kd.frequency`;
   }
@@ -535,7 +554,7 @@ export const searchKanji = async (options: {
   }
 
   baseQuery += ` ${orderBy} LIMIT ?`;
-  if (q) params.push(q, `%, ${q},%`);
+  if (q) params.push(q, `%, ${q},%`, ...kana);
   params.push(limit);
 
   const kanjiList = await db.getAllAsync<{ kanji: string }>(baseQuery, params);

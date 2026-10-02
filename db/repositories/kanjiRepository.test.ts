@@ -1,0 +1,83 @@
+import { describe, expect, test } from "bun:test";
+
+// searchKanji runs against the real bundled kanji DB (see ../test-database)
+import "../test-database";
+
+const { searchKanji } = await import("./kanjiRepository");
+
+const search = async (
+  query: string,
+  language: "en" | "vi" | "ja" = "en",
+): Promise<string[]> =>
+  (await searchKanji({ query, language })).map((r) => r.kanji);
+
+describe("searchKanji", () => {
+  test("finds a kanji typed directly, first", async () => {
+    expect((await search("学"))[0]).toBe("学");
+  });
+
+  test("searches English meanings", async () => {
+    expect((await search("study"))[0]).toBe("学");
+  });
+
+  test("returns nothing without a query or filters", async () => {
+    expect(await searchKanji({ query: "  " })).toEqual([]);
+  });
+
+  describe("Vietnamese (issue #11)", () => {
+    test("finds kanji by Hán Việt reading, even with an English app language", async () => {
+      expect((await search("quốc"))[0]).toBe("国");
+      expect((await search("học"))[0]).toBe("学");
+    });
+
+    test("ranks the exact Hán Việt match first when many meanings match", async () => {
+      // "quốc" matches over 50 Vietnamese meanings; 国 must survive the limit
+      const results = await search("quốc", "vi");
+      expect(results.length).toBe(50);
+      expect(results[0]).toBe("国");
+    });
+
+    test("ignores case of accented letters", async () => {
+      expect((await search("HỌC", "vi"))[0]).toBe("学");
+      expect((await search("Nhật"))[0]).toBe("日");
+    });
+
+    test("matches decomposed accents (NFD) from some keyboards", async () => {
+      const decomposed = "học".normalize("NFD");
+      expect(decomposed).not.toBe("học");
+      expect((await search(decomposed))[0]).toBe("学");
+    });
+
+    test("searches Vietnamese meanings", async () => {
+      expect(await search("nghỉ", "vi")).toContain("休");
+    });
+  });
+
+  describe("readings", () => {
+    test("finds on'yomi typed in hiragana or katakana", async () => {
+      expect((await search("がく"))[0]).toBe("学");
+      expect(await search("ガク")).toEqual(await search("がく"));
+    });
+
+    test("finds kun'yomi typed without the okurigana dot", async () => {
+      // stored as まな.ぶ and やす.む
+      expect(await search("まなぶ")).toContain("学");
+      expect(await search("やすむ")).toContain("休");
+    });
+  });
+
+  describe("filters", () => {
+    test("JLPT level filter only returns that level", async () => {
+      const results = await searchKanji({ query: "がく", jlptLevel: 5 });
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.every((r) => r.jlptLevel === 5)).toBe(true);
+      expect(results.map((r) => r.kanji)).toContain("学");
+    });
+
+    test("stroke count filter only returns that count", async () => {
+      const results = await searchKanji({ query: "study", strokeCount: 8 });
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.every((r) => r.strokeCount === 8)).toBe(true);
+    });
+  });
+});
