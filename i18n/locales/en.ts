@@ -188,6 +188,18 @@ export default {
     sectionWanikani: "WaniKani",
     sectionWanikaniDesc:
       "Kanji ordered by WaniKani's radical-based learning system",
+    wanikaniLearned: "My learned kanji",
+    wanikaniTokenLabel: "WaniKani API token",
+    wanikaniTokenHelp:
+      "Imports kanji you've reached Guru or above. Get a token at WaniKani → Settings → API Tokens (read-only is enough). It isn't saved.",
+    wanikaniImport: "Import",
+    wanikaniImporting: "Importing…",
+    wanikaniErrorUnauthorized: "That token was rejected. Check it and try again.",
+    wanikaniErrorNetwork: "Couldn't reach WaniKani. Check your connection.",
+    wanikaniErrorServer: "WaniKani returned an error. Please try again later.",
+    wanikaniErrorEmpty: "No kanji at Guru or above yet. Keep going on WaniKani!",
+    wanikaniImported: "Imported {{count}} kanji.",
+    wanikaniSkipped: "{{count}} without stroke data were skipped.",
     sectionMinna: "Minna no Nihongo",
     sectionMinnaDesc: "Kanji from Minna no Nihongo textbook lessons 1-50",
     lesson: "Lesson {{n}}",

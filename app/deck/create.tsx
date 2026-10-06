@@ -29,9 +29,11 @@ import {
   createVocabDeck,
   addVocabDeckEntry,
   getVocabByClassification,
+  getAllCharactersWithStrokes,
 } from "@/db";
 import type { VocabWord } from "@/db/repositories/vocabRepository";
 import { HairlineColor } from "@/constants/theme";
+import { fetchLearnedWanikaniKanji, WanikaniError } from "@/lib/wanikani-import";
 
 type CharacterCategory =
   | "empty"
@@ -40,6 +42,7 @@ type CharacterCategory =
   | `jlpt${1 | 2 | 3 | 4 | 5}`
   | `grade${1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10}`
   | `wanikani${number}`
+  | "wanikaniLearned"
   | `minna${number}`;
 
 type VocabCategory = "empty" | `jlpt${1 | 2 | 3 | 4 | 5}` | `other${number}`;
@@ -113,10 +116,13 @@ const CHARACTER_CATEGORY_SECTIONS: CategorySection<CharacterCategory>[] = [
   {
     titleKey: "decks.sectionWanikani",
     descKey: "decks.sectionWanikaniDesc",
-    items: Array.from({ length: 60 }, (_, i) => ({
-      key: `wanikani${i + 1}` as CharacterCategory,
-      labelKey: `wanikani_${i + 1}`, // Special handling needed
-    })),
+    items: [
+      { key: "wanikaniLearned", labelKey: "decks.wanikaniLearned" },
+      ...Array.from({ length: 60 }, (_, i) => ({
+        key: `wanikani${i + 1}` as CharacterCategory,
+        labelKey: `wanikani_${i + 1}`, // Special handling needed
+      })),
+    ],
   },
 ];
 
@@ -178,6 +184,9 @@ export default function CreateDeckScreen() {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(["decks.sectionBasic"]),
   );
+  // WaniKani token is kept in memory only, never persisted or logged.
+  const [wanikaniToken, setWanikaniToken] = useState("");
+  const [wanikaniMessage, setWanikaniMessage] = useState<string | null>(null);
 
   const selectedCategory = isVocabMode
     ? selectedVocabCategory
@@ -372,6 +381,9 @@ export default function CreateDeckScreen() {
       if (category === "empty") return "New Deck";
       if (category === "hiragana") return t("decks.hiragana");
       if (category === "katakana") return t("decks.katakana");
+      if (category === "wanikaniLearned") {
+        return `WaniKani ${t("decks.wanikaniLearned")}`;
+      }
       if (category.startsWith("jlpt")) {
         const level = category.replace("jlpt", "");
         return `JLPT N${level}`;
@@ -410,8 +422,10 @@ export default function CreateDeckScreen() {
       setAvailableCharacters([]);
       setAvailableVocab([]);
       setDeckName(getCategoryDisplayName(category));
+      setWanikaniMessage(null);
 
-      if (category === "empty") {
+      // "wanikaniLearned" waits for the user to paste a token and tap Import.
+      if (category === "empty" || category === "wanikaniLearned") {
         setLoadingCharacters(false);
         return;
       }
@@ -420,6 +434,51 @@ export default function CreateDeckScreen() {
       pendingImmediateRef.current = setImmediate(() => {
         void loadCharactersForCategory(category, requestId);
       });
+  };
+
+  const handleWanikaniImport = async () => {
+    const token = wanikaniToken.trim();
+    if (!token) return;
+    const requestId = ++loadRequestIdRef.current;
+    setLoadingCharacters(true);
+    setWanikaniMessage(null);
+    setAvailableCharacters([]);
+    setSelectedCharacters(new Set());
+
+    let message: string;
+    let characters: string[] = [];
+    try {
+      const [learned, withStrokes] = await Promise.all([
+        fetchLearnedWanikaniKanji(token, fetch),
+        getAllCharactersWithStrokes(),
+      ]);
+      const strokeSet = new Set(withStrokes);
+      characters = learned.filter((c) => strokeSet.has(c));
+      const skipped = learned.length - characters.length;
+      if (learned.length === 0) {
+        message = t("decks.wanikaniErrorEmpty");
+      } else {
+        message = t("decks.wanikaniImported", { count: characters.length });
+        if (skipped > 0) {
+          message += ` ${t("decks.wanikaniSkipped", { count: skipped })}`;
+        }
+      }
+    } catch (error) {
+      const kind = error instanceof WanikaniError ? error.kind : "server";
+      message =
+        kind === "unauthorized"
+          ? t("decks.wanikaniErrorUnauthorized")
+          : kind === "network"
+            ? t("decks.wanikaniErrorNetwork")
+            : t("decks.wanikaniErrorServer");
+    }
+
+    if (loadRequestIdRef.current !== requestId) return;
+    setAvailableCharacters(characters);
+    setSelectedCharacters(new Set(characters));
+    setWanikaniMessage(message);
+    setLoadingCharacters(false);
+    if (characters.length > 0) scrollToSelection();
   };
 
   const handleSelectVocabCategory = (category: VocabCategory) => {
@@ -484,7 +543,12 @@ export default function CreateDeckScreen() {
 
   const canCreate = deckName.trim().length > 0;
 
-  const showSelection = selectedCategory !== "empty";
+  const isWanikaniImport =
+    !isVocabMode && selectedCharacterCategory === "wanikaniLearned";
+
+  const showSelection =
+    selectedCategory !== "empty" &&
+    !(isWanikaniImport && availableCharacters.length === 0 && !loadingCharacters);
 
   const listHeaderSelectedCount = isVocabMode
     ? selectedVocabIds.size
@@ -612,6 +676,50 @@ export default function CreateDeckScreen() {
             );
           })}
         </View>
+
+        {/* WaniKani learned-kanji import */}
+        {isWanikaniImport && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("decks.wanikaniTokenLabel")}
+            </ThemedText>
+            <ThemedText style={[styles.sectionDescription, styles.tokenHelp]}>
+              {t("decks.wanikaniTokenHelp")}
+            </ThemedText>
+            <TextInput
+              style={[
+                styles.input,
+                styles.tokenInput,
+                { backgroundColor: inputBgColor, color: textColor },
+              ]}
+              value={wanikaniToken}
+              onChangeText={setWanikaniToken}
+              placeholder={t("decks.wanikaniTokenLabel")}
+              placeholderTextColor={placeholderColor}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="off"
+              secureTextEntry
+              onSubmitEditing={() => void handleWanikaniImport()}
+            />
+            <Button
+              title={
+                loadingCharacters
+                  ? t("decks.wanikaniImporting")
+                  : t("decks.wanikaniImport")
+              }
+              onPress={() => void handleWanikaniImport()}
+              variant="primary"
+              loading={loadingCharacters}
+              disabled={!wanikaniToken.trim() || loadingCharacters}
+            />
+            {wanikaniMessage && (
+              <ThemedText style={styles.tokenMessage}>
+                {wanikaniMessage}
+              </ThemedText>
+            )}
+          </View>
+        )}
 
         {/* Character/Vocab Selection Header */}
         {showSelection && (
@@ -827,6 +935,17 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     marginBottom: 12,
+  },
+  tokenHelp: {
+    marginTop: 0,
+    marginBottom: 12,
+  },
+  tokenInput: {
+    marginBottom: 12,
+  },
+  tokenMessage: {
+    marginTop: 12,
+    fontSize: 14,
   },
   selectionHeader: {
     gap: 8,
