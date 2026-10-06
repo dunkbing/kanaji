@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, StyleSheet, Text as RNText } from 'react-native';
-import Svg, { Path, G, Line } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { KanjiGrid } from './kanji-grid';
 
 interface KanjiDisplayProps {
   character: string;
@@ -72,10 +73,7 @@ export function KanjiDisplay({
       <Svg width={size} height={size} viewBox="0 0 109 109">
         {/* Grid lines */}
         {showGrid && (
-          <G stroke={gridColor} strokeWidth={0.5} strokeDasharray="2,2">
-            <Line x1={54.5} y1={0} x2={54.5} y2={109} />
-            <Line x1={0} y1={54.5} x2={109} y2={54.5} />
-          </G>
+          <KanjiGrid color={gridColor} />
         )}
 
         {/* Strokes */}

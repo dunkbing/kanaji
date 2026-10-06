@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { View, StyleSheet, Pressable, Modal } from "react-native";
-import Svg, { Path, G, Line, Circle } from "react-native-svg";
+import Svg, { Path, Circle } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui";
+import { KanjiGrid } from "./kanji-grid";
 import { parseSvgPath, interpolatePath } from "@/lib/svgPath";
 import type { Point } from "@/lib/svgPath";
 
@@ -223,20 +224,7 @@ export function AnimatedStrokeDisplay({
               viewBox={`0 0 ${KANJI_SIZE} ${KANJI_SIZE}`}
             >
               {/* Grid lines */}
-              <G stroke={gridColor} strokeWidth={0.5} strokeDasharray="2,2">
-                <Line
-                  x1={KANJI_SIZE / 2}
-                  y1={0}
-                  x2={KANJI_SIZE / 2}
-                  y2={KANJI_SIZE}
-                />
-                <Line
-                  x1={0}
-                  y1={KANJI_SIZE / 2}
-                  x2={KANJI_SIZE}
-                  y2={KANJI_SIZE / 2}
-                />
-              </G>
+              <KanjiGrid color={gridColor} />
 
               {/* Ghost outline of all strokes */}
               {strokes.map((stroke, index) => (

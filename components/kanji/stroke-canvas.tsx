@@ -1,7 +1,8 @@
 import React, { useState, useImperativeHandle, useRef } from "react";
 import { View, StyleSheet } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Svg, { Path, G, Line, Circle } from "react-native-svg";
+import Svg, { Path, G, Circle } from "react-native-svg";
+import { KanjiGrid } from "./kanji-grid";
 import { scheduleOnRN } from "react-native-worklets";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { Point } from "@/lib/svgPath";
@@ -423,27 +424,7 @@ export function StrokeCanvas({
           style={styles.svg}
         >
           {/* Grid lines */}
-          {showGrid && (
-            <G stroke={gridColor} strokeWidth={0.5} strokeDasharray="2,2">
-              {/* Vertical center line */}
-              <Line
-                x1={KANJI_SIZE / 2}
-                y1={0}
-                x2={KANJI_SIZE / 2}
-                y2={KANJI_SIZE}
-              />
-              {/* Horizontal center line */}
-              <Line
-                x1={0}
-                y1={KANJI_SIZE / 2}
-                x2={KANJI_SIZE}
-                y2={KANJI_SIZE / 2}
-              />
-              {/* Diagonal lines */}
-              <Line x1={0} y1={0} x2={KANJI_SIZE} y2={KANJI_SIZE} />
-              <Line x1={KANJI_SIZE} y1={0} x2={0} y2={KANJI_SIZE} />
-            </G>
-          )}
+          {showGrid && <KanjiGrid color={gridColor} />}
 
           {/* Completed strokes (using reference paths for clean look) */}
           {completedStrokes.map((stroke) => (
