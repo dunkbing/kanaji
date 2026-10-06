@@ -21,6 +21,7 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   Card,
   Button,
+  SpeakButton,
   DeckPickerBottomSheet,
   type DeckPickerBottomSheetRef,
 } from "@/components/ui";
@@ -37,6 +38,7 @@ import {
   getExpressionsContainingCharacter,
   getKanjiDecomposition,
   getVocabByExpression,
+  stripReadingMarks,
   type ExpressionWord,
   type DecompositionNode,
 } from "@/db";
@@ -268,7 +270,7 @@ export default function KanjiDetailScreen() {
             {/* Hán Việt - only show when locale is Vietnamese */}
             {i18n.language === "vi" && kanjiData.hanviet && (
               <View style={styles.hanvietRow}>
-                <ThemedText style={styles.readingLabel}>
+                <ThemedText style={[styles.readingLabel, styles.hanvietLabel]}>
                   {t("kanji.hanviet")}
                 </ThemedText>
                 <ThemedText style={styles.hanvietValue}>
@@ -279,9 +281,17 @@ export default function KanjiDetailScreen() {
             <View style={styles.readingsRow}>
               {kanjiData.onReadings.length > 0 && (
                 <View style={styles.readingCol}>
-                  <ThemedText style={styles.readingLabel}>
-                    {t("kanji.onYomi")}
-                  </ThemedText>
+                  <View style={styles.readingLabelRow}>
+                    <ThemedText style={styles.readingLabel}>
+                      {t("kanji.onYomi")}
+                    </ThemedText>
+                    <SpeakButton
+                      text={kanjiData.onReadings
+                        .map(stripReadingMarks)
+                        .join("、")}
+                      size={18}
+                    />
+                  </View>
                   <ThemedText style={styles.readingValue}>
                     {kanjiData.onReadings.join("、")}
                   </ThemedText>
@@ -289,9 +299,17 @@ export default function KanjiDetailScreen() {
               )}
               {kanjiData.kunReadings.length > 0 && (
                 <View style={styles.readingCol}>
-                  <ThemedText style={styles.readingLabel}>
-                    {t("kanji.kunYomi")}
-                  </ThemedText>
+                  <View style={styles.readingLabelRow}>
+                    <ThemedText style={styles.readingLabel}>
+                      {t("kanji.kunYomi")}
+                    </ThemedText>
+                    <SpeakButton
+                      text={kanjiData.kunReadings
+                        .map(stripReadingMarks)
+                        .join("、")}
+                      size={18}
+                    />
+                  </View>
                   <ThemedText style={styles.readingValue}>
                     {kanjiData.kunReadings.join("、")}
                   </ThemedText>
@@ -390,6 +408,10 @@ export default function KanjiDetailScreen() {
                       </View>
                     )}
                   </View>
+                  <SpeakButton
+                    text={word.reading || word.expression}
+                    style={styles.speakWordButton}
+                  />
                   <Pressable
                     style={({ pressed }) => [
                       styles.addWordButton,
@@ -478,6 +500,9 @@ const styles = StyleSheet.create({
   hanvietRow: {
     marginBottom: 12,
   },
+  hanvietLabel: {
+    marginBottom: 4,
+  },
   hanvietValue: {
     fontSize: 20,
     fontWeight: "600",
@@ -488,10 +513,15 @@ const styles = StyleSheet.create({
   readingCol: {
     flex: 1,
   },
+  readingLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginBottom: 4,
+  },
   readingLabel: {
     fontSize: 12,
     opacity: 0.7,
-    marginBottom: 4,
   },
   readingValue: {
     fontSize: 18,
@@ -542,6 +572,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 4,
     opacity: 0.7,
+  },
+  speakWordButton: {
+    marginRight: 4,
   },
   addWordButton: {
     padding: 4,

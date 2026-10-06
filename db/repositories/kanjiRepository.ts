@@ -474,6 +474,9 @@ const shiftKana = (text: string, from: number, to: number, offset: number) =>
 const toKatakana = (text: string) => shiftKana(text, 0x3041, 0x3096, 0x60);
 const toHiragana = (text: string) => shiftKana(text, 0x30a1, 0x30f6, -0x60);
 const BARE_READING = "REPLACE(REPLACE(reading, '.', ''), '-', '')";
+// Same as BARE_READING for a single reading: まな.ぶ → まなぶ, -しる → しる
+export const stripReadingMarks = (reading: string) =>
+  reading.replaceAll(".", "").replaceAll("-", "");
 
 // Advanced search with filters - optimized with batch queries
 export const searchKanji = async (options: {

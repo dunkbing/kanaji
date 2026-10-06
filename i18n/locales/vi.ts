@@ -20,6 +20,8 @@ export default {
     stroke: "Nét",
     detail: "Chi tiết",
     showMore: "Xem thêm",
+    listen: "Nghe",
+    stop: "Dừng",
   },
   tabs: {
     home: "Trang chủ",

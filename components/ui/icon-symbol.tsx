@@ -35,6 +35,8 @@ const MAPPING = {
   bookmark: "bookmark",
   "doc.text.fill": "description",
   "plus.circle": "add-circle-outline",
+  "speaker.wave.2": "volume-up",
+  "stop.circle": "stop-circle",
 } satisfies Record<string, MaterialIconName>;
 
 export type IconSymbolName = keyof typeof MAPPING;

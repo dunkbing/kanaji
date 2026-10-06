@@ -20,6 +20,8 @@ export default {
     stroke: "画",
     detail: "詳細",
     showMore: "もっと見る",
+    listen: "聞く",
+    stop: "停止",
   },
   tabs: {
     home: "ホーム",

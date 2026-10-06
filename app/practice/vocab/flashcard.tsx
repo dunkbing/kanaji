@@ -14,7 +14,12 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
-import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
+import {
+  Button,
+  ProgressBar,
+  SpeakButton,
+  SrsRatingButtons,
+} from "@/components/ui";
 import { fsrs } from "@/lib/fsrs";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
@@ -330,9 +335,12 @@ export default function VocabFlashcardScreen() {
         {showAnswer && (
           <View style={styles.answerSection}>
             {/* Reading (if different from expression) */}
-            {reading && reading !== expression && (
-              <ThemedText style={styles.readingText}>{reading}</ThemedText>
-            )}
+            <View style={styles.readingRow}>
+              {Boolean(reading) && reading !== expression && (
+                <ThemedText style={styles.readingText}>{reading}</ThemedText>
+              )}
+              <SpeakButton text={reading || expression} />
+            </View>
 
             {/* Meanings */}
             <View
@@ -442,10 +450,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
   },
+  readingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 16,
+  },
   readingText: {
     fontSize: 20,
     opacity: 0.7,
-    marginBottom: 16,
   },
   meaningsContainer: {
     width: "100%",

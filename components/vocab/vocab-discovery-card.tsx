@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { PosChips } from "@/components/pos-chips";
+import { SpeakButton } from "@/components/ui/speak-button";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { VocabWord, VocabSentence } from "@/db";
 import i18n from "@/i18n";
@@ -64,16 +65,19 @@ export function VocabDiscoveryCard({
           )}
         </View>
 
-        {/* Reading badge */}
-        {reading && reading !== expression && (
-          <View
-            style={[styles.readingBadge, { backgroundColor: readingBgColor }]}
-          >
-            <Text style={[styles.readingText, { color: textColor }]}>
-              {reading}
-            </Text>
-          </View>
-        )}
+        {/* Reading badge + speaker */}
+        <View style={styles.readingRow}>
+          {Boolean(reading) && reading !== expression && (
+            <View
+              style={[styles.readingBadge, { backgroundColor: readingBgColor }]}
+            >
+              <Text style={[styles.readingText, { color: textColor }]}>
+                {reading}
+              </Text>
+            </View>
+          )}
+          <SpeakButton text={reading || expression} size={24} />
+        </View>
 
         {/* Part of Speech - horizontally centered */}
         {posDisplay.length > 0 && (
@@ -155,11 +159,16 @@ const styles = StyleSheet.create({
     fontWeight: "300",
     textAlign: "center",
   },
+  readingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 16,
+  },
   readingBadge: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    marginBottom: 16,
   },
   readingText: {
     fontSize: 16,

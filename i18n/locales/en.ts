@@ -20,6 +20,8 @@ export default {
     stroke: "Stroke",
     detail: "Detail",
     showMore: "Show More",
+    listen: "Listen",
+    stop: "Stop",
   },
   tabs: {
     home: "Home",

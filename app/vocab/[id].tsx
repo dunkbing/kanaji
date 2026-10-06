@@ -21,6 +21,7 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   Card,
   Button,
+  SpeakButton,
   DeckPickerBottomSheet,
   type DeckPickerBottomSheetRef,
 } from "@/components/ui";
@@ -152,11 +153,15 @@ export default function VocabDetailScreen() {
               {displayExpression}
             </Text>
           )}
-          {vocab.expression && vocab.kanaExpression !== vocab.expression && (
-            <ThemedText style={styles.kanaReading}>
-              {vocab.kanaExpression}
-            </ThemedText>
-          )}
+          <View style={styles.kanaRow}>
+            {Boolean(vocab.expression) &&
+              vocab.kanaExpression !== vocab.expression && (
+              <ThemedText style={styles.kanaReading}>
+                {vocab.kanaExpression}
+              </ThemedText>
+            )}
+            <SpeakButton text={vocab.kanaExpression || displayExpression} />
+          </View>
 
           {/* Actions */}
           <View style={styles.actions}>
@@ -286,10 +291,15 @@ const styles = StyleSheet.create({
     fontSize: 48,
     fontWeight: "500",
   },
+  kanaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 8,
+  },
   kanaReading: {
     fontSize: 20,
     opacity: 0.7,
-    marginTop: 8,
   },
   posChips: {
     justifyContent: "center",
