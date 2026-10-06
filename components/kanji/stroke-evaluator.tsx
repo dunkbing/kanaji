@@ -17,12 +17,9 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAppStore } from "@/store";
-import { evaluateStroke, checkStrokeDirection } from "@/lib";
+import { evaluateStroke, checkStrokeDirection, gradeStroke } from "@/lib";
 import type { Point } from "@/lib/svgPath";
 
-// Thresholds for stroke evaluation
-const CORRECT_THRESHOLD = 80;
-const ALMOST_CORRECT_THRESHOLD = 120;
 const SHOW_HINT_AFTER_MISTAKES = 2;
 
 export interface StrokeEvaluatorRef {
@@ -64,6 +61,7 @@ export const StrokeEvaluator = forwardRef<
   const { t } = useTranslation();
   const tintColor = useThemeColor({}, "tint");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
+  const strokeStrictness = useAppStore((state) => state.strokeStrictness);
 
   const canvasRef = useRef<StrokeCanvasRef>(null);
 
@@ -121,13 +119,14 @@ export const StrokeEvaluator = forwardRef<
 
       const referenceStroke = strokes[currentStrokeIndex];
       const result = evaluateStroke(points, referenceStroke, 109);
+      const grade = gradeStroke(result.error, strokeStrictness);
       const directionCorrect = checkStrokeDirection(
         points,
         referenceStroke,
         30,
       );
 
-      if (result.error < CORRECT_THRESHOLD) {
+      if (grade === "correct") {
         // Correct stroke
         if (hapticsEnabled) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -144,7 +143,7 @@ export const StrokeEvaluator = forwardRef<
         if (newIndex >= totalStrokes) {
           onComplete?.(mistakes, totalStrokes);
         }
-      } else if (result.error < ALMOST_CORRECT_THRESHOLD) {
+      } else if (grade === "almostCorrect") {
         // Almost correct - show hint
         if (hapticsEnabled) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupportedLanguage } from '@/i18n';
+import type { StrokeStrictness } from '@/lib/strokeEvaluator';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -16,6 +17,8 @@ interface AppState {
   typedReadingAnswers: boolean;
   // Character writing: trace new characters once before recalling them
   traceNewFirst: boolean;
+  // Writing practice: how strictly strokes are graded
+  strokeStrictness: StrokeStrictness;
 
   // Notification settings
   notificationsEnabled: boolean;
@@ -38,6 +41,7 @@ interface AppState {
   setICloudSyncEnabled: (enabled: boolean) => void;
   setTypedReadingAnswers: (enabled: boolean) => void;
   setTraceNewFirst: (enabled: boolean) => void;
+  setStrokeStrictness: (strictness: StrokeStrictness) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
   setNewCardsPerDay: (count: number) => void;
@@ -57,6 +61,7 @@ export const useAppStore = create<AppState>()(
       iCloudSyncEnabled: false,
       typedReadingAnswers: false,
       traceNewFirst: true,
+      strokeStrictness: 'normal',
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
@@ -73,6 +78,7 @@ export const useAppStore = create<AppState>()(
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
       setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
       setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
+      setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
@@ -91,6 +97,7 @@ export const useAppStore = create<AppState>()(
         iCloudSyncEnabled: state.iCloudSyncEnabled,
         typedReadingAnswers: state.typedReadingAnswers,
         traceNewFirst: state.traceNewFirst,
+        strokeStrictness: state.strokeStrictness,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,

@@ -25,6 +25,7 @@ import {
 } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
 import { useAppStore, type ThemeMode } from "@/store";
+import type { StrokeStrictness } from "@/lib/strokeEvaluator";
 import {
   changeLanguage,
   supportedLanguages,
@@ -161,6 +162,7 @@ export default function SettingsScreen() {
     newCardsPerDay,
     reviewsPerDay,
     traceNewFirst,
+    strokeStrictness,
     setTheme,
     setLanguage,
     setSoundEnabled,
@@ -170,6 +172,7 @@ export default function SettingsScreen() {
     setNewCardsPerDay,
     setReviewsPerDay,
     setTraceNewFirst,
+    setStrokeStrictness,
   } = useAppStore();
 
   // Schedule/cancel notification when settings change
@@ -435,6 +438,42 @@ export default function SettingsScreen() {
                 trackColor={{ false: "#767577", true: tintColor }}
                 thumbColor="#FFFFFF"
               />
+            </View>
+            <View style={[styles.settingLabel, { paddingTop: 14 }]}>
+              <ThemedText>{t("settings.strokeStrictness")}</ThemedText>
+              <ThemedText style={styles.settingDesc}>
+                {t("settings.strokeStrictnessDesc")}
+              </ThemedText>
+            </View>
+            <View style={styles.optionsRow}>
+              {(["lenient", "normal", "strict"] as StrokeStrictness[]).map(
+                (value) => (
+                  <Pressable
+                    key={value}
+                    style={({ pressed }) => [
+                      styles.optionButton,
+                      { borderColor: tintColor },
+                      strokeStrictness === value && {
+                        backgroundColor: tintColor,
+                      },
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    onPress={() => setStrokeStrictness(value)}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        {
+                          color:
+                            strokeStrictness === value ? "#FFFFFF" : tintColor,
+                        },
+                      ]}
+                    >
+                      {t(`settings.strictness_${value}`)}
+                    </Text>
+                  </Pressable>
+                ),
+              )}
             </View>
           </Card>
         </View>
