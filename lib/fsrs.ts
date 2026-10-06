@@ -351,25 +351,20 @@ export function fuzzInterval(
 export const fsrs = new FsrsAlgorithm();
 
 /**
- * Format interval for display
+ * Compact Anki-style interval label ("<1m", "10m", "6h", "4d", "2mo", "1.5y").
+ * Each unit is rounded before choosing it, so 59.6 minutes reads "1h", not "60m".
  */
 export function formatInterval(days: number): string {
-  if (days < 1 / 1440) {
-    return "< 1m";
-  }
-  if (days < 1 / 24) {
-    return `${Math.round(days * 1440)}m`;
-  }
-  if (days < 1) {
-    return `${Math.round(days * 24)}h`;
-  }
-  if (days < 30) {
-    return `${Math.round(days)}d`;
-  }
-  if (days < 365) {
-    return `${Math.round(days / 30)}mo`;
-  }
-  return `${(days / 365).toFixed(1)}y`;
+  const minutes = Math.round(days * 1440);
+  if (minutes < 1) return "<1m";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(days * 24);
+  if (hours < 24) return `${hours}h`;
+  const wholeDays = Math.round(days);
+  if (wholeDays < 30) return `${wholeDays}d`;
+  const months = Math.round(days / 30);
+  if (months < 12) return `${months}mo`;
+  return `${Math.max(1, Number((days / 365).toFixed(1)))}y`;
 }
 
 /**

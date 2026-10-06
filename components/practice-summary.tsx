@@ -170,12 +170,7 @@ export function PracticeSummary({
   const getNextReviewText = (card: FsrsCard | null): string => {
     if (!card || !card.lastReview) return t("practice.neverReviewed");
 
-    const intervalDays = card.interval;
-    if (intervalDays < 1) {
-      const minutes = Math.round(intervalDays * 24 * 60);
-      return `${minutes}m`;
-    }
-    return formatInterval(intervalDays);
+    return formatInterval(card.interval);
   };
 
   return (

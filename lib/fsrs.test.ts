@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { createNewCard, fsrs, fuzzInterval } from "./fsrs";
+import { createNewCard, formatInterval, fsrs, fuzzInterval } from "./fsrs";
 import type { FsrsCard } from "@/types";
 
 const DAY = 86400000;
@@ -56,4 +56,21 @@ test("fuzz keeps intervals near the original and leaves short ones alone", () =>
     expect(fuzzInterval(ivl, () => 0.999)).toBeGreaterThanOrEqual(ivl);
     expect(fuzzInterval(ivl, () => 0.999)).toBeLessThanOrEqual(Math.round(ivl * 1.15 + 1));
   }
+});
+
+test("formatInterval gives compact labels and rounds across unit boundaries", () => {
+  expect(
+    [
+      0,
+      1 / 1440,
+      10 / 1440,
+      59.6 / 1440,
+      6 / 24,
+      23.7 / 24,
+      4,
+      60,
+      345,
+      548,
+    ].map(formatInterval),
+  ).toEqual(["<1m", "1m", "10m", "1h", "6h", "1d", "4d", "2mo", "1y", "1.5y"]);
 });
