@@ -124,9 +124,9 @@ describe("look-alike kanji", () => {
     expect(await getLookAlikeKanji("間")).not.toContain("門");
   });
 
-  test("respects the limit, and simple kanji may have none", async () => {
+  test("respects the limit; simple kanji use the hand-made list", async () => {
     expect((await getLookAlikeKanji("待", 2)).length).toBeLessThanOrEqual(2);
-    expect(await getLookAlikeKanji("土")).toEqual([]);
+    expect(await getLookAlikeKanji("土")).toEqual(["士"]);
   });
 });
 

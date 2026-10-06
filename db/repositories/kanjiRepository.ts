@@ -1,5 +1,6 @@
 import { getAppDataDatabase, MINNA_KANJI } from "../database";
 import type { Kanji } from "@/types";
+import { mergeLookAlikes } from "@/lib/look-alikes";
 
 // Kanji Data Repository - reads from bundled app data database
 
@@ -1074,8 +1075,8 @@ export const getRandomReadings = async (
 // Kanji that are easy to confuse with `kanji` (未/末, 読/続, 待/持): most
 // shared components (Jaccard ≥ 0.5 over kanji_radical), similar stroke
 // count, common kanji only. Its own components (木 in 休) don't count.
-// ponytail: component overlap only; simple kanji without components (土/士,
-// 日/目) get none. Add a hand-made pair list if those matter.
+// Simple kanji without components (土/士, 日/目) come from a hand-made list,
+// shown first (see lib/look-alikes.ts).
 export const getLookAlikeKanji = async (
   kanji: string,
   limit = 6,
@@ -1112,5 +1113,9 @@ export const getLookAlikeKanji = async (
      LIMIT ?`,
     [kanji, kanji, kanji, kanji, limit],
   );
-  return rows.map((r) => r.kanji);
+  return mergeLookAlikes(
+    kanji,
+    rows.map((r) => r.kanji),
+    limit,
+  );
 };
