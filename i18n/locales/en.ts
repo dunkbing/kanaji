@@ -230,7 +230,7 @@ export default {
     traceNewFirst: "Trace new characters first",
     traceNewFirstDesc: "Trace a new character over its outline once, then write it from memory",
     strokeStrictness: "Stroke Strictness",
-    strokeStrictnessDesc: "How closely your strokes must match the model",
+    strokeStrictnessDesc: "How closely your strokes must match the model to count as correct",
     strictness_lenient: "Lenient",
     strictness_normal: "Normal",
     strictness_strict: "Strict",
