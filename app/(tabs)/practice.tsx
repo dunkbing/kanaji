@@ -164,7 +164,12 @@ function CompletionRing({
   );
 }
 
-const VOCAB_PRACTICE_ROUTES = ["writing", "reading", "flashcard"] as const;
+const VOCAB_PRACTICE_ROUTES = [
+  "writing",
+  "reading",
+  "flashcard",
+  "jlpt",
+] as const;
 
 // Format relative time
 function formatLastReview(
@@ -742,7 +747,7 @@ export default function PracticeScreen() {
               <PracticeTypePicker
                 value={vocabPracticeType}
                 onChange={setVocabPracticeType}
-                types={[0, 1, 2]}
+                types={[0, 1, 2, 3]}
               />
               <View style={styles.pickerSpacer} />
               <Pressable

@@ -10,8 +10,8 @@ import { useTranslation } from "react-i18next";
 import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";
 
-// 0 = writing, 1 = reading, 2 = flashcard
-export type PracticeType = 0 | 1 | 2;
+// 0 = writing, 1 = reading, 2 = flashcard, 3 = JLPT drill (vocab only)
+export type PracticeType = 0 | 1 | 2 | 3;
 
 interface PracticeTypeOption {
   value: PracticeType;
@@ -27,6 +27,7 @@ const ALL_OPTIONS: PracticeTypeOption[] = [
     labelKey: "practice.vocabFlashcard",
     icon: "rectangle.fill.on.rectangle.fill",
   },
+  { value: 3, labelKey: "practice.jlptDrill", icon: "doc.text.fill" },
 ];
 
 interface PracticeTypePickerProps {

@@ -43,7 +43,12 @@ import type { VocabWord } from "@/db/repositories/vocabRepository";
 const GROUP_SIZE = 6;
 
 // Vocab practice route mapping
-const VOCAB_PRACTICE_ROUTES = ["writing", "reading", "flashcard"] as const;
+const VOCAB_PRACTICE_ROUTES = [
+  "writing",
+  "reading",
+  "flashcard",
+  "jlpt",
+] as const;
 
 interface VocabEntryWithData extends VocabDeckEntry {
   vocab: VocabWord | null;
@@ -70,13 +75,12 @@ export default function VocabDeckDetailScreen() {
   const [deck, setDeck] = useState<VocabDeck | null>(null);
   const [entries, setEntries] = useState<VocabEntryWithData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [practiceType, setPracticeType] = useState<PracticeType>(
-    initialPracticeType === "reading"
-      ? 1
-      : initialPracticeType === "flashcard"
-        ? 2
-        : 0,
-  );
+  const [practiceType, setPracticeType] = useState<PracticeType>(() => {
+    const index = VOCAB_PRACTICE_ROUTES.findIndex(
+      (route) => route === initialPracticeType,
+    );
+    return index === -1 ? 0 : (index as PracticeType);
+  });
   const [srsStatusMap, setSrsStatusMap] = useState<
     Map<number, SrsDisplayStatus>
   >(new Map());
@@ -199,7 +203,7 @@ export default function VocabDeckDetailScreen() {
           <PracticeTypePicker
             value={practiceType}
             onChange={setPracticeType}
-            types={[0, 1, 2]}
+            types={[0, 1, 2, 3]}
           />
         </View>
 
