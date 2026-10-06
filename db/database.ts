@@ -5,7 +5,7 @@ import { USER_DATA_SCHEMA } from "./schema";
 import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
-const DB_SCHEMA_VERSION = 7; // v7: Added hanviet column to kanji_data
+const DB_SCHEMA_VERSION = 8; // v8: Filled Hán Việt for Japanese simplified kanji
 const DB_VERSION_KEY = "app_data_db_schema_version";
 
 // Database singletons
