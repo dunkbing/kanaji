@@ -5,6 +5,7 @@ import {
   View,
   Pressable,
   ActivityIndicator,
+  useWindowDimensions,
   type TextInput as RNTextInput,
 } from "react-native";
 import { TextInput, Text } from "@/components/app-text";
@@ -19,7 +20,7 @@ import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
-import { KanjiThumbnail } from "@/components/kanji";
+import { HandwritingPad, KanjiThumbnail } from "@/components/kanji";
 import {
   searchKanji,
   getRandomKanji,
@@ -37,6 +38,7 @@ export default function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { searchGridColumns, contentPadding } = useResponsive();
+  const { width: windowWidth } = useWindowDimensions();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const placeholderColor = useThemeColor({}, "placeholder");
@@ -57,6 +59,8 @@ export default function SearchScreen() {
     number | null | "11+"
   >(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [showHandwriting, setShowHandwriting] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
   const searchInputRef = useRef<RNTextInput>(null);
 
   // Load random kanji for browse section on mount
@@ -202,6 +206,20 @@ export default function SearchScreen() {
     router.push(`/vocab/${vocabId}`);
   };
 
+  // Kanji mode: a drawn kanji opens its page (and stays as the query for the
+  // way back); kana have no page, so they search by reading instead. Vocab
+  // mode: characters are appended so whole words can be written.
+  const handleHandwritingSelect = (character: string) => {
+    if (searchMode === "vocab") {
+      handleSearchChange(searchQuery + character);
+      return;
+    }
+    handleSearchChange(character);
+    const code = character.codePointAt(0) ?? 0;
+    const isKana = code >= 0x3040 && code <= 0x30ff;
+    if (!isKana) handleKanjiPress(character);
+  };
+
   const handleClearSearch = () => {
     setSearchQuery("");
     setKanjiResults([]);
@@ -268,6 +286,7 @@ export default function SearchScreen() {
         style={styles.scrollView}
         contentContainerStyle={[styles.content, { padding: contentPadding }]}
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={!isDrawing}
       >
         {/* Search Input */}
         <View style={styles.searchContainer}>
@@ -289,6 +308,26 @@ export default function SearchScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
+            <Pressable
+              style={({ pressed }) => [
+                styles.handwritingButton,
+                pressed && { opacity: 0.7 },
+              ]}
+              onPress={() => {
+                searchInputRef.current?.blur();
+                setShowHandwriting((v) => !v);
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={t("search.handwriting")}
+              accessibilityState={{ selected: showHandwriting }}
+            >
+              <Ionicons
+                name={showHandwriting ? "pencil" : "pencil-outline"}
+                size={20}
+                color={showHandwriting ? tintColor : placeholderColor}
+              />
+            </Pressable>
             {searchQuery.length > 0 && (
               <Pressable
                 style={({ pressed }) => [
@@ -307,6 +346,16 @@ export default function SearchScreen() {
             )}
           </View>
         </View>
+
+        {showHandwriting && (
+          <View style={styles.section}>
+            <HandwritingPad
+              size={Math.min(windowWidth - contentPadding * 2, 300)}
+              onSelect={handleHandwritingSelect}
+              onDrawingChange={setIsDrawing}
+            />
+          </View>
+        )}
 
         {/* Filter Options (Kanji mode only) */}
         {searchMode === "kanji" && (
@@ -550,12 +599,20 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     paddingHorizontal: 16,
-    paddingRight: 44,
+    paddingRight: 76,
     fontSize: 16,
+  },
+  handwritingButton: {
+    position: "absolute",
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
   },
   clearButton: {
     position: "absolute",
-    right: 12,
+    right: 44,
     top: 0,
     bottom: 0,
     justifyContent: "center",

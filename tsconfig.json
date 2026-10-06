@@ -18,6 +18,7 @@
     "node_modules",
     "**/*.test.ts",
     "db/test-database.ts",
+    "scripts",
     "aso"
   ]
 }

@@ -691,6 +691,12 @@ export default function SettingsScreen() {
               }}
             />
             <SettingRow label={t("settings.rateApp")} onPress={requestReview} />
+            {/* Stroke order data (also used for draw-to-search) is KanjiVG,
+                CC BY-SA 3.0, by Ulrich Apel */}
+            <SettingRow
+              label={t("settings.strokeDataCredit")}
+              onPress={() => Linking.openURL("https://kanjivg.tagaini.net")}
+            />
           </Card>
         </View>
 
