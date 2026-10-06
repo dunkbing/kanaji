@@ -4,6 +4,11 @@
 
 Kanaji is a React Native/Expo app for learning Japanese characters (hiragana, katakana, kanji) with writing practice and spaced repetition. Ported from kanaji-kt (Kotlin Multiplatform).
 
+## After Finishing a Task
+
+- If the task added, changed or removed a user-facing feature, update `MARKETING.md` (features, flows, video/screenshot lists if worth showing, changelog line).
+- Commit the work with a one-line message. No co-author line.
+
 ## Tech Stack
 
 - **Framework**: React Native with Expo (SDK 54)
