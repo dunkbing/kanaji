@@ -25,6 +25,17 @@ export function refreshWidget(): void {
 }
 
 /**
+ * Store the "Today" widget snapshot (JSON, see lib/widget-snapshot.ts) in the
+ * App Group and reload that widget.
+ */
+export function setTodaySnapshot(json: string): void {
+  if (Platform.OS !== "ios") {
+    return;
+  }
+  WidgetDataSyncModule.setTodaySnapshot(json);
+}
+
+/**
  * Check if the database has been synced to the App Group container.
  * @returns true if the database exists in the shared container
  */

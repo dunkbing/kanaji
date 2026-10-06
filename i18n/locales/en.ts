@@ -331,4 +331,12 @@ export default {
     failedMessage: "Failed to submit bug report. Please try again later.",
     chatWithMe: "Or chat with me directly",
   },
+  widget: {
+    title: "Today",
+    due: "Due",
+    reviewedToday: "Reviewed today",
+    dayStreak: "Day streak",
+    dueCount: "{due} due",
+    streakCount: "{streak}-day streak",
+  },
 };

@@ -328,4 +328,12 @@ export default {
     failedMessage: "Không thể gửi báo cáo lỗi. Vui lòng thử lại sau.",
     chatWithMe: "Hoặc chat trực tiếp với dev",
   },
+  widget: {
+    title: "Hôm nay",
+    due: "Cần ôn",
+    reviewedToday: "Đã ôn hôm nay",
+    dayStreak: "Chuỗi ngày",
+    dueCount: "{due} cần ôn",
+    streakCount: "Chuỗi {streak} ngày",
+  },
 };

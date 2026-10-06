@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -20,6 +20,7 @@ import { migrateSQLiteToUserStore } from "@/db/user-store";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
+import { syncTodayWidget } from "@/lib/widget-snapshot";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
 
@@ -109,6 +110,7 @@ export default function RootLayout() {
         // Sync database to App Group for widget (iOS only)
         if (Platform.OS === "ios") {
           void syncWidgetDatabase();
+          void syncTodayWidget();
         }
 
         // Ads SDK - Configure for Families policy compliance
@@ -143,6 +145,16 @@ export default function RootLayout() {
     if (isReady) {
       SplashScreen.hide();
     }
+  }, [isReady]);
+
+  // Refresh the "Today" widget (due count / streak) whenever the app is left,
+  // which covers reviews rated during practice.
+  useEffect(() => {
+    if (!isReady || Platform.OS !== "ios") return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "background") void syncTodayWidget();
+    });
+    return () => sub.remove();
   }, [isReady]);
 
   if (!isReady) {

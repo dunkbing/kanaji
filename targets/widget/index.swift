@@ -6,6 +6,7 @@ struct exportWidgets: WidgetBundle {
     var body: some Widget {
         // Export widgets here
         widget()
+        KanajiTodayWidget()
         widgetControl()
         WidgetLiveActivity()
     }

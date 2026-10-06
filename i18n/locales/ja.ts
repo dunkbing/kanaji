@@ -329,4 +329,12 @@ export default {
     failedMessage: "バグ報告の送信に失敗しました。後でもう一度お試しください。",
     chatWithMe: "または直接チャット",
   },
+  widget: {
+    title: "今日",
+    due: "復習待ち",
+    reviewedToday: "今日の復習",
+    dayStreak: "連続日数",
+    dueCount: "復習 {due}件",
+    streakCount: "{streak}日連続",
+  },
 };

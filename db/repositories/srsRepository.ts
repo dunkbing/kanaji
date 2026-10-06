@@ -54,13 +54,20 @@ const toCard = (r: FsrsCardRow): FsrsCard => ({
   interval: r.interval,
 });
 
+// When a card is due: learning/relearning cards are always due (0), reviews
+// after their interval; new or never-reviewed cards are never "due" (null).
+export const cardDueAt = (r: FsrsCardRow): number | null => {
+  if (r.status === 1 || r.status === 3) return 0;
+  if (r.status === 2 && r.last_review !== null)
+    return r.last_review + r.interval * DAY;
+  return null;
+};
+
 // Learning/relearning cards, plus reviews due by `cutoff`
-const isDue = (r: FsrsCardRow, cutoff: number): boolean =>
-  r.status === 1 ||
-  r.status === 3 ||
-  (r.status === 2 &&
-    r.last_review !== null &&
-    r.last_review + r.interval * DAY <= cutoff);
+const isDue = (r: FsrsCardRow, cutoff: number): boolean => {
+  const due = cardDueAt(r);
+  return due !== null && due <= cutoff;
+};
 
 export const getFsrsCard = async (
   key: string,
