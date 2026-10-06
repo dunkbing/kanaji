@@ -5,7 +5,8 @@ import React, {
   forwardRef,
   useEffect,
 } from "react";
-import { StyleSheet, View, Text, Pressable } from "react-native";
+import { StyleSheet, View, Pressable } from "react-native";
+import { Text } from "@/components/app-text";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 

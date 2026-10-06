@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   View,
-  Text,
   Pressable,
   ScrollView,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";

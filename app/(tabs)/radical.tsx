@@ -4,8 +4,8 @@ import {
   FlatList,
   View,
   Pressable,
-  Text,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 

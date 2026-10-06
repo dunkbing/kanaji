@@ -4,8 +4,8 @@ import {
   View,
   Pressable,
   ScrollView,
-  Text,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";

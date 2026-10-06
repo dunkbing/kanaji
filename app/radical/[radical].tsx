@@ -3,9 +3,9 @@ import {
   StyleSheet,
   FlatList,
   View,
-  Text,
   ActivityIndicator,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 

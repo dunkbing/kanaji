@@ -2,11 +2,11 @@ import { useState } from "react";
 import {
   StyleSheet,
   View,
-  Text,
   Pressable,
   LayoutChangeEvent,
   ScrollView,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import Svg, { Line } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { useThemeColor } from "@/hooks/use-theme-color";

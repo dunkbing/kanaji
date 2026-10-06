@@ -260,6 +260,12 @@
 			<string>3qcr597p9d.skadnetwork</string>
 		</dict>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>KleeOne_400Regular.ttf</string>
+		<string>KleeOne_600SemiBold.ttf</string>
+		<string>RocknRollOne_400Regular.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

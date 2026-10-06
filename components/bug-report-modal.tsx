@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Modal,
-  TextInput,
   Alert,
   Platform,
   KeyboardAvoidingView,
@@ -11,6 +10,7 @@ import {
   Linking,
   ScrollView,
 } from "react-native";
+import { TextInput } from "@/components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";

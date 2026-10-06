@@ -3,10 +3,10 @@ import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
   Pressable,
   RefreshControl,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { type Href, useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle } from "react-native-svg";

@@ -1,5 +1,6 @@
 import React from "react";
-import { View, Pressable, Text, StyleSheet } from "react-native";
+import { View, Pressable, StyleSheet } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 

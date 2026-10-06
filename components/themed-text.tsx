@@ -1,5 +1,7 @@
 import { StyleSheet, Text, type TextProps } from "react-native";
 
+import { withAppFont } from "@/components/app-text";
+import { useAppFont } from "@/hooks/use-app-font";
 import { useThemeColor } from "@/hooks/use-theme-color";
 
 export type ThemedTextProps = TextProps & {
@@ -16,10 +18,12 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, "text");
+  const { body, heading } = useAppFont();
+  const fontFamily = type === "title" || type === "subtitle" ? heading : body;
 
   return (
     <Text
-      style={[
+      style={withAppFont(fontFamily, [
         { color },
         type === "default" ? styles.default : undefined,
         type === "title" ? styles.title : undefined,
@@ -27,7 +31,7 @@ export function ThemedText({
         type === "subtitle" ? styles.subtitle : undefined,
         type === "link" ? styles.link : undefined,
         style,
-      ]}
+      ])}
       {...rest}
     />
   );

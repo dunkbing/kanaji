@@ -5,13 +5,13 @@ import {
   View,
   Switch,
   Pressable,
-  Text,
   Linking,
   Platform,
   Alert,
   Modal,
   Share,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";

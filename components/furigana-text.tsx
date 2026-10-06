@@ -1,5 +1,6 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
+import { Text } from "@/components/app-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import type { FuriganaSegment } from "@/db";
 

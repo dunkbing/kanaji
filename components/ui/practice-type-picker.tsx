@@ -2,10 +2,10 @@ import { useState } from "react";
 import {
   StyleSheet,
   View,
-  Text,
   Modal,
   Pressable,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";

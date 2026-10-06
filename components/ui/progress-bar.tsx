@@ -1,5 +1,6 @@
 import React from "react";
-import { View, StyleSheet, Text, ViewStyle } from "react-native";
+import { View, StyleSheet, ViewStyle } from "react-native";
+import { Text } from "@/components/app-text";
 import Animated, {
   useAnimatedStyle,
   withTiming,

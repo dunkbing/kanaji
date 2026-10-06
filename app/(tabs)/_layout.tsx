@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "@/components/haptic-tab";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Sidebar } from "@/components/navigation/sidebar";
+import { useAppFont } from "@/hooks/use-app-font";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { getDemoLaunchPath } from "@/lib/demo";
@@ -28,6 +29,7 @@ export default function TabLayout() {
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const insets = useSafeAreaInsets();
+  const { body: appFont } = useAppFont();
 
   if (isTablet) {
     return (
@@ -54,6 +56,7 @@ export default function TabLayout() {
     return (
       <NativeTabs
         tintColor={tintColor}
+        labelStyle={{ fontFamily: appFont }}
         iconColor={{
           default: tabIconDefault,
           selected: tintColor,
@@ -117,6 +120,7 @@ export default function TabLayout() {
         headerTintColor: textColor,
         headerShadowVisible: false,
         tabBarButton: HapticTab,
+        tabBarLabelStyle: { fontFamily: appFont },
         tabBarStyle: {
           backgroundColor,
         },

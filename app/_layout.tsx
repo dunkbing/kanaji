@@ -11,6 +11,7 @@ import mobileAds, { MaxAdContentRating } from "react-native-google-mobile-ads";
 import { vexo } from "vexo-analytics";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
+import { useAppFont } from "@/hooks/use-app-font";
 import { Colors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
 import { initUserDatabase, initAppDataDatabase } from "@/db/database";
@@ -76,6 +77,7 @@ export default function RootLayout() {
   const setInitialized = useAppStore((state) => state.setInitialized);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
+  const { body: appFont } = useAppFont();
 
   useEffect(() => {
     async function prepare() {
@@ -147,8 +149,20 @@ export default function RootLayout() {
     return null;
   }
 
-  const navigationTheme =
+  const baseTheme =
     colorScheme === "dark" ? DarkNavigationTheme : LightNavigationTheme;
+  const navigationTheme: Theme = appFont
+    ? {
+        ...baseTheme,
+        fonts: {
+          // Klee One only has 400 and 600
+          regular: { fontFamily: appFont, fontWeight: "400" },
+          medium: { fontFamily: appFont, fontWeight: "400" },
+          bold: { fontFamily: appFont, fontWeight: "600" },
+          heavy: { fontFamily: appFont, fontWeight: "600" },
+        },
+      }
+    : baseTheme;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

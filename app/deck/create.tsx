@@ -5,11 +5,10 @@ import {
   type ListRenderItemInfo,
   ScrollView,
   View,
-  TextInput,
   Pressable,
-  Text,
   type FlatList as FlatListType,
 } from "react-native";
+import { TextInput, Text } from "@/components/app-text";
 import { useRouter, Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";

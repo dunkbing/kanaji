@@ -3,10 +3,9 @@ import {
   StyleSheet,
   ScrollView,
   View,
-  TextInput,
   Pressable,
-  Text,
 } from "react-native";
+import { TextInput, Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 

@@ -11,8 +11,11 @@
 		2C3879A7D23DA34BA95C7C86 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3143F31298B0679766CA64B4 /* PrivacyInfo.xcprivacy */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		73D207D95E2072D8BC6FDC9A /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC365F1BCE2E26CBE08E99D /* ExpoModulesProvider.swift */; };
+		ABD77A5F43C6428D86255E0F /* KleeOne_400Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BA5A1AC88D0441D68F9399FB /* KleeOne_400Regular.ttf */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		BDA9DA0B22044781CAB3F239 /* Pods_Kanaji.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE53F3A6D49924763CEED758 /* Pods_Kanaji.framework */; };
+		DE265A7AA3DD41FDA87FFFEE /* KleeOne_600SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DB38067518854A3FB1601651 /* KleeOne_600SemiBold.ttf */; };
+		EBFAA92D8BAD41D9A1B19DFA /* RocknRollOne_400Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6F588B00CE6443F6951AAC77 /* RocknRollOne_400Regular.ttf */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		XX09E725E164C2787243F7XX /* widget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = XXD26DB380DB6D7349BA89XX /* widget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		XX12B55A1EDABF083C3B51XX /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = XX470101BAEB8E0BBC8B0DXX /* WidgetKit.framework */; };
@@ -51,10 +54,13 @@
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = Info.plist; path = Kanaji/Info.plist; sourceTree = "<group>"; };
 		3143F31298B0679766CA64B4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Kanaji/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		35A1785693DB5BCB88794EA1 /* Pods-Kanaji.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Kanaji.release.xcconfig"; path = "Target Support Files/Pods-Kanaji/Pods-Kanaji.release.xcconfig"; sourceTree = "<group>"; };
+		6F588B00CE6443F6951AAC77 /* RocknRollOne_400Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = RocknRollOne_400Regular.ttf; path = "../node_modules/@expo-google-fonts/rocknroll-one/400Regular/RocknRollOne_400Regular.ttf"; sourceTree = "<group>"; };
 		A93BB966AB6C52EDC3D9B673 /* Pods-Kanaji.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Kanaji.debug.xcconfig"; path = "Target Support Files/Pods-Kanaji/Pods-Kanaji.debug.xcconfig"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Kanaji/SplashScreen.storyboard; sourceTree = "<group>"; };
 		ADC365F1BCE2E26CBE08E99D /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Kanaji/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		BA5A1AC88D0441D68F9399FB /* KleeOne_400Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = KleeOne_400Regular.ttf; path = "../node_modules/@expo-google-fonts/klee-one/400Regular/KleeOne_400Regular.ttf"; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
+		DB38067518854A3FB1601651 /* KleeOne_600SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = KleeOne_600SemiBold.ttf; path = "../node_modules/@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Kanaji/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* Kanaji-Bridging-Header.h */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.h; name = "Kanaji-Bridging-Header.h"; path = "Kanaji/Kanaji-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -167,6 +173,7 @@
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BAC2373B54575C9AEBC6D31A /* Pods */,
 				BDDF1E762E50AD283F552797 /* ExpoModulesProviders */,
+				FD107B124403497FB416A85C /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -206,6 +213,17 @@
 				2EE578A86F1A76B6AC5AEB9C /* Kanaji */,
 			);
 			name = ExpoModulesProviders;
+			sourceTree = "<group>";
+		};
+		FD107B124403497FB416A85C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				BA5A1AC88D0441D68F9399FB /* KleeOne_400Regular.ttf */,
+				DB38067518854A3FB1601651 /* KleeOne_600SemiBold.ttf */,
+				6F588B00CE6443F6951AAC77 /* RocknRollOne_400Regular.ttf */,
+			);
+			name = Resources;
+			path = "";
 			sourceTree = "<group>";
 		};
 		XX3E41C1850246162C0061XX /* expo:targets */ = {
@@ -311,6 +329,9 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				2C3879A7D23DA34BA95C7C86 /* PrivacyInfo.xcprivacy in Resources */,
+				ABD77A5F43C6428D86255E0F /* KleeOne_400Regular.ttf in Resources */,
+				DE265A7AA3DD41FDA87FFFEE /* KleeOne_600SemiBold.ttf in Resources */,
+				EBFAA92D8BAD41D9A1B19DFA /* RocknRollOne_400Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

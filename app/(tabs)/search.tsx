@@ -3,11 +3,11 @@ import {
   StyleSheet,
   ScrollView,
   View,
-  TextInput,
   Pressable,
-  Text,
   ActivityIndicator,
+  type TextInput as RNTextInput,
 } from "react-native";
+import { TextInput, Text } from "@/components/app-text";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
@@ -57,7 +57,7 @@ export default function SearchScreen() {
     number | null | "11+"
   >(null);
   const [isSearching, setIsSearching] = useState(false);
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<RNTextInput>(null);
 
   // Load random kanji for browse section on mount
   useEffect(() => {

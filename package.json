@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@bacons/apple-targets": "^3.0.7",
+    "@expo-google-fonts/klee-one": "^0.4.2",
+    "@expo-google-fonts/rocknroll-one": "^0.4.2",
     "@expo/ui": "~57.0.20",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "^2.2.0",

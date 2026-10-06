@@ -3,12 +3,12 @@ import {
   StyleProp,
   StyleSheet,
   View,
-  Text,
   Image,
   ActivityIndicator,
   ViewStyle,
   Platform,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import {
   NativeAd,
   NativeAdView,

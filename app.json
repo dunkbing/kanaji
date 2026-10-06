@@ -134,7 +134,35 @@
       "expo-asset",
       "@react-native-community/datetimepicker",
       "@bacons/apple-targets",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "ios": {
+            "fonts": [
+              "./node_modules/@expo-google-fonts/klee-one/400Regular/KleeOne_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/rocknroll-one/400Regular/RocknRollOne_400Regular.ttf"
+            ]
+          },
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Klee One",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/klee-one/400Regular/KleeOne_400Regular.ttf", "weight": 400 },
+                  { "path": "./node_modules/@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf", "weight": 600 }
+                ]
+              },
+              {
+                "fontFamily": "RocknRoll One",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/rocknroll-one/400Regular/RocknRollOne_400Regular.ttf", "weight": 400 }
+                ]
+              }
+            ]
+          }
+        }
+      ],
       "expo-image",
       "expo-localization",
       "expo-sharing",

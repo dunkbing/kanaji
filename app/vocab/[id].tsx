@@ -3,9 +3,9 @@ import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
   ActivityIndicator,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";

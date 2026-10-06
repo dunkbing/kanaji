@@ -2,13 +2,12 @@ import { useState, useEffect } from "react";
 import {
   StyleSheet,
   View,
-  Text,
   Pressable,
-  TextInput,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { Text, TextInput } from "@/components/app-text";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
