@@ -30,6 +30,8 @@ import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
 import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
+import { queueRecallAfterTrace } from "@/lib/trace-ladder";
+import { useAppStore } from "@/store";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
   getLetterDeckEntries,
@@ -106,8 +108,14 @@ export default function WritingPracticeScreen() {
   // Track stroke accuracy for summary
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
 
-  // Track if user has reviewed the character in this session (for first-time flow)
-  const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
+  const traceNewFirst = useAppStore((state) => state.traceNewFirst);
+  // Characters already traced this session (their next rep is recall)
+  const [tracedCharacters, setTracedCharacters] = useState<Set<string>>(
+    new Set(),
+  );
+  // Which character currentCard was loaded for (avoids using the previous
+  // item's card, and flashing the trace outline, while the next one loads)
+  const [cardLoadedFor, setCardLoadedFor] = useState<string | null>(null);
 
   // Track if current character is first-time practice
   const isFirstTimePractice =
@@ -202,6 +210,13 @@ export default function WritingPracticeScreen() {
 
   const currentItem = practiceData[currentIndex];
 
+  // First rep of a new character is a trace rep: outline shown, not rated
+  const isTraceRep =
+    traceNewFirst &&
+    isFirstTimePractice &&
+    cardLoadedFor === currentItem?.character &&
+    !tracedCharacters.has(currentItem.character);
+
   // Load FSRS card when current character changes
   useEffect(() => {
     const loadCard = async () => {
@@ -211,10 +226,10 @@ export default function WritingPracticeScreen() {
           PRACTICE_TYPE_WRITING,
         );
         setCurrentCard(card);
+        setCardLoadedFor(currentItem.character);
         setCharacterStartTime(Date.now());
         setIsCharacterComplete(false);
         setMistakes(0);
-        setHasReviewedInSession(false);
       }
     };
     loadCard();
@@ -263,12 +278,16 @@ export default function WritingPracticeScreen() {
     router.back();
   };
 
-  // Handle "Review" button for first-time practice
-  const handleReview = () => {
+  // After a trace rep: bring the character back later to write from memory
+  const handleTraceContinue = () => {
+    if (!currentItem) return;
+    setTracedCharacters((prev) => new Set(prev).add(currentItem.character));
+    setPracticeData((prev) => queueRecallAfterTrace(prev, currentIndex));
+    setCurrentIndex((prev) => prev + 1);
     evaluatorRef.current?.clear();
     setIsCharacterComplete(false);
     setMistakes(0);
-    setHasReviewedInSession(true);
+    setCurrentTotalStrokes(0);
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
@@ -611,11 +630,7 @@ export default function WritingPracticeScreen() {
             onComplete={handleCharacterComplete}
             showHintButton={!isCharacterComplete}
             showAnswerButton={!isCharacterComplete}
-            hintMode={
-              isFirstTimePractice && !hasReviewedInSession
-                ? "always"
-                : "onMistakes"
-            }
+            trace={isTraceRep}
           />
         </View>
 
@@ -638,8 +653,8 @@ export default function WritingPracticeScreen() {
         {/* Completion Buttons */}
         {isCharacterComplete && (
           <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
-            {isFirstTimePractice && !hasReviewedInSession ? (
-              // First-time practice (first pass): show only Review button
+            {isTraceRep ? (
+              // Trace rep of a new character: not rated, recall comes later
               <>
                 <View style={styles.firstTimeLabel}>
                   <ThemedText
@@ -648,9 +663,14 @@ export default function WritingPracticeScreen() {
                     {t("summary.firstTime")}
                   </ThemedText>
                 </View>
+                <ThemedText
+                  style={[styles.traceDoneText, { color: mutedColor }]}
+                >
+                  {t("practice.traceDone")}
+                </ThemedText>
                 <Button
-                  title={t("summary.review")}
-                  onPress={handleReview}
+                  title={t("common.continue")}
+                  onPress={handleTraceContinue}
                   variant="primary"
                   size="medium"
                   style={styles.reviewButton}
@@ -856,6 +876,11 @@ const styles = StyleSheet.create({
   firstTimeLabelText: {
     fontSize: 12,
     textTransform: "uppercase",
+  },
+  traceDoneText: {
+    fontSize: 14,
+    textAlign: "center",
+    marginBottom: 12,
   },
   reviewButton: {
     minWidth: 150,

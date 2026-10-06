@@ -160,6 +160,7 @@ export default function SettingsScreen() {
     reminderMinute,
     newCardsPerDay,
     reviewsPerDay,
+    traceNewFirst,
     setTheme,
     setLanguage,
     setSoundEnabled,
@@ -168,6 +169,7 @@ export default function SettingsScreen() {
     setReminderTime,
     setNewCardsPerDay,
     setReviewsPerDay,
+    setTraceNewFirst,
   } = useAppStore();
 
   // Schedule/cancel notification when settings change
@@ -410,6 +412,29 @@ export default function SettingsScreen() {
                   </Text>
                 </Pressable>
               ))}
+            </View>
+          </Card>
+        </View>
+
+        {/* Writing Practice */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.writingPractice")}
+          </ThemedText>
+          <Card variant="outlined">
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.traceNewFirst")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.traceNewFirstDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={traceNewFirst}
+                onValueChange={setTraceNewFirst}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
             </View>
           </Card>
         </View>

@@ -14,6 +14,8 @@ interface AppState {
   iCloudSyncEnabled: boolean;
   // Vocab reading practice: type the reading instead of picking it
   typedReadingAnswers: boolean;
+  // Character writing: trace new characters once before recalling them
+  traceNewFirst: boolean;
 
   // Notification settings
   notificationsEnabled: boolean;
@@ -35,6 +37,7 @@ interface AppState {
   setHapticsEnabled: (enabled: boolean) => void;
   setICloudSyncEnabled: (enabled: boolean) => void;
   setTypedReadingAnswers: (enabled: boolean) => void;
+  setTraceNewFirst: (enabled: boolean) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
   setNewCardsPerDay: (count: number) => void;
@@ -53,6 +56,7 @@ export const useAppStore = create<AppState>()(
       hapticsEnabled: true,
       iCloudSyncEnabled: false,
       typedReadingAnswers: false,
+      traceNewFirst: true,
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
@@ -68,6 +72,7 @@ export const useAppStore = create<AppState>()(
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
       setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
+      setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
@@ -85,6 +90,7 @@ export const useAppStore = create<AppState>()(
         hapticsEnabled: state.hapticsEnabled,
         iCloudSyncEnabled: state.iCloudSyncEnabled,
         typedReadingAnswers: state.typedReadingAnswers,
+        traceNewFirst: state.traceNewFirst,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,

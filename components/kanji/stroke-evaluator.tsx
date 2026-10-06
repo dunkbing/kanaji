@@ -40,6 +40,7 @@ interface StrokeEvaluatorProps {
   showAnswerButton?: boolean;
   disabled?: boolean;
   hintMode?: "onMistakes" | "always" | "never"; // When to show hints: after 2 mistakes (default), always visible, or never
+  trace?: boolean; // Show the whole character faintly so the user traces it
 }
 
 export const StrokeEvaluator = forwardRef<
@@ -56,6 +57,7 @@ export const StrokeEvaluator = forwardRef<
     showAnswerButton = true,
     disabled = false,
     hintMode = "onMistakes",
+    trace = false,
   },
   ref,
 ) {
@@ -230,7 +232,7 @@ export const StrokeEvaluator = forwardRef<
           referenceStrokes={strokes}
           currentStrokeIndex={currentStrokeIndex}
           showGuide={showHint}
-          showAllGuides={showAllGuides}
+          showAllGuides={showAllGuides || trace}
           showGrid={true}
           onStrokeStart={dismissFeedback}
           onStrokeComplete={handleStrokeComplete}
@@ -282,7 +284,7 @@ export const StrokeEvaluator = forwardRef<
       </View>
 
       {/* Action Buttons */}
-      {!isComplete && (showHintButton || showAnswerButton) && (
+      {!isComplete && !trace && (showHintButton || showAnswerButton) && (
         <View style={styles.actions}>
           {showHintButton && hintMode !== "never" && (
             <Button
