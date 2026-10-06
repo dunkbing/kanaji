@@ -24,6 +24,10 @@ import {
   getKanjiCharactersByGradeLevel,
   getKanjiCharactersByWanikaniLevel,
   getKanjiCharactersByMinnaLesson,
+  getKanjiCharactersByGenkiLesson,
+  getKanjiCharactersByMarugotoLevel,
+  GENKI_KANJI,
+  MARUGOTO_LEVELS,
   getHiraganaCharacters,
   getKatakanaCharacters,
   createVocabDeck,
@@ -43,7 +47,9 @@ type CharacterCategory =
   | `grade${1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10}`
   | `wanikani${number}`
   | "wanikaniLearned"
-  | `minna${number}`;
+  | `minna${number}`
+  | `genki${number}`
+  | `marugoto${number}`;
 
 type VocabCategory = "empty" | `jlpt${1 | 2 | 3 | 4 | 5}` | `other${number}`;
 
@@ -85,6 +91,22 @@ const CHARACTER_CATEGORY_SECTIONS: CategorySection<CharacterCategory>[] = [
     items: Array.from({ length: 50 }, (_, i) => ({
       key: `minna${i + 1}` as CharacterCategory,
       labelKey: `minna_${i + 1}`, // Special handling needed
+    })),
+  },
+  {
+    titleKey: "decks.sectionGenki",
+    descKey: "decks.sectionGenkiDesc",
+    items: Object.keys(GENKI_KANJI).map((lesson) => ({
+      key: `genki${lesson}` as CharacterCategory,
+      labelKey: `genki_${lesson}`, // Special handling needed
+    })),
+  },
+  {
+    titleKey: "decks.sectionMarugoto",
+    descKey: "decks.sectionMarugotoDesc",
+    items: MARUGOTO_LEVELS.map((_, i) => ({
+      key: `marugoto${i + 1}` as CharacterCategory,
+      labelKey: `marugoto_${i + 1}`, // Special handling needed
     })),
   },
   {
@@ -281,6 +303,12 @@ export default function CreateDeckScreen() {
         } else if (category.startsWith("minna")) {
           const lesson = parseInt(category.replace("minna", ""), 10);
           characters = await getKanjiCharactersByMinnaLesson(lesson);
+        } else if (category.startsWith("genki")) {
+          const lesson = parseInt(category.replace("genki", ""), 10);
+          characters = await getKanjiCharactersByGenkiLesson(lesson);
+        } else if (category.startsWith("marugoto")) {
+          const index = parseInt(category.replace("marugoto", ""), 10);
+          characters = await getKanjiCharactersByMarugotoLevel(index);
         }
 
         if (loadRequestIdRef.current !== requestId) return;
@@ -399,6 +427,14 @@ export default function CreateDeckScreen() {
       if (category.startsWith("minna")) {
         const lesson = category.replace("minna", "");
         return `Minna ${t("decks.lesson", { n: lesson })}`;
+      }
+      if (category.startsWith("genki")) {
+        const lesson = category.replace("genki", "");
+        return `Genki ${t("decks.lesson", { n: lesson })}`;
+      }
+      if (category.startsWith("marugoto")) {
+        const index = parseInt(category.replace("marugoto", ""), 10);
+        return `Marugoto ${MARUGOTO_LEVELS[index - 1]?.level ?? ""}`.trim();
       }
       if (category.startsWith("other")) {
         const num = category.replace("other", "");
@@ -588,7 +624,9 @@ export default function CreateDeckScreen() {
             const isHorizontal =
               section.titleKey === "decks.sectionWanikani" ||
               section.titleKey === "decks.sectionTopics" ||
-              section.titleKey === "decks.sectionMinna";
+              section.titleKey === "decks.sectionMinna" ||
+              section.titleKey === "decks.sectionGenki" ||
+              section.titleKey === "decks.sectionMarugoto";
             return (
               <View key={section.titleKey} style={styles.categorySection}>
                 <Pressable
@@ -625,7 +663,7 @@ export default function CreateDeckScreen() {
                     >
                       {section.items.map((cat) => {
                         const isSelected = selectedCategory === cat.key;
-                        // Handle WaniKani and Minna levels specially
+                        // Handle WaniKani, Minna, Genki and Marugoto levels specially
                         let label: string;
                         if (cat.labelKey.startsWith("wanikani_")) {
                           label = t("decks.level", {
@@ -635,6 +673,16 @@ export default function CreateDeckScreen() {
                           label = t("decks.lesson", {
                             n: cat.labelKey.replace("minna_", ""),
                           });
+                        } else if (cat.labelKey.startsWith("genki_")) {
+                          label = t("decks.lesson", {
+                            n: cat.labelKey.replace("genki_", ""),
+                          });
+                        } else if (cat.labelKey.startsWith("marugoto_")) {
+                          const index = parseInt(
+                            cat.labelKey.replace("marugoto_", ""),
+                            10,
+                          );
+                          label = MARUGOTO_LEVELS[index - 1]?.level ?? "";
                         } else {
                           label = t(cat.labelKey);
                         }

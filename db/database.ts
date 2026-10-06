@@ -299,6 +299,54 @@ export const MINNA_KANJI: Record<number, string[]> = {
   50: ["宅", "私", "然", "式", "参", "伺", "申", "拝", "案", "到", "優"],
 };
 
+// Genki: An Integrated Course in Elementary Japanese, 3rd edition (The Japan Times, 2020).
+// Kanji by lesson; Genki I covers lessons 3-12 (145 kanji), Genki II lessons 13-23
+// (172 kanji), 317 in total.
+// Source: Genki Study Resources (3rd edition), "Kanji Vocabulary" exercise index,
+//   https://github.com/SethClydesdale/genki-study-resources/blob/master/resources/javascript/exercises/3rd-ed.js
+// Cross-checked against https://github.com/avianju2511/genki_kanji (kanji.json, Genki I, identical),
+//   https://www.kanshudo.com/collections/genki (all lessons) and UT Austin LAITS Genki kanji quizzes
+//   (https://laits.utexas.edu/japanese/joshu/kanji/genki/) which settled Kanshudo's 3 typos (東 L6, 走 L15, 妹 L21).
+export const GENKI_KANJI: Record<number, string[]> = {
+  3: [..."一二三四五六七八九十百千万円時"],
+  4: [..."日本人月火水木金土曜上下中半"],
+  5: [..."山川元気天私今田女男見行食飲"],
+  6: [..."東西南北口出右左分先生大学外国"],
+  7: [..."京子小会社父母高校毎語文帰入"],
+  8: [..."員新聞作仕事電車休言読思次何"],
+  9: [..."午後前名白雨書友間家話少古知来"],
+  10: [..."住正年売買町長道雪立自夜朝持"],
+  11: [..."手紙好近明病院映画歌市所勉強有旅"],
+  12: [..."昔々神早起牛使働連別度赤青色"],
+  13: [..."物鳥料理特安飯肉悪体同着空港昼海"],
+  14: [..."彼代留族親切英店去急乗当音楽医者"],
+  15: [..."死意味注夏魚寺広足転借走場建地通"],
+  16: [..."供世界全部始週考開屋方運動教室以"],
+  17: [..."野習主歳集発表品写真字活結婚歩"],
+  18: [..."目的洋服堂力授業試験貸図館終宿題"],
+  19: [..."春秋冬花様不姉兄漢卒工研究質問多"],
+  20: [..."皿声茶止枚両無払心笑絶対痛最続"],
+  21: [..."信経台風犬重初若送幸計遅配弟妹"],
+  22: [..."記銀回夕黒用末待残駅番説案内忘守"],
+  23: [..."顔悲怒違変比情感調査果化横相答"],
+};
+
+// Marugoto: Japanese Language and Culture (The Japan Foundation / Sanshusha), by book.
+// Source: the Japan Foundation's official cumulative "Kanji Word List" PDFs,
+//   https://marugoto.jpf.go.jp/en/download/ (Starter A1 Rikai, Elementary 1-2 Competences,
+//   Pre-Intermediate, Intermediate 1-2; the Intermediate 2 list numbers words 1-668).
+// Each level holds the kanji that first appear in that book's headwords (examples in
+// parentheses and the 々 mark are ignored). Each book's own PDF was checked to contain
+// no kanji outside the cumulative list. Total: 590 kanji.
+export const MARUGOTO_LEVELS = [
+  { level: "A1", kanji: [..."魚肉卵水食飲大小新古時分半月火木金土日言話読見聞書一二三四五六七八九十年東西南北口買円百千万行来会休本京"] }, // 入門 Starter: 52
+  { level: "A2-1", kanji: [..."私父母子男女人何国外語英中好春夏秋冬今花海山川天気晴雨雪雲風空町店多少高安広道通右左赤青黒白間場所駅出待止事仕前後朝昼夜乗学校先生勉強文化音楽旅留友週回物茶酒作持願料理味色野菜入社支張港発到着午自電車送使借体頭目耳手足上下毎末元起歩走泳祝誕結婚絵写真計去家思"] }, // 初級1 Elementary 1: 129
+  { level: "A2-2", kanji: [..."己紹介名意屋近住働番兄姉弟妹族長短低歌客注洋和牛地方有冷飯塩全部熱苦森島然船暑帰予約運転観光性動無明便利受付問題同集始終教祭参加者急決知正親忙特別喜幸成合格試験式市商品製機員調悪考能省重軽静早洗満都神寺仏歴史世界心紀的禁説具博館必要階油紙温度活議室寒点服売貸返変用選画卒業病若映夫妻両不寝"] }, // 初級2 Elementary 2: 144
+  { level: "A2/B1", kanji: [..."曜弱勝負対庭公園院交勤危遠以健康材量米夕定訪経切座立信法難習級初相恋最席招職給関係愛談配様続飛更忘助航力協担当報告連絡募輸形漢字答質解表現型例練"] }, // 初中級 Pre-Intermediate: 72
+  { level: "B1-1", kanji: [..."主婦在歳娘師専門声堂身情換個適皮鉄板面固裏焼簡単達誘県曲感泣笑許開取泉過湯呂接泊値段宿申暮濯準備退由美術展次比内容浅想像章実際深違象武柔倍伝進失尊敬礼精未夢移昔建設代号第位向記州統湖景根順君戚散果"] }, // 中級1 Intermediate 1: 98
+  { level: "B1-2", kanji: [..."得宅期印流直並優欲吸込紅葉可畑背帯植遊氷柱蔵庫効疲研究迷治頼原因医役応舞台呼組演各普努穴数増析般種類届区拡器税整脱消費落払価包装石炭死引涙顔技評判確労恥停置遅押反列割降共快戦残完常亡周辺困乱"] }, // 中級2 Intermediate 2: 95
+];
+
 // Initialize app data database (read-only, bundled with app)
 export const initAppDataDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   if (appDataDb) {

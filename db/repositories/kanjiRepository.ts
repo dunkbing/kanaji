@@ -1,4 +1,9 @@
-import { getAppDataDatabase, MINNA_KANJI } from "../database";
+import {
+  getAppDataDatabase,
+  GENKI_KANJI,
+  MARUGOTO_LEVELS,
+  MINNA_KANJI,
+} from "../database";
 import type { Kanji } from "@/types";
 import { mergeLookAlikes } from "@/lib/look-alikes";
 
@@ -302,6 +307,16 @@ export const getKanjiCharactersByMinnaLesson = async (
   );
   return characters;
 };
+
+// Get kanji characters by Genki (3rd edition) lesson (3-23)
+export const getKanjiCharactersByGenkiLesson = async (
+  lesson: number,
+): Promise<string[]> => GENKI_KANJI[lesson] ?? [];
+
+// Get kanji characters by Marugoto book (1-based index into MARUGOTO_LEVELS)
+export const getKanjiCharactersByMarugotoLevel = async (
+  index: number,
+): Promise<string[]> => MARUGOTO_LEVELS[index - 1]?.kanji ?? [];
 
 // Get total kanji count
 export const getTotalKanjiCount = async (): Promise<number> => {

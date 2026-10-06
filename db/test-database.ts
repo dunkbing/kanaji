@@ -58,6 +58,8 @@ resetUserDatabase();
 
 mock.module("./database", () => ({
   MINNA_KANJI: [],
+  GENKI_KANJI: [],
+  MARUGOTO_LEVELS: [],
   getAppDataDatabase: async () => wrap(() => appDb),
   getUserDatabase: async () => wrap(() => userDb),
 }));
