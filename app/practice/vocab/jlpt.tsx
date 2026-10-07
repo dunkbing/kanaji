@@ -104,7 +104,7 @@ export default function VocabJlptDrillScreen() {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      try {
+      const work = async () => {
         const level = parseInt(jlptLevel ?? "5", 10);
         const ids = vocabIds
           ? decodeURIComponent(vocabIds).split(",").map(Number)
@@ -116,9 +116,11 @@ export default function VocabJlptDrillScreen() {
             ? built.sort(() => Math.random() - 0.5)
             : built.slice(0, LEVEL_SESSION_SIZE),
         );
-      } catch (error) {
-        console.error("Failed to load JLPT drill:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load JLPT drill:", error);
+        });
       setLoading(false);
     };
     load();
@@ -149,20 +151,23 @@ export default function VocabJlptDrillScreen() {
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!current) return;
     const key = `vocab_${current.vocabId}`;
-    await upsertFsrsCard({
-      ...fsrs.schedule(card, rating),
-      key,
-      practiceType: PRACTICE_TYPE_VOCAB_JLPT,
-    });
-    await addReviewHistory({
-      key,
-      practiceType: PRACTICE_TYPE_VOCAB_JLPT,
-      timestamp: Date.now(),
-      duration: Date.now() - itemStartTime,
-      grade: rating,
-      mistakes: selectedAnswer === current.answer ? 0 : 1,
-      deckId: null,
-    });
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard({
+        ...fsrs.schedule(card, rating),
+        key,
+        practiceType: PRACTICE_TYPE_VOCAB_JLPT,
+      }),
+      addReviewHistory({
+        key,
+        practiceType: PRACTICE_TYPE_VOCAB_JLPT,
+        timestamp: Date.now(),
+        duration: Date.now() - itemStartTime,
+        grade: rating,
+        mistakes: selectedAnswer === current.answer ? 0 : 1,
+        deckId: null,
+      }),
+    ]);
 
     // "Again" comes back at the end of the session
     const queue = rating === "again" ? [...repeatQueue, current] : repeatQueue;

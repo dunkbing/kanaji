@@ -40,6 +40,30 @@ interface CharacterStrokeRow {
   stroke_path: string;
 }
 
+// Results of slow lookups in the bundled, read-only DB never change, so
+// keep recent ones in memory (practice screens ask for the same kanji again).
+// Callers get a fresh array each time, so sorting/shuffling it is safe.
+const MEMO_LIMIT = 300;
+const memoize = <A extends unknown[], T>(
+  load: (...args: A) => Promise<T[]>,
+): ((...args: A) => Promise<T[]>) => {
+  const cache = new Map<string, Promise<T[]>>();
+  return async (...args) => {
+    const key = JSON.stringify(args);
+    let pending = cache.get(key);
+    if (!pending) {
+      pending = load(...args);
+      cache.set(key, pending);
+      pending.catch(() => cache.delete(key));
+      if (cache.size > MEMO_LIMIT) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
+    }
+    return (await pending).slice();
+  };
+};
+
 // Get kanji by character
 export const getKanji = async (character: string): Promise<Kanji | null> => {
   const db = await getAppDataDatabase();
@@ -417,21 +441,20 @@ export interface ExpressionWord {
 }
 
 // Get expressions/words containing a specific character
-export const getExpressionsContainingCharacter = async (
-  character: string,
-  limit = 20,
-): Promise<ExpressionWord[]> => {
-  const db = await getAppDataDatabase();
+// Scans ~95k expressions with LIKE '%x%', hence memoized
+const loadExpressionsContainingCharacter = memoize(
+  async (character: string, limit: number): Promise<ExpressionWord[]> => {
+    const db = await getAppDataDatabase();
 
-  const results = await db.getAllAsync<{
-    expression_id: number;
-    expression: string;
-    kana_expression: string | null;
-    furigana: string | null;
-    meanings: string;
-    meanings_vi: string;
-  }>(
-    `SELECT er.expression_id, er.expression, er.kana_expression, er.furigana,
+    const results = await db.getAllAsync<{
+      expression_id: number;
+      expression: string;
+      kana_expression: string | null;
+      furigana: string | null;
+      meanings: string;
+      meanings_vi: string;
+    }>(
+      `SELECT er.expression_id, er.expression, er.kana_expression, er.furigana,
             GROUP_CONCAT(em.meaning, '; ') as meanings,
             GROUP_CONCAT(em.meaning_vi, '; ') as meanings_vi
      FROM expression_reading er
@@ -440,18 +463,25 @@ export const getExpressionsContainingCharacter = async (
      GROUP BY er.expression_id
      ORDER BY LENGTH(er.expression) ASC
      LIMIT ?`,
-    [`%${character}%`, character, limit],
-  );
+      [`%${character}%`, character, limit],
+    );
 
-  return results.map((r) => ({
-    id: r.expression_id,
-    expression: r.expression,
-    reading: r.kana_expression || "",
-    furigana: parseFurigana(r.furigana),
-    meaning: r.meanings,
-    meaningVi: r.meanings_vi,
-  }));
-};
+    return results.map((r) => ({
+      id: r.expression_id,
+      expression: r.expression,
+      reading: r.kana_expression || "",
+      furigana: parseFurigana(r.furigana),
+      meaning: r.meanings,
+      meaningVi: r.meanings_vi,
+    }));
+  },
+);
+
+export const getExpressionsContainingCharacter = (
+  character: string,
+  limit = 20,
+): Promise<ExpressionWord[]> =>
+  loadExpressionsContainingCharacter(character, limit);
 
 // Search result type for search screen
 export interface KanjiSearchResult {
@@ -469,7 +499,9 @@ export interface KanjiSearchResult {
 const shiftKana = (text: string, from: number, to: number, offset: number) =>
   Array.from(text, (ch) => {
     const code = ch.codePointAt(0) ?? 0;
-    return code >= from && code <= to ? String.fromCodePoint(code + offset) : ch;
+    return code >= from && code <= to
+      ? String.fromCodePoint(code + offset)
+      : ch;
   }).join("");
 const toKatakana = (text: string) => shiftKana(text, 0x3041, 0x3096, 0x60);
 const toHiragana = (text: string) => shiftKana(text, 0x30a1, 0x30f6, -0x60);
@@ -915,12 +947,10 @@ export const getKanjiDecomposition = async (
         for (const selected of directChildren) {
           const selectedEnd = selected.start_stroke + selected.strokes_count;
           // Check for overlap
-          if (
-            !(
-              radicalEnd <= selected.start_stroke ||
-              radical.start_stroke >= selectedEnd
-            )
-          ) {
+          if (!(
+            radicalEnd <= selected.start_stroke ||
+            radical.start_stroke >= selectedEnd
+          )) {
             // They overlap - keep the larger one
             if (radical.strokes_count > selected.strokes_count) {
               const idx = directChildren.indexOf(selected);
@@ -957,6 +987,9 @@ export const getKanjiDecomposition = async (
   return buildTree(character, 0, new Set());
 };
 
+// SQLite caps bound variables per statement; stay well under it
+const KANJI_CHUNK_SIZE = 500;
+
 // Get kanji containing a specific radical
 export const getKanjiByRadical = async (
   radical: string,
@@ -969,45 +1002,79 @@ export const getKanjiByRadical = async (
     [radical, limit],
   );
 
-  const results: KanjiSearchResult[] = [];
+  // Batched per chunk; each kanji keeps the rows the old per-kanji queries
+  // returned (3 meanings by priority, first 4 readings, first JLPT class)
+  const meaningsByKanji = new Map<
+    string,
+    { meaning: string; meaning_vi: string | null }[]
+  >();
+  const readingsByKanji = new Map<string, string[]>();
+  const strokesByKanji = new Map<string, number>();
+  const jlptByKanji = new Map<string, number>();
 
-  for (const { kanji } of kanjiList) {
-    const meanings = await db.getAllAsync<{
-      meaning: string;
-      meaning_vi: string | null;
-    }>(
-      `SELECT meaning, meaning_vi FROM kanji_meaning WHERE kanji = ? ORDER BY priority ASC LIMIT 3`,
-      [kanji],
-    );
+  const chars = kanjiList.map((k) => k.kanji);
+  for (let start = 0; start < chars.length; start += KANJI_CHUNK_SIZE) {
+    const chunk = chars.slice(start, start + KANJI_CHUNK_SIZE);
+    const placeholders = chunk.map(() => "?").join(",");
+    const [meanings, readings, strokes, jlpt] = await Promise.all([
+      db.getAllAsync<{
+        kanji: string;
+        meaning: string;
+        meaning_vi: string | null;
+      }>(
+        `SELECT kanji, meaning, meaning_vi FROM kanji_meaning
+         WHERE kanji IN (${placeholders}) ORDER BY kanji, priority ASC`,
+        chunk,
+      ),
+      db.getAllAsync<{ kanji: string; reading: string }>(
+        `SELECT kanji, reading FROM kanji_reading
+         WHERE kanji IN (${placeholders}) ORDER BY kanji, reading_type, reading`,
+        chunk,
+      ),
+      db.getAllAsync<{ character: string; count: number }>(
+        `SELECT character, COUNT(*) as count FROM character_stroke
+         WHERE character IN (${placeholders}) GROUP BY character`,
+        chunk,
+      ),
+      db.getAllAsync<{ kanji: string; class: string }>(
+        `SELECT kanji, class FROM kanji_classification
+         WHERE kanji IN (${placeholders}) AND class LIKE 'n%'
+         ORDER BY kanji, class`,
+        chunk,
+      ),
+    ]);
 
-    const readings = await db.getAllAsync<{ reading: string }>(
-      `SELECT reading FROM kanji_reading WHERE kanji = ? LIMIT 4`,
-      [kanji],
-    );
+    for (const m of meanings) {
+      const list = meaningsByKanji.get(m.kanji) ?? [];
+      if (list.length < 3) list.push(m);
+      meaningsByKanji.set(m.kanji, list);
+    }
+    for (const r of readings) {
+      const list = readingsByKanji.get(r.kanji) ?? [];
+      if (list.length < 4) list.push(r.reading);
+      readingsByKanji.set(r.kanji, list);
+    }
+    for (const s of strokes) strokesByKanji.set(s.character, s.count);
+    for (const j of jlpt) {
+      if (!jlptByKanji.has(j.kanji)) {
+        jlptByKanji.set(j.kanji, parseInt(j.class.replace("n", ""), 10));
+      }
+    }
+  }
 
-    const strokeData = await db.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) as count FROM character_stroke WHERE character = ?`,
-      [kanji],
-    );
-
-    const jlpt = await db.getFirstAsync<{ class: string }>(
-      `SELECT class FROM kanji_classification WHERE kanji = ? AND class LIKE 'n%'`,
-      [kanji],
-    );
-
-    results.push({
+  return chars.map((kanji) => {
+    const meanings = meaningsByKanji.get(kanji) ?? [];
+    return {
       kanji,
       meanings: meanings.map((m) => m.meaning),
       meaningsVi: meanings
         .filter((m) => m.meaning_vi)
         .map((m) => m.meaning_vi!),
-      readings: readings.map((r) => r.reading),
-      strokeCount: strokeData?.count || 0,
-      jlptLevel: jlpt ? parseInt(jlpt.class.replace("n", ""), 10) : undefined,
-    });
-  }
-
-  return results;
+      readings: readingsByKanji.get(kanji) ?? [],
+      strokeCount: strokesByKanji.get(kanji) || 0,
+      jlptLevel: jlptByKanji.get(kanji),
+    };
+  });
 };
 
 // Meaning of each kanji component: the radical's name if it has one,
@@ -1095,13 +1162,12 @@ export const getRandomReadings = async (
 // count, common kanji only. Its own components (木 in 休) don't count.
 // Simple kanji without components (土/士, 日/目) come from a hand-made list,
 // shown first (see lib/look-alikes.ts).
-export const getLookAlikeKanji = async (
-  kanji: string,
-  limit = 6,
-): Promise<string[]> => {
-  const db = await getAppDataDatabase();
-  const rows = await db.getAllAsync<{ kanji: string }>(
-    `WITH mine AS (
+// Aggregates every character_stroke row per call, hence memoized
+const loadLookAlikeKanji = memoize(
+  async (kanji: string, limit: number): Promise<string[]> => {
+    const db = await getAppDataDatabase();
+    const rows = await db.getAllAsync<{ kanji: string }>(
+      `WITH mine AS (
        SELECT DISTINCT radical FROM kanji_radical WHERE kanji = ? AND radical <> ?
      ),
      strokes AS (
@@ -1129,11 +1195,17 @@ export const getLookAlikeKanji = async (
      WHERE s.score >= 0.5 AND kd.frequency IS NOT NULL AND abs(a.n - b.n) <= 3
      ORDER BY s.score DESC, kd.frequency
      LIMIT ?`,
-    [kanji, kanji, kanji, kanji, limit],
-  );
-  return mergeLookAlikes(
-    kanji,
-    rows.map((r) => r.kanji),
-    limit,
-  );
-};
+      [kanji, kanji, kanji, kanji, limit],
+    );
+    return mergeLookAlikes(
+      kanji,
+      rows.map((r) => r.kanji),
+      limit,
+    );
+  },
+);
+
+export const getLookAlikeKanji = (
+  kanji: string,
+  limit = 6,
+): Promise<string[]> => loadLookAlikeKanji(kanji, limit);

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
@@ -11,7 +11,6 @@ import {
   useLocalSearchParams,
   useRouter,
   Stack,
-  useFocusEffect,
 } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,6 +20,7 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
+import { useOnFocus } from "@/hooks/use-on-focus";
 import {
   Card,
   Button,
@@ -97,7 +97,7 @@ export default function VocabDeckDetailScreen() {
     (async () => {
       if (!id) return;
 
-      try {
+      const work = async () => {
         const deckId = parseInt(id, 10);
         const [deckData, entriesData] = await Promise.all([
           getVocabDeck(deckId),
@@ -118,9 +118,11 @@ export default function VocabDeckDetailScreen() {
           }),
         );
         setEntries(entriesWithData);
-      } catch (error) {
-        console.error("Failed to load deck:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load deck:", error);
+        });
       setLoading(false);
     })();
   }, [id]);
@@ -133,11 +135,10 @@ export default function VocabDeckDetailScreen() {
   };
 
   // Reload SRS status when screen comes into focus (after returning from practice)
-  // Stable callback: an inline one re-runs on every render and loops forever.
-  useFocusEffect(
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    useCallback(() => void loadSrsStatus(), [entries, practiceType]),
-  );
+  // Reload when the screen gains focus (e.g. back from practice)
+  useOnFocus(() => {
+    loadSrsStatus();
+  });
 
   // Split vocab into groups of GROUP_SIZE
   const groups: VocabGroup[] = (() => {
@@ -290,12 +291,14 @@ export default function VocabDeckDetailScreen() {
         style: "destructive",
         onPress: async () => {
           if (!id) return;
-          try {
+          const work = async () => {
             await deleteVocabDeck(parseInt(id, 10));
             router.back();
-          } catch (error) {
-            console.error("Failed to delete deck:", error);
-          }
+          };
+          await work()
+            .catch((error) => {
+              console.error("Failed to delete deck:", error);
+            });
         },
       },
     ]);

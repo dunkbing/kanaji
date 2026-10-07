@@ -86,11 +86,20 @@ const sqliteStore: UserStore = {
       `SELECT MAX(position) as max_pos FROM ${entryTable(kind)} WHERE deck_id = ?`,
       [deckId],
     );
-    let position = (max?.max_pos ?? -1) + 1;
-    for (const item of items) {
+    const first = (max?.max_pos ?? -1) + 1;
+    // Multi-row inserts (a deck can get ~1000 items at once), chunked to stay
+    // under SQLite's bound-variable cap; positions as if inserted one by one
+    const CHUNK = 300;
+    for (let start = 0; start < items.length; start += CHUNK) {
+      const chunk = items.slice(start, start + CHUNK);
       await db.runAsync(
-        `INSERT OR IGNORE INTO ${entryTable(kind)} (deck_id, ${itemColumn(kind)}, position) VALUES (?, ?, ?)`,
-        [deckId, toItemValue(kind, item), position++],
+        `INSERT OR IGNORE INTO ${entryTable(kind)} (deck_id, ${itemColumn(kind)}, position)
+         VALUES ${chunk.map(() => "(?, ?, ?)").join(", ")}`,
+        chunk.flatMap((item, i) => [
+          deckId,
+          toItemValue(kind, item),
+          first + start + i,
+        ]),
       );
     }
   },

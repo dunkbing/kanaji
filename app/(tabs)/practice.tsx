@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -7,7 +7,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { Text } from "@/components/app-text";
-import { type Href, useFocusEffect, useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle } from "react-native-svg";
 
@@ -16,6 +16,7 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
+import { useOnFocus } from "@/hooks/use-on-focus";
 import {
   Card,
   Button,
@@ -245,7 +246,7 @@ export default function PracticeScreen() {
   };
 
   const loadDecks = async () => {
-    try {
+    const work = async () => {
       const deckList = await getAllLetterDecks();
       const decksWithStats = await Promise.all(
         deckList.map(async (deck) => {
@@ -259,13 +260,15 @@ export default function PracticeScreen() {
         }),
       );
       setDecks(decksWithStats);
-    } catch (error) {
-      console.error("Failed to load decks:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to load decks:", error);
+      });
   };
 
   const loadVocabDecks = async () => {
-    try {
+    const work = async () => {
       const deckList = await getAllVocabDecks();
       const decksWithStats = await Promise.all(
         deckList.map(async (deck) => {
@@ -282,30 +285,31 @@ export default function PracticeScreen() {
         }),
       );
       setVocabDecks(decksWithStats);
-    } catch (error) {
-      console.error("Failed to load vocab decks:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to load vocab decks:", error);
+      });
   };
 
   // Reload when screen gains focus
-  // Stable callback: an inline one re-runs on every render and loops forever.
-  useFocusEffect(
-    useCallback(() => {
-      loadDecks();
-      loadVocabDecks();
-      loadAllowances();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [practiceType, vocabPracticeType, newCardsPerDay, reviewsPerDay]),
-  );
+  // Reload when the screen gains focus (e.g. back from practice)
+  useOnFocus(() => {
+    loadDecks();
+    loadVocabDecks();
+    loadAllowances();
+  });
 
   // Pull to refresh handler
   const onRefresh = async () => {
     setRefreshing(true);
-    try {
+    const work = async () => {
       await Promise.all([loadDecks(), loadVocabDecks(), loadAllowances()]);
-    } catch (error) {
-      console.error("Failed to refresh:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to refresh:", error);
+      });
     setRefreshing(false);
   };
 
@@ -343,7 +347,7 @@ export default function PracticeScreen() {
     deckId: number,
     status: SrsDisplayStatus | "all",
   ) => {
-    try {
+    const work = async () => {
       const entries = await getLetterDeckEntries(deckId);
       const characters = await getPracticeQueue(
         entries.map((e) => e.character),
@@ -362,16 +366,18 @@ export default function PracticeScreen() {
           characters.join(","),
         )}`,
       );
-    } catch (error) {
-      console.error("Failed to start practice:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to start practice:", error);
+      });
   };
 
   const handleVocabPracticeByStatus = async (
     deckId: number,
     status: SrsDisplayStatus | "all",
   ) => {
-    try {
+    const work = async () => {
       const entries = await getVocabDeckEntries(deckId);
       const keys = await getPracticeQueue(
         entries.map((e) => `vocab_${e.expressionId}`),
@@ -388,9 +394,11 @@ export default function PracticeScreen() {
           vocabIds.join(","),
         )}` as Href,
       );
-    } catch (error) {
-      console.error("Failed to start vocab practice:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to start vocab practice:", error);
+      });
   };
 
   return (

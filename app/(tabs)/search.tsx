@@ -91,7 +91,7 @@ export default function SearchScreen() {
           }
 
           setIsSearching(true);
-          try {
+          const work = async () => {
             const results = await searchKanji({
               query: query.trim() || undefined,
               jlptLevel: jlpt || undefined,
@@ -105,12 +105,15 @@ export default function SearchScreen() {
               language: lang as "en" | "vi" | "ja",
             });
             setKanjiResults(results);
-          } catch (error) {
-            console.error("Kanji search error:", error);
-            setKanjiResults([]);
-          } finally {
-            setIsSearching(false);
-          }
+          };
+          await work()
+            .catch((error) => {
+              console.error("Kanji search error:", error);
+              setKanjiResults([]);
+            })
+            .finally(() => {
+              setIsSearching(false);
+            });
         },
         300,
       ),
@@ -128,15 +131,18 @@ export default function SearchScreen() {
         }
 
         setIsSearching(true);
-        try {
+        const work = async () => {
           const results = await searchVocab(query.trim(), 50);
           setVocabResults(results);
-        } catch (error) {
-          console.error("Vocab search error:", error);
-          setVocabResults([]);
-        } finally {
-          setIsSearching(false);
-        }
+        };
+        await work()
+          .catch((error) => {
+            console.error("Vocab search error:", error);
+            setVocabResults([]);
+          })
+          .finally(() => {
+            setIsSearching(false);
+          });
       }, 300),
     [],
   );

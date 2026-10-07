@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  StyleSheet,
-  View,
-  Pressable,
-  ScrollView,
-} from "react-native";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -28,7 +23,7 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
-  getVocabById,
+  getVocabByIds,
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
@@ -112,17 +107,12 @@ export default function VocabFlashcardScreen() {
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const work = async () => {
         let vocabList: VocabWord[];
 
         if (vocabIds) {
           const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-          const loadedVocab: VocabWord[] = [];
-          for (const id of ids) {
-            const vocab = await getVocabById(id);
-            if (vocab) loadedVocab.push(vocab);
-          }
-          vocabList = loadedVocab;
+          vocabList = await getVocabByIds(ids);
         } else if (jlptLevel) {
           vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
         } else {
@@ -134,9 +124,11 @@ export default function VocabFlashcardScreen() {
 
         const items: FlashcardItem[] = vocabList.map((vocab) => ({ vocab }));
         setPracticeData(items);
-      } catch (error) {
-        console.error("Failed to load vocab flashcard data:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab flashcard data:", error);
+        });
       setLoading(false);
     };
 
@@ -174,18 +166,21 @@ export default function VocabFlashcardScreen() {
       practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
     };
 
-    await upsertFsrsCard(updatedCard);
-
     const duration = Date.now() - itemStartTime;
-    await addReviewHistory({
-      key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes: 0,
-      deckId: deckId ? parseInt(deckId, 10) : null,
-    });
+
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard(updatedCard),
+      addReviewHistory({
+        key: `vocab_${currentItem.vocab.id}`,
+        practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes: 0,
+        deckId: deckId ? parseInt(deckId, 10) : null,
+      }),
+    ]);
 
     if (rating === "again") {
       setRepeatQueue((prev) => [...prev, currentItem]);
@@ -347,7 +342,10 @@ export default function VocabFlashcardScreen() {
               style={[styles.meaningsContainer, { marginTop: tabletSpacing }]}
             >
               {meanings.slice(0, 5).map((meaning, index) => (
-                <ThemedText key={`${meaning}-${index}`} style={styles.meaningText}>
+                <ThemedText
+                  key={`${meaning}-${index}`}
+                  style={styles.meaningText}
+                >
                   {index + 1}. {meaning}
                 </ThemedText>
               ))}

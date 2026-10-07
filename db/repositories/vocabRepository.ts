@@ -248,15 +248,7 @@ export const searchVocab = async (
     [`%${query}%`, `%${query}%`, `%${query}%`, limit],
   );
 
-  const vocabList: VocabWord[] = [];
-  for (const r of results) {
-    const vocab = await getVocabById(r.entry_id);
-    if (vocab) {
-      vocabList.push(vocab);
-    }
-  }
-
-  return vocabList;
+  return getVocabByIds(results.map((r) => r.entry_id));
 };
 
 // Search sentences containing text
@@ -303,15 +295,7 @@ export const getRandomVocab = async (count = 10): Promise<VocabWord[]> => {
     [count],
   );
 
-  const vocabList: VocabWord[] = [];
-  for (const r of results) {
-    const vocab = await getVocabById(r.entry_id);
-    if (vocab) {
-      vocabList.push(vocab);
-    }
-  }
-
-  return vocabList;
+  return getVocabByIds(results.map((r) => r.entry_id));
 };
 
 // Get vocabulary by JLPT level (uses vocab_deck_card table)
@@ -329,15 +313,7 @@ export const getVocabByJlptLevel = async (
     [`n${level}`, limit],
   );
 
-  const vocabList: VocabWord[] = [];
-  for (const r of results) {
-    const vocab = await getVocabById(r.jmdict_seq);
-    if (vocab) {
-      vocabList.push(vocab);
-    }
-  }
-
-  return vocabList;
+  return getVocabByIds(results.map((r) => r.jmdict_seq));
 };
 
 // Get vocabulary containing a specific kanji
@@ -355,15 +331,7 @@ export const getVocabWithKanji = async (
     [`%${kanji}%`, limit],
   );
 
-  const vocabList: VocabWord[] = [];
-  for (const r of results) {
-    const vocab = await getVocabById(r.entry_id);
-    if (vocab) {
-      vocabList.push(vocab);
-    }
-  }
-
-  return vocabList;
+  return getVocabByIds(results.map((r) => r.entry_id));
 };
 
 // Get count of vocabulary
@@ -459,75 +427,62 @@ export const getVocabByClassification = async (
   return getVocabByIds(ids);
 };
 
-// Get multiple vocabulary words by IDs
+// SQLite caps bound variables per statement; stay well under it
+const ID_CHUNK_SIZE = 500;
+
+// Get multiple vocabulary words by IDs: same words as getVocabById for each
+// id, in the order given, skipping ids without a kana reading
 export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
-  if (ids.length === 0) return [];
+  const unique = [...new Set(ids)].filter(Number.isInteger);
+  if (unique.length === 0) return [];
 
   const db = await getAppDataDatabase();
-  const placeholders = ids.map(() => "?").join(",");
+  const words = new Map<number, VocabWord>();
 
-  // Get kanji readings
-  const kanjiReadings = await db.getAllAsync<{
-    entry_id: number;
-    reading: string;
-  }>(
-    `SELECT vke.entry_id, vke.reading
-     FROM vocab_kanji_element vke
-     INNER JOIN (
-       SELECT entry_id, MIN(element_id) as min_id
-       FROM vocab_kanji_element
-       WHERE entry_id IN (${placeholders})
-       GROUP BY entry_id
-     ) best ON vke.entry_id = best.entry_id AND vke.element_id = best.min_id`,
-    ids,
-  );
+  for (let start = 0; start < unique.length; start += ID_CHUNK_SIZE) {
+    const chunk = unique.slice(start, start + ID_CHUNK_SIZE);
+    const idList = `WITH ids(id) AS (VALUES ${chunk.map(() => "(?)").join(",")})`;
 
-  // Get kana readings
-  const kanaReadings = await db.getAllAsync<{
-    entry_id: number;
-    reading: string;
-  }>(
-    `SELECT vkae.entry_id, vkae.reading
-     FROM vocab_kana_element vkae
-     INNER JOIN (
-       SELECT entry_id, MIN(element_id) as min_id
-       FROM vocab_kana_element
-       WHERE entry_id IN (${placeholders})
-       GROUP BY entry_id
-     ) best ON vkae.entry_id = best.entry_id AND vkae.element_id = best.min_id`,
-    ids,
-  );
+    // Main kanji and kana forms (same pick as getVocabById) and their furigana
+    const forms = await db.getAllAsync<{
+      entry_id: number;
+      kana: string;
+      kanji: string | null;
+      furigana: string | null;
+    }>(
+      `${idList},
+       Kanji AS (
+         SELECT entry_id, reading, ROW_NUMBER() OVER (
+           PARTITION BY entry_id ORDER BY priority ASC NULLS LAST, element_id ASC
+         ) AS rn
+         FROM vocab_kanji_element WHERE entry_id IN ids
+       ),
+       Kana AS (
+         SELECT entry_id, reading, ROW_NUMBER() OVER (
+           PARTITION BY entry_id ORDER BY priority ASC NULLS LAST, element_id ASC
+         ) AS rn
+         FROM vocab_kana_element WHERE entry_id IN ids
+       )
+       SELECT ka.entry_id, ka.reading AS kana, kj.reading AS kanji, f.furigana
+       FROM Kana ka
+       LEFT JOIN Kanji kj ON kj.entry_id = ka.entry_id AND kj.rn = 1
+       LEFT JOIN vocab_furigana f ON f.text = kj.reading AND f.reading = ka.reading
+       WHERE ka.rn = 1`,
+      chunk,
+    );
+    if (forms.length === 0) continue;
 
-  // Get furigana for all pairs
-  const furiganaMap = new Map<string, FuriganaSegment[]>();
-  const kanjiByEntry = new Map(
-    kanjiReadings.map((r) => [r.entry_id, r.reading]),
-  );
-  const kanaByEntry = new Map(kanaReadings.map((r) => [r.entry_id, r.reading]));
-
-  for (const [entryId, kanji] of kanjiByEntry) {
-    const kana = kanaByEntry.get(entryId);
-    if (kana) {
-      const furiganaRow = await db.getFirstAsync<{ furigana: string }>(
-        `SELECT furigana FROM vocab_furigana WHERE text = ? AND reading = ?`,
-        [kanji, kana],
-      );
-      if (furiganaRow) {
-        furiganaMap.set(`${entryId}`, parseFurigana(furiganaRow.furigana));
-      }
-    }
-  }
-
-  // Get all senses for these entries using CTEs (optimized batch loading)
-  const sensesRaw = await db.getAllAsync<{
-    entry_id: number;
-    sense_id: number;
-    gloss_en: string | null;
-    gloss_vi: string | null;
-    pos: string | null;
-  }>(
-    `WITH
-       Senses AS (SELECT id, entry_id FROM vocab_sense WHERE entry_id IN (${placeholders})),
+    // Senses with glosses, POS and info, as in getVocabById
+    const sensesRaw = await db.getAllAsync<{
+      entry_id: number;
+      sense_id: number;
+      gloss_en: string | null;
+      gloss_vi: string | null;
+      pos: string | null;
+      info: string | null;
+    }>(
+      `${idList},
+       Senses AS (SELECT id, entry_id FROM vocab_sense WHERE entry_id IN ids),
        SenseIds AS (SELECT id FROM Senses),
        GlossesEn AS (
          SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
@@ -547,62 +502,61 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
          JOIN vocab_entity ve ON ve.name = vsp.part_of_speech
          WHERE vsp.sense_id IN SenseIds
          GROUP BY vsp.sense_id
+       ),
+       InfoData AS (
+         SELECT sense_id, GROUP_CONCAT(information, '|') as info
+         FROM vocab_sense_information
+         WHERE sense_id IN SenseIds
+         GROUP BY sense_id
        )
-     SELECT
-       s.entry_id,
-       s.id as sense_id,
-       ge.glosses as gloss_en,
-       gv.glosses as gloss_vi,
-       p.explanations as pos
-     FROM Senses s
-     LEFT JOIN GlossesEn ge ON s.id = ge.sense_id
-     LEFT JOIN GlossesVi gv ON s.id = gv.sense_id
-     LEFT JOIN PosData p ON s.id = p.sense_id
-     ORDER BY s.entry_id, s.id`,
-    ids,
-  );
+       SELECT
+         s.entry_id,
+         s.id as sense_id,
+         ge.glosses as gloss_en,
+         gv.glosses as gloss_vi,
+         p.explanations as pos,
+         i.info as info
+       FROM Senses s
+       LEFT JOIN GlossesEn ge ON s.id = ge.sense_id
+       LEFT JOIN GlossesVi gv ON s.id = gv.sense_id
+       LEFT JOIN PosData p ON s.id = p.sense_id
+       LEFT JOIN InfoData i ON s.id = i.sense_id
+       ORDER BY s.entry_id, s.id`,
+      chunk,
+    );
 
-  // Group senses by entry_id
-  const sensesByEntry = new Map<number, VocabSense[]>();
-  for (const row of sensesRaw) {
-    if (!sensesByEntry.has(row.entry_id)) {
-      sensesByEntry.set(row.entry_id, []);
+    const sensesByEntry = new Map<number, VocabSense[]>();
+    for (const row of sensesRaw) {
+      const senses = sensesByEntry.get(row.entry_id) ?? [];
+      senses.push({
+        id: row.sense_id,
+        partsOfSpeech: row.pos ? row.pos.split("|").filter(Boolean) : [],
+        meanings: row.gloss_en ? row.gloss_en.split("|").filter(Boolean) : [],
+        meaningsVi: row.gloss_vi ? row.gloss_vi.split("|").filter(Boolean) : [],
+        info: row.info || undefined,
+      });
+      sensesByEntry.set(row.entry_id, senses);
     }
-    sensesByEntry.get(row.entry_id)!.push({
-      id: row.sense_id,
-      partsOfSpeech: row.pos ? row.pos.split("|").filter(Boolean) : [],
-      meanings: row.gloss_en ? row.gloss_en.split("|").filter(Boolean) : [],
-      meaningsVi: row.gloss_vi ? row.gloss_vi.split("|").filter(Boolean) : [],
-    });
+
+    for (const form of forms) {
+      const senses = sensesByEntry.get(form.entry_id) ?? [];
+      words.set(form.entry_id, {
+        id: form.entry_id,
+        expression: form.kanji,
+        kanaExpression: form.kana,
+        furigana: form.kanji ? parseFurigana(form.furigana) : [],
+        senses,
+        meanings: senses.flatMap((s) => s.meanings),
+        meaningsVi: senses.flatMap((s) => s.meaningsVi),
+        partsOfSpeech: [...new Set(senses.flatMap((s) => s.partsOfSpeech))],
+      });
+    }
   }
 
-  // Build vocab list
-  const vocabList: VocabWord[] = [];
-  for (const id of ids) {
-    const kana = kanaByEntry.get(id);
-    if (!kana) continue;
-
-    const kanji = kanjiByEntry.get(id) ?? null;
-    const senses = sensesByEntry.get(id) ?? [];
-    const furigana = furiganaMap.get(`${id}`) ?? [];
-
-    const allMeanings = senses.flatMap((s) => s.meanings);
-    const allMeaningsVi = senses.flatMap((s) => s.meaningsVi);
-    const allPos = [...new Set(senses.flatMap((s) => s.partsOfSpeech))];
-
-    vocabList.push({
-      id,
-      expression: kanji,
-      kanaExpression: kana,
-      furigana,
-      senses,
-      meanings: allMeanings,
-      meaningsVi: allMeaningsVi,
-      partsOfSpeech: allPos,
-    });
-  }
-
-  return vocabList;
+  return ids.flatMap((id) => {
+    const word = words.get(id);
+    return word ? [word] : [];
+  });
 };
 
 // Get POS explanation from entity name

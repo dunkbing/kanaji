@@ -9,13 +9,8 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
-// This component drives a TikTok-style pager entirely through react-native-
-// reanimated shared values, which are mutated via `.value =` inside gesture
-// worklets and sync effects — that is reanimated's intended API. The React
-// Compiler's react-hooks/immutability rule does not model worklets / shared
-// values and reports these mutations as false positives, so it is disabled for
-// this file. (There is no non-mutating alternative for shared values.)
-/* eslint-disable react-hooks/immutability */
+// Shared values use .get()/.set() (not `.value`) so the React Compiler can
+// compile this component.
 
 // Spring config for snappy TikTok-like feel
 const SPRING_CONFIG = {
@@ -60,19 +55,19 @@ export function VocabPager<T>({
     const newHeight = event.nativeEvent.layout.height;
     if (newHeight === cardHeight) return;
     setCardHeight(newHeight);
-    cardHeightShared.value = newHeight;
-    distanceThreshold.value = newHeight * 0.25;
+    cardHeightShared.set(newHeight);
+    distanceThreshold.set(newHeight * 0.25);
     // Snap to current index with new height
-    translateY.value = -currentIndex * newHeight;
+    translateY.set(-currentIndex * newHeight);
   };
 
   // Sync with external index changes
   useEffect(() => {
-    translateY.value = withSpring(
-      -currentIndex * cardHeightShared.value,
+    translateY.set(withSpring(
+      -currentIndex * cardHeightShared.get(),
       SPRING_CONFIG,
-    );
-    activeIndex.value = currentIndex;
+    ));
+    activeIndex.set(currentIndex);
   }, [currentIndex, translateY, activeIndex, cardHeightShared]);
 
   const triggerHaptic = () => {
@@ -92,58 +87,58 @@ export function VocabPager<T>({
   const panGesture = Gesture.Pan()
     .onStart(() => {
       "worklet";
-      startY.value = translateY.value;
+      startY.set(translateY.get());
     })
     .onUpdate((event) => {
       "worklet";
-      const newY = startY.value + event.translationY;
-      const height = cardHeightShared.value;
+      const newY = startY.get() + event.translationY;
+      const height = cardHeightShared.get();
 
       // Add resistance at edges
-      if (activeIndex.value === 0 && newY > 0) {
+      if (activeIndex.get() === 0 && newY > 0) {
         // Top edge - rubber band effect
-        translateY.value = newY * 0.3;
+        translateY.set(newY * 0.3);
       } else if (
-        activeIndex.value === data.length - 1 &&
-        newY < -activeIndex.value * height
+        activeIndex.get() === data.length - 1 &&
+        newY < -activeIndex.get() * height
       ) {
         // Bottom edge - rubber band effect
-        const overflow = newY - -activeIndex.value * height;
-        translateY.value = -activeIndex.value * height + overflow * 0.3;
+        const overflow = newY - -activeIndex.get() * height;
+        translateY.set(-activeIndex.get() * height + overflow * 0.3);
       } else {
-        translateY.value = newY;
+        translateY.set(newY);
       }
     })
     .onEnd((event) => {
       "worklet";
       const velocity = event.velocityY;
       const distance = event.translationY;
-      const height = cardHeightShared.value;
-      const threshold = distanceThreshold.value;
+      const height = cardHeightShared.get();
+      const threshold = distanceThreshold.get();
 
-      let targetIndex = activeIndex.value;
+      let targetIndex = activeIndex.get();
 
       // Determine direction based on velocity or distance
       if (velocity < -VELOCITY_THRESHOLD || distance < -threshold) {
         // Swipe up - next word
-        targetIndex = Math.min(activeIndex.value + 1, data.length - 1);
+        targetIndex = Math.min(activeIndex.get() + 1, data.length - 1);
       } else if (velocity > VELOCITY_THRESHOLD || distance > threshold) {
         // Swipe down - previous word
-        targetIndex = Math.max(activeIndex.value - 1, 0);
+        targetIndex = Math.max(activeIndex.get() - 1, 0);
       }
 
       // Animate to target position
-      translateY.value = withSpring(-targetIndex * height, SPRING_CONFIG);
+      translateY.set(withSpring(-targetIndex * height, SPRING_CONFIG));
 
-      if (targetIndex !== activeIndex.value) {
-        activeIndex.value = targetIndex;
+      if (targetIndex !== activeIndex.get()) {
+        activeIndex.set(targetIndex);
         runOnJS(triggerHaptic)();
         runOnJS(handleIndexChange)(targetIndex);
       }
     });
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
+    transform: [{ translateY: translateY.get() }],
   }));
 
   // Only render current card and adjacent cards for performance

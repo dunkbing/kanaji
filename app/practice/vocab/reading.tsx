@@ -35,7 +35,7 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
-  getVocabById,
+  getVocabByIds,
   getKanjiWordReadings,
   getRandomReadings,
   type VocabWord,
@@ -244,17 +244,12 @@ export default function VocabReadingPracticeScreen() {
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const work = async () => {
         let vocabList: VocabWord[];
 
         if (vocabIds) {
           const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-          const loadedVocab: VocabWord[] = [];
-          for (const id of ids) {
-            const vocab = await getVocabById(id);
-            if (vocab) loadedVocab.push(vocab);
-          }
-          vocabList = loadedVocab;
+          vocabList = await getVocabByIds(ids);
         } else if (jlptLevel) {
           vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
         } else {
@@ -273,9 +268,11 @@ export default function VocabReadingPracticeScreen() {
         }
 
         setPracticeData(await withReadingOptions(items));
-      } catch (error) {
-        console.error("Failed to load vocab practice data:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab practice data:", error);
+        });
       setLoading(false);
     };
 
@@ -335,18 +332,21 @@ export default function VocabReadingPracticeScreen() {
       practiceType: PRACTICE_TYPE_VOCAB_READING,
     };
 
-    await upsertFsrsCard(updatedCard);
-
     const duration = Date.now() - itemStartTime;
-    await addReviewHistory({
-      key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB_READING,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes,
-      deckId: null,
-    });
+
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard(updatedCard),
+      addReviewHistory({
+        key: `vocab_${currentItem.vocab.id}`,
+        practiceType: PRACTICE_TYPE_VOCAB_READING,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes,
+        deckId: null,
+      }),
+    ]);
 
     if (rating === "again") {
       setRepeatQueue((prev) => [...prev, currentItem]);
@@ -403,7 +403,8 @@ export default function VocabReadingPracticeScreen() {
     [...wrongKanji].length === 1 &&
     wanakana.isKanji(wrongKanji)
       ? {
-          word: currentItem.vocab.expression || currentItem.vocab.kanaExpression,
+          word:
+            currentItem.vocab.expression || currentItem.vocab.kanaExpression,
           wordReading: currentItem.vocab.kanaExpression,
           meaning: getMeaning(),
           kanji: wrongKanji,
@@ -447,7 +448,11 @@ export default function VocabReadingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("common.loading")}</ThemedText>
@@ -458,7 +463,11 @@ export default function VocabReadingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("search.noResults")}</ThemedText>
@@ -474,7 +483,12 @@ export default function VocabReadingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor, paddingTop: tabletTopPadding },
+      ]}
+    >
       <Stack.Screen
         options={{
           title: t("practice.vocab"),
@@ -518,10 +532,15 @@ export default function VocabReadingPracticeScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Word Display */}
-        <View style={[styles.wordContainer, { marginBottom: 8 + tabletSpacing }]}>
+        <View
+          style={[styles.wordContainer, { marginBottom: 8 + tabletSpacing }]}
+        >
           <View style={styles.wordRow}>
             {currentItem.displaySegments.map((segment, idx) => (
-              <View key={`${segment.text}-${idx}`} style={styles.segmentContainer}>
+              <View
+                key={`${segment.text}-${idx}`}
+                style={styles.segmentContainer}
+              >
                 {/* Show circle indicator above target kanji, or furigana after answer */}
                 {segment.isTarget && !currentItem.isKanaOnly && (
                   <Text style={[styles.circleIndicator, { color: textColor }]}>
@@ -587,7 +606,10 @@ export default function VocabReadingPracticeScreen() {
                   color: textColor,
                   borderColor: !selectedAnswer
                     ? dividerColor
-                    : isCorrectReading(selectedAnswer, currentItem.correctAnswer)
+                    : isCorrectReading(
+                          selectedAnswer,
+                          currentItem.correctAnswer,
+                        )
                       ? "#22C55E"
                       : "#EF4444",
                 },
@@ -604,7 +626,9 @@ export default function VocabReadingPracticeScreen() {
           </View>
         ) : (
           /* Options Grid (2 columns, 4 rows) */
-          <View style={[styles.optionsGrid, { marginBottom: 16 + tabletSpacing }]}>
+          <View
+            style={[styles.optionsGrid, { marginBottom: 16 + tabletSpacing }]}
+          >
             {currentItem.options.map((option) => (
               <Pressable
                 key={option}

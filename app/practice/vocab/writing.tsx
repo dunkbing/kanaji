@@ -30,7 +30,7 @@ import {
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
-  getVocabById,
+  getVocabByIds,
   getVocabByJlptLevel,
   getVocabDeckEntries,
   type VocabWord,
@@ -124,25 +124,17 @@ export default function VocabWritingPracticeScreen() {
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const work = async () => {
         let vocabList: VocabWord[] = [];
 
         if (vocabIds) {
           const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-          for (const id of ids) {
-            const vocab = await getVocabById(id);
-            if (vocab) {
-              vocabList.push(vocab);
-            }
-          }
+          vocabList.push(...(await getVocabByIds(ids)));
         } else if (deckId) {
           const entries = await getVocabDeckEntries(parseInt(deckId, 10));
-          for (const entry of entries) {
-            const vocab = await getVocabById(entry.expressionId);
-            if (vocab) {
-              vocabList.push(vocab);
-            }
-          }
+          vocabList.push(
+            ...(await getVocabByIds(entries.map((e) => e.expressionId))),
+          );
         } else if (jlptLevel) {
           vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
         }
@@ -150,14 +142,22 @@ export default function VocabWritingPracticeScreen() {
         // Shuffle and prepare items
         vocabList = vocabList.sort(() => Math.random() - 0.5);
 
+        // Load strokes for every distinct character in parallel
+        const allChars = [...new Set(vocabList.flatMap(getCharactersFromVocab))];
+        const strokesByChar = new Map(
+          await Promise.all(
+            allChars.map(
+              async (char) => [char, await getCharacterStrokes(char)] as const,
+            ),
+          ),
+        );
+
         const items: VocabPracticeItem[] = [];
         for (const vocab of vocabList) {
           const characters = getCharactersFromVocab(vocab);
           const characterStrokes = new Map<string, string[]>();
-
-          // Load strokes for each character
           for (const char of characters) {
-            const strokes = await getCharacterStrokes(char);
+            const strokes = strokesByChar.get(char) ?? [];
             if (strokes.length > 0) {
               characterStrokes.set(char, strokes);
             }
@@ -174,9 +174,11 @@ export default function VocabWritingPracticeScreen() {
         }
 
         setPracticeData(items);
-      } catch (error) {
-        console.error("Failed to load vocab practice data:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab practice data:", error);
+        });
       setLoading(false);
     };
 
@@ -275,7 +277,7 @@ export default function VocabWritingPracticeScreen() {
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem || !card) return;
 
-    try {
+    const work = async () => {
       // Calculate new card parameters based on rating
       const updatedCard: FsrsCard = {
         ...fsrs.schedule(card, rating, now()),
@@ -283,26 +285,27 @@ export default function VocabWritingPracticeScreen() {
         practiceType: PRACTICE_TYPE_VOCAB_WRITING,
       };
 
-      // Save to database
-      await upsertFsrsCard(updatedCard);
+      const duration = now() - vocabStartTime;
+
+      // Save card and review history together (one round trip, not two)
+      await Promise.all([
+        upsertFsrsCard(updatedCard),
+        addReviewHistory({
+          key: `vocab_${currentItem.vocab.id}`,
+          practiceType: PRACTICE_TYPE_VOCAB_WRITING,
+          timestamp: now(),
+          duration,
+          grade: rating,
+          mistakes,
+          deckId: deckId ? parseInt(deckId, 10) : null,
+        }),
+      ]);
 
       // Update session item status for accurate SRS counts
       setSessionItemStatuses((prev) => {
         const newMap = new Map(prev);
         newMap.set(`vocab_${currentItem.vocab.id}`, updatedCard.status);
         return newMap;
-      });
-
-      // Save review history
-      const duration = now() - vocabStartTime;
-      await addReviewHistory({
-        key: `vocab_${currentItem.vocab.id}`,
-        practiceType: PRACTICE_TYPE_VOCAB_WRITING,
-        timestamp: now(),
-        duration,
-        grade: rating,
-        mistakes,
-        deckId: deckId ? parseInt(deckId, 10) : null,
       });
 
       // Update session stats
@@ -361,12 +364,14 @@ export default function VocabWritingPracticeScreen() {
 
       // Move to next vocab word (pass addingToQueue to handle race condition)
       moveToNextVocab(updatedCard.status, addingToQueue);
-    } catch (error) {
-      console.error("Failed to save rating:", error);
-      // Reset UI state so user can try again
-      setIsCharacterComplete(false);
-      evaluatorRef.current?.clear();
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to save rating:", error);
+        // Reset UI state so user can try again
+        setIsCharacterComplete(false);
+        evaluatorRef.current?.clear();
+      });
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)

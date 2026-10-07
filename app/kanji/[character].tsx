@@ -82,7 +82,7 @@ export default function KanjiDetailScreen() {
       }
 
       setLoading(true);
-      try {
+      const work = async () => {
         const [kanji, strokes, words, decomp] = await Promise.all([
           getKanji(decodedCharacter),
           getCharacterStrokes(decodedCharacter),
@@ -112,10 +112,12 @@ export default function KanjiDetailScreen() {
         } else {
           setKanjiData(null);
         }
-      } catch (error) {
-        console.error("Failed to load kanji data:", error);
-        setKanjiData(null);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load kanji data:", error);
+          setKanjiData(null);
+        });
       setLoading(false);
     };
 

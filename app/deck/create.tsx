@@ -284,7 +284,7 @@ export default function CreateDeckScreen() {
         return;
       }
 
-      try {
+      const work = async () => {
         let characters: string[] = [];
 
         if (category === "hiragana") {
@@ -315,11 +315,13 @@ export default function CreateDeckScreen() {
         characterCacheRef.current.set(category, characters);
         setAvailableCharacters(characters);
         setSelectedCharacters(new Set(characters));
-      } catch (error) {
-        console.error("Failed to load characters:", error);
-        if (loadRequestIdRef.current !== requestId) return;
-        setAvailableCharacters([]);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load characters:", error);
+          if (loadRequestIdRef.current !== requestId) return;
+          setAvailableCharacters([]);
+        });
       if (loadRequestIdRef.current !== requestId) return;
       setLoadingCharacters(false);
       scrollToSelection();
@@ -339,7 +341,7 @@ export default function CreateDeckScreen() {
         return;
       }
 
-      try {
+      const work = async () => {
         let classification: string;
 
         if (category.startsWith("jlpt")) {
@@ -359,11 +361,13 @@ export default function CreateDeckScreen() {
         vocabCacheRef.current.set(category, vocabList);
         setAvailableVocab(vocabList);
         setSelectedVocabIds(new Set(vocabList.map((v) => v.id)));
-      } catch (error) {
-        console.error("Failed to load vocab:", error);
-        if (loadRequestIdRef.current !== requestId) return;
-        setAvailableVocab([]);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab:", error);
+          if (loadRequestIdRef.current !== requestId) return;
+          setAvailableVocab([]);
+        });
       if (loadRequestIdRef.current !== requestId) return;
       setLoadingCharacters(false);
       scrollToSelection();
@@ -481,9 +485,9 @@ export default function CreateDeckScreen() {
     setAvailableCharacters([]);
     setSelectedCharacters(new Set());
 
-    let message: string;
+    let message = ""; // always set by work() or its catch
     let characters: string[] = [];
-    try {
+    const work = async () => {
       const [learned, withStrokes] = await Promise.all([
         fetchLearnedWanikaniKanji(token, fetch),
         getAllCharactersWithStrokes(),
@@ -499,15 +503,17 @@ export default function CreateDeckScreen() {
           message += ` ${t("decks.wanikaniSkipped", { count: skipped })}`;
         }
       }
-    } catch (error) {
-      const kind = error instanceof WanikaniError ? error.kind : "server";
-      message =
-        kind === "unauthorized"
-          ? t("decks.wanikaniErrorUnauthorized")
-          : kind === "network"
-            ? t("decks.wanikaniErrorNetwork")
-            : t("decks.wanikaniErrorServer");
-    }
+    };
+    await work()
+      .catch((error) => {
+        const kind = error instanceof WanikaniError ? error.kind : "server";
+        message =
+          kind === "unauthorized"
+            ? t("decks.wanikaniErrorUnauthorized")
+            : kind === "network"
+              ? t("decks.wanikaniErrorNetwork")
+              : t("decks.wanikaniErrorServer");
+      });
 
     if (loadRequestIdRef.current !== requestId) return;
     setAvailableCharacters(characters);
@@ -547,7 +553,7 @@ export default function CreateDeckScreen() {
     if (!deckName.trim()) return;
 
     setSaving(true);
-    try {
+    const work = async () => {
       if (isVocabMode) {
         // Create vocab deck
         const deckId = await createVocabDeck(deckName.trim());
@@ -571,9 +577,11 @@ export default function CreateDeckScreen() {
         // Navigate to the new deck
         router.replace(`/deck/character/${deckId}`);
       }
-    } catch (error) {
-      console.error("Failed to create deck:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to create deck:", error);
+      });
     setSaving(false);
   };
 

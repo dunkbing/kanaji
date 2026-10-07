@@ -1,10 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  StyleSheet,
-  View,
-  Pressable,
-  ScrollView,
-} from "react-native";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -80,7 +75,7 @@ export default function ReadingPracticeScreen() {
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const work = async () => {
         let characterList: string[] = [];
 
         if (characters) {
@@ -114,9 +109,11 @@ export default function ReadingPracticeScreen() {
         }
 
         setPracticeData(items);
-      } catch (error) {
-        console.error("Failed to load reading practice data:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load reading practice data:", error);
+        });
       setLoading(false);
     };
 
@@ -161,19 +158,21 @@ export default function ReadingPracticeScreen() {
     };
 
     // Save to database
-    await upsertFsrsCard(updatedCard);
-
-    // Save review history
     const duration = Date.now() - characterStartTime;
-    await addReviewHistory({
-      key: currentItem.character,
-      practiceType: PRACTICE_TYPE_READING,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes: 0,
-      deckId: deckId ? parseInt(deckId, 10) : null,
-    });
+
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard(updatedCard),
+      addReviewHistory({
+        key: currentItem.character,
+        practiceType: PRACTICE_TYPE_READING,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes: 0,
+        deckId: deckId ? parseInt(deckId, 10) : null,
+      }),
+    ]);
 
     // If "Again" was selected, add to repeat queue
     if (rating === "again") {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -224,7 +224,7 @@ export default function HomeScreen() {
   };
 
   const loadData = async () => {
-    try {
+    const work = async () => {
       const [
         deckList,
         vocabDeckList,
@@ -271,19 +271,20 @@ export default function HomeScreen() {
       setQuickCram(cramData);
       const planData = await buildTodayPlan(deckList, reviewsPerDay);
       setTodayPlan(planData);
-    } catch (error) {
-      console.error("Failed to load home data:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to load home data:", error);
+      });
   };
 
+  // Only reviewsPerDay should trigger a reload; the effect event reads the
+  // latest loadData without making it a dependency.
+  const reload = useEffectEvent(() => {
+    loadData();
+  });
   useEffect(() => {
-    const run = async () => {
-      await loadData();
-    };
-    run();
-    // ponytail: loadData is recreated every render; only reviewsPerDay should trigger a reload.
-    // Memoizing it would cascade into buildQuickCram/buildTodayPlan for no behavior change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    reload();
   }, [reviewsPerDay]);
 
   const onRefresh = async () => {

@@ -72,7 +72,7 @@ export const DeckPickerBottomSheet = forwardRef<
   }));
 
   const handleDeckSelect = async (deckId: number) => {
-    try {
+    const work = async () => {
       if (deckType === "letter" && selectedCharacter) {
         await addLetterDeckEntry(deckId, selectedCharacter);
       } else if (deckType === "vocab" && selectedVocabId !== null) {
@@ -80,9 +80,11 @@ export const DeckPickerBottomSheet = forwardRef<
       }
       setIsPresented(false);
       onAdded?.();
-    } catch (error) {
-      console.error("Failed to add to deck:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to add to deck:", error);
+      });
   };
 
   const handleCreateDeck = () => {

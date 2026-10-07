@@ -160,7 +160,7 @@ export default function WritingPracticeScreen() {
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const load = async () => {
         let characterList: string[] = [];
 
         if (characters) {
@@ -174,14 +174,20 @@ export default function WritingPracticeScreen() {
           characterList = ["日", "本", "人"];
         }
 
-        const items: PracticeItem[] = [];
-        for (const char of characterList) {
-          const [kanji, strokes, words] = await Promise.all([
-            getKanji(char),
-            getCharacterStrokes(char),
-            getExpressionsContainingCharacter(char, 10),
-          ]);
+        // All characters in parallel; a deck can hold dozens.
+        const loaded = await Promise.all(
+          characterList.map(async (char) => {
+            const [kanji, strokes, words] = await Promise.all([
+              getKanji(char),
+              getCharacterStrokes(char),
+              getExpressionsContainingCharacter(char, 10),
+            ]);
+            return { char, kanji, strokes, words };
+          }),
+        );
 
+        const items: PracticeItem[] = [];
+        for (const { char, kanji, strokes, words } of loaded) {
           if (strokes.length > 0) {
             items.push({
               character: char,
@@ -199,9 +205,10 @@ export default function WritingPracticeScreen() {
         }
 
         setPracticeData(items);
-      } catch (error) {
+      };
+      await load().catch((error) => {
         console.error("Failed to load practice data:", error);
-      }
+      });
       setLoading(false);
     };
 
@@ -293,7 +300,7 @@ export default function WritingPracticeScreen() {
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem || !card) return;
 
-    try {
+    const saveRating = async () => {
       // Calculate new card parameters based on rating
       const updatedCard: FsrsCard = {
         ...fsrs.schedule(card, rating, now()),
@@ -301,26 +308,26 @@ export default function WritingPracticeScreen() {
         practiceType: PRACTICE_TYPE_WRITING,
       };
 
-      // Save to database
-      await upsertFsrsCard(updatedCard);
+      // Save card and review history together (one round trip instead of two)
+      const duration = now() - characterStartTime;
+      await Promise.all([
+        upsertFsrsCard(updatedCard),
+        addReviewHistory({
+          key: currentItem.character,
+          practiceType: PRACTICE_TYPE_WRITING,
+          timestamp: now(),
+          duration,
+          grade: rating,
+          mistakes,
+          deckId: deckId ? parseInt(deckId, 10) : null,
+        }),
+      ]);
 
       // Update session item status for accurate SRS counts
       setSessionItemStatuses((prev) => {
         const newMap = new Map(prev);
         newMap.set(currentItem.character, updatedCard.status);
         return newMap;
-      });
-
-      // Save review history
-      const duration = now() - characterStartTime;
-      await addReviewHistory({
-        key: currentItem.character,
-        practiceType: PRACTICE_TYPE_WRITING,
-        timestamp: now(),
-        duration,
-        grade: rating,
-        mistakes,
-        deckId: deckId ? parseInt(deckId, 10) : null,
       });
 
       // Update session stats
@@ -379,12 +386,13 @@ export default function WritingPracticeScreen() {
 
       // Move to next character (pass addingToQueue to handle race condition)
       moveToNextCharacter(updatedCard.status, addingToQueue);
-    } catch (error) {
+    };
+    await saveRating().catch((error) => {
       console.error("Failed to save rating:", error);
       // Reset UI state so user can try again
       setIsCharacterComplete(false);
       evaluatorRef.current?.clear();
-    }
+    });
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)

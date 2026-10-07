@@ -46,7 +46,7 @@ export default function EditDeckScreen() {
     const loadDeckData = async () => {
       if (!id) return;
 
-      try {
+      const work = async () => {
         const deckId = parseInt(id, 10);
         const [deckData, entriesData] = await Promise.all([
           getLetterDeck(deckId),
@@ -55,9 +55,11 @@ export default function EditDeckScreen() {
         setDeck(deckData);
         setEntries(entriesData);
         setDeckName(deckData?.name || "");
-      } catch (error) {
-        console.error("Failed to load deck:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load deck:", error);
+        });
       setLoading(false);
     };
 
@@ -70,16 +72,18 @@ export default function EditDeckScreen() {
         setSearchResults([]);
         return;
       }
-      try {
+      const work = async () => {
         const results = await searchCharacters(searchQuery, 30);
         // Filter out characters already in deck
         const filtered = results.filter(
           (char) => !entries.some((e) => e.character === char),
         );
         setSearchResults(filtered);
-      } catch (error) {
-        console.error("Search failed:", error);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Search failed:", error);
+        });
     };
     handleSearch();
   }, [entries, searchQuery]);
@@ -88,12 +92,14 @@ export default function EditDeckScreen() {
     if (!deck || !deckName.trim()) return;
 
     setSaving(true);
-    try {
+    const work = async () => {
       await updateLetterDeck(deck.id, deckName.trim());
       router.back();
-    } catch (error) {
-      console.error("Failed to save deck:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to save deck:", error);
+      });
     setSaving(false);
   };
 
@@ -102,7 +108,7 @@ export default function EditDeckScreen() {
 
     const isInDeck = entries.some((e) => e.character === character);
 
-    try {
+    const work = async () => {
       if (isInDeck) {
         await removeLetterDeckEntry(deck.id, character);
         setEntries(entries.filter((e) => e.character !== character));
@@ -113,9 +119,11 @@ export default function EditDeckScreen() {
           { deckId: deck.id, character, position: entries.length },
         ]);
       }
-    } catch (error) {
-      console.error("Failed to update deck entry:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to update deck entry:", error);
+      });
   };
 
   if (loading) {
