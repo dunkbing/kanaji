@@ -1,7 +1,6 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/app-text";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
@@ -22,7 +21,6 @@ export function VocabDiscoveryCard({
   sentence,
   actionBar,
 }: VocabDiscoveryCardProps) {
-  const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const mutedColor = useThemeColor({}, "muted");
@@ -45,7 +43,7 @@ export function VocabDiscoveryCard({
         styles.container,
         {
           backgroundColor,
-          paddingTop: insets.top + 20,
+          paddingTop: 20,
         },
       ]}
     >

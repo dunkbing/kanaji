@@ -182,8 +182,13 @@ export default function DiscoverScreen() {
   }
 
   return (
-    <GestureHandlerRootView style={[styles.container, { backgroundColor }]}>
+    <GestureHandlerRootView
+      style={[styles.container, { backgroundColor, paddingTop: insets.top }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
+
+      {/* In normal flow above the pager so it never covers a card */}
+      <AdBanner />
 
       <VocabPager
         data={words}
@@ -205,8 +210,6 @@ export default function DiscoverScreen() {
         )}
       />
 
-      <AdBanner style={[styles.adBanner, { top: insets.top }]} />
-
       <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
   );
@@ -227,12 +230,5 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     opacity: 0.7,
-  },
-  adBanner: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 1,
   },
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Dimensions, View, Platform } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
@@ -16,13 +16,6 @@ import * as Haptics from "expo-haptics";
 // values and reports these mutations as false positives, so it is disabled for
 // this file. (There is no non-mutating alternative for shared values.)
 /* eslint-disable react-hooks/immutability */
-
-const TAB_BAR_HEIGHT = Platform.OS === "ios" ? 85 : 60;
-
-function getCardHeight() {
-  const { height } = Dimensions.get("window");
-  return height - TAB_BAR_HEIGHT;
-}
 
 // Spring config for snappy TikTok-like feel
 const SPRING_CONFIG = {
@@ -51,29 +44,27 @@ export function VocabPager<T>({
   renderItem,
   keyExtractor,
 }: VocabPagerProps<T>) {
-  const [cardHeight, setCardHeight] = useState(getCardHeight);
+  // Measured from layout so pages fit whatever space the screen gives us
+  // (tab bar, ad banner, rotation) instead of guessing from the window size.
+  const [cardHeight, setCardHeight] = useState(0);
 
   // Shared values for worklet access
-  const cardHeightShared = useSharedValue(getCardHeight());
-  const distanceThreshold = useSharedValue(getCardHeight() * 0.25);
+  const cardHeightShared = useSharedValue(0);
+  const distanceThreshold = useSharedValue(0);
 
-  const translateY = useSharedValue(-currentIndex * cardHeightShared.value);
+  const translateY = useSharedValue(0);
   const startY = useSharedValue(0);
   const activeIndex = useSharedValue(currentIndex);
 
-  // Listen for dimension changes (rotation)
-  useEffect(() => {
-    const subscription = Dimensions.addEventListener("change", () => {
-      const newHeight = getCardHeight();
-      setCardHeight(newHeight);
-      cardHeightShared.value = newHeight;
-      distanceThreshold.value = newHeight * 0.25;
-      // Snap to current index with new height
-      translateY.value = -currentIndex * newHeight;
-    });
-
-    return () => subscription.remove();
-  }, [currentIndex, translateY, cardHeightShared, distanceThreshold]);
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const newHeight = event.nativeEvent.layout.height;
+    if (newHeight === cardHeight) return;
+    setCardHeight(newHeight);
+    cardHeightShared.value = newHeight;
+    distanceThreshold.value = newHeight * 0.25;
+    // Snap to current index with new height
+    translateY.value = -currentIndex * newHeight;
+  };
 
   // Sync with external index changes
   useEffect(() => {
@@ -162,40 +153,47 @@ export function VocabPager<T>({
   };
 
   return (
-    <GestureDetector gesture={panGesture}>
-      <Animated.View style={[styles.container, animatedStyle]}>
-        {data.map((item, index) => {
-          // Only render cards within visible range
-          if (index < visibleRange.start || index > visibleRange.end) {
-            return (
-              <View
-                key={keyExtractor(item, index)}
-                style={[
-                  styles.card,
-                  { top: index * cardHeight, height: cardHeight },
-                ]}
-              />
-            );
-          }
+    <View style={styles.viewport} onLayout={handleLayout}>
+      <GestureDetector gesture={panGesture}>
+        <Animated.View style={[styles.container, animatedStyle]}>
+          {cardHeight > 0 &&
+            data.map((item, index) => {
+              // Only render cards within visible range
+              if (index < visibleRange.start || index > visibleRange.end) {
+                return (
+                  <View
+                    key={keyExtractor(item, index)}
+                    style={[
+                      styles.card,
+                      { top: index * cardHeight, height: cardHeight },
+                    ]}
+                  />
+                );
+              }
 
-          return (
-            <View
-              key={keyExtractor(item, index)}
-              style={[
-                styles.card,
-                { top: index * cardHeight, height: cardHeight },
-              ]}
-            >
-              {renderItem(item, index)}
-            </View>
-          );
-        })}
-      </Animated.View>
-    </GestureDetector>
+              return (
+                <View
+                  key={keyExtractor(item, index)}
+                  style={[
+                    styles.card,
+                    { top: index * cardHeight, height: cardHeight },
+                  ]}
+                >
+                  {renderItem(item, index)}
+                </View>
+              );
+            })}
+        </Animated.View>
+      </GestureDetector>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  viewport: {
+    flex: 1,
+    overflow: "hidden",
+  },
   container: {
     flex: 1,
   },
