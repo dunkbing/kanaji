@@ -1,10 +1,19 @@
 import { expect, mock, test } from "bun:test";
 
 import type { FsrsCardRow } from "@/db/schema";
+import "@/db/test-database";
 
+// Bun keeps the first mock of a module for the whole run, so stub what the real
+// user store needs (same stand-ins as db/user-store.test.ts) instead of mocking
+// the store itself, which would break other tests that use it.
 mock.module("react-native", () => ({ Platform: { OS: "ios" } }));
 mock.module("@/i18n", () => ({ default: { t: (k: string) => k } }));
-mock.module("@/db/user-store", () => ({ userStore: {} }));
+mock.module("@react-native-async-storage/async-storage", () => ({
+  default: { getItem: async () => null, setItem: async () => undefined },
+}));
+mock.module("@/lib/demo", () => ({ DEMO_MODE: false }));
+mock.module("@/modules/user-store", () => ({ default: null }));
+mock.module("@/store/appStore", () => ({ useAppStore: {} }));
 mock.module("@/modules/widget-data-sync", () => ({ setTodaySnapshot: () => {} }));
 
 const { buildTodaySnapshot } = await import("./widget-snapshot");
