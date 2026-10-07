@@ -484,7 +484,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
+  // Keep clear of the answer/rating buttons so fast taps don't hit the ad.
   adBanner: {
-    paddingVertical: 4,
+    marginTop: 16,
+    paddingBottom: 4,
   },
 });

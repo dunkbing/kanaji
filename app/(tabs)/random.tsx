@@ -3,6 +3,7 @@ import { StyleSheet, View, ActivityIndicator } from "react-native";
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -35,6 +36,7 @@ interface DiscoverWord {
 export default function DiscoverScreen() {
   const { t } = useTranslation();
   const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
+  const insets = useSafeAreaInsets();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -203,7 +205,7 @@ export default function DiscoverScreen() {
         )}
       />
 
-      <AdBanner style={styles.adBanner} />
+      <AdBanner style={[styles.adBanner, { top: insets.top }]} />
 
       <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
