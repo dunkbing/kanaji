@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
   BannerAd,
   BannerAdSize,
@@ -19,9 +19,12 @@ interface AdBannerProps {
 
 export function AdBanner({ style }: AdBannerProps) {
   const isPremium = usePurchaseStore((state) => state.isPremium);
+  const { width, height } = useWindowDimensions();
 
-  // Only show ads for non-premium users.
-  if (isPremium || !BANNER_AD_UNIT_ID) {
+  // Only show ads for non-premium users. Skip landscape: tablets (Android 16+
+  // large screens, Xiaomi full-screen mode) ignore our portrait lock, and the
+  // banner then eats the little vertical space and lands between content.
+  if (isPremium || !BANNER_AD_UNIT_ID || width > height) {
     return null;
   }
 
