@@ -1,15 +1,29 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { View, StyleSheet, Pressable, Modal } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useTranslation } from "react-i18next";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui";
 import { KanjiGrid } from "./kanji-grid";
+import { flattenPoints, polylinePath } from "./worklet-path";
 import { parseSvgPath, interpolatePath } from "@/lib/svgPath";
-import type { Point } from "@/lib/svgPath";
 
 const KANJI_SIZE = 109;
+const STROKE_DURATION = 600; // ms per stroke
+const STROKE_PAUSE = 400; // ms pause between strokes
+const LOOP_PAUSE = 1000; // ms pause before the animation loops
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 interface AnimatedStrokeDisplayProps {
   character: string;
@@ -17,16 +31,6 @@ interface AnimatedStrokeDisplayProps {
   size?: number;
   visible: boolean;
   onClose: () => void;
-}
-
-// Build SVG path from points
-function buildPathFromPoints(points: Point[]): string {
-  if (points.length === 0) return "";
-  const [first, ...rest] = points;
-  return (
-    `M ${first.x.toFixed(2)} ${first.y.toFixed(2)}` +
-    rest.map((p) => ` L ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join("")
-  );
 }
 
 export function AnimatedStrokeDisplay({
@@ -42,21 +46,29 @@ export function AnimatedStrokeDisplay({
   const cardBg = useThemeColor({}, "card");
   const textColor = useThemeColor({}, "text");
 
-  const [completedStrokes, setCompletedStrokes] = useState<string[]>([]);
+  // Number of strokes drawn in the "completed" colour.
+  const [completedCount, setCompletedCount] = useState(0);
   const [currentStrokeIndex, setCurrentStrokeIndex] = useState(0);
-  const [currentProgress, setCurrentProgress] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [tipPosition, setTipPosition] = useState<Point | null>(null);
+  // Bumped to replay from the start even when the stroke index doesn't change
+  // (restart button, looping, single-stroke characters).
+  const [runId, setRunId] = useState(0);
 
-  const animationRef = useRef<number | null>(null);
-  const pauseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const restartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The drawing itself runs on the UI thread: `progress` goes 0 -> 1 linearly
+  // over a stroke, and the animated path/brush tip are derived from it there,
+  // so the modal doesn't re-render every frame.
+  const animIndex = useSharedValue(0);
+  const progress = useSharedValue(0);
 
   // Pre-parse all strokes into points (derived from props, no effect needed)
   const strokePointsList = useMemo(
     () =>
       strokes.map((stroke) => interpolatePath(parseSvgPath(stroke), 60)), // More points for smoother animation
     [strokes],
+  );
+  const strokeFlatPoints = useMemo(
+    () => strokePointsList.map(flattenPoints),
+    [strokePointsList],
   );
 
   // Reset playback state during render when the modal opens/closes (the
@@ -67,131 +79,129 @@ export function AnimatedStrokeDisplay({
   if (visible !== prevVisible) {
     setPrevVisible(visible);
     if (visible) {
-      setCompletedStrokes([]);
+      setCompletedCount(0);
       setCurrentStrokeIndex(0);
-      setCurrentProgress(0);
-      setTipPosition(null);
       setIsPlaying(true);
     } else {
       setIsPlaying(false);
     }
   }
 
-  // Cancel any running animation frame when the modal is hidden.
-  useEffect(() => {
-    if (!visible && animationRef.current) {
-      cancelAnimationFrame(animationRef.current);
-      animationRef.current = null;
-    }
-  }, [visible]);
-
-  // Main animation loop
+  // Main animation loop: animate the current stroke on the UI thread, then
+  // (back on JS) mark it completed, pause, and advance / loop.
   useEffect(() => {
     if (!isPlaying || !visible || strokes.length === 0) {
+      cancelAnimation(progress);
       return;
     }
 
-    const strokePoints = strokePointsList[currentStrokeIndex];
+    const index = currentStrokeIndex;
+    const strokePoints = strokePointsList[index];
     if (!strokePoints || strokePoints.length === 0) {
       // Move to next stroke if current has no points. Defer into a frame so the
       // advance happens as part of the animation timeline rather than as a
       // synchronous cascade within the effect.
-      if (currentStrokeIndex < strokes.length - 1) {
-        animationRef.current = requestAnimationFrame(() => {
-          setCompletedStrokes((prev) => [...prev, strokes[currentStrokeIndex]]);
-          setCurrentStrokeIndex((prev) => prev + 1);
-          setCurrentProgress(0);
+      if (index < strokes.length - 1) {
+        const frame = requestAnimationFrame(() => {
+          setCompletedCount(index + 1);
+          setCurrentStrokeIndex(index + 1);
         });
+        return () => cancelAnimationFrame(frame);
       }
       return;
     }
 
-    const totalPoints = strokePoints.length;
-    const animationDuration = 600; // ms per stroke
-    const pauseDuration = 400; // ms pause between strokes
-    const startTime = Date.now();
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / animationDuration, 1);
-
-      // Ease out for smooth deceleration
-      const eased = 1 - Math.pow(1 - progress, 2);
-      const pointIndex = Math.floor(eased * totalPoints);
-
-      setCurrentProgress(pointIndex);
-
-      // Update tip position
-      if (pointIndex > 0 && pointIndex < totalPoints) {
-        setTipPosition(strokePoints[Math.min(pointIndex, totalPoints - 1)]);
-      } else {
-        setTipPosition(null);
-      }
-
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        // Stroke complete - add to completed and pause before next
-        setCompletedStrokes((prev) => [...prev, strokes[currentStrokeIndex]]);
-        setTipPosition(null);
-
-        pauseTimeoutRef.current = setTimeout(() => {
-          if (currentStrokeIndex < strokes.length - 1) {
-            setCurrentStrokeIndex((prev) => prev + 1);
-            setCurrentProgress(0);
+    const onStrokeDrawn = () => {
+      if (cancelled) return;
+      // Stroke complete - add to completed and pause before next
+      setCompletedCount(index + 1);
+      timers.push(
+        setTimeout(() => {
+          if (index < strokes.length - 1) {
+            progress.set(0);
+            setCurrentStrokeIndex(index + 1);
           } else {
             // All strokes complete - pause then restart
-            restartTimeoutRef.current = setTimeout(() => {
-              if (visible && isPlaying) {
-                setCompletedStrokes([]);
+            timers.push(
+              setTimeout(() => {
+                progress.set(0);
+                setCompletedCount(0);
                 setCurrentStrokeIndex(0);
-                setCurrentProgress(0);
-              }
-            }, 1000);
+                setRunId((prev) => prev + 1);
+              }, LOOP_PAUSE),
+            );
           }
-        }, pauseDuration);
-      }
+        }, STROKE_PAUSE),
+      );
     };
 
-    animationRef.current = requestAnimationFrame(animate);
+    animIndex.set(index);
+    progress.set(0);
+    progress.set(
+      withTiming(
+        1,
+        { duration: STROKE_DURATION, easing: Easing.linear },
+        (finished) => {
+          if (finished) scheduleOnRN(onStrokeDrawn);
+        },
+      ),
+    );
 
     return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-        animationRef.current = null;
-      }
-      if (pauseTimeoutRef.current) {
-        clearTimeout(pauseTimeoutRef.current);
-        pauseTimeoutRef.current = null;
-      }
-      if (restartTimeoutRef.current) {
-        clearTimeout(restartTimeoutRef.current);
-        restartTimeoutRef.current = null;
-      }
+      cancelled = true;
+      cancelAnimation(progress);
+      timers.forEach(clearTimeout);
     };
-  }, [isPlaying, visible, currentStrokeIndex, strokes, strokePointsList]);
+  }, [
+    isPlaying,
+    visible,
+    currentStrokeIndex,
+    runId,
+    strokes,
+    strokePointsList,
+    animIndex,
+    progress,
+  ]);
+
+  // Current animated stroke: the first N points, N eased-out over the stroke.
+  const animatedStrokeProps = useAnimatedProps(() => {
+    const flat = strokeFlatPoints[animIndex.get()];
+    if (!flat) return { d: "" };
+    const totalPoints = flat.length / 2;
+    const eased = 1 - Math.pow(1 - progress.get(), 2);
+    return { d: polylinePath(flat, Math.floor(eased * totalPoints)) };
+  });
+
+  // Brush tip follows the end of the animated stroke while it is drawing.
+  const tipProps = useAnimatedProps(() => {
+    const flat = strokeFlatPoints[animIndex.get()] ?? [];
+    const totalPoints = flat.length / 2;
+    const eased = 1 - Math.pow(1 - progress.get(), 2);
+    const pointIndex = Math.floor(eased * totalPoints);
+    const drawing = pointIndex > 0 && pointIndex < totalPoints;
+    return {
+      cx: drawing ? flat[pointIndex * 2] : 0,
+      cy: drawing ? flat[pointIndex * 2 + 1] : 0,
+      opacity: drawing ? 1 : 0,
+    };
+  });
 
   const handlePlayPause = () => {
     setIsPlaying(!isPlaying);
   };
 
   const handleRestart = () => {
-    if (animationRef.current) {
-      cancelAnimationFrame(animationRef.current);
-      animationRef.current = null;
-    }
-    setCompletedStrokes([]);
+    progress.set(0);
+    setCompletedCount(0);
     setCurrentStrokeIndex(0);
-    setCurrentProgress(0);
-    setTipPosition(null);
+    setRunId((prev) => prev + 1);
     setIsPlaying(true);
   };
 
-  // Get current animated path
-  const currentStrokePoints = strokePointsList[currentStrokeIndex] || [];
-  const visiblePoints = currentStrokePoints.slice(0, currentProgress);
-  const currentAnimatedPath =
-    visiblePoints.length > 0 ? buildPathFromPoints(visiblePoints) : "";
+  const completedStrokes = strokes.slice(0, completedCount);
 
   return (
     <Modal
@@ -254,26 +264,21 @@ export function AnimatedStrokeDisplay({
               ))}
 
               {/* Current animated stroke */}
-              {currentAnimatedPath && (
-                <Path
-                  d={currentAnimatedPath}
-                  stroke={tintColor}
-                  strokeWidth={4}
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
+              <AnimatedPath
+                animatedProps={animatedStrokeProps}
+                stroke={tintColor}
+                strokeWidth={4}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
 
               {/* Brush tip indicator */}
-              {tipPosition && (
-                <Circle
-                  cx={tipPosition.x}
-                  cy={tipPosition.y}
-                  r={5}
-                  fill={tintColor}
-                />
-              )}
+              <AnimatedCircle
+                animatedProps={tipProps}
+                r={5}
+                fill={tintColor}
+              />
             </Svg>
 
             {/* Border */}
