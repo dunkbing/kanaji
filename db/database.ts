@@ -377,6 +377,20 @@ export const initAppDataDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   // Open the database
   appDataDb = await SQLite.openDatabaseAsync(APP_DATA_DB_NAME);
 
+  // The bundled DB ships without secondary indexes, so every vocab lookup
+  // scanned ~50k-row tables. Built once on the device copy (~10 ms each on a
+  // Mac), no-ops afterwards; a reimport rebuilds them.
+  await appDataDb.execAsync(`
+    CREATE INDEX IF NOT EXISTS idx_vke_entry ON vocab_kanji_element(entry_id);
+    CREATE INDEX IF NOT EXISTS idx_vkae_entry ON vocab_kana_element(entry_id);
+    CREATE INDEX IF NOT EXISTS idx_vs_entry ON vocab_sense(entry_id);
+    CREATE INDEX IF NOT EXISTS idx_vke_reading ON vocab_kanji_element(reading);
+    CREATE INDEX IF NOT EXISTS idx_vkae_reading ON vocab_kana_element(reading);
+    CREATE INDEX IF NOT EXISTS idx_kr_radical ON kanji_radical(radical);
+    CREATE INDEX IF NOT EXISTS idx_kc_class ON kanji_classification(class);
+    CREATE INDEX IF NOT EXISTS idx_vdc_deck ON vocab_deck_card(deck);
+  `);
+
   return appDataDb;
 };
 

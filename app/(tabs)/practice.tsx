@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -288,11 +288,15 @@ export default function PracticeScreen() {
   };
 
   // Reload when screen gains focus
-  useFocusEffect(() => {
-    loadDecks();
-    loadVocabDecks();
-    loadAllowances();
-  });
+  // Stable callback: an inline one re-runs on every render and loops forever.
+  useFocusEffect(
+    useCallback(() => {
+      loadDecks();
+      loadVocabDecks();
+      loadAllowances();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [practiceType, vocabPracticeType, newCardsPerDay, reviewsPerDay]),
+  );
 
   // Pull to refresh handler
   const onRefresh = async () => {

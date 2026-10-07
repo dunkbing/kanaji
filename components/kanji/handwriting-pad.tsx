@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { G, Line, Path } from "react-native-svg";
@@ -8,7 +8,11 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { Text } from "@/components/app-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { recognizeHandwriting, type Candidate } from "@/lib/handwriting";
+import {
+  loadReferencePatterns,
+  recognizeHandwriting,
+  type Candidate,
+} from "@/lib/handwriting";
 
 const MAX_CANDIDATES = 10;
 
@@ -34,6 +38,29 @@ function toPath(stroke: DrawnStroke): string {
   return d;
 }
 
+// Separate hook so HandwritingPad stays compilable by the React Compiler (it
+// rejects ref-reading handlers handed straight to the gesture builder).
+function useDrawGesture(
+  onStart: (x: number, y: number) => void,
+  onUpdate: (x: number, y: number) => void,
+  onEnd: () => void,
+) {
+  return Gesture.Pan()
+    .minDistance(0)
+    .onStart((event) => {
+      "worklet";
+      scheduleOnRN(onStart, event.x, event.y);
+    })
+    .onUpdate((event) => {
+      "worklet";
+      scheduleOnRN(onUpdate, event.x, event.y);
+    })
+    .onFinalize(() => {
+      "worklet";
+      scheduleOnRN(onEnd);
+    });
+}
+
 /**
  * Draw-to-search pad: draw a kanji or kana with a finger and pick it from the
  * candidates. Recognition runs fully on-device (lib/handwriting); no grading,
@@ -47,6 +74,12 @@ export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingP
   const placeholderColor = useThemeColor({}, "placeholder");
   const chipColor = useThemeColor({}, "inputBackground");
   const tintColor = useThemeColor({}, "tint");
+
+  // Decode the ~6.5k reference patterns while idle, not on the first stroke.
+  useEffect(() => {
+    const id = requestIdleCallback(() => loadReferencePatterns());
+    return () => cancelIdleCallback(id);
+  }, []);
 
   const [strokes, setStrokes] = useState<DrawnStroke[]>([]);
   const [currentPath, setCurrentPath] = useState("");
@@ -83,7 +116,8 @@ export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingP
 
   const handleUpdate = (x: number, y: number) => {
     currentRef.current.push(x, y);
-    setCurrentPath(toPath(currentRef.current));
+    // Append instead of rebuilding the whole path on every move.
+    setCurrentPath((d) => `${d}L${x.toFixed(1)} ${y.toFixed(1)}`);
   };
 
   const handleEnd = () => {
@@ -107,25 +141,7 @@ export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingP
     clear();
   };
 
-  // Same pattern as StrokeCanvas: gesture callbacks hop to the JS thread with
-  // scheduleOnRN and only touch refs there; react-hooks/refs can't see past
-  // the worklet boundary.
-  /* eslint-disable react-hooks/refs */
-  const panGesture = Gesture.Pan()
-    .minDistance(0)
-    .onStart((event) => {
-      "worklet";
-      scheduleOnRN(handleStart, event.x, event.y);
-    })
-    .onUpdate((event) => {
-      "worklet";
-      scheduleOnRN(handleUpdate, event.x, event.y);
-    })
-    .onFinalize(() => {
-      "worklet";
-      scheduleOnRN(handleEnd);
-    });
-  /* eslint-enable react-hooks/refs */
+  const panGesture = useDrawGesture(handleStart, handleUpdate, handleEnd);
 
   const half = size / 2;
 

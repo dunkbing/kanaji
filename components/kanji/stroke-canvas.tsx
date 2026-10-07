@@ -46,6 +46,32 @@ interface StrokeCanvasProps {
   ref?: React.Ref<StrokeCanvasRef>;
 }
 
+// Separate hook so StrokeCanvas itself stays compilable by the React Compiler
+// (it rejects ref-reading handlers handed straight to the gesture builder);
+// without that every finger move re-rendered the whole canvas and rebuilt the gesture.
+function useDrawGesture(
+  disabled: boolean,
+  onStart: (x: number, y: number) => void,
+  onUpdate: (x: number, y: number) => void,
+  onEnd: () => void,
+) {
+  return Gesture.Pan()
+    .enabled(!disabled)
+    .minDistance(0)
+    .onStart((event) => {
+      "worklet";
+      scheduleOnRN(onStart, event.x, event.y);
+    })
+    .onUpdate((event) => {
+      "worklet";
+      scheduleOnRN(onUpdate, event.x, event.y);
+    })
+    .onEnd(() => {
+      "worklet";
+      scheduleOnRN(onEnd);
+    });
+}
+
 export function StrokeCanvas({
   size = 300,
   referenceStrokes = [],
@@ -367,7 +393,7 @@ export function StrokeCanvas({
       const timer = setInterval(() => {
         if (i < points.length) {
           handleUpdate(points[i].x, points[i].y);
-          i++;
+          i += 1;
           return;
         }
         clearInterval(timer);
@@ -385,29 +411,7 @@ export function StrokeCanvas({
     simulateStroke,
   }));
 
-  // The gesture's JS-thread callbacks (handleStart/handleUpdate/handleEnd) read
-  // mutable refs to accumulate the in-progress stroke. They run on gesture
-  // events via scheduleOnRN, never during render, but react-hooks/refs can't
-  // see past the worklet boundary and reports a false positive on the gesture
-  // builder. Refs are the correct tool here (cross-callback mutable state that
-  // must not trigger re-renders), so the rule is scoped off for this block.
-  /* eslint-disable react-hooks/refs */
-  const panGesture = Gesture.Pan()
-    .enabled(!disabled)
-    .minDistance(0)
-    .onStart((event) => {
-      "worklet";
-      scheduleOnRN(handleStart, event.x, event.y);
-    })
-    .onUpdate((event) => {
-      "worklet";
-      scheduleOnRN(handleUpdate, event.x, event.y);
-    })
-    .onEnd(() => {
-      "worklet";
-      scheduleOnRN(handleEnd);
-    });
-  /* eslint-enable react-hooks/refs */
+  const panGesture = useDrawGesture(disabled, handleStart, handleUpdate, handleEnd);
 
   return (
     <GestureDetector gesture={panGesture}>

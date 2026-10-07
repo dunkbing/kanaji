@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   FlatList,
@@ -133,9 +133,11 @@ export default function VocabDeckDetailScreen() {
   };
 
   // Reload SRS status when screen comes into focus (after returning from practice)
-  useFocusEffect(() => {
-    loadSrsStatus();
-  });
+  // Stable callback: an inline one re-runs on every render and loops forever.
+  useFocusEffect(
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useCallback(() => void loadSrsStatus(), [entries, practiceType]),
+  );
 
   // Split vocab into groups of GROUP_SIZE
   const groups: VocabGroup[] = (() => {
