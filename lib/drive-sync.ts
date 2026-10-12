@@ -15,6 +15,10 @@ import type { UserStoreData } from "@/db/schema";
 // ponytail: no tombstones, a deck or card deleted on one device comes back from
 // the remote copy. Add deletion records to the file if users hit that.
 
+// Off until the Google Cloud OAuth client and consent screen are set up.
+// Turning it on shows the Settings rows and the automatic syncs.
+export const DRIVE_SYNC_ENABLED = false;
+
 const FILE_NAME = "kanaji-sync.json";
 const FORMAT_VERSION = 1;
 const LAST_SYNC_KEY = "drive_sync_last_at";
@@ -27,7 +31,7 @@ interface SyncFile {
 }
 
 // iOS has CloudKit sync and no Google client ID; configure would throw there.
-if (Platform.OS === "android") {
+if (DRIVE_SYNC_ENABLED && Platform.OS === "android") {
   GoogleSignin.configure({
     scopes: ["https://www.googleapis.com/auth/drive.appdata"],
   });
@@ -137,7 +141,12 @@ export const syncWithDrive = (): Promise<void> => {
 
 /** Background sync for app start / leaving the app; no-op when signed out. */
 export const syncWithDriveIfSignedIn = async (): Promise<void> => {
-  if (Platform.OS !== "android" || !GoogleSignin.hasPreviousSignIn()) return;
+  if (
+    !DRIVE_SYNC_ENABLED ||
+    Platform.OS !== "android" ||
+    !GoogleSignin.hasPreviousSignIn()
+  )
+    return;
   try {
     if (!getSyncUser()) {
       const res = await GoogleSignin.signInSilently();

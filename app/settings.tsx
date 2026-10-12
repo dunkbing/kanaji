@@ -33,6 +33,7 @@ import {
 } from "@/i18n";
 import { exportToFile, importFromFile } from "@/lib/backup";
 import {
+  DRIVE_SYNC_ENABLED,
   getLastSyncAt,
   getSyncUser,
   signInToDrive,
@@ -743,7 +744,9 @@ export default function SettingsScreen() {
               </View>
               <Ionicons name="push-outline" size={22} color={tintColor} />
             </Pressable>
-            {Platform.OS === "android" && <DriveSyncRows />}
+            {DRIVE_SYNC_ENABLED && Platform.OS === "android" && (
+              <DriveSyncRows />
+            )}
           </Card>
         </View>
 
