@@ -3,6 +3,10 @@ import { Dimensions, type ScaledSize } from "react-native";
 
 const TABLET_BREAKPOINT = 768;
 const SIDEBAR_WIDTH = 280;
+const TALL_TABLET_HEIGHT = 1100;
+// Everything on a writing practice screen except the canvas, without tablet
+// spacing: header, character info, stroke row, rating buttons, stats bar.
+const PRACTICE_CHROME_HEIGHT = 460;
 
 export interface ResponsiveConfig {
   isTablet: boolean;
@@ -28,6 +32,9 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
   const isTablet = width >= TABLET_BREAKPOINT;
 
   const contentWidth = isTablet ? width - SIDEBAR_WIDTH : width;
+  // Landscape iPads (and small portrait ones) are too short for the roomy
+  // tablet layout: the rating/continue buttons end up below the screen.
+  const isTall = height >= TALL_TABLET_HEIGHT;
 
   return {
     isTablet,
@@ -40,12 +47,15 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
     radicalGridItemSize: isTablet ? 56 : 48,
     // Canvas - larger on tablet
     canvasSize: isTablet
-      ? Math.min(contentWidth - 120, 450)
+      ? Math.max(
+          200,
+          Math.min(contentWidth - 120, 450, height - PRACTICE_CHROME_HEIGHT),
+        )
       : Math.min(width - 64, 300),
     // Spacing
     contentPadding: isTablet ? 24 : 16,
     tabletTopPadding: isTablet ? 24 : 0,
-    tabletSpacing: isTablet ? 24 : 0,
+    tabletSpacing: isTablet && isTall ? 24 : 0,
     // Navigation
     sidebarWidth: SIDEBAR_WIDTH,
   };
