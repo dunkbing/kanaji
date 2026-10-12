@@ -37,7 +37,8 @@ const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"] as const;
 export default function SearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { searchGridColumns, contentPadding } = useResponsive();
+  const { searchGridColumns, contentPadding, isLandscapePhone, screenHeight } =
+    useResponsive();
   const { width: windowWidth } = useWindowDimensions();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
@@ -356,7 +357,13 @@ export default function SearchScreen() {
         {showHandwriting && (
           <View style={styles.section}>
             <HandwritingPad
-              size={Math.min(windowWidth - contentPadding * 2, 300)}
+              size={
+                isLandscapePhone
+                  ? // Fit between the search bar and the floating tab bar
+                    Math.max(150, Math.min(screenHeight - 220, 300))
+                  : Math.min(windowWidth - contentPadding * 2, 300)
+              }
+              horizontal={isLandscapePhone}
               onSelect={handleHandwritingSelect}
               onDrawingChange={setIsDrawing}
             />

@@ -51,6 +51,9 @@ export default function TabLayout() {
     const nativeTabContentStyle = {
       backgroundColor,
       paddingTop: insets.top,
+      // Keep content clear of the notch / Dynamic Island in landscape
+      paddingLeft: insets.left,
+      paddingRight: insets.right,
     };
 
     return (
@@ -124,6 +127,7 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor,
         },
+        sceneStyle: { paddingLeft: insets.left, paddingRight: insets.right },
       }}
     >
       <Tabs.Screen
@@ -132,7 +136,12 @@ export default function TabLayout() {
           title: t("tabs.home"),
           // Home has its own large title; the header only duplicated it
           headerShown: false,
-          sceneStyle: { backgroundColor, paddingTop: insets.top },
+          sceneStyle: {
+            backgroundColor,
+            paddingTop: insets.top,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="house.fill" color={color} />
           ),

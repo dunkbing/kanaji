@@ -22,6 +22,8 @@ interface HandwritingPadProps {
   onSelect: (character: string) => void;
   /** True while a finger is down, so a parent ScrollView can stop scrolling. */
   onDrawingChange?: (drawing: boolean) => void;
+  /** Buttons and candidates beside the pad instead of below (landscape phones). */
+  horizontal?: boolean;
 }
 
 /** Interleaved [x0, y0, x1, y1, ...] in pad pixels. */
@@ -66,7 +68,12 @@ function useDrawGesture(
  * candidates. Recognition runs fully on-device (lib/handwriting); no grading,
  * any stroke order.
  */
-export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingPadProps) {
+export function HandwritingPad({
+  size,
+  onSelect,
+  onDrawingChange,
+  horizontal = false,
+}: HandwritingPadProps) {
   const { t } = useTranslation();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
@@ -146,7 +153,7 @@ export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingP
   const half = size / 2;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, horizontal && styles.containerRow]}>
       <GestureDetector gesture={panGesture}>
         <View
           style={[
@@ -192,61 +199,65 @@ export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingP
         </View>
       </GestureDetector>
 
-      <View style={styles.actions}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.action,
-            { backgroundColor: chipColor },
-            (pressed || strokes.length === 0) && { opacity: 0.5 },
-          ]}
-          onPress={undo}
-          disabled={strokes.length === 0}
-          accessibilityRole="button"
-        >
-          <Ionicons name="arrow-undo" size={16} color={textColor} />
-          <Text style={[styles.actionText, { color: textColor }]}>
-            {t("search.handwritingUndo")}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [
-            styles.action,
-            { backgroundColor: chipColor },
-            (pressed || strokes.length === 0) && { opacity: 0.5 },
-          ]}
-          onPress={clear}
-          disabled={strokes.length === 0}
-          accessibilityRole="button"
-        >
-          <Ionicons name="trash-outline" size={16} color={textColor} />
-          <Text style={[styles.actionText, { color: textColor }]}>
-            {t("search.handwritingClear")}
-          </Text>
-        </Pressable>
-        {recognizing && <ActivityIndicator size="small" color={tintColor} />}
-      </View>
-
-      {candidates.length > 0 && (
-        <View style={styles.candidates}>
-          {candidates.map((c) => (
-            <Pressable
-              key={c.character}
-              style={({ pressed }) => [
-                styles.candidate,
-                { backgroundColor: chipColor },
-                pressed && { opacity: 0.7 },
-              ]}
-              onPress={() => select(c.character)}
-              accessibilityRole="button"
-              accessibilityLabel={c.character}
-            >
-              <Text style={[styles.candidateText, { color: textColor }]}>
-                {c.character}
-              </Text>
-            </Pressable>
-          ))}
+      <View style={horizontal ? styles.side : styles.container}>
+        <View style={styles.actions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.action,
+              { backgroundColor: chipColor },
+              (pressed || strokes.length === 0) && { opacity: 0.5 },
+            ]}
+            onPress={undo}
+            disabled={strokes.length === 0}
+            accessibilityRole="button"
+          >
+            <Ionicons name="arrow-undo" size={16} color={textColor} />
+            <Text style={[styles.actionText, { color: textColor }]}>
+              {t("search.handwritingUndo")}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.action,
+              { backgroundColor: chipColor },
+              (pressed || strokes.length === 0) && { opacity: 0.5 },
+            ]}
+            onPress={clear}
+            disabled={strokes.length === 0}
+            accessibilityRole="button"
+          >
+            <Ionicons name="trash-outline" size={16} color={textColor} />
+            <Text style={[styles.actionText, { color: textColor }]}>
+              {t("search.handwritingClear")}
+            </Text>
+          </Pressable>
+          {recognizing && <ActivityIndicator size="small" color={tintColor} />}
         </View>
-      )}
+
+        {candidates.length > 0 && (
+          <View
+            style={[styles.candidates, horizontal && styles.candidatesStart]}
+          >
+            {candidates.map((c) => (
+              <Pressable
+                key={c.character}
+                style={({ pressed }) => [
+                  styles.candidate,
+                  { backgroundColor: chipColor },
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => select(c.character)}
+                accessibilityRole="button"
+                accessibilityLabel={c.character}
+              >
+                <Text style={[styles.candidateText, { color: textColor }]}>
+                  {c.character}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -254,6 +265,16 @@ export function HandwritingPad({ size, onSelect, onDrawingChange }: HandwritingP
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
+    gap: 12,
+  },
+  containerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 16,
+  },
+  side: {
+    flex: 1,
+    alignItems: "flex-start",
     gap: 12,
   },
   pad: {
@@ -293,6 +314,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 8,
+  },
+  candidatesStart: {
+    justifyContent: "flex-start",
   },
   candidate: {
     width: 52,
