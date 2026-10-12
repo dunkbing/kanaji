@@ -575,26 +575,6 @@ export default function WritingPracticeScreen() {
     </>
   );
 
-  const writingCanvas = (
-    <>
-      {/* Writing Canvas with Stroke Evaluator */}
-      <View style={{ marginBottom: tabletSpacing }}>
-        <StrokeEvaluator
-          ref={evaluatorRef}
-          key={`${currentItem.character}-${currentIndex}`}
-          strokes={currentItem.strokes}
-          character={currentItem.character}
-          size={canvasSize}
-          onComplete={handleCharacterComplete}
-          showHintButton={!isCharacterComplete}
-          showAnswerButton={!isCharacterComplete}
-          trace={isTraceRep}
-          horizontal={isLandscapePhone}
-        />
-      </View>
-    </>
-  );
-
   const completionControls = (
     <>
       {/* Words Button */}
@@ -657,6 +637,28 @@ export default function WritingPracticeScreen() {
           )}
         </View>
       )}
+    </>
+  );
+
+  const writingCanvas = (
+    <>
+      {/* Writing Canvas with Stroke Evaluator */}
+      <View style={{ marginBottom: tabletSpacing }}>
+        <StrokeEvaluator
+          ref={evaluatorRef}
+          key={`${currentItem.character}-${currentIndex}`}
+          strokes={currentItem.strokes}
+          character={currentItem.character}
+          size={canvasSize}
+          onComplete={handleCharacterComplete}
+          showHintButton={!isCharacterComplete}
+          showAnswerButton={!isCharacterComplete}
+          trace={isTraceRep}
+          horizontal={isLandscapePhone}
+          // Rating buttons on the right, under the thumb of most users
+          sideContent={completionControls}
+        />
+      </View>
     </>
   );
 
@@ -743,7 +745,6 @@ export default function WritingPracticeScreen() {
             contentContainerStyle={styles.landscapeSideContent}
           >
             {characterInfo}
-            {completionControls}
             {statsBar}
           </ScrollView>
           {writingCanvas}

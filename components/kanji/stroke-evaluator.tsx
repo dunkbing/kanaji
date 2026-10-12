@@ -39,6 +39,7 @@ interface StrokeEvaluatorProps {
   hintMode?: "onMistakes" | "always" | "never"; // When to show hints: after 2 mistakes (default), always visible, or never
   trace?: boolean; // Show the whole character faintly so the user traces it
   horizontal?: boolean; // Controls beside the canvas (landscape phones)
+  sideContent?: React.ReactNode; // Extra controls under the side column when horizontal
 }
 
 export const StrokeEvaluator = forwardRef<
@@ -57,6 +58,7 @@ export const StrokeEvaluator = forwardRef<
     hintMode = "onMistakes",
     trace = false,
     horizontal = false,
+    sideContent,
   },
   ref,
 ) {
@@ -315,6 +317,7 @@ export const StrokeEvaluator = forwardRef<
             )}
           </View>
         )}
+        {horizontal && sideContent}
       </View>
 
       {/* Stroke Order Animation Modal */}
@@ -341,7 +344,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
   },
   sideControls: {
-    width: 160,
+    width: 200,
     alignItems: "center",
   },
   canvasWrapper: {

@@ -595,61 +595,6 @@ export default function VocabWritingPracticeScreen() {
     </>
   );
 
-  const writingCanvas = (
-    <>
-      {/* Writing Canvas */}
-      <View style={styles.canvasContainer}>
-        {!hasStrokes ? (
-          // No strokes for this character - show it and auto-advance
-          <View
-            style={[
-              styles.noStrokesContainer,
-              { width: canvasSize, height: canvasSize },
-            ]}
-          >
-            <Text style={[styles.noStrokesChar, { color: textColor }]}>
-              {currentCharacter}
-            </Text>
-            <ThemedText style={styles.noStrokesText}>No stroke data</ThemedText>
-            {!isCharacterComplete && (
-              <Button
-                title={t("common.next")}
-                onPress={() => {
-                  if (currentCharIndex < currentItem.characters.length - 1) {
-                    setCurrentCharIndex((prev) => prev + 1);
-                    evaluatorRef.current?.clear();
-                  } else {
-                    setIsCharacterComplete(true);
-                  }
-                }}
-                variant="primary"
-                size="small"
-                style={{ marginTop: 12 }}
-              />
-            )}
-          </View>
-        ) : (
-          <StrokeEvaluator
-            ref={evaluatorRef}
-            key={`${currentCharacter}-${currentCharIndex}`}
-            strokes={currentStrokes}
-            character={currentCharacter}
-            size={canvasSize}
-            onComplete={handleCharacterComplete}
-            horizontal={isLandscapePhone}
-            showHintButton={!isCharacterComplete}
-            showAnswerButton={!isCharacterComplete}
-            hintMode={
-              isFirstTimePractice && !hasReviewedInSession
-                ? "always"
-                : "onMistakes"
-            }
-          />
-        )}
-      </View>
-    </>
-  );
-
   const completionControls = (
     <>
       {/* Completion Buttons (only shown after last character is complete) */}
@@ -693,6 +638,63 @@ export default function VocabWritingPracticeScreen() {
           )}
         </View>
       )}
+    </>
+  );
+
+  const writingCanvas = (
+    <>
+      {/* Writing Canvas */}
+      <View style={styles.canvasContainer}>
+        {!hasStrokes ? (
+          // No strokes for this character - show it and auto-advance
+          <View
+            style={[
+              styles.noStrokesContainer,
+              { width: canvasSize, height: canvasSize },
+            ]}
+          >
+            <Text style={[styles.noStrokesChar, { color: textColor }]}>
+              {currentCharacter}
+            </Text>
+            <ThemedText style={styles.noStrokesText}>No stroke data</ThemedText>
+            {!isCharacterComplete && (
+              <Button
+                title={t("common.next")}
+                onPress={() => {
+                  if (currentCharIndex < currentItem.characters.length - 1) {
+                    setCurrentCharIndex((prev) => prev + 1);
+                    evaluatorRef.current?.clear();
+                  } else {
+                    setIsCharacterComplete(true);
+                  }
+                }}
+                variant="primary"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
+            )}
+          </View>
+        ) : (
+          <StrokeEvaluator
+            ref={evaluatorRef}
+            key={`${currentCharacter}-${currentCharIndex}`}
+            strokes={currentStrokes}
+            character={currentCharacter}
+            size={canvasSize}
+            onComplete={handleCharacterComplete}
+            horizontal={isLandscapePhone}
+            // Rating buttons on the right, under the thumb of most users
+            sideContent={completionControls}
+            showHintButton={!isCharacterComplete}
+            showAnswerButton={!isCharacterComplete}
+            hintMode={
+              isFirstTimePractice && !hasReviewedInSession
+                ? "always"
+                : "onMistakes"
+            }
+          />
+        )}
+      </View>
     </>
   );
 
@@ -779,7 +781,8 @@ export default function VocabWritingPracticeScreen() {
             contentContainerStyle={styles.landscapeSideContent}
           >
             {vocabInfo}
-            {completionControls}
+            {/* No evaluator (and so no side column) without stroke data */}
+            {!hasStrokes && completionControls}
             {statsBar}
           </ScrollView>
           {writingCanvas}
