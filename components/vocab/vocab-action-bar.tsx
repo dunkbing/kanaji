@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import type { VocabWord } from "@/db";
 import i18n from "@/i18n";
 
@@ -16,6 +17,8 @@ interface VocabActionBarProps {
 export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
   const router = useRouter();
   const iconColor = useThemeColor({}, "text");
+  // Stacked down the right edge of the card on landscape phones
+  const vertical = useResponsive().isLandscapePhone;
 
   const handleSharePress = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -55,7 +58,7 @@ export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, vertical && styles.containerVertical]}>
       {/* Practice */}
       <Pressable
         style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
@@ -89,6 +92,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     alignItems: "center",
     paddingVertical: 12,
+  },
+  containerVertical: {
+    flexDirection: "column",
+    gap: 8,
   },
   button: {
     padding: 12,

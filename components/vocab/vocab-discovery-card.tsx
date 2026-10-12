@@ -7,6 +7,7 @@ import { FuriganaText } from "@/components/furigana-text";
 import { PosChips } from "@/components/pos-chips";
 import { SpeakButton } from "@/components/ui/speak-button";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import type { VocabWord, VocabSentence } from "@/db";
 import i18n from "@/i18n";
 
@@ -26,6 +27,7 @@ export function VocabDiscoveryCard({
   const mutedColor = useThemeColor({}, "muted");
   const dividerColor = useThemeColor({}, "divider");
   const readingBgColor = useThemeColor({}, "cardBackground");
+  const { isLandscapePhone } = useResponsive();
 
   const expression = vocab.expression || vocab.kanaExpression;
   const reading = vocab.kanaExpression;
@@ -37,103 +39,131 @@ export function VocabDiscoveryCard({
 
   const posDisplay = vocab.partsOfSpeech.slice(0, 2);
 
+  const wordBlock = (
+    <>
+      {/* Word */}
+      <View style={styles.wordSection}>
+        {vocab.furigana.length > 0 ? (
+          <FuriganaText
+            furigana={vocab.furigana}
+            textSize={52}
+            annotationSize={16}
+          />
+        ) : (
+          <Text style={[styles.expressionText, { color: textColor }]}>
+            {expression}
+          </Text>
+        )}
+      </View>
+
+      {/* Reading badge + speaker */}
+      <View style={styles.readingRow}>
+        {Boolean(reading) && reading !== expression && (
+          <View
+            style={[styles.readingBadge, { backgroundColor: readingBgColor }]}
+          >
+            <Text style={[styles.readingText, { color: textColor }]}>
+              {reading}
+            </Text>
+          </View>
+        )}
+        <SpeakButton text={reading || expression} size={24} />
+      </View>
+
+      {/* Part of Speech - horizontally centered */}
+      {posDisplay.length > 0 && (
+        <View style={styles.posSection}>
+          <PosChips partsOfSpeech={posDisplay} />
+        </View>
+      )}
+    </>
+  );
+
+  const detailsBlock = (
+    <>
+      {/* Meanings */}
+      <View style={styles.meaningsSection}>
+        {meanings.slice(0, 4).map((meaning, index) => (
+          <ThemedText key={`${meaning}-${index}`} style={styles.meaningText}>
+            {meanings.length > 1 ? `${index + 1}. ` : ""}
+            {meaning}
+          </ThemedText>
+        ))}
+      </View>
+
+      {/* Example Sentence */}
+      {sentence && (
+        <>
+          <View style={[styles.divider, { backgroundColor: dividerColor }]} />
+          <View style={styles.sentenceSection}>
+            {sentence.furigana.length > 0 ? (
+              <View style={styles.sentenceFurigana}>
+                {sentence.furigana.map((segment, index) => (
+                  <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
+                    <Text
+                      style={[
+                        styles.annotation,
+                        { color: segment.annotation ? mutedColor : "transparent" },
+                      ]}
+                    >
+                      {segment.annotation || " "}
+                    </Text>
+                    <Text style={[styles.sentenceText, { color: textColor }]}>
+                      {segment.text}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <ThemedText style={styles.sentenceText}>
+                {sentence.japanese}
+              </ThemedText>
+            )}
+            <ThemedText
+              style={[styles.translationText, { color: mutedColor }]}
+            >
+              {sentence.translation}
+            </ThemedText>
+          </View>
+        </>
+      )}
+    </>
+  );
+
   return (
     <View
       style={[
         styles.container,
+        isLandscapePhone && styles.containerLandscape,
         {
           backgroundColor,
-          paddingTop: 20,
+          paddingTop: isLandscapePhone ? 8 : 20,
         },
       ]}
     >
-      <View style={styles.content}>
-        {/* Word */}
-        <View style={styles.wordSection}>
-          {vocab.furigana.length > 0 ? (
-            <FuriganaText
-              furigana={vocab.furigana}
-              textSize={52}
-              annotationSize={16}
-            />
-          ) : (
-            <Text style={[styles.expressionText, { color: textColor }]}>
-              {expression}
-            </Text>
-          )}
+      {isLandscapePhone ? (
+        // Landscape phone: word on the left, meanings and sentence on the right
+        <View style={styles.landscapeContent}>
+          <View style={styles.landscapeColumn}>{wordBlock}</View>
+          <View style={styles.landscapeColumn}>{detailsBlock}</View>
         </View>
-
-        {/* Reading badge + speaker */}
-        <View style={styles.readingRow}>
-          {Boolean(reading) && reading !== expression && (
-            <View
-              style={[styles.readingBadge, { backgroundColor: readingBgColor }]}
-            >
-              <Text style={[styles.readingText, { color: textColor }]}>
-                {reading}
-              </Text>
-            </View>
-          )}
-          <SpeakButton text={reading || expression} size={24} />
+      ) : (
+        <View style={styles.content}>
+          {wordBlock}
+          {detailsBlock}
         </View>
-
-        {/* Part of Speech - horizontally centered */}
-        {posDisplay.length > 0 && (
-          <View style={styles.posSection}>
-            <PosChips partsOfSpeech={posDisplay} />
-          </View>
-        )}
-
-        {/* Meanings */}
-        <View style={styles.meaningsSection}>
-          {meanings.slice(0, 4).map((meaning, index) => (
-            <ThemedText key={`${meaning}-${index}`} style={styles.meaningText}>
-              {meanings.length > 1 ? `${index + 1}. ` : ""}
-              {meaning}
-            </ThemedText>
-          ))}
-        </View>
-
-        {/* Example Sentence */}
-        {sentence && (
-          <>
-            <View style={[styles.divider, { backgroundColor: dividerColor }]} />
-            <View style={styles.sentenceSection}>
-              {sentence.furigana.length > 0 ? (
-                <View style={styles.sentenceFurigana}>
-                  {sentence.furigana.map((segment, index) => (
-                    <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
-                      <Text
-                        style={[
-                          styles.annotation,
-                          { color: segment.annotation ? mutedColor : "transparent" },
-                        ]}
-                      >
-                        {segment.annotation || " "}
-                      </Text>
-                      <Text style={[styles.sentenceText, { color: textColor }]}>
-                        {segment.text}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <ThemedText style={styles.sentenceText}>
-                  {sentence.japanese}
-                </ThemedText>
-              )}
-              <ThemedText
-                style={[styles.translationText, { color: mutedColor }]}
-              >
-                {sentence.translation}
-              </ThemedText>
-            </View>
-          </>
-        )}
-      </View>
+      )}
 
       {/* Action Bar */}
-      <View style={styles.actionBarContainer}>{actionBar}</View>
+      <View
+        style={
+          isLandscapePhone
+            ? styles.actionBarSide
+            : styles.actionBarContainer
+        }
+      >
+        {actionBar}
+      </View>
     </View>
   );
 }
@@ -141,6 +171,22 @@ export function VocabDiscoveryCard({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  containerLandscape: {
+    flexDirection: "row",
+    // Clear of the floating tab bar
+    paddingBottom: 64,
+  },
+  landscapeContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 24,
+    paddingHorizontal: 24,
+  },
+  landscapeColumn: {
+    flex: 1,
+    alignItems: "center",
   },
   content: {
     flex: 1,
@@ -223,5 +269,9 @@ const styles = StyleSheet.create({
   actionBarContainer: {
     paddingHorizontal: 24,
     paddingBottom: 70,
+  },
+  actionBarSide: {
+    justifyContent: "center",
+    paddingRight: 8,
   },
 });
