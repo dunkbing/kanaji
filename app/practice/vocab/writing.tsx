@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, ScrollView } from "react-native";
 import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -54,7 +54,8 @@ export default function VocabWritingPracticeScreen() {
     vocabIds?: string;
     jlptLevel?: string;
   }>();
-  const { canvasSize, tabletTopPadding, tabletSpacing } = useResponsive();
+  const { canvasSize, tabletTopPadding, tabletSpacing, isLandscapePhone } =
+    useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
@@ -530,6 +531,191 @@ export default function VocabWritingPracticeScreen() {
     );
   }
 
+  const vocabInfo = (
+    <>
+      {/* Vocab Info */}
+      <View style={[styles.vocabInfo, { marginBottom: 8 + tabletSpacing }]}>
+        <FuriganaText
+          furigana={currentItem.vocab.furigana}
+          textSize={24}
+          annotationSize={11}
+          hideCharacter={!isVocabComplete ? currentCharacter : undefined}
+        />
+        <ThemedText style={styles.meaning}>{getMeaning()}</ThemedText>
+      </View>
+
+      {/* Character Progress Indicator */}
+      <View
+        style={[
+          styles.charProgressContainer,
+          { marginBottom: 8 + tabletSpacing },
+        ]}
+      >
+        {currentItem.characters.map((char, index) => {
+          const isCurrentChar = index === currentCharIndex;
+          const isCompleted = index < currentCharIndex;
+          const charHasStrokes = currentItem.characterStrokes.has(char);
+
+          return (
+            <View
+              key={`${char}-${index}`}
+              style={[
+                styles.charIndicator,
+                isCurrentChar && styles.charIndicatorCurrent,
+                isCompleted && styles.charIndicatorCompleted,
+                !charHasStrokes && styles.charIndicatorNoStrokes,
+                {
+                  borderColor: isCurrentChar
+                    ? tintColor
+                    : isCompleted
+                      ? "#4CAF50"
+                      : borderColor,
+                  backgroundColor: isCompleted ? "#4CAF5020" : "transparent",
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.charIndicatorText,
+                  {
+                    color: isCurrentChar
+                      ? tintColor
+                      : isCompleted
+                        ? "#4CAF50"
+                        : textColor,
+                  },
+                ]}
+              >
+                {char}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </>
+  );
+
+  const writingCanvas = (
+    <>
+      {/* Writing Canvas */}
+      <View style={styles.canvasContainer}>
+        {!hasStrokes ? (
+          // No strokes for this character - show it and auto-advance
+          <View
+            style={[
+              styles.noStrokesContainer,
+              { width: canvasSize, height: canvasSize },
+            ]}
+          >
+            <Text style={[styles.noStrokesChar, { color: textColor }]}>
+              {currentCharacter}
+            </Text>
+            <ThemedText style={styles.noStrokesText}>No stroke data</ThemedText>
+            {!isCharacterComplete && (
+              <Button
+                title={t("common.next")}
+                onPress={() => {
+                  if (currentCharIndex < currentItem.characters.length - 1) {
+                    setCurrentCharIndex((prev) => prev + 1);
+                    evaluatorRef.current?.clear();
+                  } else {
+                    setIsCharacterComplete(true);
+                  }
+                }}
+                variant="primary"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
+            )}
+          </View>
+        ) : (
+          <StrokeEvaluator
+            ref={evaluatorRef}
+            key={`${currentCharacter}-${currentCharIndex}`}
+            strokes={currentStrokes}
+            character={currentCharacter}
+            size={canvasSize}
+            onComplete={handleCharacterComplete}
+            horizontal={isLandscapePhone}
+            showHintButton={!isCharacterComplete}
+            showAnswerButton={!isCharacterComplete}
+            hintMode={
+              isFirstTimePractice && !hasReviewedInSession
+                ? "always"
+                : "onMistakes"
+            }
+          />
+        )}
+      </View>
+    </>
+  );
+
+  const completionControls = (
+    <>
+      {/* Completion Buttons (only shown after last character is complete) */}
+      {isVocabComplete && (
+        <View style={styles.srsContainer}>
+          {isFirstTimePractice && !hasReviewedInSession ? (
+            // First-time practice (first pass): show only Review button
+            <>
+              <View style={styles.firstTimeLabel}>
+                <ThemedText
+                  style={[styles.firstTimeLabelText, { color: mutedColor }]}
+                >
+                  {t("summary.firstTime")}
+                </ThemedText>
+              </View>
+              <Button
+                title={t("summary.review")}
+                onPress={handleReview}
+                variant="primary"
+                size="medium"
+                style={styles.reviewButton}
+              />
+            </>
+          ) : (
+            // After review or already practiced: show SRS rating buttons
+            <>
+              <Button
+                title={t("common.retry")}
+                onPress={handleRetry}
+                variant="ghost"
+                size="small"
+                style={styles.retryButton}
+              />
+              <SrsRatingButtons
+                character={`vocab_${currentItem.vocab.id}`}
+                practiceType={PRACTICE_TYPE_VOCAB_WRITING}
+                onRatingSelect={handleRatingSelect}
+                card={currentCard}
+              />
+            </>
+          )}
+        </View>
+      )}
+    </>
+  );
+
+  const statsBar = (
+    <>
+      {/* Session Stats */}
+      <View style={styles.statsBar}>
+        <View style={styles.statItem}>
+          <ThemedText style={styles.statIcon}>✓</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.correct}
+          </ThemedText>
+        </View>
+        <View style={styles.statItem}>
+          <ThemedText style={styles.statIcon}>✗</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.incorrect}
+          </ThemedText>
+        </View>
+      </View>
+    </>
+  );
+
   return (
     <SafeAreaView
       style={[
@@ -585,178 +771,29 @@ export default function VocabWritingPracticeScreen() {
         </ThemedText>
       </View>
 
-      {/* Main Content */}
-      <View style={styles.content}>
-        {/* Vocab Info */}
-        <View style={[styles.vocabInfo, { marginBottom: 8 + tabletSpacing }]}>
-          <FuriganaText
-            furigana={currentItem.vocab.furigana}
-            textSize={24}
-            annotationSize={11}
-            hideCharacter={!isVocabComplete ? currentCharacter : undefined}
-          />
-          <ThemedText style={styles.meaning}>{getMeaning()}</ThemedText>
+      {/* Main Content: controls beside the canvas on landscape phones */}
+      {isLandscapePhone ? (
+        <View style={styles.landscapeContent}>
+          <ScrollView
+            style={styles.landscapeSide}
+            contentContainerStyle={styles.landscapeSideContent}
+          >
+            {vocabInfo}
+            {completionControls}
+            {statsBar}
+          </ScrollView>
+          {writingCanvas}
         </View>
-
-        {/* Character Progress Indicator */}
-        <View
-          style={[
-            styles.charProgressContainer,
-            { marginBottom: 8 + tabletSpacing },
-          ]}
-        >
-          {currentItem.characters.map((char, index) => {
-            const isCurrentChar = index === currentCharIndex;
-            const isCompleted = index < currentCharIndex;
-            const charHasStrokes = currentItem.characterStrokes.has(char);
-
-            return (
-              <View
-                key={`${char}-${index}`}
-                style={[
-                  styles.charIndicator,
-                  isCurrentChar && styles.charIndicatorCurrent,
-                  isCompleted && styles.charIndicatorCompleted,
-                  !charHasStrokes && styles.charIndicatorNoStrokes,
-                  {
-                    borderColor: isCurrentChar
-                      ? tintColor
-                      : isCompleted
-                        ? "#4CAF50"
-                        : borderColor,
-                    backgroundColor: isCompleted ? "#4CAF5020" : "transparent",
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.charIndicatorText,
-                    {
-                      color: isCurrentChar
-                        ? tintColor
-                        : isCompleted
-                          ? "#4CAF50"
-                          : textColor,
-                    },
-                  ]}
-                >
-                  {char}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Writing Canvas */}
-        <View style={styles.canvasContainer}>
-          {!hasStrokes ? (
-            // No strokes for this character - show it and auto-advance
-            <View
-              style={[
-                styles.noStrokesContainer,
-                { width: canvasSize, height: canvasSize },
-              ]}
-            >
-              <Text style={[styles.noStrokesChar, { color: textColor }]}>
-                {currentCharacter}
-              </Text>
-              <ThemedText style={styles.noStrokesText}>
-                No stroke data
-              </ThemedText>
-              {!isCharacterComplete && (
-                <Button
-                  title={t("common.next")}
-                  onPress={() => {
-                    if (currentCharIndex < currentItem.characters.length - 1) {
-                      setCurrentCharIndex((prev) => prev + 1);
-                      evaluatorRef.current?.clear();
-                    } else {
-                      setIsCharacterComplete(true);
-                    }
-                  }}
-                  variant="primary"
-                  size="small"
-                  style={{ marginTop: 12 }}
-                />
-              )}
-            </View>
-          ) : (
-            <StrokeEvaluator
-              ref={evaluatorRef}
-              key={`${currentCharacter}-${currentCharIndex}`}
-              strokes={currentStrokes}
-              character={currentCharacter}
-              size={canvasSize}
-              onComplete={handleCharacterComplete}
-              showHintButton={!isCharacterComplete}
-              showAnswerButton={!isCharacterComplete}
-              hintMode={
-                isFirstTimePractice && !hasReviewedInSession
-                  ? "always"
-                  : "onMistakes"
-              }
-            />
-          )}
-        </View>
-
-        {/* Completion Buttons (only shown after last character is complete) */}
-        {isVocabComplete && (
-          <View style={styles.srsContainer}>
-            {isFirstTimePractice && !hasReviewedInSession ? (
-              // First-time practice (first pass): show only Review button
-              <>
-                <View style={styles.firstTimeLabel}>
-                  <ThemedText
-                    style={[styles.firstTimeLabelText, { color: mutedColor }]}
-                  >
-                    {t("summary.firstTime")}
-                  </ThemedText>
-                </View>
-                <Button
-                  title={t("summary.review")}
-                  onPress={handleReview}
-                  variant="primary"
-                  size="medium"
-                  style={styles.reviewButton}
-                />
-              </>
-            ) : (
-              // After review or already practiced: show SRS rating buttons
-              <>
-                <Button
-                  title={t("common.retry")}
-                  onPress={handleRetry}
-                  variant="ghost"
-                  size="small"
-                  style={styles.retryButton}
-                />
-                <SrsRatingButtons
-                  character={`vocab_${currentItem.vocab.id}`}
-                  practiceType={PRACTICE_TYPE_VOCAB_WRITING}
-                  onRatingSelect={handleRatingSelect}
-                  card={currentCard}
-                />
-              </>
-            )}
+      ) : (
+        <>
+          <View style={styles.content}>
+            {vocabInfo}
+            {writingCanvas}
+            {completionControls}
           </View>
-        )}
-      </View>
-
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✓</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✗</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-      </View>
+          {statsBar}
+        </>
+      )}
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
@@ -811,6 +848,22 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingHorizontal: 16,
+  },
+  landscapeContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+  },
+  landscapeSide: {
+    flex: 1,
+    alignSelf: "stretch",
+  },
+  landscapeSideContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   vocabInfo: {
     alignItems: "center",

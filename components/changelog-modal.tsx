@@ -96,6 +96,7 @@ export function ChangelogModal({ visible, onClose }: ChangelogModalProps) {
 
   return (
     <Modal
+      supportedOrientations={["portrait", "landscape"]}
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"

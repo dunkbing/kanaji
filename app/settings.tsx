@@ -599,6 +599,7 @@ export default function SettingsScreen() {
         {/* Time Picker Modal for iOS */}
         {Platform.OS === "ios" && (
           <Modal
+            supportedOrientations={["portrait", "landscape"]}
             visible={showTimePicker}
             transparent
             animationType="slide"

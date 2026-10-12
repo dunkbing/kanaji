@@ -7,9 +7,16 @@ const TALL_TABLET_HEIGHT = 1100;
 // Everything on a writing practice screen except the canvas, without tablet
 // spacing: header, character info, stroke row, rating buttons, stats bar.
 const PRACTICE_CHROME_HEIGHT = 460;
+// Phones are never this tall in landscape; tablets always are.
+const TABLET_MIN_HEIGHT = 600;
+// Header, safe area and padding around the canvas in landscape phone layout,
+// where the other practice controls sit beside the canvas instead of below.
+const LANDSCAPE_CHROME_HEIGHT = 110;
 
 export interface ResponsiveConfig {
   isTablet: boolean;
+  // Phone held sideways: practice screens put controls beside the canvas
+  isLandscapePhone: boolean;
   screenWidth: number;
   screenHeight: number;
   // Grid columns
@@ -29,7 +36,8 @@ export interface ResponsiveConfig {
 
 function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
   const { width, height } = dimensions;
-  const isTablet = width >= TABLET_BREAKPOINT;
+  const isTablet = width >= TABLET_BREAKPOINT && height >= TABLET_MIN_HEIGHT;
+  const isLandscapePhone = !isTablet && width > height;
 
   const contentWidth = isTablet ? width - SIDEBAR_WIDTH : width;
   // Landscape iPads (and small portrait ones) are too short for the roomy
@@ -38,12 +46,13 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
 
   return {
     isTablet,
+    isLandscapePhone,
     screenWidth: width,
     screenHeight: height,
     // Grid columns - more columns on tablet
-    searchGridColumns: isTablet ? 5 : 3,
-    deckGridColumns: isTablet ? 3 : 2,
-    practiceGroupItemsPerRow: isTablet ? 5 : 3,
+    searchGridColumns: isTablet || isLandscapePhone ? 5 : 3,
+    deckGridColumns: isTablet || isLandscapePhone ? 3 : 2,
+    practiceGroupItemsPerRow: isTablet || isLandscapePhone ? 5 : 3,
     radicalGridItemSize: isTablet ? 56 : 48,
     // Canvas - larger on tablet
     canvasSize: isTablet
@@ -51,7 +60,9 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
           200,
           Math.min(contentWidth - 120, 450, height - PRACTICE_CHROME_HEIGHT),
         )
-      : Math.min(width - 64, 300),
+      : isLandscapePhone
+        ? Math.max(180, Math.min(height - LANDSCAPE_CHROME_HEIGHT, 300))
+        : Math.min(width - 64, 300),
     // Spacing
     contentPadding: isTablet ? 24 : 16,
     tabletTopPadding: isTablet ? 24 : 0,

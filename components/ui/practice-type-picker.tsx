@@ -70,6 +70,7 @@ export function PracticeTypePicker({
       </Pressable>
 
       <Modal
+        supportedOrientations={["portrait", "landscape"]}
         visible={showPicker}
         transparent
         animationType="fade"

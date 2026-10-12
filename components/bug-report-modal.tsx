@@ -111,6 +111,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
 
   return (
     <Modal
+      supportedOrientations={["portrait", "landscape"]}
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"

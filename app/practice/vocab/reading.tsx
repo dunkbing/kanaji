@@ -227,7 +227,8 @@ export default function VocabReadingPracticeScreen() {
   const typedAnswers = useAppStore((state) => state.typedReadingAnswers);
   const setTypedAnswers = useAppStore((state) => state.setTypedReadingAnswers);
   const dividerColor = useThemeColor({}, "divider");
-  const { tabletTopPadding, tabletSpacing } = useResponsive();
+  const { tabletTopPadding, tabletSpacing, isLandscapePhone } =
+    useResponsive();
 
   const [practiceData, setPracticeData] = useState<VocabPracticeItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -528,7 +529,7 @@ export default function VocabReadingPracticeScreen() {
 
       {/* Main Content (lifted above the keyboard when typing answers) */}
       <KeyboardAvoidingView
-        style={styles.content}
+        style={[styles.content, isLandscapePhone && { paddingTop: 4 }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Word Display */}
@@ -634,6 +635,8 @@ export default function VocabReadingPracticeScreen() {
                 key={option}
                 style={({ pressed }) => [
                   styles.optionButton,
+                  // One row of options so the rating buttons fit sideways
+                  isLandscapePhone && styles.optionButtonLandscape,
                   getOptionStyle(option),
                   pressed && { opacity: 0.7 },
                 ]}
@@ -763,6 +766,10 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
+  },
+  optionButtonLandscape: {
+    width: "22%",
+    paddingVertical: 10,
   },
   optionCorrect: {
     backgroundColor: "#22C55E",

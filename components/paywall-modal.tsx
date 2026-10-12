@@ -74,6 +74,7 @@ export function PaywallModal() {
 
   return (
     <Modal
+      supportedOrientations={["portrait", "landscape"]}
       visible={showPaywall}
       transparent
       animationType="fade"

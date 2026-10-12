@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { View, StyleSheet, Pressable, Modal } from "react-native";
+import {
+  View,
+  StyleSheet,
+  Pressable,
+  Modal,
+  useWindowDimensions,
+} from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
 import Animated, {
   Easing,
@@ -36,11 +42,14 @@ interface AnimatedStrokeDisplayProps {
 export function AnimatedStrokeDisplay({
   character,
   strokes,
-  size = 250,
+  size: maxSize = 250,
   visible,
   onClose,
 }: AnimatedStrokeDisplayProps) {
   const { t } = useTranslation();
+  // Leave room for the title, counter and buttons on landscape phones
+  const { height: windowHeight } = useWindowDimensions();
+  const size = Math.max(140, Math.min(maxSize, windowHeight - 230));
   const tintColor = useThemeColor({}, "tint");
   const gridColor = useThemeColor({}, "grid");
   const cardBg = useThemeColor({}, "card");
@@ -205,6 +214,7 @@ export function AnimatedStrokeDisplay({
 
   return (
     <Modal
+      supportedOrientations={["portrait", "landscape"]}
       visible={visible}
       transparent
       animationType="fade"

@@ -38,6 +38,7 @@ interface StrokeEvaluatorProps {
   disabled?: boolean;
   hintMode?: "onMistakes" | "always" | "never"; // When to show hints: after 2 mistakes (default), always visible, or never
   trace?: boolean; // Show the whole character faintly so the user traces it
+  horizontal?: boolean; // Controls beside the canvas (landscape phones)
 }
 
 export const StrokeEvaluator = forwardRef<
@@ -55,6 +56,7 @@ export const StrokeEvaluator = forwardRef<
     disabled = false,
     hintMode = "onMistakes",
     trace = false,
+    horizontal = false,
   },
   ref,
 ) {
@@ -115,78 +117,78 @@ export const StrokeEvaluator = forwardRef<
   }, [currentStrokeIndex, isComplete, disabled, strokes]);
 
   const handleStrokeComplete = (points: Point[], _userPathString: string) => {
-      if (isComplete || strokes.length === 0) return;
+    if (isComplete || strokes.length === 0) return;
 
-      const referenceStroke = strokes[currentStrokeIndex];
-      const result = evaluateStroke(points, referenceStroke, 109);
-      const grade = gradeStroke(result.error, strokeStrictness);
+    const referenceStroke = strokes[currentStrokeIndex];
+    const result = evaluateStroke(points, referenceStroke, 109);
+    const grade = gradeStroke(result.error, strokeStrictness);
       const directionCorrect = checkStrokeDirection(
         points,
         referenceStroke,
         30,
       );
 
-      if (grade === "correct") {
-        // Correct stroke
-        if (hapticsEnabled) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
-        canvasRef.current?.addCompletedStroke(referenceStroke, "#4CAF50");
-        setCompletedStrokes((prev) => [...prev, true]);
-        setConsecutiveMistakes(0);
-
-        const newIndex = currentStrokeIndex + 1;
-        setCurrentStrokeIndex(newIndex);
-        onStrokeComplete?.(currentStrokeIndex, true);
-
-        // Check if character is complete
-        if (newIndex >= totalStrokes) {
-          onComplete?.(mistakes, totalStrokes);
-        }
-      } else if (grade === "almostCorrect") {
-        // Almost correct - show hint
-        if (hapticsEnabled) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
-        canvasRef.current?.clearCurrentStroke();
-        canvasRef.current?.showErrorHint("shape", referenceStroke);
-        const newConsecutiveMistakes = consecutiveMistakes + 1;
-        setMistakes((prev) => prev + 1);
-        setConsecutiveMistakes(newConsecutiveMistakes);
-        setCompletedStrokes((prev) => [...prev, false]);
-        onStrokeComplete?.(currentStrokeIndex, false);
-      } else {
-        // Incorrect stroke
-        if (hapticsEnabled) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        }
-
-        const newConsecutiveMistakes = consecutiveMistakes + 1;
-        setMistakes((prev) => prev + 1);
-        setConsecutiveMistakes(newConsecutiveMistakes);
-        setCompletedStrokes((prev) => [...prev, false]);
-        onStrokeComplete?.(currentStrokeIndex, false);
-
-        // Determine what kind of hint to show
-        if (!directionCorrect) {
-          canvasRef.current?.showErrorHint("direction", referenceStroke);
-          showFeedback(t("practice.wrongDirection"));
-        } else if (result.positionError > 50) {
-          canvasRef.current?.showErrorHint("position", referenceStroke);
-          showFeedback(t("practice.wrongPosition"));
-        } else {
-          canvasRef.current?.showErrorHint("shape", referenceStroke);
-          showFeedback(t("practice.tryAgain"));
-        }
-
-        canvasRef.current?.clearCurrentStroke();
-
-        // Auto-show guide after too many mistakes
-        if (newConsecutiveMistakes >= SHOW_HINT_AFTER_MISTAKES) {
-          setShowHint(true);
-        }
+    if (grade === "correct") {
+      // Correct stroke
+      if (hapticsEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
-    };
+      canvasRef.current?.addCompletedStroke(referenceStroke, "#4CAF50");
+      setCompletedStrokes((prev) => [...prev, true]);
+      setConsecutiveMistakes(0);
+
+      const newIndex = currentStrokeIndex + 1;
+      setCurrentStrokeIndex(newIndex);
+      onStrokeComplete?.(currentStrokeIndex, true);
+
+      // Check if character is complete
+      if (newIndex >= totalStrokes) {
+        onComplete?.(mistakes, totalStrokes);
+      }
+    } else if (grade === "almostCorrect") {
+      // Almost correct - show hint
+      if (hapticsEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      canvasRef.current?.clearCurrentStroke();
+      canvasRef.current?.showErrorHint("shape", referenceStroke);
+      const newConsecutiveMistakes = consecutiveMistakes + 1;
+      setMistakes((prev) => prev + 1);
+      setConsecutiveMistakes(newConsecutiveMistakes);
+      setCompletedStrokes((prev) => [...prev, false]);
+      onStrokeComplete?.(currentStrokeIndex, false);
+    } else {
+      // Incorrect stroke
+      if (hapticsEnabled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+
+      const newConsecutiveMistakes = consecutiveMistakes + 1;
+      setMistakes((prev) => prev + 1);
+      setConsecutiveMistakes(newConsecutiveMistakes);
+      setCompletedStrokes((prev) => [...prev, false]);
+      onStrokeComplete?.(currentStrokeIndex, false);
+
+      // Determine what kind of hint to show
+      if (!directionCorrect) {
+        canvasRef.current?.showErrorHint("direction", referenceStroke);
+        showFeedback(t("practice.wrongDirection"));
+      } else if (result.positionError > 50) {
+        canvasRef.current?.showErrorHint("position", referenceStroke);
+        showFeedback(t("practice.wrongPosition"));
+      } else {
+        canvasRef.current?.showErrorHint("shape", referenceStroke);
+        showFeedback(t("practice.tryAgain"));
+      }
+
+      canvasRef.current?.clearCurrentStroke();
+
+      // Auto-show guide after too many mistakes
+      if (newConsecutiveMistakes >= SHOW_HINT_AFTER_MISTAKES) {
+        setShowHint(true);
+      }
+    }
+  };
 
   const handleShowHint = () => {
     // Count manual hint usage as a mistake (like Kanji-Dojo)
@@ -222,7 +224,7 @@ export const StrokeEvaluator = forwardRef<
   }));
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, horizontal && styles.containerRow]}>
       {/* Canvas */}
       <View style={styles.canvasWrapper}>
         <StrokeCanvas
@@ -246,65 +248,74 @@ export const StrokeEvaluator = forwardRef<
         )}
       </View>
 
-      {/* Stroke Progress Row */}
-      <View style={[styles.strokeProgressRow, { maxWidth: size }]}>
-        <Pressable
-          onPress={() => setShowStrokeAnimation(true)}
-          style={({ pressed }) => pressed && { opacity: 0.7 }}
+      <View style={horizontal ? styles.sideControls : styles.controls}>
+        {/* Stroke Progress Row */}
+        <View
+          style={[
+            styles.strokeProgressRow,
+            horizontal ? styles.strokeProgressColumn : { maxWidth: size },
+          ]}
         >
-          <ThemedText
-            style={[
-              styles.strokeText,
-              { color: tintColor, textDecorationLine: "underline" },
-            ]}
+          <Pressable
+            onPress={() => setShowStrokeAnimation(true)}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}
           >
-            {t("practice.strokeOrder")}: {currentStrokeIndex} / {totalStrokes}
-          </ThemedText>
-        </Pressable>
-
-        {/* Stroke Dots */}
-        <View style={styles.strokeDots}>
-          {strokes.map((stroke, index) => (
-            <View
-              key={`${stroke}-${index}`}
+            <ThemedText
               style={[
-                styles.strokeDot,
-                index < currentStrokeIndex && styles.strokeDotComplete,
-                index === currentStrokeIndex && styles.strokeDotCurrent,
-                completedStrokes[index] === false && styles.strokeDotError,
-                {
-                  backgroundColor:
-                    index < currentStrokeIndex ? tintColor : undefined,
-                },
+                styles.strokeText,
+                { color: tintColor, textDecorationLine: "underline" },
               ]}
-            />
-          ))}
-        </View>
-      </View>
+            >
+              {t("practice.strokeOrder")}: {currentStrokeIndex} / {totalStrokes}
+            </ThemedText>
+          </Pressable>
 
-      {/* Action Buttons */}
-      {!isComplete && !trace && (showHintButton || showAnswerButton) && (
-        <View style={styles.actions}>
-          {showHintButton && hintMode !== "never" && (
-            <Button
-              title={t("practice.hint")}
-              onPress={handleShowHint}
-              variant="outline"
-              size="medium"
-              style={styles.actionButton}
-            />
-          )}
-          {showAnswerButton && (
-            <Button
-              title={t("practice.iDontKnow")}
-              onPress={handleDontKnow}
-              variant="secondary"
-              size="medium"
-              style={styles.actionButton}
-            />
-          )}
+          {/* Stroke Dots */}
+          <View
+            style={[styles.strokeDots, horizontal && styles.strokeDotsColumn]}
+          >
+            {strokes.map((stroke, index) => (
+              <View
+                key={`${stroke}-${index}`}
+                style={[
+                  styles.strokeDot,
+                  index < currentStrokeIndex && styles.strokeDotComplete,
+                  index === currentStrokeIndex && styles.strokeDotCurrent,
+                  completedStrokes[index] === false && styles.strokeDotError,
+                  {
+                    backgroundColor:
+                      index < currentStrokeIndex ? tintColor : undefined,
+                  },
+                ]}
+              />
+            ))}
+          </View>
         </View>
-      )}
+
+        {/* Action Buttons */}
+        {!isComplete && !trace && (showHintButton || showAnswerButton) && (
+          <View style={[styles.actions, horizontal && styles.actionsColumn]}>
+            {showHintButton && hintMode !== "never" && (
+              <Button
+                title={t("practice.hint")}
+                onPress={handleShowHint}
+                variant="outline"
+                size="medium"
+                style={styles.actionButton}
+              />
+            )}
+            {showAnswerButton && (
+              <Button
+                title={t("practice.iDontKnow")}
+                onPress={handleDontKnow}
+                variant="secondary"
+                size="medium"
+                style={styles.actionButton}
+              />
+            )}
+          </View>
+        )}
+      </View>
 
       {/* Stroke Order Animation Modal */}
       <AnimatedStrokeDisplay
@@ -319,6 +330,18 @@ export const StrokeEvaluator = forwardRef<
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: "center",
+  },
+  containerRow: {
+    flexDirection: "row",
+    gap: 16,
+  },
+  controls: {
+    alignItems: "center",
+    alignSelf: "stretch",
+  },
+  sideControls: {
+    width: 160,
     alignItems: "center",
   },
   canvasWrapper: {
@@ -350,6 +373,11 @@ const styles = StyleSheet.create({
     width: "100%",
     marginTop: 16,
     marginBottom: 16,
+  },
+  strokeProgressColumn: {
+    flexDirection: "column",
+    gap: 8,
+    marginTop: 0,
   },
   strokeText: {
     fontSize: 14,
@@ -383,6 +411,14 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     gap: 12,
+  },
+  actionsColumn: {
+    flexDirection: "column",
+  },
+  strokeDotsColumn: {
+    flex: 0,
+    marginLeft: 0,
+    justifyContent: "center",
   },
   actionButton: {
     minWidth: 120,

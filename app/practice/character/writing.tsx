@@ -66,7 +66,8 @@ export default function WritingPracticeScreen() {
     character?: string;
     characters?: string;
   }>();
-  const { canvasSize, tabletTopPadding, tabletSpacing } = useResponsive();
+  const { canvasSize, tabletTopPadding, tabletSpacing, isLandscapePhone } =
+    useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -540,6 +541,145 @@ export default function WritingPracticeScreen() {
     );
   }
 
+  const characterInfo = (
+    <>
+      {/* Character Info */}
+      <View
+        style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}
+      >
+        <ThemedText type="title" style={styles.meaning}>
+          {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
+            ? currentItem.meaningsVi
+            : currentItem.meanings
+          )
+            .slice(0, 3)
+            .join(", ")}
+        </ThemedText>
+        {i18n.language === "vi" && currentItem.hanviet && (
+          <View style={styles.hanvietRow}>
+            <ThemedText style={styles.hanvietLabel}>Hán Việt:</ThemedText>
+            <ThemedText style={styles.hanviet}>
+              {currentItem.hanviet}
+            </ThemedText>
+          </View>
+        )}
+        <ThemedText style={styles.readings}>
+          {[
+            currentItem.readings.on.join(", "),
+            currentItem.readings.kun.join(", "),
+          ]
+            .filter(Boolean)
+            .join(" /")}
+        </ThemedText>
+      </View>
+    </>
+  );
+
+  const writingCanvas = (
+    <>
+      {/* Writing Canvas with Stroke Evaluator */}
+      <View style={{ marginBottom: tabletSpacing }}>
+        <StrokeEvaluator
+          ref={evaluatorRef}
+          key={`${currentItem.character}-${currentIndex}`}
+          strokes={currentItem.strokes}
+          character={currentItem.character}
+          size={canvasSize}
+          onComplete={handleCharacterComplete}
+          showHintButton={!isCharacterComplete}
+          showAnswerButton={!isCharacterComplete}
+          trace={isTraceRep}
+          horizontal={isLandscapePhone}
+        />
+      </View>
+    </>
+  );
+
+  const completionControls = (
+    <>
+      {/* Words Button */}
+      {currentItem.words.length > 0 && (
+        <Pressable
+          onPress={() => setWordsSheetOpen(true)}
+          style={({ pressed }) => [
+            styles.wordsButton,
+            { marginTop: tabletSpacing },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
+            {t("kanji.words")} ({currentItem.words.length})
+          </ThemedText>
+        </Pressable>
+      )}
+
+      {/* Completion Buttons */}
+      {isCharacterComplete && (
+        <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
+          {isTraceRep ? (
+            // Trace rep of a new character: not rated, recall comes later
+            <>
+              <View style={styles.firstTimeLabel}>
+                <ThemedText
+                  style={[styles.firstTimeLabelText, { color: mutedColor }]}
+                >
+                  {t("summary.firstTime")}
+                </ThemedText>
+              </View>
+              <ThemedText style={[styles.traceDoneText, { color: mutedColor }]}>
+                {t("practice.traceDone")}
+              </ThemedText>
+              <Button
+                title={t("common.continue")}
+                onPress={handleTraceContinue}
+                variant="primary"
+                size="medium"
+                style={styles.reviewButton}
+              />
+            </>
+          ) : (
+            // After review or already practiced: show SRS rating buttons
+            <>
+              <Button
+                title={t("common.retry")}
+                onPress={handleRetry}
+                variant="ghost"
+                size="small"
+                style={styles.retryButton}
+              />
+              <SrsRatingButtons
+                character={currentItem.character}
+                practiceType={PRACTICE_TYPE_WRITING}
+                onRatingSelect={handleRatingSelect}
+                card={currentCard}
+              />
+            </>
+          )}
+        </View>
+      )}
+    </>
+  );
+
+  const statsBar = (
+    <>
+      {/* Session Stats */}
+      <View style={styles.statsBar}>
+        <View style={styles.statItem}>
+          <ThemedText style={styles.statIcon}>✓</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.correct}
+          </ThemedText>
+        </View>
+        <View style={styles.statItem}>
+          <ThemedText style={styles.statIcon}>✗</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.incorrect}
+          </ThemedText>
+        </View>
+      </View>
+    </>
+  );
+
   return (
     <SafeAreaView
       style={[
@@ -595,132 +735,29 @@ export default function WritingPracticeScreen() {
         </ThemedText>
       </View>
 
-      {/* Main Content */}
-      <View style={styles.content}>
-        {/* Character Info */}
-        <View
-          style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}
-        >
-          <ThemedText type="title" style={styles.meaning}>
-            {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
-              ? currentItem.meaningsVi
-              : currentItem.meanings
-            )
-              .slice(0, 3)
-              .join(", ")}
-          </ThemedText>
-          {i18n.language === "vi" && currentItem.hanviet && (
-            <View style={styles.hanvietRow}>
-              <ThemedText style={styles.hanvietLabel}>Hán Việt:</ThemedText>
-              <ThemedText style={styles.hanviet}>
-                {currentItem.hanviet}
-              </ThemedText>
-            </View>
-          )}
-          <ThemedText style={styles.readings}>
-            {[
-              currentItem.readings.on.join(", "),
-              currentItem.readings.kun.join(", "),
-            ]
-              .filter(Boolean)
-              .join(" /")}
-          </ThemedText>
-        </View>
-
-        {/* Writing Canvas with Stroke Evaluator */}
-        <View style={{ marginBottom: tabletSpacing }}>
-          <StrokeEvaluator
-            ref={evaluatorRef}
-            key={`${currentItem.character}-${currentIndex}`}
-            strokes={currentItem.strokes}
-            character={currentItem.character}
-            size={canvasSize}
-            onComplete={handleCharacterComplete}
-            showHintButton={!isCharacterComplete}
-            showAnswerButton={!isCharacterComplete}
-            trace={isTraceRep}
-          />
-        </View>
-
-        {/* Words Button */}
-        {currentItem.words.length > 0 && (
-          <Pressable
-            onPress={() => setWordsSheetOpen(true)}
-            style={({ pressed }) => [
-              styles.wordsButton,
-              { marginTop: tabletSpacing },
-              pressed && { opacity: 0.7 },
-            ]}
+      {/* Main Content: controls beside the canvas on landscape phones */}
+      {isLandscapePhone ? (
+        <View style={styles.landscapeContent}>
+          <ScrollView
+            style={styles.landscapeSide}
+            contentContainerStyle={styles.landscapeSideContent}
           >
-            <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
-              {t("kanji.words")} ({currentItem.words.length})
-            </ThemedText>
-          </Pressable>
-        )}
-
-        {/* Completion Buttons */}
-        {isCharacterComplete && (
-          <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
-            {isTraceRep ? (
-              // Trace rep of a new character: not rated, recall comes later
-              <>
-                <View style={styles.firstTimeLabel}>
-                  <ThemedText
-                    style={[styles.firstTimeLabelText, { color: mutedColor }]}
-                  >
-                    {t("summary.firstTime")}
-                  </ThemedText>
-                </View>
-                <ThemedText
-                  style={[styles.traceDoneText, { color: mutedColor }]}
-                >
-                  {t("practice.traceDone")}
-                </ThemedText>
-                <Button
-                  title={t("common.continue")}
-                  onPress={handleTraceContinue}
-                  variant="primary"
-                  size="medium"
-                  style={styles.reviewButton}
-                />
-              </>
-            ) : (
-              // After review or already practiced: show SRS rating buttons
-              <>
-                <Button
-                  title={t("common.retry")}
-                  onPress={handleRetry}
-                  variant="ghost"
-                  size="small"
-                  style={styles.retryButton}
-                />
-                <SrsRatingButtons
-                  character={currentItem.character}
-                  practiceType={PRACTICE_TYPE_WRITING}
-                  onRatingSelect={handleRatingSelect}
-                  card={currentCard}
-                />
-              </>
-            )}
+            {characterInfo}
+            {completionControls}
+            {statsBar}
+          </ScrollView>
+          {writingCanvas}
+        </View>
+      ) : (
+        <>
+          <View style={styles.content}>
+            {characterInfo}
+            {writingCanvas}
+            {completionControls}
           </View>
-        )}
-      </View>
-
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✓</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✗</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-      </View>
+          {statsBar}
+        </>
+      )}
 
       {/* Words Bottom Sheet */}
       <ThemedBottomSheet
@@ -815,6 +852,22 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingHorizontal: 16,
+  },
+  landscapeContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+  },
+  landscapeSide: {
+    flex: 1,
+    alignSelf: "stretch",
+  },
+  landscapeSideContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   characterInfo: {
     alignItems: "center",
