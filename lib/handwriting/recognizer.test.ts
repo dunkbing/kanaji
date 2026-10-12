@@ -50,3 +50,12 @@ test("pattern encoding round-trips within the quantization step", () => {
     expect(Math.abs(v - ref.strokes.flat()[i])).toBeLessThanOrEqual(2.5);
   });
 });
+
+test("recognizes a one-stroke kana drawn in three pieces", () => {
+  const [stroke] = drawFromReference("ひ");
+  const a = Math.floor(stroke.length / 12) * 2;
+  const b = Math.floor((stroke.length * 0.8) / 2) * 2;
+  const pieces = [stroke.slice(0, a + 2), stroke.slice(a, b + 2), stroke.slice(b)];
+  const top5 = recognize(pieces, loadReferencePatterns(), 5).map((c) => c.character);
+  expect(top5).toContain("ひ");
+});

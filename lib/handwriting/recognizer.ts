@@ -433,9 +433,9 @@ function fineDistance(p1: Pattern, p2: Pattern): number {
 // Classification
 // ---------------------------------------------------------------------------
 
-/** Users merge/split strokes: allow references with n-1 .. n+2 strokes. */
+/** Users merge/split strokes: allow references with n-2 .. n+2 strokes (a finger lifting at two corners turns one stroke into three). */
 function strokeCountFits(input: number, ref: number): boolean {
-  return input < ref + 2 && input > ref - 3;
+  return input < ref + 3 && input > ref - 3;
 }
 
 /**
