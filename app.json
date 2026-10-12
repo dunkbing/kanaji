@@ -12,13 +12,15 @@
       "appleTeamId": "2SY55TFJ22",
       "buildNumber": "1",
       "bundleIdentifier": "kanaji.db99.dev.kanajiIOS",
-      "usesIcloudStorage": true,
       "entitlements": {
         "aps-environment": "development",
         "com.apple.developer.icloud-container-identifiers": [
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
-        "com.apple.developer.icloud-services": ["CloudKit"],
+        "com.apple.developer.icloud-services": ["CloudDocuments", "CloudKit"],
+        "com.apple.developer.ubiquity-container-identifiers": [
+          "iCloud.kanaji.db99.dev.kanajiIOS"
+        ],
         "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)kanaji.db99.dev.kanajiIOS",
         "com.apple.security.application-groups": [
           "group.kanaji.db99.dev.kanajiIOS"
@@ -128,7 +130,8 @@
           },
           "ios": {
             "useFrameworks": "static",
-            "deploymentTarget": "17.0"
+            "deploymentTarget": "17.0",
+            "enableSceneSupport": true
           }
         }
       ],
