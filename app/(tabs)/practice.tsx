@@ -24,7 +24,7 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
-import { useAppStore, usePurchaseStore } from "@/store";
+import { MAXIMUM_FREE_DECK, useAppStore, usePurchaseStore } from "@/store";
 import {
   getAllLetterDecks,
   getLetterDeckCharacterCount,
@@ -41,7 +41,6 @@ import {
 import { Colors } from "@/constants/theme";
 import type { LetterDeck, VocabDeck } from "@/types";
 
-const MAXIMUM_FREE_DECK = 3;
 
 interface DeckWithStats extends LetterDeck {
   characterCount: number;
@@ -202,7 +201,7 @@ export default function PracticeScreen() {
   const newCardsPerDay = useAppStore((s) => s.newCardsPerDay);
   const reviewsPerDay = useAppStore((s) => s.reviewsPerDay);
 
-  const { isPremium, setShowPaywall } = usePurchaseStore();
+  const { isPremium, setShowPaywall, bonusDeckSlots } = usePurchaseStore();
 
   const [decks, setDecks] = useState<DeckWithStats[]>([]);
   const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>([]);
@@ -479,8 +478,11 @@ export default function PracticeScreen() {
                   pressed && { opacity: 0.8 },
                 ]}
                 onPress={() => {
-                  if (!isPremium && decks.length >= MAXIMUM_FREE_DECK) {
-                    setShowPaywall(true);
+                  if (
+                    !isPremium &&
+                    decks.length >= MAXIMUM_FREE_DECK + bonusDeckSlots.character
+                  ) {
+                    setShowPaywall(true, "character");
                   } else {
                     router.push("/deck/create?type=character");
                   }
@@ -769,8 +771,11 @@ export default function PracticeScreen() {
                   pressed && { opacity: 0.8 },
                 ]}
                 onPress={() => {
-                  if (!isPremium && vocabDecks.length >= MAXIMUM_FREE_DECK) {
-                    setShowPaywall(true);
+                  if (
+                    !isPremium &&
+                    vocabDecks.length >= MAXIMUM_FREE_DECK + bonusDeckSlots.vocab
+                  ) {
+                    setShowPaywall(true, "vocab");
                   } else {
                     router.push("/deck/create?type=vocab");
                   }

@@ -317,6 +317,10 @@ export default {
     lifetimePrice: "Lifetime access for {{price}}",
     purchaseButton: "Purchase Now",
     purchasing: "Purchasing...",
+    deckLimitReached: "You've used all {{count}} free decks.",
+    watchAdForDeck: "Watch an ad: +1 deck",
+    adLoading: "Loading ad...",
+    adUnavailable: "No ad available right now. Try again later.",
   },
   vocab: {
     examples: "Example Sentences",

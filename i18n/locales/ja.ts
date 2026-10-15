@@ -315,6 +315,10 @@ export default {
     lifetimePrice: "{{price}}で永久アクセス",
     purchaseButton: "今すぐ購入",
     purchasing: "購入中...",
+    deckLimitReached: "無料デッキ{{count}}個をすべて使っています。",
+    watchAdForDeck: "広告を見て＋1デッキ",
+    adLoading: "広告を読み込み中...",
+    adUnavailable: "現在表示できる広告がありません。後でもう一度お試しください。",
   },
   vocab: {
     examples: "例文",

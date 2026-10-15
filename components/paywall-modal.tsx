@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import {
+  Platform,
   StyleSheet,
   View,
   Modal,
@@ -9,6 +10,8 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BlurView } from "expo-blur";
+import { useRouter } from "expo-router";
+import { TestIds, useRewardedAd } from "react-native-google-mobile-ads";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui";
@@ -16,9 +19,16 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import { usePurchaseStore } from "@/store";
+import { MAXIMUM_FREE_DECK, usePurchaseStore } from "@/store";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { HairlineColor } from "@/constants/theme";
+
+const REWARDED_AD_UNIT_ID = __DEV__
+  ? TestIds.REWARDED
+  : (Platform.select({
+      ios: "ca-app-pub-5895413516232256/4710009927",
+      android: "ca-app-pub-5895413516232256/3350942203",
+    }) ?? null);
 
 interface FeatureItemProps {
   icon: string;
@@ -50,7 +60,37 @@ export function PaywallModal() {
     purchase,
     loadOfferings,
     clearError,
+    paywallDeckKind,
+    bonusDeckSlots,
+    addBonusDeckSlot,
   } = usePurchaseStore();
+  const router = useRouter();
+
+  // Opened from a deck limit: offer one more deck for a rewarded ad. Loads
+  // only then, so nobody else downloads ads they'll never see.
+  const offerAd = showPaywall && paywallDeckKind !== null;
+  const rewarded = useRewardedAd({
+    adUnitId: REWARDED_AD_UNIT_ID,
+    autoLoad: offerAd,
+  });
+  const onAdClosed = useEffectEvent(() => {
+    if (!paywallDeckKind) return;
+    if (rewarded.earnedReward) {
+      addBonusDeckSlot(paywallDeckKind);
+      setShowPaywall(false);
+      router.push(`/deck/create?type=${paywallDeckKind}`);
+    } else {
+      rewarded.load(); // closed early: get another ready
+    }
+  });
+  useEffect(() => {
+    if (rewarded.status === "closed") onAdClosed();
+  }, [rewarded.status]);
+  const reloadAd = useEffectEvent(() => rewarded.load());
+  useEffect(() => {
+    // Automatic loading happens once; reopening after a used ad needs a new one.
+    if (offerAd && rewarded.status === "closed") reloadAd();
+  }, [offerAd]);
 
   useEffect(() => {
     if (showPaywall && !formattedPrice) {
@@ -108,7 +148,11 @@ export function PaywallModal() {
                   {t("paywall.title")}
                 </ThemedText>
                 <ThemedText style={styles.subtitle}>
-                  {t("paywall.subtitle")}
+                  {paywallDeckKind
+                    ? t("paywall.deckLimitReached", {
+                        count: MAXIMUM_FREE_DECK + bonusDeckSlots[paywallDeckKind],
+                      })
+                    : t("paywall.subtitle")}
                 </ThemedText>
               </View>
 
@@ -156,6 +200,25 @@ export function PaywallModal() {
                     />
                   </>
                 )}
+                {paywallDeckKind &&
+                  (rewarded.status === "no-fill" || rewarded.status === "error" ? (
+                    <ThemedText style={styles.adNote}>
+                      {t("paywall.adUnavailable")}
+                    </ThemedText>
+                  ) : (
+                    <Button
+                      title={
+                        rewarded.status === "loaded"
+                          ? t("paywall.watchAdForDeck")
+                          : t("paywall.adLoading")
+                      }
+                      onPress={() => rewarded.show()}
+                      variant="outline"
+                      size="large"
+                      style={styles.purchaseButton}
+                      disabled={rewarded.status !== "loaded" || isPurchasing}
+                    />
+                  ))}
               </View>
             </ScrollView>
           </View>
@@ -259,5 +322,10 @@ const styles = StyleSheet.create({
   },
   purchaseButton: {
     width: "100%",
+  },
+  adNote: {
+    fontSize: 14,
+    opacity: 0.6,
+    textAlign: "center",
   },
 });

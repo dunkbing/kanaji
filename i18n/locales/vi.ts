@@ -315,6 +315,10 @@ export default {
     lifetimePrice: "{{price}}",
     purchaseButton: "Mua ngay",
     purchasing: "Đang xử lý...",
+    deckLimitReached: "Bạn đã dùng hết {{count}} bộ thẻ miễn phí.",
+    watchAdForDeck: "Xem quảng cáo: +1 bộ thẻ",
+    adLoading: "Đang tải quảng cáo...",
+    adUnavailable: "Hiện chưa có quảng cáo. Vui lòng thử lại sau.",
   },
   vocab: {
     examples: "Câu ví dụ",
