@@ -17,6 +17,7 @@ const PLAY_LIMITS: Record<string, number> = {
   title: 30,
   shortDescription: 80,
   fullDescription: 4000,
+  releaseNotes: 500,
 };
 // Third-party / competitor names must never appear in metadata.
 // ponytail: hand-kept list; extend when keyword research names new competitors.
