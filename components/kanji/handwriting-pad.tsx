@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { G, Line, Path } from "react-native-svg";
@@ -7,6 +7,9 @@ import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Text } from "@/components/app-text";
+import { getCharacterStrokes } from "@/db";
+import { DEMO_MODE, demoState } from "@/lib/demo";
+import { interpolatePath, parseSvgPath } from "@/lib/svgPath";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   loadReferencePatterns,
@@ -148,6 +151,55 @@ export function HandwritingPad({
     clear();
   };
 
+  // Demo mode (store video): draw demoState.searchDraw by hand, then tap it.
+  const [demoPick, setDemoPick] = useState<string | null>(null);
+  const startDemoDraw = useEffectEvent((target: string) => {
+    let cancelled = false;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const run = async () => {
+      const paths = await getCharacterStrokes(target);
+      await wait(900);
+      for (const path of paths) {
+        // Inset like a real drawing, not edge to edge.
+        const pts = interpolatePath(parseSvgPath(path), 24).map((p) => ({
+          x: size * 0.08 + (p.x / 109) * size * 0.84,
+          y: size * 0.08 + (p.y / 109) * size * 0.84,
+        }));
+        if (cancelled || pts.length < 2) return;
+        handleStart(pts[0].x, pts[0].y);
+        for (const p of pts.slice(1)) {
+          await wait(16);
+          if (cancelled) return;
+          handleUpdate(p.x, p.y);
+        }
+        handleEnd();
+        await wait(220);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  });
+  const demoSelect = useEffectEvent((target: string) => {
+    demoState.searchDraw = null;
+    select(target);
+  });
+  useEffect(() => {
+    const target = DEMO_MODE ? demoState.searchDraw : null;
+    return target ? startDemoDraw(target) : undefined;
+  }, []);
+  useEffect(() => {
+    const target = DEMO_MODE ? demoState.searchDraw : null;
+    if (!target || !candidates.some((c) => c.character === target)) return;
+    const highlight = setTimeout(() => setDemoPick(target), 700);
+    const tap = setTimeout(() => demoSelect(target), 1100);
+    return () => {
+      clearTimeout(highlight);
+      clearTimeout(tap);
+    };
+  }, [candidates]);
+
   const panGesture = useDrawGesture(handleStart, handleUpdate, handleEnd);
 
   const half = size / 2;
@@ -244,7 +296,7 @@ export function HandwritingPad({
                 style={({ pressed }) => [
                   styles.candidate,
                   { backgroundColor: chipColor },
-                  pressed && { opacity: 0.7 },
+                  (pressed || demoPick === c.character) && { opacity: 0.7 },
                 ]}
                 onPress={() => select(c.character)}
                 accessibilityRole="button"

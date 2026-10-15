@@ -18,6 +18,10 @@ export const demoState = {
   alwaysHint: false,
   // Kanji detail opens with the stroke-order animation playing (video).
   autoPlayStrokeOrder: false,
+  // Search opens the draw pad, draws this character and taps it (video).
+  searchDraw: null as string | null,
+  // JLPT drill: pin the question to 漢字読み and pick the answer (video).
+  jlptAutoAnswer: false,
 };
 
 /**

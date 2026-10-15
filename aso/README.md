@@ -33,6 +33,8 @@ Screens open from a link: `kanaji://demo?shot=<shot>&lang=<en|vi|ja>&theme=light
 | `writing` (`&char=書`) | writing practice; the canvas auto-draws every stroke with real evaluation |
 | `writing-hint` (`&strokes=7`) | auto-draw stops after N strokes, next-stroke guide visible |
 | `kanji`, `kanji-anim` | kanji detail; `-anim` opens the stroke-order animation |
+| `search-draw` (`&char=学`) | search draw pad: draws the character, taps it, its page plays the stroke order |
+| `jlpt` | JLPT drill, one N5 漢字読み question (勉強), answered after ~1.5 s |
 
 - iOS: pass it as a launch argument, `simctl launch <udid> <bundle> -demoURL "kanaji://demo?…"`
   (`simctl openurl` shows an "Open in Kanaji?" prompt).

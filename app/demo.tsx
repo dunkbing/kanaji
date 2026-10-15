@@ -2,7 +2,9 @@
 // Dev builds with EXPO_PUBLIC_DEMO=1 only; any other build redirects home.
 //
 // shot:   home | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
-//         radical | vocab            (default: home)
+//         search-draw | jlpt | radical | vocab            (default: home)
+//         search-draw: draws `char` (default 学) on the search pad, taps it, and the
+//         kanji page plays its stroke order. jlpt: one N5 漢字読み question, answered.
 // lang:   en | ja | vi               theme: light | dark
 // char:   character for writing/kanji (default 書)
 // strokes: auto-draw stops after N strokes (writing-hint defaults to 3)
@@ -47,7 +49,10 @@ const resolveHref = async (p: DemoParams): Promise<Href> => {
     case "deck":
       return n5Deck ? (`/deck/character/${n5Deck.id}?practiceType=writing` as Href) : "/practice";
     case "search":
+    case "search-draw":
       return "/search";
+    case "jlpt":
+      return `/practice/vocab/jlpt?jlptLevel=5&vocabIds=${DEMO_VOCAB_ID}` as Href;
     case "radical":
       return "/radical";
     case "vocab":
@@ -81,7 +86,10 @@ export default function DemoScreen() {
           ? 3
           : Infinity;
       demoState.alwaysHint = params.shot === "writing-hint";
-      demoState.autoPlayStrokeOrder = params.shot === "kanji-anim";
+      demoState.autoPlayStrokeOrder =
+        params.shot === "kanji-anim" || params.shot === "search-draw";
+      demoState.searchDraw = params.shot === "search-draw" ? (params.char ?? "学") : null;
+      demoState.jlptAutoAnswer = params.shot === "jlpt";
 
       const href = await resolveHref(params);
       router.replace(href);

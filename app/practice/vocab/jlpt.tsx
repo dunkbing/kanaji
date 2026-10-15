@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
@@ -21,6 +21,7 @@ import {
   type JlptWordData,
 } from "@/lib/jlpt-drill";
 import type { FsrsCard, FsrsRating } from "@/types";
+import { DEMO_MODE, demoState } from "@/lib/demo";
 import {
   getFsrsCard,
   upsertFsrsCard,
@@ -54,7 +55,9 @@ async function buildQuestions(
   const questions: JlptQuestion[] = [];
   for (const { word, target } of targets) {
     const kind =
-      target.translation !== null && Math.random() < 0.5
+      target.translation !== null &&
+      !(DEMO_MODE && demoState.jlptAutoAnswer) &&
+      Math.random() < 0.5
         ? "spelling"
         : "reading";
     const distractors = await getJlptDistractors(
@@ -147,6 +150,14 @@ export default function VocabJlptDrillScreen() {
       );
     }
   };
+
+  // Demo mode (store video): pick the right answer after a beat.
+  const demoAnswer = useEffectEvent((answer: string) => handleSelect(answer));
+  useEffect(() => {
+    if (!DEMO_MODE || !demoState.jlptAutoAnswer || !current || selectedAnswer) return;
+    const timer = setTimeout(() => demoAnswer(current.answer), 1800);
+    return () => clearTimeout(timer);
+  }, [current, selectedAnswer]);
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!current) return;

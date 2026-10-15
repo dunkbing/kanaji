@@ -10,7 +10,6 @@ import { interpolatePath, parseSvgPath } from "../../lib/svgPath";
 
 const CHARS: [constName: string, char: string][] = [
   ["SHO", "書"],
-  ["HIRAGANA_A", "あ"],
 ];
 const POINTS_PER_STROKE = 48;
 

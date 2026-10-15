@@ -13,19 +13,19 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 LANGS="${*:-en vi ja}"
 
 # clip|speed|extra seconds to skip (home: counts load and a card pops in during
-# the first ~0.4 s). The stroke animation runs at a human pace; a little faster keeps
-# the App Store preview under 30 s). Writing/kana scenes are drawn from stroke
-# data in the editor, so only these two recordings are used.
-CLIPS=("stroke-order|1.2|0" "home|1.0|0.5")
-# Seconds of stills to export per clip (longest segment + cross-fade, with margin)
-FRAME_SECONDS=8
+# the first ~0.4 s). search (draw 学, then its stroke-order animation) runs a
+# little faster to keep the App Store preview under 30 s. The writing scene is
+# drawn from stroke data in the editor.
+CLIPS=("search|1.25|0" "jlpt|1.0|0" "home|1.0|0.5")
+# Seconds of stills to export per clip (search feeds two scenes, with margin)
+FRAME_SECONDS=14
 
 # The splash is yellow-green (#E0E994: low U), the app background cream (U ~126),
 # and right after the splash the app shows an empty cream screen while the demo
 # data seeds. Content starts at the first frame after the splash with dark text
 # in the screen body (status bar cropped out): min luma below 90.
 content_start() {
-  ffprobe -v error -f lavfi -i "movie=$1,crop=iw:ih*0.8:0:ih*0.1,scale=160:-1,signalstats" \
+  ffprobe -v error -f lavfi -i "movie=$1,tpad=stop_mode=clone:stop_duration=2,crop=iw:ih*0.8:0:ih*0.1,scale=160:-1,signalstats" \
     -show_entries frame=pts_time:frame_tags=lavfi.signalstats.UAVG,lavfi.signalstats.YMIN \
     -of csv=p=0 |
     awk -F, '$3 < 110 { splash = $1; found = "" }   # columns: time, YMIN, UAVG
@@ -40,8 +40,10 @@ for lang in $LANGS; do
     src="$DIR/rec/$lang/$name.mp4"
     [ -f "$src" ] || { echo "missing $src" >&2; continue; }
     start=$(echo "$(content_start "$src") + $skip" | bc)
-    ffmpeg -loglevel error -y -ss "$start" -i "$src" \
-      -vf "setpts=PTS/$speed,fps=30,tpad=stop_mode=clone:stop_duration=8,scale=660:1434:flags=lanczos,format=yuv420p" \
+    # Pad before trimming: a clip that goes still right after the splash (home)
+    # ends there, before its content start.
+    ffmpeg -loglevel error -y -i "$src" \
+      -vf "tpad=stop_mode=clone:stop_duration=$FRAME_SECONDS,trim=start=$start,setpts=(PTS-STARTPTS)/$speed,fps=30,scale=660:1434:flags=lanczos,format=yuv420p" \
       -an -c:v libx264 -crf 16 -preset fast "$DIR/rec-prep/$lang/$name.mp4"
     dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DIR/rec-prep/$lang/$name.mp4")
     echo "rec-prep/$lang/$name.mp4  start=${start}s  speed=${speed}x  length=${dur%.*}s"

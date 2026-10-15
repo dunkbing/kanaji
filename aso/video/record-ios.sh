@@ -16,10 +16,11 @@ LANGS="${*:-en vi ja}"
 # clip|demo query|seconds to record. Each launch spends ~10 s loading the dev
 # bundle behind the splash screen; the editor trims that (start offsets in
 # app-preview/src/lib.rs).
+# The 書 writing scene is drawn by the editor, not recorded. search: draws 学 on
+# the search pad, taps it, and the 学 page plays its stroke order.
 CLIPS=(
-  "writing|shot=writing&char=%E6%9B%B8|27"
-  "kana|shot=writing&char=%E3%81%82|19"
-  "stroke-order|shot=kanji-anim&char=%E5%AD%A6|25"
+  "search|shot=search-draw&char=%E5%AD%A6|32"
+  "jlpt|shot=jlpt|20"
   "home|shot=home|15"
 )
 

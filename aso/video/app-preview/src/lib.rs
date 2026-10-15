@@ -52,20 +52,21 @@ const GREEN: &str = "#4A7C59";
 const GREEN_DARK: &str = "#2E5A3A";
 const CREAM: &str = "#F3EFE7";
 
-/// Captions per language: (title, subtitle) for intro, writing, kana, stroke order,
-/// review, outro. Kept short: ~8 words per line, readable in 1-2 s.
+/// Captions per language: (title, subtitle) per scene. Kept short: ~8 words per
+/// line, readable in 1-2 s.
 struct Copy {
     font: &'static str,
-    intro: (&'static str, &'static str),
     writing: (&'static str, &'static str),
-    kana: (&'static str, &'static str),
+    search: (&'static str, &'static str),
     stroke_order: (&'static str, &'static str),
+    jlpt: (&'static str, &'static str),
     review: (&'static str, &'static str),
     outro: (&'static str, &'static str),
     badge: &'static str,
     /// Heading and reading shown above the practice canvas, as in the app.
     sho: Label,
-    kana_a: Label,
+    /// The app's wrong-direction message (without its ↻, missing from the fonts).
+    wrong: &'static str,
 }
 
 /// Text above the practice canvas: (text, font) for the meaning and the reading.
@@ -81,39 +82,39 @@ fn copy_for(lang: &str) -> Copy {
     match lang {
         "vi" => Copy {
             font: "Noto Sans",
-            intro: ("Kanaji", "Luyện viết kanji & kana từng nét"),
-            writing: ("Viết và được chấm ngay", "Chấm thứ tự nét, hướng viết và hình dạng"),
-            kana: ("Bắt đầu với kana", "Hiragana & katakana, chấm ngay từng nét"),
+            writing: ("Viết sai nét? Biết ngay.", "Chấm thứ tự nét, hướng viết và hình dạng"),
+            search: ("Không biết chữ? Vẽ ra để tìm.", "Nhận dạng chữ viết tay ngay trên máy"),
             stroke_order: ("Xem cách viết từng nét", "Hoạt ảnh thứ tự nét cho hơn 6.000 chữ"),
+            jlpt: ("Luyện đề JLPT, N5 đến N1", "Đọc và viết Kanji trong câu ví dụ"),
             review: ("Ôn đúng lúc sắp quên", "Lặp lại ngắt quãng FSRS, chuỗi ngày học"),
             outro: ("Kanaji", "Học Kanji, Luyện Viết"),
             badge: "JLPT N5–N1 · Âm Hán Việt",
             sho: Label { meaning: ("viết", "Noto Sans"), reading: ("Hán Việt: thư", "Noto Sans"), done: ("✓ Chính xác!", "Noto Sans") },
-            kana_a: Label { meaning: ("あ", "Noto Sans JP"), reading: ("hiragana · a", "Noto Sans"), done: ("✓ Chính xác!", "Noto Sans") },
+            wrong: "Sai hướng!",
         },
         "ja" => Copy {
             font: "Noto Sans JP",
-            intro: ("Kanaji", "漢字とかなを、一画ずつ"),
-            writing: ("書いたその場で判定", "向き・位置・形を画ごとにチェック"),
-            kana: ("かなから始めよう", "ひらがな・カタカナもすぐ判定"),
+            writing: ("書き間違いはすぐわかる", "向き・位置・形を画ごとにチェック"),
+            search: ("読めない漢字は手書きで検索", "手書き文字を端末上で認識"),
             stroke_order: ("書き順をアニメで確認", "6,000字以上の書き順データ"),
+            jlpt: ("JLPTドリル N5〜N1", "例文で漢字読み・表記を練習"),
             review: ("忘れる前に復習", "間隔反復FSRSと連続学習日数"),
             outro: ("Kanaji", "漢字の書き順・手書き練習"),
             badge: "JLPT N5〜N1対応",
             sho: Label { meaning: ("書く", "Noto Sans JP"), reading: ("音読み ショ", "Noto Sans JP"), done: ("✓ 完璧！", "Noto Sans JP") },
-            kana_a: Label { meaning: ("あ", "Noto Sans JP"), reading: ("ひらがな", "Noto Sans JP"), done: ("✓ 完璧！", "Noto Sans JP") },
+            wrong: "方向が違います！",
         },
         _ => Copy {
             font: "Noto Sans",
-            intro: ("Kanaji", "Write kanji & kana, stroke by stroke"),
-            writing: ("Write it. Get it checked.", "Every stroke graded for order, direction and shape"),
-            kana: ("Start with kana", "Hiragana & katakana with instant feedback"),
+            writing: ("Wrong stroke? You'll know.", "Every stroke checked for order, direction and shape"),
+            search: ("Don't know a kanji? Draw it.", "Handwriting search, recognized on your phone"),
             stroke_order: ("See how it's written", "Stroke-order animation for 6,000+ characters"),
-            review: ("Review at the right moment", "FSRS spaced repetition and daily streaks"),
+            jlpt: ("JLPT drills, N5 to N1", "Kanji reading and spelling in example sentences"),
+            review: ("Review right before you forget", "FSRS spaced repetition and daily streaks"),
             outro: ("Kanaji", "Kanji & Kana Writing"),
             badge: "JLPT N5–N1 · FSRS",
             sho: Label { meaning: ("write", "Noto Sans"), reading: ("ショ · かく", "Noto Sans JP"), done: ("✓ Perfect!", "Noto Sans") },
-            kana_a: Label { meaning: ("あ", "Noto Sans JP"), reading: ("hiragana · a", "Noto Sans"), done: ("✓ Perfect!", "Noto Sans") },
+            wrong: "Wrong direction!",
         },
     }
 }
@@ -170,8 +171,8 @@ fn caption<'a>(frame: &mut Frame, ctx: &FFramesContext<'a, '_>, font: &'a str, (
 /// numbered stills (`<clip>-0001.jpg`, 30 fps, from `../prep-clips.sh`):
 /// decoding the mp4 inside the parallel renderer occasionally returned no frame,
 /// which flashed a blank screen for one frame.
-fn clip_screen<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> Svgr<'a> {
-    let wanted = (frame.seconds().max(0.0) * 30.0) as usize + 1;
+fn clip_screen<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str, offset: f32) -> Svgr<'a> {
+    let wanted = ((frame.seconds() + offset).max(0.0) * 30.0) as usize + 1;
     // Past the last exported still, hold the last one.
     (1..=wanted)
         .rev()
@@ -188,8 +189,10 @@ fn clip_screen<'a>(frame: &Frame, ctx: &FFramesContext<'a, '_>, clip: &str) -> S
 const INK: &str = "#3D3D3D";
 const CORRECT: &str = "#4CAF50"; // the app's correct-stroke green
 const LEAD_IN: f32 = 0.6; // seconds before the first stroke starts
-const STROKE_GAP: f32 = 0.18;
+const STROKE_GAP: f32 = 0.1;
 const DRAW_SPEED: f32 = 120.0; // viewbox units per second
+const HINT: &str = "#FF9800"; // the app's hint orange
+const WRONG_HOLD: f32 = 1.15; // seconds the "wrong direction" overlay stays
 
 /// Start time and duration of every stroke, pacing by stroke length like a hand would.
 fn stroke_timings(strokes: &[&[(f32, f32)]]) -> Vec<(f32, f32)> {
@@ -209,8 +212,13 @@ fn stroke_timings(strokes: &[&[(f32, f32)]]) -> Vec<(f32, f32)> {
 /// The app's practice screen, redrawn: meaning + reading, the canvas with its
 /// dashed grid and a faint guide, strokes drawn in order (ink, then green), and
 /// progress dots.
-fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], label: Label) -> Svgr<'a> {
-    let t = frame.seconds();
+fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], label: Label, wrong: Option<(&'static str, &'static str)>) -> Svgr<'a> {
+    // With `wrong`, the first stroke is first drawn backwards and rejected as in
+    // the app (canvas dims, message, orange guide), then the character is drawn.
+    let first_dur = stroke_timings(strokes).first().map(|&(_, d)| d).unwrap_or(0.5);
+    let wrong_t = if wrong.is_some() { first_dur + WRONG_HOLD } else { 0.0 };
+    let t_all = frame.seconds();
+    let t = t_all - wrong_t;
     let size = SCREEN_W * 0.9;
     let cx = SCREEN_X + (SCREEN_W - size) / 2.0;
     let cy = SCREEN_Y + SCREEN_H * 0.22;
@@ -264,6 +272,30 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
         }
     }
 
+    let mut rejected: Vec<Svgr> = Vec::new();
+    if let Some((message, font)) = wrong {
+        let t0 = t_all - LEAD_IN;
+        let rev: Vec<(f32, f32)> = strokes[0].iter().rev().copied().collect();
+        if t0 > 0.0 && t0 < first_dur {
+            let p = t0 / first_dur;
+            let n = (((rev.len() - 1) as f32 * p).ceil() as usize).max(1);
+            let (tx, ty) = px(rev[n]);
+            rejected.push(fframes::svgr!(<path d={path_of(&rev[..=n])} stroke={INK} stroke-width={3.4 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" />));
+            rejected.push(fframes::svgr!(<circle cx={tx} cy={ty} r={2.6 * scale} fill={INK} />));
+        }
+        let shown = t0 - first_dur;
+        if shown >= 0.0 && shown < WRONG_HOLD {
+            let fade = (shown / 0.12).min(1.0) * ((WRONG_HOLD - shown) / 0.2).min(1.0);
+            rejected.push(fframes::svgr!(
+                <g opacity={fade}>
+                    <path d={path_of(strokes[0])} stroke={HINT} stroke-width={3.4 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x={cx} y={cy} width={size} height={size} rx={size * 0.04} fill="#000000" fill-opacity="0.3" />
+                    <text x={cx + size / 2.0} y={cy + size / 2.0 + SCREEN_W * 0.022} font-family={font} font-size={SCREEN_W * 0.065} font-weight="800" fill="#ffffff" text-anchor="middle">{message}</text>
+                </g>
+            ));
+        }
+    }
+
     let dot_r = SCREEN_W * 0.012;
     let dots_w = strokes.len() as f32 * dot_r * 3.2;
     let dots: Vec<Svgr> = (0..strokes.len())
@@ -280,7 +312,7 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
 
     // Counter under the dots, then a badge once the character is complete.
     let all_done_at = timings.last().map(|&(s, d)| s + d).unwrap_or(0.0);
-    let badge_fade = ((t - all_done_at - 0.2) / 0.35).clamp(0.0, 1.0);
+    let badge_fade = ((t - all_done_at - 0.05) / 0.25).clamp(0.0, 1.0);
     let counter_y = cy + size + SCREEN_H * 0.1;
     let badge_w = SCREEN_W * 0.46;
     let badge_h = SCREEN_W * 0.11;
@@ -302,6 +334,7 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
             </g>
             {guide}
             {drawn}
+            {rejected}
             {dots}
             <text x={SCREEN_X + SCREEN_W / 2.0} y={counter_y} font-family="Noto Sans" font-size={SCREEN_W * 0.04} font-weight="500" fill="#78716C" text-anchor="middle" opacity={1.0 - badge_fade}>{format!("{} / {}", done, strokes.len())}</text>
             <g opacity={badge_fade}>
@@ -334,10 +367,12 @@ fn phone<'a>(screen: Svgr<'a>) -> Svgr<'a> {
 /// What the phone shows in a segment.
 #[derive(Debug)]
 pub enum Screen {
-    /// A recording from `../rec-prep/<lang>/` (numbered stills).
-    Clip(&'static str),
-    /// A character drawn stroke by stroke from `strokes.rs`.
-    Drawing(&'static [&'static [(f32, f32)]], Label),
+    /// A recording from `../rec-prep/<lang>/` (numbered stills), from this many
+    /// seconds in (one recording can feed two scenes).
+    Clip(&'static str, f32),
+    /// A character drawn stroke by stroke from `strokes.rs`, optionally with a
+    /// rejected backwards first stroke (message, font).
+    Drawing(&'static [&'static [(f32, f32)]], Label, Option<(&'static str, &'static str)>),
 }
 
 /// A phone screen with its caption.
@@ -347,6 +382,8 @@ pub struct Segment {
     caption: (&'static str, &'static str),
     font: &'static str,
     seconds: f32,
+    /// Cross-fade from the previous scene (off for the opening scene).
+    fade_in: bool,
 }
 
 impl Scene for Segment {
@@ -354,19 +391,19 @@ impl Scene for Segment {
         Duration::Seconds(self.seconds)
     }
     fn overlap(&self) -> Overlap {
-        Overlap::Previous(0.35)
+        if self.fade_in { Overlap::Previous(0.35) } else { Overlap::None }
     }
     fn render_frame<'a>(&'a self, mut frame: Frame, ctx: &FFramesContext<'a, '_>) -> Svgr<'a> {
         let caption = caption(&mut frame, ctx, self.font, self.caption, 0.15);
         let screen = match &self.screen {
-            Screen::Clip(clip) => clip_screen(&frame, ctx, clip),
-            Screen::Drawing(strokes, label) => drawing_screen(&frame, strokes, *label),
+            Screen::Clip(clip, offset) => clip_screen(&frame, ctx, clip, *offset),
+            Screen::Drawing(strokes, label, wrong) => drawing_screen(&frame, strokes, *label, *wrong),
         };
         fframes::svgr!(<g>{background()}{caption}{phone(screen)}</g>)
     }
 }
 
-/// Icon + name + tagline card (intro and outro).
+/// Icon + name + tagline card (outro).
 #[derive(Debug)]
 pub struct Card {
     title: (&'static str, &'static str),
@@ -433,26 +470,34 @@ impl Scene for Card {
 }
 
 pub struct AppPreviewVideo {
-    intro: Card,
     segments: Vec<Segment>,
     outro: Card,
 }
+
+/// The search recording (prepped, 1.25x) feeds two scenes: the pad until 学 is
+/// tapped (the pad clears at ~5.0 s), then the 学 page, whose stroke-order
+/// sheet is up at ~5.5 s and finishes its 8 strokes at ~12 s.
+const SEARCH_END: f32 = 5.0;
+const STROKE_ORDER_START: f32 = 5.5;
 
 impl AppPreviewVideo {
     pub fn new(lang: &str) -> Self {
         let c = copy_for(lang);
         // Seconds per segment; the App Store preview must be 15-30 s in total.
-        let seg = |screen, caption, seconds| Segment { screen, caption, font: c.font, seconds };
+        let seg = |screen, caption, seconds| Segment { screen, caption, font: c.font, seconds, fade_in: true };
+        let mut segments = vec![
+            // Opens on the rejected backwards stroke (the hook), then 書 in full.
+            seg(Screen::Drawing(strokes::SHO, c.sho, Some((c.wrong, c.font))), c.writing, 8.9),
+            seg(Screen::Clip("search", 0.0), c.search, SEARCH_END),
+            seg(Screen::Clip("search", STROKE_ORDER_START), c.stroke_order, 6.8),
+            // The answer is picked at ~1.5 s.
+            seg(Screen::Clip("jlpt", 0.0), c.jlpt, 3.7),
+            seg(Screen::Clip("home", 0.0), c.review, 2.6),
+        ];
+        segments[0].fade_in = false;
         Self {
-            intro: Card { title: c.intro, badge: None, font: c.font, seconds: 2.2, fade_in: false },
-            segments: vec![
-                seg(Screen::Drawing(strokes::SHO, c.sho), c.writing, 9.0),
-                seg(Screen::Drawing(strokes::HIRAGANA_A, c.kana_a), c.kana, 4.8),
-                // 学 (8 strokes) finishes at ~6.3 s at 1.2x and the app loops at ~7.3 s.
-                seg(Screen::Clip("stroke-order"), c.stroke_order, 6.6),
-                seg(Screen::Clip("home"), c.review, 3.4),
-            ],
-            outro: Card { title: c.outro, badge: Some(c.badge), font: c.font, seconds: 3.0, fade_in: true },
+            segments,
+            outro: Card { title: c.outro, badge: Some(c.badge), font: c.font, seconds: 2.6, fade_in: true },
         }
     }
 }
@@ -479,8 +524,7 @@ impl Video for AppPreviewVideo {
     }
 
     fn define_scenes(&self) -> Scenes<'_> {
-        let mut scenes: Vec<&dyn Scene> = vec![&self.intro];
-        scenes.extend(self.segments.iter().map(|s| s as &dyn Scene));
+        let mut scenes: Vec<&dyn Scene> = self.segments.iter().map(|s| s as &dyn Scene).collect();
         scenes.push(&self.outro);
         Scenes::from(scenes)
     }

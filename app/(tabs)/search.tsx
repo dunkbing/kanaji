@@ -21,6 +21,7 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
 import { HandwritingPad, KanjiThumbnail } from "@/components/kanji";
+import { DEMO_MODE, demoState } from "@/lib/demo";
 import {
   searchKanji,
   getRandomKanji,
@@ -60,7 +61,9 @@ export default function SearchScreen() {
     number | null | "11+"
   >(null);
   const [isSearching, setIsSearching] = useState(false);
-  const [showHandwriting, setShowHandwriting] = useState(false);
+  const [showHandwriting, setShowHandwriting] = useState(
+    () => DEMO_MODE && demoState.searchDraw !== null,
+  );
   const [isDrawing, setIsDrawing] = useState(false);
   const searchInputRef = useRef<RNTextInput>(null);
 
