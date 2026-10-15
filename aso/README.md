@@ -14,6 +14,7 @@ screenshots, feature graphic and preview videos. The plan is `../ASO_PLAN.md`.
 | `validate-metadata.ts` | Limits, keyword-field rules, banned competitor names |
 | `capture-ios.sh`, `capture-android.sh` | Raw screenshots from the app's demo mode |
 | `compose.ts` | Frames raw captures + feature graphic (Playwright) |
+| `creative-assets.ts` | App Store product page header (3840x1646) + search results image (3840x2560) per language, key art inside Apple's centre safe area → `creative-assets/` |
 | `video/export-strokes.ts`, `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes) |
 
 Generated, gitignored: `screenshots/raw/`, `video/rec*/`, `video/out/`,
