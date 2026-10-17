@@ -16,7 +16,6 @@ import i18n, { initI18n } from "@/i18n";
 import { initUserDatabase, initAppDataDatabase } from "@/db/database";
 import { seedDefaultDecks } from "@/db/seed-default-decks";
 import { migrateSQLiteToUserStore } from "@/db/user-store";
-import { syncWithDriveIfSignedIn } from "@/lib/drive-sync";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
@@ -105,9 +104,8 @@ export default function RootLayout() {
           console.error("[user-store] SQLite migration failed:", error);
         });
 
-        // Seed default decks with characters (after both DBs are ready), then
-        // pull progress from Google Drive (Android, if signed in)
-        void seedDefaultDecks().finally(syncWithDriveIfSignedIn);
+        // Seed default decks with characters (after both DBs are ready)
+        void seedDefaultDecks();
 
         // Sync database to App Group for widget (iOS only)
         if (Platform.OS === "ios") {
@@ -143,15 +141,6 @@ export default function RootLayout() {
     if (!isReady || Platform.OS !== "ios") return;
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "background") void syncTodayWidget();
-    });
-    return () => sub.remove();
-  }, [isReady]);
-
-  // Push progress to Google Drive whenever the app is left (Android, if signed in)
-  useEffect(() => {
-    if (!isReady || Platform.OS !== "android") return;
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "background") void syncWithDriveIfSignedIn();
     });
     return () => sub.remove();
   }, [isReady]);

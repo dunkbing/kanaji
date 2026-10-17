@@ -33,14 +33,6 @@ import {
 } from "@/i18n";
 import { exportToFile, importFromFile } from "@/lib/backup";
 import {
-  DRIVE_SYNC_ENABLED,
-  getLastSyncAt,
-  getSyncUser,
-  signInToDrive,
-  signOutOfDrive,
-  syncWithDrive,
-} from "@/lib/drive-sync";
-import {
   requestNotificationPermissions,
   scheduleDailyReminder,
   cancelDailyReminder,
@@ -147,80 +139,6 @@ function AppLinkRow({
       </View>
       <Ionicons name="open-outline" size={16} color={tintColor} />
     </Pressable>
-  );
-}
-
-// Android only: Google Drive sync rows for the Data Backup card
-function DriveSyncRows() {
-  const { t } = useTranslation();
-  const tintColor = useThemeColor({}, "tint");
-  const [email, setEmail] = useState(() => getSyncUser()?.user.email ?? null);
-  const [lastSyncAt, setLastSyncAt] = useState<number | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
-
-  useEffect(() => {
-    void getLastSyncAt().then(setLastSyncAt);
-  }, []);
-
-  const sync = async (signInFirst: boolean) => {
-    setIsSyncing(true);
-    try {
-      if (signInFirst && !(await signInToDrive())) return;
-      setEmail(getSyncUser()?.user.email ?? null);
-      await syncWithDrive();
-      setLastSyncAt(await getLastSyncAt());
-    } catch (error) {
-      console.error("[settings] Drive sync error:", error);
-      Alert.alert(t("settings.driveSync"), t("settings.driveSyncError"), [
-        { text: "OK" },
-      ]);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const signOut = async () => {
-    await signOutOfDrive();
-    setEmail(null);
-    setLastSyncAt(null);
-  };
-
-  const status = isSyncing
-    ? t("settings.driveSyncing")
-    : lastSyncAt
-      ? t("settings.driveLastSynced", {
-          time: new Date(lastSyncAt).toLocaleString(),
-        })
-      : t("settings.driveSyncDesc");
-
-  return (
-    <>
-      <Pressable
-        style={({ pressed }) => [
-          styles.settingRow,
-          pressed && { opacity: 0.7 },
-        ]}
-        onPress={() => void sync(!email)}
-        disabled={isSyncing}
-      >
-        <View style={styles.settingLabelContainer}>
-          <ThemedText>
-            {email ? t("settings.driveSyncNow") : t("settings.driveSync")}
-          </ThemedText>
-          <ThemedText style={styles.settingDesc}>
-            {email ? `${email}\n${status}` : status}
-          </ThemedText>
-        </View>
-        <Ionicons
-          name={email ? "sync-outline" : "logo-google"}
-          size={22}
-          color={tintColor}
-        />
-      </Pressable>
-      {email && !isSyncing && (
-        <SettingRow label={t("settings.driveSignOut")} onPress={signOut} />
-      )}
-    </>
   );
 }
 
@@ -741,9 +659,6 @@ export default function SettingsScreen() {
               </View>
               <Ionicons name="push-outline" size={22} color={tintColor} />
             </Pressable>
-            {DRIVE_SYNC_ENABLED && Platform.OS === "android" && (
-              <DriveSyncRows />
-            )}
           </Card>
         </View>
 

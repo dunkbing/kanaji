@@ -267,13 +267,6 @@ export default {
     importData: "データをインポート",
     importDesc: "バックアップファイルから復元",
     importing: "インポート中...",
-    driveSync: "Google ドライブ同期",
-    driveSyncDesc: "Android 端末間で学習データを同期",
-    driveSyncNow: "今すぐ同期",
-    driveSyncing: "同期中...",
-    driveLastSynced: "最終同期：{{time}}",
-    driveSignOut: "Google ドライブ同期をやめる",
-    driveSyncError: "Google ドライブと同期できませんでした。接続を確認してもう一度お試しください。",
     importWarning:
       "バックアップデータを現在の進捗とマージします。続行しますか？",
     importSuccess: "データのインポートが完了しました！",

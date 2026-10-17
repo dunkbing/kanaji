@@ -267,13 +267,6 @@ export default {
     importData: "Nhập dữ liệu",
     importDesc: "Khôi phục từ tập tin sao lưu",
     importing: "Đang nhập...",
-    driveSync: "Đồng bộ Google Drive",
-    driveSyncDesc: "Đồng bộ tiến độ giữa các thiết bị Android",
-    driveSyncNow: "Đồng bộ ngay",
-    driveSyncing: "Đang đồng bộ...",
-    driveLastSynced: "Đồng bộ lần cuối: {{time}}",
-    driveSignOut: "Ngừng đồng bộ Google Drive",
-    driveSyncError: "Không thể đồng bộ với Google Drive. Kiểm tra kết nối và thử lại.",
     importWarning:
       "Dữ liệu sao lưu sẽ được hợp nhất với tiến độ hiện tại. Tiếp tục?",
     importSuccess: "Nhập dữ liệu thành công!",

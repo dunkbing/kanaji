@@ -269,13 +269,6 @@ export default {
     importData: "Import Data",
     importDesc: "Restore progress from a backup file",
     importing: "Importing...",
-    driveSync: "Google Drive Sync",
-    driveSyncDesc: "Sync progress across your Android devices",
-    driveSyncNow: "Sync Now",
-    driveSyncing: "Syncing...",
-    driveLastSynced: "Last synced {{time}}",
-    driveSignOut: "Stop Google Drive Sync",
-    driveSyncError: "Couldn't sync with Google Drive. Check your connection and try again.",
     importWarning:
       "This will merge the backup data with your current progress. Continue?",
     importSuccess: "Data imported successfully!",
