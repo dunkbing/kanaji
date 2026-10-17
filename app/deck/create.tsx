@@ -917,6 +917,7 @@ export default function CreateDeckScreen() {
             renderItem={renderVocabItem}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="automatic"
+            automaticallyAdjustKeyboardInsets
             ListHeaderComponent={listHeader}
             ItemSeparatorComponent={() => <View style={styles.listGap} />}
             contentContainerStyle={styles.content}
@@ -941,6 +942,7 @@ export default function CreateDeckScreen() {
             numColumns={5}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="automatic"
+            automaticallyAdjustKeyboardInsets
             ListHeaderComponent={listHeader}
             contentContainerStyle={styles.content}
             ListEmptyComponent={
