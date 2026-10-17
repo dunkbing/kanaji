@@ -165,6 +165,9 @@ export default function EditDeckScreen() {
       <ScrollView
         style={[styles.container, { backgroundColor }]}
         contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
       >
         {/* Deck Name */}
         <View style={styles.section}>

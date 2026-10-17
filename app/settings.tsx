@@ -377,6 +377,7 @@ export default function SettingsScreen() {
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
       >
         {/* Language Settings */}
         <View style={styles.section}>
