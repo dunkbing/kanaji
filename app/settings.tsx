@@ -259,6 +259,8 @@ export default function SettingsScreen() {
     setReviewsPerDay,
     setTraceNewFirst,
     setStrokeStrictness,
+    iCloudSyncEnabled,
+    setICloudSyncEnabled,
   } = useAppStore();
 
   // Schedule/cancel notification when settings change
@@ -681,26 +683,16 @@ export default function SettingsScreen() {
             {Platform.OS === "ios" && (
               <View style={styles.settingRow}>
                 <View style={styles.settingLabelContainer}>
-                  <View style={styles.labelWithBadge}>
-                    <ThemedText style={{ opacity: 0.5 }}>
-                      {t("settings.iCloudSync")}
-                    </ThemedText>
-                    <View style={styles.experimentalBadge}>
-                      <Text style={styles.experimentalText}>
-                        {t("settings.comingSoon")}
-                      </Text>
-                    </View>
-                  </View>
-                  <ThemedText style={[styles.settingDesc, { opacity: 0.5 }]}>
+                  <ThemedText>{t("settings.iCloudSync")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
                     {t("settings.iCloudSyncDesc")}
                   </ThemedText>
                 </View>
                 <Switch
-                  value={false}
-                  onValueChange={() => {}}
+                  value={iCloudSyncEnabled}
+                  onValueChange={setICloudSyncEnabled}
                   trackColor={{ false: "#767577", true: tintColor }}
                   thumbColor="#FFFFFF"
-                  disabled={true}
                 />
               </View>
             )}
@@ -977,24 +969,6 @@ const styles = StyleSheet.create({
   },
   pickerModalButton: {
     fontSize: 17,
-    fontWeight: "600",
-  },
-  labelWithBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 8,
-    rowGap: 4,
-  },
-  experimentalBadge: {
-    backgroundColor: "#F59E0B",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  experimentalText: {
-    color: "#FFFFFF",
-    fontSize: 10,
     fontWeight: "600",
   },
 });
