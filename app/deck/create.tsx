@@ -916,6 +916,7 @@ export default function CreateDeckScreen() {
             keyExtractor={(item) => String(item.id)}
             renderItem={renderVocabItem}
             keyboardShouldPersistTaps="handled"
+            contentInsetAdjustmentBehavior="automatic"
             ListHeaderComponent={listHeader}
             ItemSeparatorComponent={() => <View style={styles.listGap} />}
             contentContainerStyle={styles.content}
@@ -939,6 +940,7 @@ export default function CreateDeckScreen() {
             renderItem={renderCharacterItem}
             numColumns={5}
             keyboardShouldPersistTaps="handled"
+            contentInsetAdjustmentBehavior="automatic"
             ListHeaderComponent={listHeader}
             contentContainerStyle={styles.content}
             ListEmptyComponent={
