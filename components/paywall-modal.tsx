@@ -63,6 +63,7 @@ export function PaywallModal() {
     paywallDeckKind,
     bonusDeckSlots,
     addBonusDeckSlot,
+    adsReady,
   } = usePurchaseStore();
   const router = useRouter();
 
@@ -71,7 +72,7 @@ export function PaywallModal() {
   const offerAd = showPaywall && paywallDeckKind !== null;
   const rewarded = useRewardedAd({
     adUnitId: REWARDED_AD_UNIT_ID,
-    autoLoad: offerAd,
+    autoLoad: offerAd && adsReady,
   });
   const onAdClosed = useEffectEvent(() => {
     if (!paywallDeckKind) return;
@@ -201,7 +202,9 @@ export function PaywallModal() {
                   </>
                 )}
                 {paywallDeckKind &&
-                  (rewarded.status === "no-fill" || rewarded.status === "error" ? (
+                  (!adsReady ||
+                  rewarded.status === "no-fill" ||
+                  rewarded.status === "error" ? (
                     <ThemedText style={styles.adNote}>
                       {t("paywall.adUnavailable")}
                     </ThemedText>

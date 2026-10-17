@@ -67,6 +67,7 @@
         {
           "androidAppId": "ca-app-pub-5895413516232256~2608010051",
           "iosAppId": "ca-app-pub-5895413516232256~6704284734",
+          "userTrackingUsageDescription": "Your data is used to show ads that are more relevant to you. Kanaji stays free thanks to ads.",
           "skAdNetworkItems": [
             "cstr6suwn9.skadnetwork",
             "4fzdc2evr5.skadnetwork",

@@ -7,7 +7,6 @@ import * as SplashScreen from "expo-splash-screen";
 import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import mobileAds, { MaxAdContentRating } from "react-native-google-mobile-ads";
 import { vexo } from "vexo-analytics";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
@@ -22,6 +21,7 @@ import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
 import { syncTodayWidget } from "@/lib/widget-snapshot";
+import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
 
@@ -115,20 +115,8 @@ export default function RootLayout() {
           void syncTodayWidget();
         }
 
-        // Ads SDK - Configure for Families policy compliance
-        void mobileAds()
-          .setRequestConfiguration({
-            // COPPA compliance - treats all users as children
-            tagForChildDirectedTreatment: true,
-            // EU consent compliance - treats users as under consent age
-            tagForUnderAgeOfConsent: true,
-            // Only show G-rated (family-friendly) ads
-            maxAdContentRating: MaxAdContentRating.G,
-          })
-          .then(() => mobileAds().initialize())
-          .then((adapterStatuses) => {
-            console.log("ads initialized", { adapterStatuses });
-          });
+        // Ads: consent where required, then the SDK (lib/ads.ts)
+        initAds().catch((error) => console.log("Ads init:", error));
 
         // RevenueCat
         void initializePurchases();

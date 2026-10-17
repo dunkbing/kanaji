@@ -284,6 +284,7 @@ export default {
     strokeDataCredit: "Dữ liệu nét viết: KanjiVG (CC BY-SA 3.0)",
     shareApp: "Chia sẻ ứng dụng",
     rateApp: "Đánh giá ứng dụng",
+    privacyChoices: "Tuỳ chọn quyền riêng tư",
     getPremium: "Nâng cấp Premium",
     followMe: "Theo dõi tôi",
     otherApps: "Ứng dụng khác",

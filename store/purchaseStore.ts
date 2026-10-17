@@ -39,6 +39,10 @@ interface PurchaseStore {
   paywallDeckKind: DeckKind | null;
   /** Extra free deck slots earned by watching rewarded ads, per kind. */
   bonusDeckSlots: Record<DeckKind, number>;
+  /** Ads SDK started after the consent step (lib/ads.ts); no ad loads before. */
+  adsReady: boolean;
+  /** The user's region needs a "Privacy choices" entry (GDPR etc.). */
+  privacyOptionsRequired: boolean;
 }
 
 export const usePurchaseStore = create<PurchaseStore>()(
@@ -54,6 +58,8 @@ export const usePurchaseStore = create<PurchaseStore>()(
       showPaywall: false,
       paywallDeckKind: null,
       bonusDeckSlots: { character: 0, vocab: 0 },
+      adsReady: false,
+      privacyOptionsRequired: false,
 
       initialize: async () => {
         if (get().isInitialized) return;

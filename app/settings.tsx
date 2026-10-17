@@ -24,7 +24,7 @@ import {
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
-import { useAppStore, type ThemeMode } from "@/store";
+import { useAppStore, usePurchaseStore, type ThemeMode } from "@/store";
 import type { StrokeStrictness } from "@/lib/strokeEvaluator";
 import {
   changeLanguage,
@@ -47,6 +47,7 @@ import {
   formatTime,
 } from "@/lib/notifications";
 import { requestReview } from "@/lib/store-review";
+import { showAdPrivacyOptions } from "@/lib/ads";
 import { HairlineColor } from "@/constants/theme";
 
 function SettingRow({
@@ -228,6 +229,9 @@ export default function SettingsScreen() {
   const [isImporting, setIsImporting] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const { t } = useTranslation();
+  const privacyOptionsRequired = usePurchaseStore(
+    (state) => state.privacyOptionsRequired,
+  );
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const colorScheme = useEffectiveColorScheme();
@@ -777,6 +781,12 @@ export default function SettingsScreen() {
               }}
             />
             <SettingRow label={t("settings.rateApp")} onPress={requestReview} />
+            {privacyOptionsRequired && (
+              <SettingRow
+                label={t("settings.privacyChoices")}
+                onPress={() => void showAdPrivacyOptions()}
+              />
+            )}
             {/* Stroke order data (also used for draw-to-search) is KanjiVG,
                 CC BY-SA 3.0, by Ulrich Apel */}
             <SettingRow

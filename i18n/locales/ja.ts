@@ -284,6 +284,7 @@ export default {
     strokeDataCredit: "筆順データ: KanjiVG (CC BY-SA 3.0)",
     shareApp: "アプリをシェア",
     rateApp: "アプリを評価",
+    privacyChoices: "プライバシーの選択",
     getPremium: "プレミアムを取得",
     followMe: "フォローする",
     otherApps: "他のアプリ",

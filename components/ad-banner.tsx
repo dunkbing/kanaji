@@ -28,6 +28,7 @@ interface AdBannerProps {
 
 export function AdBanner({ style }: AdBannerProps) {
   const isPremium = usePurchaseStore((state) => state.isPremium);
+  const adsReady = usePurchaseStore((state) => state.adsReady);
   const { width, height } = useWindowDimensions();
   const [keyboardShown, setKeyboardShown] = useState(false);
 
@@ -44,7 +45,7 @@ export function AdBanner({ style }: AdBannerProps) {
   // Only show ads for non-premium users. Skip landscape: tablets (Android 16+
   // large screens, Xiaomi full-screen mode) ignore our portrait lock, and the
   // banner then eats the little vertical space and lands between content.
-  if (isPremium || !BANNER_AD_UNIT_ID || width > height || keyboardShown) {
+  if (isPremium || !adsReady || !BANNER_AD_UNIT_ID || width > height || keyboardShown) {
     return null;
   }
 

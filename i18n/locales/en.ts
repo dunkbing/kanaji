@@ -286,6 +286,7 @@ export default {
     strokeDataCredit: "Stroke data: KanjiVG (CC BY-SA 3.0)",
     shareApp: "Share App",
     rateApp: "Rate the App",
+    privacyChoices: "Privacy choices",
     getPremium: "Get Premium",
     followMe: "Follow Me",
     otherApps: "Other Apps",
