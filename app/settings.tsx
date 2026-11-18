@@ -177,6 +177,8 @@ export default function SettingsScreen() {
     setReviewsPerDay,
     setTraceNewFirst,
     setStrokeStrictness,
+    pencilOnly,
+    setPencilOnly,
     iCloudSyncEnabled,
     setICloudSyncEnabled,
   } = useAppStore();
@@ -446,6 +448,22 @@ export default function SettingsScreen() {
                 thumbColor="#FFFFFF"
               />
             </View>
+            {Platform.OS === "ios" && Platform.isPad && (
+              <View style={styles.settingRow}>
+                <View style={styles.settingLabelContainer}>
+                  <ThemedText>{t("settings.pencilOnly")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
+                    {t("settings.pencilOnlyDesc")}
+                  </ThemedText>
+                </View>
+                <Switch
+                  value={pencilOnly}
+                  onValueChange={setPencilOnly}
+                  trackColor={{ false: "#767577", true: tintColor }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            )}
             <View style={[styles.settingLabel, { paddingTop: 14 }]}>
               <ThemedText>{t("settings.strokeStrictness")}</ThemedText>
               <ThemedText style={styles.settingDesc}>

@@ -461,7 +461,7 @@ const loadExpressionsContainingCharacter = memoize(
      JOIN expression_meaning em ON er.expression_id = em.expression_id
      WHERE er.expression LIKE ? AND er.expression != ?
      GROUP BY er.expression_id
-     ORDER BY LENGTH(er.expression) ASC
+     ORDER BY er.rank ASC, LENGTH(er.expression) ASC
      LIMIT ?`,
       [`%${character}%`, character, limit],
     );

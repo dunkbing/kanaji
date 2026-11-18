@@ -6,7 +6,7 @@ const SIDEBAR_WIDTH = 280;
 const TALL_TABLET_HEIGHT = 1100;
 // Everything on a writing practice screen except the canvas, without tablet
 // spacing: header, character info, stroke row, rating buttons, stats bar.
-const PRACTICE_CHROME_HEIGHT = 460;
+export const PRACTICE_CHROME_HEIGHT = 460;
 // Phones are never this tall in landscape; tablets always are.
 const TABLET_MIN_HEIGHT = 600;
 // Header, safe area and padding around the canvas in landscape phone layout,

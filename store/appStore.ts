@@ -19,6 +19,8 @@ interface AppState {
   traceNewFirst: boolean;
   // Writing practice: how strictly strokes are graded
   strokeStrictness: StrokeStrictness;
+  // iPad: only Apple Pencil draws, so a resting hand or finger doesn't
+  pencilOnly: boolean;
 
   // Notification settings
   notificationsEnabled: boolean;
@@ -41,6 +43,7 @@ interface AppState {
   setICloudSyncEnabled: (enabled: boolean) => void;
   setTypedReadingAnswers: (enabled: boolean) => void;
   setTraceNewFirst: (enabled: boolean) => void;
+  setPencilOnly: (enabled: boolean) => void;
   setStrokeStrictness: (strictness: StrokeStrictness) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
@@ -62,6 +65,7 @@ export const useAppStore = create<AppState>()(
       typedReadingAnswers: false,
       traceNewFirst: true,
       strokeStrictness: 'normal',
+      pencilOnly: false,
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
@@ -78,6 +82,7 @@ export const useAppStore = create<AppState>()(
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
       setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
       setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
+      setPencilOnly: (pencilOnly) => set({ pencilOnly }),
       setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
@@ -98,6 +103,7 @@ export const useAppStore = create<AppState>()(
         typedReadingAnswers: state.typedReadingAnswers,
         traceNewFirst: state.traceNewFirst,
         strokeStrictness: state.strokeStrictness,
+        pencilOnly: state.pencilOnly,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,

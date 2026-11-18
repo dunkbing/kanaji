@@ -242,6 +242,8 @@ export default {
     writingPractice: "書き取り練習",
     traceNewFirst: "新しい文字はなぞり書きから",
     traceNewFirstDesc: "新しい文字は一度お手本をなぞってから、お手本なしで書きます",
+    pencilOnly: "Apple Pencilでのみ書く",
+    pencilOnlyDesc: "指や画面に置いた手では書き取り欄に描かれません",
     strokeStrictness: "判定の厳しさ",
     strokeStrictnessDesc: "お手本にどれだけ近ければ正解になるか",
     strictness_lenient: "ゆるめ",

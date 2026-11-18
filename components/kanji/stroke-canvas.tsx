@@ -4,7 +4,7 @@ import React, {
   useLayoutEffect,
   useRef,
 } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, type PointerEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Path, G, Circle } from "react-native-svg";
 import Animated, {
@@ -20,6 +20,7 @@ import { KanjiGrid } from "./kanji-grid";
 import { flattenPoints, morphPath } from "./worklet-path";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useAppStore } from "@/store";
 import type { Point } from "@/lib/svgPath";
 import { parseSvgPath, interpolatePath, resamplePoints } from "@/lib/svgPath";
 
@@ -470,15 +471,48 @@ export function StrokeCanvas({
     simulateStroke,
   }));
 
+  // Pencil only (iPad): RN pointer events tell each pointer's type apart,
+  // unlike the gesture handler, so a resting palm can't start or bend a stroke.
+  const pencilOnly = useAppStore((state) => state.pencilOnly);
+  const penIdRef = useRef<number | null>(null);
+  const onPenDown = (event: PointerEvent) => {
+    const e = event.nativeEvent;
+    // One Pencil: a new pen-down replaces a stroke whose pen-up got lost
+    if (disabled || e.pointerType !== "pen") return;
+    penIdRef.current = e.pointerId;
+    handleStart(e.offsetX, e.offsetY);
+    livePath.set(currentPathRef.current);
+  };
+  const onPenMove = (event: PointerEvent) => {
+    const e = event.nativeEvent;
+    if (e.pointerId !== penIdRef.current) return;
+    handleUpdate(e.offsetX, e.offsetY);
+    livePath.set(currentPathRef.current);
+  };
+  const onPenUp = (event: PointerEvent) => {
+    if (event.nativeEvent.pointerId !== penIdRef.current) return;
+    penIdRef.current = null;
+    handleEnd();
+  };
+  const penHandlers = pencilOnly
+    ? {
+        onPointerDown: onPenDown,
+        onPointerMove: onPenMove,
+        onPointerUp: onPenUp,
+        onPointerCancel: onPenUp,
+        // Leaving the canvas ends the stroke (the pen-up may land elsewhere)
+        onPointerLeave: onPenUp,
+      }
+    : {};
+
   const panGesture = useDrawGesture(
-    disabled,
+    disabled || pencilOnly,
     size,
     livePath,
     handleStart,
     handleUpdate,
     handleEnd,
   );
-
 
   return (
     <GestureDetector gesture={panGesture}>
@@ -487,12 +521,15 @@ export function StrokeCanvas({
           styles.container,
           { width: size, height: size, backgroundColor },
         ]}
+        {...penHandlers}
       >
         <Svg
           width={size}
           height={size}
           viewBox={`0 0 ${KANJI_SIZE} ${KANJI_SIZE}`}
           style={styles.svg}
+          // Pen events must target the container so offsetX/Y are canvas coordinates
+          pointerEvents={pencilOnly ? "none" : undefined}
         >
           {/* Grid lines */}
           {showGrid && <KanjiGrid color={gridColor} />}

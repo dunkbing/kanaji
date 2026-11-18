@@ -15,7 +15,10 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import { useResponsive } from "@/hooks/use-responsive";
+import {
+  PRACTICE_CHROME_HEIGHT,
+  useResponsive,
+} from "@/hooks/use-responsive";
 import {
   Button,
   DeckPickerBottomSheet,
@@ -24,6 +27,7 @@ import {
   SrsRatingButtons,
   ThemedBottomSheet,
 } from "@/components/ui";
+import { SpeakButton } from "@/components/ui/speak-button";
 import { Colors, HairlineColor } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
@@ -57,6 +61,9 @@ interface PracticeItem {
   words: ExpressionWord[];
 }
 
+// Context word row under the readings: furigana word plus top margin
+const CONTEXT_ROW_HEIGHT = 40;
+
 export default function WritingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -66,8 +73,13 @@ export default function WritingPracticeScreen() {
     character?: string;
     characters?: string;
   }>();
-  const { canvasSize, tabletTopPadding, tabletSpacing, isLandscapePhone } =
-    useResponsive();
+  const {
+    canvasSize: baseCanvasSize,
+    screenHeight,
+    tabletTopPadding,
+    tabletSpacing,
+    isLandscapePhone,
+  } = useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -217,6 +229,27 @@ export default function WritingPracticeScreen() {
   }, [deckId, character, characters]);
 
   const currentItem = practiceData[currentIndex];
+
+  // The most common word with this kanji, its kanji blanked until written: it
+  // tells which kanji the readings mean (今 → ○日 きょう), unlike a list of every reading.
+  // Words come sorted by frequency; kana have no use for one.
+  // The row sits above the canvas (beside it on landscape phones), so the
+  // canvas gives up its height where the screen is short, and very short
+  // screens (iPhone SE) skip the row rather than push the buttons off screen.
+  const roomForContextRow =
+    isLandscapePhone ||
+    screenHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >= 200;
+  const contextWord =
+    roomForContextRow && /\p{Script=Han}/u.test(currentItem?.character ?? "")
+      ? currentItem.words.find((word) => word.furigana.length > 0)
+      : undefined;
+  const canvasSize =
+    contextWord && !isLandscapePhone
+      ? Math.min(
+          baseCanvasSize,
+          screenHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT,
+        )
+      : baseCanvasSize;
 
   // First rep of a new character is a trace rep: outline shown, not rated
   const isTraceRep =
@@ -571,6 +604,30 @@ export default function WritingPracticeScreen() {
             .filter(Boolean)
             .join(" /")}
         </ThemedText>
+        {contextWord && (
+          <View style={styles.contextRow}>
+            <FuriganaText
+              furigana={contextWord.furigana}
+              textSize={18}
+              annotationSize={10}
+              hideCharacters={
+                isCharacterComplete ? undefined : currentItem.character
+              }
+            />
+            <ThemedText
+              style={[styles.contextMeaning, { color: mutedColor }]}
+              numberOfLines={1}
+            >
+              {
+                (i18n.language === "vi" && contextWord.meaningVi
+                  ? contextWord.meaningVi
+                  : contextWord.meaning
+                ).split(";")[0]
+              }
+            </ThemedText>
+            <SpeakButton text={contextWord.expression} size={18} />
+          </View>
+        )}
       </View>
     </>
   );
@@ -895,6 +952,18 @@ const styles = StyleSheet.create({
   readings: {
     fontSize: 14,
     opacity: 0.7,
+  },
+  contextRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    marginTop: 6,
+    maxWidth: "100%",
+  },
+  contextMeaning: {
+    fontSize: 13,
+    flexShrink: 1,
+    marginBottom: 2,
   },
   wordsButton: {
     marginTop: 5,

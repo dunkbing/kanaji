@@ -244,6 +244,8 @@ export default {
     writingPractice: "Writing Practice",
     traceNewFirst: "Trace new characters first",
     traceNewFirstDesc: "Trace a new character over its outline once, then write it from memory",
+    pencilOnly: "Draw with Apple Pencil only",
+    pencilOnlyDesc: "Fingers and a resting hand don't draw on the writing canvas",
     strokeStrictness: "Stroke Strictness",
     strokeStrictnessDesc: "How closely your strokes must match the model to count as correct",
     strictness_lenient: "Lenient",

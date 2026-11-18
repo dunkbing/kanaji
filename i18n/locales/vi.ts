@@ -242,6 +242,8 @@ export default {
     writingPractice: "Luyện viết",
     traceNewFirst: "Tô chữ mới trước khi viết",
     traceNewFirstDesc: "Với chữ mới, tô theo mẫu một lần rồi tự viết lại theo trí nhớ",
+    pencilOnly: "Chỉ viết bằng Apple Pencil",
+    pencilOnlyDesc: "Ngón tay và bàn tay tì lên màn hình sẽ không vẽ lên khung viết",
     strokeStrictness: "Mức độ chấm nét",
     strokeStrictnessDesc: "Nét viết phải giống mẫu đến mức nào mới được tính là đúng",
     strictness_lenient: "Dễ tính",
