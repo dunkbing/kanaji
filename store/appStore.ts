@@ -21,6 +21,8 @@ interface AppState {
   strokeStrictness: StrokeStrictness;
   // iPad: only Apple Pencil draws, so a resting hand or finger doesn't
   pencilOnly: boolean;
+  // Writing practice: hide the meaning until written, so the prompt is the reading only
+  kanaOnlyPrompts: boolean;
 
   // Notification settings
   notificationsEnabled: boolean;
@@ -44,6 +46,7 @@ interface AppState {
   setTypedReadingAnswers: (enabled: boolean) => void;
   setTraceNewFirst: (enabled: boolean) => void;
   setPencilOnly: (enabled: boolean) => void;
+  setKanaOnlyPrompts: (enabled: boolean) => void;
   setStrokeStrictness: (strictness: StrokeStrictness) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
@@ -66,6 +69,7 @@ export const useAppStore = create<AppState>()(
       traceNewFirst: true,
       strokeStrictness: 'normal',
       pencilOnly: false,
+      kanaOnlyPrompts: false,
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
@@ -83,6 +87,7 @@ export const useAppStore = create<AppState>()(
       setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
       setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
       setPencilOnly: (pencilOnly) => set({ pencilOnly }),
+      setKanaOnlyPrompts: (kanaOnlyPrompts) => set({ kanaOnlyPrompts }),
       setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
@@ -104,6 +109,7 @@ export const useAppStore = create<AppState>()(
         traceNewFirst: state.traceNewFirst,
         strokeStrictness: state.strokeStrictness,
         pencilOnly: state.pencilOnly,
+        kanaOnlyPrompts: state.kanaOnlyPrompts,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,

@@ -122,6 +122,7 @@ export default function WritingPracticeScreen() {
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
 
   const traceNewFirst = useAppStore((state) => state.traceNewFirst);
+  const kanaOnlyPrompts = useAppStore((state) => state.kanaOnlyPrompts);
   // Characters already traced this session (their next rep is recall)
   const [tracedCharacters, setTracedCharacters] = useState<Set<string>>(
     new Set(),
@@ -239,6 +240,8 @@ export default function WritingPracticeScreen() {
   const roomForContextRow =
     isLandscapePhone ||
     screenHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >= 200;
+  // Kana-only prompts: the meaning stays hidden until the character is written
+  const hideMeaning = kanaOnlyPrompts && !isCharacterComplete;
   const contextWord =
     roomForContextRow && /\p{Script=Han}/u.test(currentItem?.character ?? "")
       ? currentItem.words.find((word) => word.furigana.length > 0)
@@ -581,18 +584,20 @@ export default function WritingPracticeScreen() {
         style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}
       >
         <ThemedText type="title" style={styles.meaning}>
-          {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
-            ? currentItem.meaningsVi
-            : currentItem.meanings
-          )
-            .slice(0, 3)
-            .join(", ")}
+          {hideMeaning
+            ? "?"
+            : (i18n.language === "vi" && currentItem.meaningsVi.length > 0
+                ? currentItem.meaningsVi
+                : currentItem.meanings
+              )
+                .slice(0, 3)
+                .join(", ")}
         </ThemedText>
         {i18n.language === "vi" && currentItem.hanviet && (
           <View style={styles.hanvietRow}>
             <ThemedText style={styles.hanvietLabel}>Hán Việt:</ThemedText>
             <ThemedText style={styles.hanviet}>
-              {currentItem.hanviet}
+              {hideMeaning ? "?" : currentItem.hanviet}
             </ThemedText>
           </View>
         )}
@@ -618,12 +623,12 @@ export default function WritingPracticeScreen() {
               style={[styles.contextMeaning, { color: mutedColor }]}
               numberOfLines={1}
             >
-              {
-                (i18n.language === "vi" && contextWord.meaningVi
-                  ? contextWord.meaningVi
-                  : contextWord.meaning
-                ).split(";")[0]
-              }
+              {hideMeaning
+                ? ""
+                : (i18n.language === "vi" && contextWord.meaningVi
+                    ? contextWord.meaningVi
+                    : contextWord.meaning
+                  ).split(";")[0]}
             </ThemedText>
             <SpeakButton text={contextWord.expression} size={18} />
           </View>

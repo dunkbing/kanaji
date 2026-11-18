@@ -242,6 +242,8 @@ export default {
     writingPractice: "書き取り練習",
     traceNewFirst: "新しい文字はなぞり書きから",
     traceNewFirstDesc: "新しい文字は一度お手本をなぞってから、お手本なしで書きます",
+    kanaOnlyPrompts: "読みだけで出題",
+    kanaOnlyPromptsDesc: "書いている間は意味を隠し、読みから書きます。書き終わると表示されます",
     pencilOnly: "Apple Pencilでのみ書く",
     pencilOnlyDesc: "指や画面に置いた手では書き取り欄に描かれません",
     strokeStrictness: "判定の厳しさ",

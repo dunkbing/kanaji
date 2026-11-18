@@ -179,6 +179,8 @@ export default function SettingsScreen() {
     setStrokeStrictness,
     pencilOnly,
     setPencilOnly,
+    kanaOnlyPrompts,
+    setKanaOnlyPrompts,
     iCloudSyncEnabled,
     setICloudSyncEnabled,
   } = useAppStore();
@@ -444,6 +446,20 @@ export default function SettingsScreen() {
               <Switch
                 value={traceNewFirst}
                 onValueChange={setTraceNewFirst}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.kanaOnlyPrompts")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.kanaOnlyPromptsDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={kanaOnlyPrompts}
+                onValueChange={setKanaOnlyPrompts}
                 trackColor={{ false: "#767577", true: tintColor }}
                 thumbColor="#FFFFFF"
               />

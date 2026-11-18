@@ -244,6 +244,8 @@ export default {
     writingPractice: "Writing Practice",
     traceNewFirst: "Trace new characters first",
     traceNewFirstDesc: "Trace a new character over its outline once, then write it from memory",
+    kanaOnlyPrompts: "Kana-only prompts",
+    kanaOnlyPromptsDesc: "Hide the meaning while writing, so you write from the reading. It shows once you finish",
     pencilOnly: "Draw with Apple Pencil only",
     pencilOnlyDesc: "Fingers and a resting hand don't draw on the writing canvas",
     strokeStrictness: "Stroke Strictness",

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
+import { useAppStore } from "@/store";
 import { AdBanner } from "@/components/ad-banner";
 import {
   PracticeSummary,
@@ -195,6 +196,7 @@ export default function VocabWritingPracticeScreen() {
   const isVocabComplete =
     currentCharIndex >= (currentItem?.characters.length || 0) - 1 &&
     isCharacterComplete;
+  const kanaOnlyPrompts = useAppStore((state) => state.kanaOnlyPrompts);
 
   // Load FSRS card when current vocab changes
   useEffect(() => {
@@ -546,7 +548,9 @@ export default function VocabWritingPracticeScreen() {
               : currentItem.characters.slice(currentCharIndex).join("")
           }
         />
-        <ThemedText style={styles.meaning}>{getMeaning()}</ThemedText>
+        <ThemedText style={styles.meaning}>
+          {kanaOnlyPrompts && !isVocabComplete ? "?" : getMeaning()}
+        </ThemedText>
       </View>
 
       {/* Character Progress Indicator */}
