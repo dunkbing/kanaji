@@ -353,6 +353,7 @@ export default function VocabDeckDetailScreen() {
         edges={["bottom"]}
       >
         <FlatList
+          contentInsetAdjustmentBehavior="automatic"
           data={groups}
           keyExtractor={(item) => String(item.index)}
           renderItem={renderGroup}

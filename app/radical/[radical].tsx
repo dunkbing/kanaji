@@ -147,6 +147,7 @@ export default function RadicalDetailScreen() {
         }}
       />
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={kanjiList}
         keyExtractor={(item) => item.kanji}
         renderItem={renderKanjiItem}

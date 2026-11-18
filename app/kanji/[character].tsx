@@ -198,6 +198,7 @@ export default function KanjiDetailScreen() {
         }}
       />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         style={styles.container}
         contentContainerStyle={styles.content}
       >

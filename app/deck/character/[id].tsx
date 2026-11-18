@@ -337,6 +337,7 @@ export default function DeckPracticeScreen() {
         edges={["bottom"]}
       >
         <FlatList
+          contentInsetAdjustmentBehavior="automatic"
           key={`deck-list-${deckGridColumns}`}
           data={groups}
           keyExtractor={(item) => String(item.index)}
