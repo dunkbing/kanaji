@@ -62,7 +62,11 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
         )
       : isLandscapePhone
         ? Math.max(180, Math.min(height - LANDSCAPE_CHROME_HEIGHT, 300))
-        : Math.min(width - 64, 300),
+        : // Short phones (iPhone SE): keep the rating buttons on screen
+          Math.max(
+            200,
+            Math.min(width - 64, 300, height - PRACTICE_CHROME_HEIGHT),
+          ),
     // Spacing
     contentPadding: isTablet ? 24 : 16,
     tabletTopPadding: isTablet ? 24 : 0,
