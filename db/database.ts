@@ -5,7 +5,7 @@ import { USER_DATA_SCHEMA } from "./schema";
 import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
-const DB_SCHEMA_VERSION = 9; // v9: Stroke data for ー (long vowel mark)
+const DB_SCHEMA_VERSION = 10; // v10: 舎/捨 contain 土, not 士
 const DB_VERSION_KEY = "app_data_db_schema_version";
 
 // Database singletons
