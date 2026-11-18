@@ -6,6 +6,7 @@ import {
   RefreshControl,
   Pressable,
   Linking,
+  type ScrollViewInstance,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -112,7 +113,7 @@ export default function HomeScreen() {
 
   const [leeches, setLeeches] = useState<LeechCharacter[]>([]);
 
-  const yearActivityScrollRef = useRef<ScrollView>(null);
+  const yearActivityScrollRef = useRef<ScrollViewInstance>(null);
   const [showBugReportModal, setShowBugReportModal] = useState(false);
   const [showChangelogModal, setShowChangelogModal] = useState(false);
 

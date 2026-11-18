@@ -930,7 +930,7 @@ export default function CreateDeckScreen() {
                       : t("decks.noVocabFound")}
                   </ThemedText>
                 </Card>
-              ) : null
+              ) : undefined
             }
           />
         ) : (
@@ -954,7 +954,7 @@ export default function CreateDeckScreen() {
                       : t("decks.noCharactersFound")}
                   </ThemedText>
                 </Card>
-              ) : null
+              ) : undefined
             }
           />
         )}

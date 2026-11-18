@@ -17,7 +17,10 @@
         "com.apple.developer.icloud-container-identifiers": [
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
-        "com.apple.developer.icloud-services": ["CloudDocuments", "CloudKit"],
+        "com.apple.developer.icloud-services": [
+          "CloudDocuments",
+          "CloudKit"
+        ],
         "com.apple.developer.ubiquity-container-identifiers": [
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
@@ -27,12 +30,15 @@
         ]
       },
       "infoPlist": {
-        "UIBackgroundModes": ["remote-notification"],
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
         "CFBundleLocalizations": [
           "en",
           "ja",
           "vi"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -53,6 +59,7 @@
       "expo-router",
       "expo-document-picker",
       "./plugins/with-android-backup-rules",
+      "./plugins/with-gradle-memory",
       [
         "expo-splash-screen",
         {
@@ -134,8 +141,7 @@
           },
           "ios": {
             "useFrameworks": "static",
-            "deploymentTarget": "17.0",
-            "enableSceneSupport": true
+            "deploymentTarget": "17.0"
           }
         }
       ],
@@ -157,14 +163,23 @@
               {
                 "fontFamily": "Klee One",
                 "fontDefinitions": [
-                  { "path": "./node_modules/@expo-google-fonts/klee-one/400Regular/KleeOne_400Regular.ttf", "weight": 400 },
-                  { "path": "./node_modules/@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf", "weight": 600 }
+                  {
+                    "path": "./node_modules/@expo-google-fonts/klee-one/400Regular/KleeOne_400Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./node_modules/@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf",
+                    "weight": 600
+                  }
                 ]
               },
               {
                 "fontFamily": "RocknRoll One",
                 "fontDefinitions": [
-                  { "path": "./node_modules/@expo-google-fonts/rocknroll-one/400Regular/RocknRollOne_400Regular.ttf", "weight": 400 }
+                  {
+                    "path": "./node_modules/@expo-google-fonts/rocknroll-one/400Regular/RocknRollOne_400Regular.ttf",
+                    "weight": 400
+                  }
                 ]
               }
             ]
@@ -185,7 +200,24 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "0b82e1c0-5d0a-4903-a419-4d4e21e480a1"
+        "projectId": "0b82e1c0-5d0a-4903-a419-4d4e21e480a1",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "kanaji.db99.dev.kanajiIOS.widget",
+                  "targetName": "widget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.kanaji.db99.dev.kanajiIOS"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
       }
     }
   },

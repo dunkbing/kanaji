@@ -19,6 +19,7 @@
     "**/*.test.ts",
     "db/test-database.ts",
     "scripts",
-    "aso"
+    "aso",
+    "website"
   ]
 }

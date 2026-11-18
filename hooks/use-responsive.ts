@@ -82,7 +82,7 @@ export function useResponsive(): ResponsiveConfig {
   );
 
   useEffect(() => {
-    const subscription = Dimensions.addEventListener("change", ({ window }) => {
+    const subscription = Dimensions.addEventListener("change", ({ window }: { window: ScaledSize }) => {
       setConfig(calculateConfig(window));
     });
 

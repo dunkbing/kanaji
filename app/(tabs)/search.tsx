@@ -6,7 +6,7 @@ import {
   Pressable,
   ActivityIndicator,
   useWindowDimensions,
-  type TextInput as RNTextInput,
+  type TextInputInstance,
 } from "react-native";
 import { TextInput, Text } from "@/components/app-text";
 import { useRouter } from "expo-router";
@@ -65,7 +65,7 @@ export default function SearchScreen() {
     () => DEMO_MODE && demoState.searchDraw !== null,
   );
   const [isDrawing, setIsDrawing] = useState(false);
-  const searchInputRef = useRef<RNTextInput>(null);
+  const searchInputRef = useRef<TextInputInstance>(null);
 
   // Load random kanji for browse section on mount
   useEffect(() => {

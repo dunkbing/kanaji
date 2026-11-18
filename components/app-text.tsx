@@ -7,6 +7,7 @@ import {
   type TextInputProps,
   type TextProps,
   type TextStyle,
+  type TextInputInstance,
 } from "react-native";
 
 import { useAppFont } from "@/hooks/use-app-font";
@@ -35,7 +36,7 @@ export function Text({ style, ...rest }: TextProps) {
 export function TextInput({
   style,
   ...rest
-}: TextInputProps & { ref?: Ref<RNTextInput> }) {
+}: TextInputProps & { ref?: Ref<TextInputInstance> }) {
   const { body } = useAppFont();
   return <RNTextInput style={withAppFont(body, style)} {...rest} />;
 }
