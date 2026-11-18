@@ -789,7 +789,7 @@ export default function WritingPracticeScreen() {
                     furigana={word.furigana}
                     textSize={20}
                     annotationSize={11}
-                    hideCharacter={
+                    hideCharacters={
                       isCharacterComplete ? undefined : currentItem.character
                     }
                   />

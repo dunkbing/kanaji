@@ -539,7 +539,12 @@ export default function VocabWritingPracticeScreen() {
           furigana={currentItem.vocab.furigana}
           textSize={24}
           annotationSize={11}
-          hideCharacter={!isVocabComplete ? currentCharacter : undefined}
+          hideCharacters={
+            // The current character and the ones still to write
+            isVocabComplete
+              ? undefined
+              : currentItem.characters.slice(currentCharIndex).join("")
+          }
         />
         <ThemedText style={styles.meaning}>{getMeaning()}</ThemedText>
       </View>
@@ -586,7 +591,9 @@ export default function VocabWritingPracticeScreen() {
                   },
                 ]}
               >
-                {char}
+                {isCompleted || (isCurrentChar && isCharacterComplete)
+                  ? char
+                  : "?"}
               </Text>
             </View>
           );

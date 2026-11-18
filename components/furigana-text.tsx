@@ -8,14 +8,14 @@ interface FuriganaTextProps {
   furigana: FuriganaSegment[];
   textSize?: number;
   annotationSize?: number;
-  hideCharacter?: string; // Character to replace with ○
+  hideCharacters?: string; // Characters to replace with ○
 }
 
 export function FuriganaText({
   furigana,
   textSize = 20,
   annotationSize = 10,
-  hideCharacter,
+  hideCharacters,
 }: FuriganaTextProps) {
   const textColor = useThemeColor({}, "text");
 
@@ -30,9 +30,12 @@ export function FuriganaText({
   return (
     <View style={styles.container}>
       {furigana.map((segment, index) => {
-        // Replace hidden character with ○
-        const displayText =
-          hideCharacter && segment.text === hideCharacter ? "○" : segment.text;
+        // Per character: one segment can span several kanji (今日 → きょう)
+        const displayText = hideCharacters
+          ? [...segment.text]
+              .map((ch) => (hideCharacters.includes(ch) ? "○" : ch))
+              .join("")
+          : segment.text;
 
         return (
           <View key={`${segment.text}-${index}`} style={styles.segment}>
