@@ -8,7 +8,6 @@ import {
 import { Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -123,8 +122,8 @@ export default function VocabDetailScreen() {
 
   // Get meanings based on language
   const getMeaningsForSense = (sense: (typeof vocab.senses)[0]) => {
-    return i18n.language === "vi" && sense.meaningsVi.length > 0
-      ? sense.meaningsVi
+    return sense.meaningsLocal.length > 0
+      ? sense.meaningsLocal
       : sense.meanings;
   };
 
@@ -191,13 +190,6 @@ export default function VocabDetailScreen() {
             <ThemedText type="subtitle" style={styles.cardTitle}>
               {t("kanji.meanings")}
             </ThemedText>
-            {/* es/pt meanings are per word (JMdict doesn't align them with the
-                English senses), so they go first and the senses stay English */}
-            {i18n.language !== "vi" && vocab.meaningsLocal.length > 0 && (
-              <ThemedText style={[styles.meaningText, styles.senseBlock]}>
-                {vocab.meaningsLocal.join("; ")}
-              </ThemedText>
-            )}
             {vocab.senses.map((sense, senseIndex) => {
               const meanings = getMeaningsForSense(sense);
               if (meanings.length === 0) return null;

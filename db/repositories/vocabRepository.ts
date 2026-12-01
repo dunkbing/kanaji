@@ -1,7 +1,7 @@
 import { getAppDataDatabase } from "../database";
 import { getLookAlikeKanji, type FuriganaSegment } from "./kanjiRepository";
 import {
-  getLocalExpressionMeanings,
+  localGlossLanguage,
   meaningLanguage,
   SENTENCE_TRANSLATION_SQL,
 } from "./local-meanings";
@@ -12,7 +12,7 @@ export interface VocabSense {
   id: number;
   partsOfSpeech: string[]; // Human-readable POS: ["Ichidan verb", "transitive verb"]
   meanings: string[]; // English meanings
-  meaningsVi: string[]; // Vietnamese meanings (only Vietnamese is per sense)
+  meaningsLocal: string[]; // in the UI language when not English; empty = use meanings
   info?: string; // Additional information
 }
 
@@ -95,7 +95,7 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
   const sensesRaw = await db.getAllAsync<{
     sense_id: number;
     gloss_en: string | null;
-    gloss_vi: string | null;
+    gloss_local: string | null;
     pos: string | null;
     info: string | null;
   }>(
@@ -107,10 +107,10 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
          WHERE sense_id IN Senses AND (language IS NULL OR language = 'eng')
          GROUP BY sense_id
        ),
-       GlossesVi AS (
+       GlossesLocal AS (
          SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
          FROM vocab_sense_gloss
-         WHERE sense_id IN Senses AND language = 'vie'
+         WHERE sense_id IN Senses AND language = ?
          GROUP BY sense_id
        ),
        PosData AS (
@@ -129,34 +129,30 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
      SELECT
        s.id as sense_id,
        ge.glosses as gloss_en,
-       gv.glosses as gloss_vi,
+       gv.glosses as gloss_local,
        p.explanations as pos,
        i.info as info
      FROM vocab_sense s
      LEFT JOIN GlossesEn ge ON s.id = ge.sense_id
-     LEFT JOIN GlossesVi gv ON s.id = gv.sense_id
+     LEFT JOIN GlossesLocal gv ON s.id = gv.sense_id
      LEFT JOIN PosData p ON s.id = p.sense_id
      LEFT JOIN InfoData i ON s.id = i.sense_id
      WHERE s.entry_id = ?
      ORDER BY s.id`,
-    [id, id],
+    [id, localGlossLanguage(), id],
   );
 
   const senses: VocabSense[] = sensesRaw.map((row) => ({
     id: row.sense_id,
     partsOfSpeech: row.pos ? row.pos.split("|").filter(Boolean) : [],
     meanings: row.gloss_en ? row.gloss_en.split("|").filter(Boolean) : [],
-    meaningsVi: row.gloss_vi ? row.gloss_vi.split("|").filter(Boolean) : [],
+    meaningsLocal: row.gloss_local ? row.gloss_local.split("|").filter(Boolean) : [],
     info: row.info || undefined,
   }));
 
   // Flatten for backward compatibility
   const allMeanings = senses.flatMap((s) => s.meanings);
-  const lang = meaningLanguage();
-  const allMeaningsLocal =
-    lang === "vi"
-      ? senses.flatMap((s) => s.meaningsVi)
-      : ((await getLocalExpressionMeanings(db, [id], lang)).get(id) ?? []);
+  const allMeaningsLocal = senses.flatMap((s) => s.meaningsLocal);
   const allPos = [...new Set(senses.flatMap((s) => s.partsOfSpeech))];
 
   return {
@@ -252,12 +248,9 @@ export const searchVocab = async (
        SELECT vs.entry_id FROM vocab_sense vs
        JOIN vocab_sense_gloss vsg ON vsg.sense_id = vs.id
        WHERE vsg.gloss_text LIKE ?
-       UNION
-       SELECT expression_id FROM expression_meaning_l10n
-       WHERE lang = ? AND meaning LIKE ?
      )
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, `%${query}%`, meaningLanguage(), `%${query}%`, limit],
+    [`%${query}%`, `%${query}%`, `%${query}%`, limit],
   );
 
   return getVocabByIds(results.map((r) => r.entry_id));
@@ -450,7 +443,6 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
 
   const db = await getAppDataDatabase();
   const words = new Map<number, VocabWord>();
-  const lang = meaningLanguage();
 
   for (let start = 0; start < unique.length; start += ID_CHUNK_SIZE) {
     const chunk = unique.slice(start, start + ID_CHUNK_SIZE);
@@ -490,7 +482,7 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
       entry_id: number;
       sense_id: number;
       gloss_en: string | null;
-      gloss_vi: string | null;
+      gloss_local: string | null;
       pos: string | null;
       info: string | null;
     }>(
@@ -503,10 +495,10 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
          WHERE sense_id IN SenseIds AND (language IS NULL OR language = 'eng')
          GROUP BY sense_id
        ),
-       GlossesVi AS (
+       GlossesLocal AS (
          SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
          FROM vocab_sense_gloss
-         WHERE sense_id IN SenseIds AND language = 'vie'
+         WHERE sense_id IN SenseIds AND language = ?
          GROUP BY sense_id
        ),
        PosData AS (
@@ -526,16 +518,16 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
          s.entry_id,
          s.id as sense_id,
          ge.glosses as gloss_en,
-         gv.glosses as gloss_vi,
+         gv.glosses as gloss_local,
          p.explanations as pos,
          i.info as info
        FROM Senses s
        LEFT JOIN GlossesEn ge ON s.id = ge.sense_id
-       LEFT JOIN GlossesVi gv ON s.id = gv.sense_id
+       LEFT JOIN GlossesLocal gv ON s.id = gv.sense_id
        LEFT JOIN PosData p ON s.id = p.sense_id
        LEFT JOIN InfoData i ON s.id = i.sense_id
        ORDER BY s.entry_id, s.id`,
-      chunk,
+      [...chunk, localGlossLanguage()],
     );
 
     const sensesByEntry = new Map<number, VocabSense[]>();
@@ -545,13 +537,12 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
         id: row.sense_id,
         partsOfSpeech: row.pos ? row.pos.split("|").filter(Boolean) : [],
         meanings: row.gloss_en ? row.gloss_en.split("|").filter(Boolean) : [],
-        meaningsVi: row.gloss_vi ? row.gloss_vi.split("|").filter(Boolean) : [],
+        meaningsLocal: row.gloss_local ? row.gloss_local.split("|").filter(Boolean) : [],
         info: row.info || undefined,
       });
       sensesByEntry.set(row.entry_id, senses);
     }
 
-    const local = await getLocalExpressionMeanings(db, chunk, lang);
     for (const form of forms) {
       const senses = sensesByEntry.get(form.entry_id) ?? [];
       words.set(form.entry_id, {
@@ -561,10 +552,7 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
         furigana: form.kanji ? parseFurigana(form.furigana) : [],
         senses,
         meanings: senses.flatMap((s) => s.meanings),
-        meaningsLocal:
-          lang === "vi"
-            ? senses.flatMap((s) => s.meaningsVi)
-            : (local.get(form.entry_id) ?? []),
+        meaningsLocal: senses.flatMap((s) => s.meaningsLocal),
         partsOfSpeech: [...new Set(senses.flatMap((s) => s.partsOfSpeech))],
       });
     }

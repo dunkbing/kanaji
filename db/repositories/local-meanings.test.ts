@@ -61,9 +61,12 @@ test("words containing a kanji are cached per language", async () => {
 test("vocab meanings and sentences fall back to English", async () => {
   const id = (await sqlite.query("SELECT expression_id AS id FROM expression_reading WHERE expression = '学生'").get()) as { id: number };
   i18n.language = "es";
-  expect((await vocab.getVocabById(id.id))?.meaningsLocal).toContain("estudiante");
+  expect((await vocab.getVocabById(id.id))?.meaningsLocal[0]).toContain("estudiante");
+  expect((await vocab.getVocabById(id.id))?.senses[0].meaningsLocal[0]).toContain("estudiante");
   i18n.language = "pt";
-  expect((await vocab.getVocabById(id.id))?.meaningsLocal).toEqual([]);
+  expect((await vocab.getVocabById(id.id))?.meaningsLocal[0]).toContain("estudante");
+  i18n.language = "en";
+  expect((await vocab.getVocabById(id.id))?.senses[0].meaningsLocal).toEqual([]);
   i18n.language = "vi";
   expect((await vocab.getVocabById(id.id))?.meaningsLocal.length).toBeGreaterThan(0);
 

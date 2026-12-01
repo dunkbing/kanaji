@@ -1,15 +1,22 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
 import i18n from "@/i18n";
+import { L10N_LANGUAGES } from "../l10n-languages";
 
-// Meanings in the UI language when it isn't English. Vietnamese lives in the
-// meaning_vi columns; other languages in the *_l10n tables, filled by
-// scripts/import-l10n-meanings.ts from KANJIDIC2 / JMdict / Tatoeba.
-// Callers fall back to English where a list is empty.
-const L10N_LANGUAGES = ["es", "pt"];
+// Meanings in the UI language when it isn't English, empty = use English.
+// Kanji: Vietnamese in kanji_meaning.meaning_vi, others (db/l10n-languages.ts) in kanji_meaning_l10n.
+// Words: vocab_sense_gloss rows per sense, by language (vie, spa, por).
+// Sentences: sentence_l10n (human Tatoeba translations, else Gemini).
+// They come from scripts/import-l10n-meanings.ts and translate-l10n-gemini.ts.
+const GLOSS_LANGUAGES: Record<string, string> = {
+  vi: "vie",
+  ...Object.fromEntries(Object.entries(L10N_LANGUAGES).map(([code, l]) => [code, l.gloss])),
+};
 
 export const meaningLanguage = (): string => i18n.language;
-export const hasL10nTables = (lang: string) => L10N_LANGUAGES.includes(lang);
+export const hasL10nTables = (lang: string) => Object.hasOwn(L10N_LANGUAGES, lang);
+// vocab_sense_gloss.language for the UI language; "" matches no rows
+export const localGlossLanguage = (lang = meaningLanguage()) => GLOSS_LANGUAGES[lang] ?? "";
 
 const group = <K, R extends { key: K; meaning: string }>(rows: R[]) => {
   const map = new Map<K, string[]>();
@@ -44,21 +51,22 @@ export const getLocalKanjiMeanings = async (
   );
 };
 
-// Whole-entry meanings: JMdict's non-English glosses don't line up with its
-// English senses, so these are per word, not per sense. Vietnamese is per
-// sense and comes from vocab_sense_gloss instead.
+// A word's glosses in the UI language, all senses in order (expression ids
+// are JMdict entry ids, the same as vocab_sense.entry_id)
 export const getLocalExpressionMeanings = async (
   db: SQLiteDatabase,
   ids: number[],
   lang = meaningLanguage(),
 ): Promise<Map<number, string[]>> => {
-  if (ids.length === 0 || !hasL10nTables(lang)) return new Map();
+  const gloss = localGlossLanguage(lang);
+  if (ids.length === 0 || !gloss) return new Map();
   return group(
     await db.getAllAsync<{ key: number; meaning: string }>(
-      `SELECT expression_id AS key, meaning FROM expression_meaning_l10n
-       WHERE lang = ? AND expression_id IN (${ids.map(() => "?").join(",")})
-       ORDER BY expression_id, priority`,
-      [lang, ...ids],
+      `SELECT vs.entry_id AS key, g.gloss_text AS meaning
+       FROM vocab_sense vs JOIN vocab_sense_gloss g ON g.sense_id = vs.id
+       WHERE g.language = ? AND vs.entry_id IN (${ids.map(() => "?").join(",")})
+       ORDER BY vs.entry_id, vs.id, g.rowid`,
+      [gloss, ...ids],
     ),
   );
 };
