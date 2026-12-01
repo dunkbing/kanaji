@@ -93,7 +93,7 @@ export interface VocabWord {
     furigana: string | null;
   }[];
   meanings: string[];
-  meaningsVi: string[];
+  meaningsLocal: string[];
   jlptLevel: number | null;
 }
 
@@ -122,7 +122,7 @@ export type SchoolGrade = 1 | 2 | 3 | 4 | 5 | 6;
 export interface Kanji {
   character: string;
   meanings: string[];
-  meaningsVi?: string[];
+  meaningsLocal?: string[];
   onReadings: string[];
   kunReadings: string[];
   hanviet?: string; // Sino-Vietnamese reading (âm Hán Việt)

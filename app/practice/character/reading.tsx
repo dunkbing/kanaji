@@ -18,7 +18,6 @@ import {
   SrsRatingButtons,
   ThemedBottomSheet,
 } from "@/components/ui";
-import i18n from "@/i18n";
 import { fsrs } from "@/lib/fsrs";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
@@ -37,7 +36,7 @@ const PRACTICE_TYPE_READING = 1;
 interface ReadingItem {
   character: string;
   meanings: string[];
-  meaningsVi: string[];
+  meaningsLocal: string[];
   onReadings: string[];
   kunReadings: string[];
   words: ExpressionWord[];
@@ -100,7 +99,7 @@ export default function ReadingPracticeScreen() {
             items.push({
               character: char,
               meanings: kanji.meanings || [],
-              meaningsVi: kanji.meaningsVi || [],
+              meaningsLocal: kanji.meaningsLocal || [],
               onReadings: kanji.onReadings || [],
               kunReadings: kanji.kunReadings || [],
               words,
@@ -251,8 +250,8 @@ export default function ReadingPracticeScreen() {
   }
 
   const displayMeanings =
-    i18n.language === "vi" && currentItem.meaningsVi.length > 0
-      ? currentItem.meaningsVi
+    currentItem.meaningsLocal.length > 0
+      ? currentItem.meaningsLocal
       : currentItem.meanings;
 
   return (
@@ -379,8 +378,8 @@ export default function ReadingPracticeScreen() {
                     </View>
                     {showAnswer && (
                       <ThemedText style={styles.wordMeaningBelow}>
-                        {i18n.language === "vi" && word.meaningVi
-                          ? word.meaningVi
+                        {word.meaningLocal
+                          ? word.meaningLocal
                           : word.meaning}
                       </ThemedText>
                     )}
@@ -497,8 +496,8 @@ export default function ReadingPracticeScreen() {
                 </View>
                 {showAnswer && (
                   <ThemedText style={styles.sheetWordMeaning}>
-                    {i18n.language === "vi" && word.meaningVi
-                      ? word.meaningVi
+                    {word.meaningLocal
+                      ? word.meaningLocal
                       : word.meaning}
                   </ThemedText>
                 )}

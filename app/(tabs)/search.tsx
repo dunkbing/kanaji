@@ -471,8 +471,8 @@ export default function SearchScreen() {
                     {result.kanji}
                   </Text>
                   <ThemedText style={styles.resultMeaning} numberOfLines={1}>
-                    {i18n.language === "vi" && result.meaningsVi.length > 0
-                      ? result.meaningsVi[0]
+                    {result.meaningsLocal.length > 0
+                      ? result.meaningsLocal[0]
                       : result.meanings[0] || ""}
                   </ThemedText>
                   <ThemedText style={styles.resultReading} numberOfLines={1}>
@@ -517,8 +517,8 @@ export default function SearchScreen() {
                       )}
                     </View>
                     <ThemedText style={styles.vocabMeaning} numberOfLines={2}>
-                      {i18n.language === "vi" && vocab.meaningsVi.length > 0
-                        ? vocab.meaningsVi.slice(0, 3).join("; ")
+                      {vocab.meaningsLocal.length > 0
+                        ? vocab.meaningsLocal.slice(0, 3).join("; ")
                         : vocab.meanings.slice(0, 3).join("; ")}
                     </ThemedText>
                   </View>

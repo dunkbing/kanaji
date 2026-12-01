@@ -9,7 +9,6 @@ import { SpeakButton } from "@/components/ui/speak-button";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import type { VocabWord, VocabSentence } from "@/db";
-import i18n from "@/i18n";
 
 interface VocabDiscoveryCardProps {
   vocab: VocabWord;
@@ -33,8 +32,8 @@ export function VocabDiscoveryCard({
   const reading = vocab.kanaExpression;
 
   const meanings =
-    i18n.language === "vi" && vocab.meaningsVi.length > 0
-      ? vocab.meaningsVi
+    vocab.meaningsLocal.length > 0
+      ? vocab.meaningsLocal
       : vocab.meanings;
 
   const posDisplay = vocab.partsOfSpeech.slice(0, 2);

@@ -20,7 +20,6 @@ import {
 import { useResponsive } from "@/hooks/use-responsive";
 import { Button, SrsRatingButtons } from "@/components/ui";
 import { Colors, HairlineColor } from "@/constants/theme";
-import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
 import { now } from "@/lib/time";
@@ -481,8 +480,8 @@ export default function VocabWritingPracticeScreen() {
   const getMeaning = () => {
     if (!currentItem) return "";
     const meanings =
-      i18n.language === "vi" && currentItem.vocab.meaningsVi.length > 0
-        ? currentItem.vocab.meaningsVi
+      currentItem.vocab.meaningsLocal.length > 0
+        ? currentItem.vocab.meaningsLocal
         : currentItem.vocab.meanings;
     return meanings.slice(0, 3).join(", ");
   };

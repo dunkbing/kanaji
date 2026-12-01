@@ -54,8 +54,8 @@ export const explainKanji = (
     // Vietnamese meanings repeat across senses (森: "rừng, rừng")
     const meanings = [
       ...new Set(
-        language === "vi" && kanji.meaningsVi?.length
-          ? kanji.meaningsVi
+        language === "vi" && kanji.meaningsLocal?.length
+          ? kanji.meaningsLocal
           : kanji.meanings,
       ),
     ];

@@ -41,7 +41,6 @@ import {
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
-import i18n from "@/i18n";
 
 // Practice type constant for vocabulary reading
 const PRACTICE_TYPE_VOCAB_READING = 1;
@@ -389,8 +388,8 @@ export default function VocabReadingPracticeScreen() {
   const getMeaning = () => {
     if (!currentItem) return "";
     const meanings =
-      i18n.language === "vi" && currentItem.vocab.meaningsVi.length > 0
-        ? currentItem.vocab.meaningsVi
+      currentItem.vocab.meaningsLocal.length > 0
+        ? currentItem.vocab.meaningsLocal
         : currentItem.vocab.meanings;
     return meanings.slice(0, 3).join(", ");
   };

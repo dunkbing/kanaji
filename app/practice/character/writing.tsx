@@ -55,7 +55,7 @@ interface PracticeItem {
   character: string;
   strokes: string[];
   meanings: string[];
-  meaningsVi: string[];
+  meaningsLocal: string[];
   readings: { on: string[]; kun: string[] };
   hanviet?: string;
   words: ExpressionWord[];
@@ -207,7 +207,7 @@ export default function WritingPracticeScreen() {
               character: char,
               strokes,
               meanings: kanji?.meanings || [char],
-              meaningsVi: kanji?.meaningsVi || [],
+              meaningsLocal: kanji?.meaningsLocal || [],
               readings: {
                 on: kanji?.onReadings || [],
                 kun: kanji?.kunReadings || [],
@@ -586,8 +586,8 @@ export default function WritingPracticeScreen() {
         <ThemedText type="title" style={styles.meaning}>
           {hideMeaning
             ? "?"
-            : (i18n.language === "vi" && currentItem.meaningsVi.length > 0
-                ? currentItem.meaningsVi
+            : (currentItem.meaningsLocal.length > 0
+                ? currentItem.meaningsLocal
                 : currentItem.meanings
               )
                 .slice(0, 3)
@@ -625,8 +625,8 @@ export default function WritingPracticeScreen() {
             >
               {hideMeaning
                 ? ""
-                : (i18n.language === "vi" && contextWord.meaningVi
-                    ? contextWord.meaningVi
+                : (contextWord.meaningLocal
+                    ? contextWord.meaningLocal
                     : contextWord.meaning
                   ).split(";")[0]}
             </ThemedText>
@@ -856,8 +856,8 @@ export default function WritingPracticeScreen() {
                     }
                   />
                   <ThemedText style={styles.wordMeaning}>
-                    {i18n.language === "vi" && word.meaningVi
-                      ? word.meaningVi
+                    {word.meaningLocal
+                      ? word.meaningLocal
                       : word.meaning}
                   </ThemedText>
                 </View>

@@ -7,7 +7,6 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import type { VocabWord } from "@/db";
-import i18n from "@/i18n";
 
 interface VocabActionBarProps {
   vocab: VocabWord;
@@ -26,8 +25,8 @@ export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
     const expression = vocab.expression || vocab.kanaExpression;
     const reading = vocab.kanaExpression;
     const meanings =
-      i18n.language === "vi" && vocab.meaningsVi.length > 0
-        ? vocab.meaningsVi
+      vocab.meaningsLocal.length > 0
+        ? vocab.meaningsLocal
         : vocab.meanings;
 
     const shareText = [

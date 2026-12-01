@@ -2,6 +2,7 @@
 //
 //   bun aso/push-play.ts            # fills a new edit and validates it (nothing goes live)
 //   bun aso/push-play.ts --commit   # ...then commits it (live after Google's review)
+//   --with-pending                  # also push metadata.pendingLocales (languages not shipped yet)
 //
 // Play edits expire after inactivity, so each run creates a fresh edit.
 
@@ -12,9 +13,18 @@ import metadata from "./metadata.json";
 const PKG = "kanaji.db99.dev";
 const ROOT = import.meta.dir;
 const commit = process.argv.includes("--commit");
+const withPending = process.argv.includes("--with-pending");
+const pending: string[] = metadata.pendingLocales.locales;
 
 // Play locale -> screenshot/feature-graphic folder language
-const LANG: Record<string, string> = { "en-US": "en", vi: "vi", "ja-JP": "ja" };
+const LANG: Record<string, string> = {
+  "en-US": "en",
+  vi: "vi",
+  "ja-JP": "ja",
+  "es-ES": "es",
+  "es-419": "es",
+  "pt-BR": "pt",
+};
 
 const gplay = (args: string[]): string => {
   const r = Bun.spawnSync(["gplay", ...args, "--package", PKG], { stderr: "pipe" });
@@ -34,6 +44,10 @@ const edit = (JSON.parse(gplay(["edits", "create"])) as { id: string }).id;
 console.log(`edit ${edit}`);
 
 for (const [locale, f] of Object.entries(metadata.play)) {
+  if (pending.includes(locale) && !withPending) {
+    console.log(`${locale}: skipped (pending)`);
+    continue;
+  }
   const lang = LANG[locale];
   gplay([
     "listings", "update", "--edit", edit, "--locale", locale,

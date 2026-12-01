@@ -191,6 +191,13 @@ export default function VocabDetailScreen() {
             <ThemedText type="subtitle" style={styles.cardTitle}>
               {t("kanji.meanings")}
             </ThemedText>
+            {/* es/pt meanings are per word (JMdict doesn't align them with the
+                English senses), so they go first and the senses stay English */}
+            {i18n.language !== "vi" && vocab.meaningsLocal.length > 0 && (
+              <ThemedText style={[styles.meaningText, styles.senseBlock]}>
+                {vocab.meaningsLocal.join("; ")}
+              </ThemedText>
+            )}
             {vocab.senses.map((sense, senseIndex) => {
               const meanings = getMeaningsForSense(sense);
               if (meanings.length === 0) return null;

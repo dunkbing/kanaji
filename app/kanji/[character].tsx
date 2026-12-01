@@ -255,10 +255,9 @@ export default function KanjiDetailScreen() {
               {t("kanji.meanings")}
             </ThemedText>
             <ThemedText style={styles.meanings}>
-              {i18n.language === "vi" &&
-              kanjiData.meaningsVi &&
-              kanjiData.meaningsVi.length > 0
-                ? kanjiData.meaningsVi.join(", ")
+              {kanjiData.meaningsLocal &&
+              kanjiData.meaningsLocal.length > 0
+                ? kanjiData.meaningsLocal.join(", ")
                 : kanjiData.meanings.join(", ")}
             </ThemedText>
           </Card>
@@ -431,8 +430,8 @@ export default function KanjiDetailScreen() {
                   </Pressable>
                 </View>
                 <ThemedText style={styles.wordMeaning}>
-                  {i18n.language === "vi" && word.meaningVi
-                    ? word.meaningVi
+                  {word.meaningLocal
+                    ? word.meaningLocal
                     : word.meaning}
                 </ThemedText>
               </View>

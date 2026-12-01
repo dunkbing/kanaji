@@ -77,8 +77,8 @@ export default function RadicalDetailScreen() {
           {item.kanji}
         </Text>
         <ThemedText style={styles.meaningText} numberOfLines={1}>
-          {i18n.language === "vi" && item.meaningsVi.length > 0
-            ? item.meaningsVi[0]
+          {item.meaningsLocal.length > 0
+            ? item.meaningsLocal[0]
             : item.meanings[0] || ""}
         </ThemedText>
         <ThemedText style={styles.readingText} numberOfLines={1}>

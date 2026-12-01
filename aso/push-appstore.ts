@@ -51,8 +51,14 @@ if (!appInfo && !mac) throw new Error("No editable app info record");
 
 const { links } = metadata;
 const drawLines = metadata.mac.drawLine as Record<string, string>;
+const pending: string[] = metadata.pendingLocales.locales;
 for (const [locale, f] of Object.entries(metadata.ios)) {
   if (onlyLocales.length && !onlyLocales.includes(locale)) continue;
+  // Drafts for languages the live app doesn't have yet: only when named explicitly
+  if (pending.includes(locale) && !onlyLocales.includes(locale)) {
+    console.log(`${locale}: skipped (pending)`);
+    continue;
+  }
   let description = f.description;
   if (mac) {
     const lines = description.split("\n");

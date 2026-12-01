@@ -27,7 +27,6 @@ import {
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
-import i18n from "@/i18n";
 
 // Practice type constant for vocabulary flashcard
 const PRACTICE_TYPE_VOCAB_FLASHCARD = 2;
@@ -219,8 +218,8 @@ export default function VocabFlashcardScreen() {
 
   const getMeanings = () => {
     if (!currentItem) return [];
-    return i18n.language === "vi" && currentItem.vocab.meaningsVi.length > 0
-      ? currentItem.vocab.meaningsVi
+    return currentItem.vocab.meaningsLocal.length > 0
+      ? currentItem.vocab.meaningsLocal
       : currentItem.vocab.meanings;
   };
 

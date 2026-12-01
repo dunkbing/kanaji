@@ -6,6 +6,12 @@ import {
 } from "../database";
 import type { Kanji } from "@/types";
 import { mergeLookAlikes } from "@/lib/look-alikes";
+import {
+  getLocalExpressionMeanings,
+  getLocalKanjiMeanings,
+  hasL10nTables,
+  meaningLanguage,
+} from "./local-meanings";
 
 // Kanji Data Repository - reads from bundled app data database
 
@@ -124,7 +130,7 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
   return {
     character: kanjiData.kanji,
     meanings: meanings.map((m) => m.meaning),
-    meaningsVi: meanings.filter((m) => m.meaning_vi).map((m) => m.meaning_vi!),
+    meaningsLocal: (await getLocalKanjiMeanings(db, [character])).get(character) ?? [],
     onReadings,
     kunReadings,
     hanviet: kanjiData.hanviet ?? undefined,
@@ -386,8 +392,10 @@ export const searchCharacters = async (
   const meaningResults = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_meaning
      WHERE meaning LIKE ? OR meaning_vi LIKE ?
+     UNION
+     SELECT kanji FROM kanji_meaning_l10n WHERE lang = ? AND meaning LIKE ?
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, limit],
+    [`%${query}%`, `%${query}%`, meaningLanguage(), `%${query}%`, limit],
   );
 
   // Search in kanji readings
@@ -437,13 +445,17 @@ export interface ExpressionWord {
   reading: string;
   furigana: FuriganaSegment[];
   meaning: string;
-  meaningVi: string;
+  meaningLocal: string; // in the UI language when not English; empty = use meaning
 }
 
 // Get expressions/words containing a specific character
-// Scans ~95k expressions with LIKE '%x%', hence memoized
+// Scans ~95k expressions with LIKE '%x%', hence memoized (per UI language)
 const loadExpressionsContainingCharacter = memoize(
-  async (character: string, limit: number): Promise<ExpressionWord[]> => {
+  async (
+    character: string,
+    limit: number,
+    lang: string,
+  ): Promise<ExpressionWord[]> => {
     const db = await getAppDataDatabase();
 
     const results = await db.getAllAsync<{
@@ -466,13 +478,21 @@ const loadExpressionsContainingCharacter = memoize(
       [`%${character}%`, character, limit],
     );
 
+    const local = await getLocalExpressionMeanings(
+      db,
+      results.map((r) => r.expression_id),
+      lang,
+    );
     return results.map((r) => ({
       id: r.expression_id,
       expression: r.expression,
       reading: r.kana_expression || "",
       furigana: parseFurigana(r.furigana),
       meaning: r.meanings,
-      meaningVi: r.meanings_vi,
+      meaningLocal:
+        lang === "vi"
+          ? r.meanings_vi
+          : (local.get(r.expression_id) ?? []).slice(0, 3).join("; "),
     }));
   },
 );
@@ -481,13 +501,13 @@ export const getExpressionsContainingCharacter = (
   character: string,
   limit = 20,
 ): Promise<ExpressionWord[]> =>
-  loadExpressionsContainingCharacter(character, limit);
+  loadExpressionsContainingCharacter(character, limit, meaningLanguage());
 
 // Search result type for search screen
 export interface KanjiSearchResult {
   kanji: string;
   meanings: string[];
-  meaningsVi: string[];
+  meaningsLocal: string[]; // in the UI language when not English; empty = use meanings
   readings: string[];
   strokeCount: number;
   jlptLevel?: number;
@@ -516,7 +536,7 @@ export const searchKanji = async (options: {
   jlptLevel?: number;
   strokeCount?: number | null; // null for 11+
   limit?: number;
-  language?: "en" | "vi" | "ja"; // search meaning by language
+  language?: string; // UI language: picks which meanings the query matches
 }): Promise<KanjiSearchResult[]> => {
   const db = await getAppDataDatabase();
   const {
@@ -579,16 +599,21 @@ export const searchKanji = async (options: {
       searchVi && "meaning_vi LIKE ?",
     ].filter(Boolean);
 
+    // es/pt also match their own meanings (English still matches too)
+    const l10n = hasL10nTables(language);
+
     conditions.push(`(
       kd.kanji = ? OR
       kd.hanviet LIKE ? OR
       kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningFilter.join(" OR ")}) OR
+      ${l10n ? "kd.kanji IN (SELECT kanji FROM kanji_meaning_l10n WHERE lang = ? AND meaning LIKE ?) OR" : ""}
       kd.kanji IN (SELECT kanji FROM kanji_reading WHERE ${BARE_READING} LIKE ? OR ${BARE_READING} LIKE ?)
     )`);
     params.push(
       q,
       `%${q}%`,
       ...meaningFilter.map(() => `%${q}%`),
+      ...(l10n ? [language, `%${q}%`] : []),
       ...kana.map((k) => `%${k}%`),
     );
 
@@ -682,14 +707,13 @@ export const searchKanji = async (options: {
     jlptByKanji.set(j.kanji, parseInt(j.class.replace("n", ""), 10));
   }
 
+  const local = await getLocalKanjiMeanings(db, kanjiChars);
   return kanjiList.map(({ kanji }) => {
     const meanings = meaningsByKanji.get(kanji) || [];
     return {
       kanji,
       meanings: meanings.map((m) => m.meaning),
-      meaningsVi: meanings
-        .filter((m) => m.meaning_vi)
-        .map((m) => m.meaning_vi!),
+      meaningsLocal: (local.get(kanji) ?? []).slice(0, 3),
       readings: readingsByKanji.get(kanji) || [],
       strokeCount: strokesByKanji.get(kanji) || 0,
       jlptLevel: jlptByKanji.get(kanji),
@@ -784,14 +808,13 @@ export const getRandomKanji = async (
     jlptByKanji.set(j.kanji, parseInt(j.class.replace("n", ""), 10));
   }
 
+  const local = await getLocalKanjiMeanings(db, kanjiChars);
   return kanjiList.map(({ kanji }) => {
     const meanings = meaningsByKanji.get(kanji) || [];
     return {
       kanji,
       meanings: meanings.map((m) => m.meaning),
-      meaningsVi: meanings
-        .filter((m) => m.meaning_vi)
-        .map((m) => m.meaning_vi!),
+      meaningsLocal: (local.get(kanji) ?? []).slice(0, 3),
       readings: readingsByKanji.get(kanji) || [],
       strokeCount: strokesByKanji.get(kanji) || 0,
       jlptLevel: jlptByKanji.get(kanji),
@@ -1062,14 +1085,13 @@ export const getKanjiByRadical = async (
     }
   }
 
+  const local = await getLocalKanjiMeanings(db, chars);
   return chars.map((kanji) => {
     const meanings = meaningsByKanji.get(kanji) ?? [];
     return {
       kanji,
       meanings: meanings.map((m) => m.meaning),
-      meaningsVi: meanings
-        .filter((m) => m.meaning_vi)
-        .map((m) => m.meaning_vi!),
+      meaningsLocal: (local.get(kanji) ?? []).slice(0, 3),
       readings: readingsByKanji.get(kanji) ?? [],
       strokeCount: strokesByKanji.get(kanji) || 0,
       jlptLevel: jlptByKanji.get(kanji),
