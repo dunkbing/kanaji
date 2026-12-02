@@ -45,11 +45,7 @@ has_banner() {
 }
 
 udid_for() {
-  xcrun simctl list devices -j | python3 -c "
-import json,sys
-for r in json.load(sys.stdin)['devices'].values():
-  for d in r:
-    if d['name']=='$1' and d['isAvailable']: print(d['udid']); break" | head -1
+  xcrun simctl list devices -j | jq -r --arg n "$1" '.devices[][] | select(.name == $n and .isAvailable) | .udid' | head -1
 }
 
 capture() { # device-key simulator-name

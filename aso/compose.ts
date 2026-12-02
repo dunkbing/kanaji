@@ -42,6 +42,22 @@ const COPY: Record<string, Shot[]> = {
     ["kanji", "漢字の情報をひと目で", "音訓・意味・部首・書き順アニメーション"],
     ["radical", "225の部首から探す", "画数で一覧、6,000字以上を収録"],
   ],
+  es: [
+    ["writing", "Escribe kanji trazo a trazo", "Cada trazo se revisa: orden, dirección y forma"],
+    ["kana", "Aprende kana desde cero", "Hiragana y katakana con corrección al instante"],
+    ["deck", "Mazos del JLPT N5 al N1", "2.211 kanji por nivel, más los kanji escolares"],
+    ["home", "Repasa en el momento justo", "Repetición espaciada FSRS, rachas y metas diarias"],
+    ["kanji", "Todo sobre cada kanji", "Lecturas, significados en español, radicales y trazos"],
+    ["radical", "Explora 225 radicales", "Por número de trazos, más de 6.000 caracteres"],
+  ],
+  pt: [
+    ["writing", "Escreva kanji traço a traço", "Cada traço é corrigido: ordem, direção e forma"],
+    ["kana", "Aprenda kana do zero", "Hiragana e katakana com correção na hora"],
+    ["deck", "Baralhos do JLPT N5 ao N1", "2.211 kanji por nível, mais os kanji escolares"],
+    ["home", "Revise na hora certa", "Repetição espaçada FSRS, sequências e metas diárias"],
+    ["kanji", "Tudo sobre cada kanji", "Leituras, significados em português, radicais e traços"],
+    ["radical", "Explore 225 radicais", "Por número de traços, mais de 6.000 caracteres"],
+  ],
 };
 
 interface Target {
@@ -104,6 +120,8 @@ const FEATURE: Record<string, string> = {
   en: "Write kanji & kana, stroke by stroke",
   vi: "Luyện viết kanji & kana từng nét",
   ja: "漢字とかなを、<br>一画ずつ書いて覚える",
+  es: "Escribe kanji y kana, trazo a trazo",
+  pt: "Escreva kanji e kana, traço a traço",
 };
 
 const featureHtml = (lang: string, icon: string, tagline: string) => `<!doctype html>
