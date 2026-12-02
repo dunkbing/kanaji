@@ -106,7 +106,7 @@ export default function SearchScreen() {
                     ? undefined
                     : strokes,
               limit: 50,
-              language: lang as "en" | "vi" | "ja",
+              language: lang,
             });
             setKanjiResults(results);
           };

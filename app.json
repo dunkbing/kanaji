@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kanaji",
     "slug": "kanaji",
-    "version": "1.3.3",
+    "version": "1.4.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
@@ -36,7 +36,9 @@
         "CFBundleLocalizations": [
           "en",
           "ja",
-          "vi"
+          "vi",
+          "es",
+          "pt"
         ],
         "ITSAppUsesNonExemptEncryption": false
       }

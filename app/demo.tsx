@@ -18,7 +18,7 @@ import { changeLanguage, type SupportedLanguage } from "@/i18n";
 import { DEMO_MODE, demoState } from "@/lib/demo";
 import { useAppStore, type ThemeMode } from "@/store";
 
-const LANGS: SupportedLanguage[] = ["en", "ja", "vi"];
+const LANGS: SupportedLanguage[] = ["en", "ja", "vi", "es", "pt"];
 const THEMES: ThemeMode[] = ["light", "dark"];
 const DEMO_VOCAB_ID = 1512670; // 勉強
 

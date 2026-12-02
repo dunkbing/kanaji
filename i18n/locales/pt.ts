@@ -1,4 +1,4 @@
-// Portuguese (Brazil). Draft: needs a native review before release.
+// Portuguese (Brazil). Machine-drafted, not yet reviewed by a native speaker.
 export default {
   common: {
     loading: "Carregando...",

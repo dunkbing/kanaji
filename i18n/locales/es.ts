@@ -1,4 +1,4 @@
-// Spanish (neutral, for Spain and Latin America). Draft: needs a native review before release.
+// Spanish (neutral, for Spain and Latin America). Machine-drafted, not yet reviewed by a native speaker.
 export default {
   common: {
     loading: "Cargando...",
