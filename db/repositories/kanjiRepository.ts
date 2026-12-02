@@ -827,7 +827,7 @@ export interface Radical {
   radical: string;
   strokeCount: number;
   meaning?: string;
-  meaningVi?: string;
+  meaningLocal?: string; // in the UI language when not English
   nameJa?: string;
 }
 
@@ -839,10 +839,11 @@ export const getAllRadicals = async (): Promise<Map<number, Radical[]>> => {
     radical: string;
     strokesCount: number;
     meaning: string | null;
-    meaning_vi: string | null;
+    meaning_local: string | null;
     name_ja: string | null;
   }>(
-    `SELECT radical, strokesCount, meaning, meaning_vi, name_ja FROM radical ORDER BY strokesCount ASC, radical ASC`,
+    `SELECT r.radical, r.strokesCount, r.meaning, COALESCE(CASE WHEN ? = 'vi' THEN r.meaning_vi END, (SELECT rl.meaning FROM radical_l10n rl WHERE rl.radical = r.radical AND rl.lang = ?)) AS meaning_local, r.name_ja FROM radical r ORDER BY r.strokesCount ASC, r.radical ASC`,
+    [meaningLanguage(), meaningLanguage()],
   );
 
   const grouped = new Map<number, Radical[]>();
@@ -856,7 +857,7 @@ export const getAllRadicals = async (): Promise<Map<number, Radical[]>> => {
       radical: row.radical,
       strokeCount,
       meaning: row.meaning ?? undefined,
-      meaningVi: row.meaning_vi ?? undefined,
+      meaningLocal: row.meaning_local ?? undefined,
       nameJa: row.name_ja ?? undefined,
     });
   }
@@ -872,11 +873,11 @@ export const getRadical = async (radical: string): Promise<Radical | null> => {
     radical: string;
     strokesCount: number;
     meaning: string | null;
-    meaning_vi: string | null;
+    meaning_local: string | null;
     name_ja: string | null;
   }>(
-    `SELECT radical, strokesCount, meaning, meaning_vi, name_ja FROM radical WHERE radical = ?`,
-    [radical],
+    `SELECT r.radical, r.strokesCount, r.meaning, COALESCE(CASE WHEN ? = 'vi' THEN r.meaning_vi END, (SELECT rl.meaning FROM radical_l10n rl WHERE rl.radical = r.radical AND rl.lang = ?)) AS meaning_local, r.name_ja FROM radical r WHERE r.radical = ?`,
+    [meaningLanguage(), meaningLanguage(), radical],
   );
 
   if (!result) return null;
@@ -885,7 +886,7 @@ export const getRadical = async (radical: string): Promise<Radical | null> => {
     radical: result.radical,
     strokeCount: result.strokesCount,
     meaning: result.meaning ?? undefined,
-    meaningVi: result.meaning_vi ?? undefined,
+    meaningLocal: result.meaning_local ?? undefined,
     nameJa: result.name_ja ?? undefined,
   };
 };

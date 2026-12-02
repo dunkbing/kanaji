@@ -330,6 +330,8 @@ export default {
     firstTime: "Lần đầu",
   },
   bugReport: {
+    translationTitle: "Báo lỗi bản dịch",
+    reportTranslation: "Báo lỗi bản dịch",
     title: "Báo lỗi",
     submit: "Gửi",
     issueTitle: "Tiêu đề",

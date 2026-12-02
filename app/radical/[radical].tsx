@@ -13,7 +13,6 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
-import i18n from "@/i18n";
 import {
   getKanjiByRadical,
   getRadical,
@@ -24,7 +23,7 @@ import {
 const NUM_COLUMNS = 3;
 
 export default function RadicalDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { radical } = useLocalSearchParams<{ radical: string }>();
   const decodedRadical = radical ? decodeURIComponent(radical) : "";
@@ -54,14 +53,10 @@ export default function RadicalDetailScreen() {
       setLoading(false);
     };
     loadData();
-  }, [decodedRadical]);
+  // language: reload meanings and translations after a language switch
+  }, [decodedRadical, i18n.language]);
 
-  // Get the display meaning based on current language
-  const radicalMeaning = radicalData
-    ? i18n.language === "vi" && radicalData.meaningVi
-      ? radicalData.meaningVi
-      : radicalData.meaning
-    : undefined;
+  const radicalMeaning = radicalData?.meaningLocal ?? radicalData?.meaning;
 
   const handleKanjiPress = (kanji: string) => {
     router.push(`/kanji/${encodeURIComponent(kanji)}`);

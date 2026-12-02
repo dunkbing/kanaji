@@ -45,8 +45,11 @@ import {
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
+  searchSentences,
   type ExpressionWord,
+  type VocabSentence,
 } from "@/db";
+import { SentenceCard } from "@/components/sentence-card";
 
 // Practice type constant
 const PRACTICE_TYPE_WRITING = 0;
@@ -88,6 +91,10 @@ export default function WritingPracticeScreen() {
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
   const [wordsSheetOpen, setWordsSheetOpen] = useState(false);
+  const [sheetSentences, setSheetSentences] = useState<{
+    character: string;
+    rows: VocabSentence[];
+  } | null>(null);
   const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
   const deckPickerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -278,6 +285,21 @@ export default function WritingPracticeScreen() {
     };
     loadCard();
   }, [currentIndex, currentItem]);
+
+  // Example sentences for the words sheet, fetched when it opens (kanji only:
+  // kana appear in nearly every sentence)
+  const sheetCharacter = currentItem?.character;
+  useEffect(() => {
+    if (!wordsSheetOpen || !sheetCharacter) return;
+    if (!/\p{Script=Han}/u.test(sheetCharacter)) return;
+    let cancelled = false;
+    searchSentences(sheetCharacter, 3)
+      .then((rows) => !cancelled && setSheetSentences({ character: sheetCharacter, rows }))
+      .catch((error) => console.error("Failed to load sentences:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [wordsSheetOpen, sheetCharacter]);
 
   // Initialize session item statuses once practice data has loaded. Computed
   // during render (the "derive state from props" pattern) so it runs a single
@@ -874,6 +896,19 @@ export default function WritingPracticeScreen() {
               </View>
             </View>
           ))}
+          {/* Sentences would give the kanji away, so only once it's written */}
+          {isCharacterComplete &&
+            sheetSentences?.character === currentItem.character &&
+            sheetSentences.rows.length > 0 && (
+            <>
+              <ThemedText type="subtitle" style={styles.sheetSectionTitle}>
+                {t("vocab.examples")}
+              </ThemedText>
+              {sheetSentences.rows.map((sentence) => (
+                <SentenceCard key={sentence.japanese} sentence={sentence} />
+              ))}
+            </>
+          )}
         </ScrollView>
       </ThemedBottomSheet>
 
@@ -1063,6 +1098,10 @@ const styles = StyleSheet.create({
   },
   sheetScrollContent: {
     paddingBottom: 48,
+  },
+  sheetSectionTitle: {
+    marginTop: 20,
+    marginBottom: 4,
   },
   wordItem: {
     paddingVertical: 12,

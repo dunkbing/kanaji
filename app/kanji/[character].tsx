@@ -9,14 +9,15 @@ import {
 import { Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
+import { SentenceCard } from "@/components/sentence-card";
 import { AdBanner } from "@/components/ad-banner";
+import { ReportTranslationLink } from "@/components/report-translation-link";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   Card,
@@ -38,8 +39,10 @@ import {
   getExpressionsContainingCharacter,
   getKanjiDecomposition,
   getVocabByExpression,
+  searchSentences,
   stripReadingMarks,
   type ExpressionWord,
+  type VocabSentence,
   type DecompositionNode,
 } from "@/db";
 import type { Kanji } from "@/types";
@@ -51,7 +54,7 @@ interface KanjiDetailData extends Kanji {
 }
 
 export default function KanjiDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { character } = useLocalSearchParams<{ character: string }>();
 
@@ -65,6 +68,7 @@ export default function KanjiDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [kanjiData, setKanjiData] = useState<KanjiDetailData | null>(null);
   const [expressions, setExpressions] = useState<ExpressionWord[]>([]);
+  const [sentences, setSentences] = useState<VocabSentence[]>([]);
   const [decomposition, setDecomposition] = useState<DecompositionNode | null>(
     null,
   );
@@ -83,14 +87,19 @@ export default function KanjiDetailScreen() {
 
       setLoading(true);
       const work = async () => {
-        const [kanji, strokes, words, decomp] = await Promise.all([
+        const [kanji, strokes, words, decomp, examples] = await Promise.all([
           getKanji(decodedCharacter),
           getCharacterStrokes(decodedCharacter),
           getExpressionsContainingCharacter(decodedCharacter, 10),
           getKanjiDecomposition(decodedCharacter),
+          // kana appear in nearly every sentence, so only kanji get examples
+          /\p{Script=Han}/u.test(decodedCharacter)
+            ? searchSentences(decodedCharacter, 3)
+            : Promise.resolve([]),
         ]);
 
         setExpressions(words);
+        setSentences(examples);
         // Only show decomposition if it has children (actual breakdown)
         setDecomposition(decomp.children.length > 0 ? decomp : null);
 
@@ -122,7 +131,8 @@ export default function KanjiDetailScreen() {
     };
 
     loadKanjiData();
-  }, [decodedCharacter]);
+  // language: reload meanings and translations after a language switch
+  }, [decodedCharacter, i18n.language]);
 
   // Open deck picker for character
   const handleAddToDeck = () => {
@@ -439,7 +449,20 @@ export default function KanjiDetailScreen() {
           </Card>
         )}
 
+        {/* Example sentences containing this kanji */}
+        {sentences.length > 0 && (
+          <Card variant="outlined" style={styles.card}>
+            <ThemedText type="subtitle" style={styles.cardTitle}>
+              {t("vocab.examples")}
+            </ThemedText>
+            {sentences.map((sentence) => (
+              <SentenceCard key={sentence.japanese} sentence={sentence} />
+            ))}
+          </Card>
+        )}
+
         {/* Banner Ad */}
+        <ReportTranslationLink subject={kanjiData.character} />
         <AdBanner style={styles.adBanner} />
       </ScrollView>
 

@@ -79,3 +79,33 @@ test("vocab meanings and sentences fall back to English", async () => {
   const [en] = await vocab.searchSentences(ja.sentence, 1);
   expect(en.translation).toBe(ja.translation);
 });
+
+test("radical meanings follow the UI language", async () => {
+  i18n.language = "en";
+  expect((await repo.getRadical("人"))?.meaningLocal).toBeUndefined();
+  i18n.language = "es";
+  expect((await repo.getRadical("人"))?.meaningLocal).toBe("persona");
+  i18n.language = "vi";
+  expect((await repo.getRadical("人"))?.meaningLocal).toBeTruthy();
+});
+
+test("word search matches English and the UI language only", async () => {
+  i18n.language = "en";
+  expect(await vocab.searchVocab("estudiante", 5)).toEqual([]);
+  i18n.language = "es";
+  expect((await vocab.searchVocab("estudiante", 5)).length).toBeGreaterThan(0);
+  i18n.language = "pt";
+  expect(await vocab.searchVocab("estudiante", 5)).toEqual([]);
+  expect((await vocab.searchVocab("student", 5)).length).toBeGreaterThan(0);
+});
+
+test("JLPT drill sentences are translated into the UI language", async () => {
+  const id = (await sqlite.query("SELECT expression_id AS id FROM expression_reading WHERE expression = '学生'").get()) as { id: number };
+  i18n.language = "en";
+  const [en] = await vocab.getJlptDrillWords([id.id]);
+  i18n.language = "pt";
+  const [pt] = await vocab.getJlptDrillWords([id.id]);
+  expect(pt.sentences.length).toBe(en.sentences.length);
+  expect(pt.sentences.length).toBeGreaterThan(0);
+  expect(pt.sentences.map((s) => s.translation)).not.toEqual(en.sentences.map((s) => s.translation));
+});

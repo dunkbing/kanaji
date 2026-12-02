@@ -330,6 +330,8 @@ export default {
     firstTime: "初めて",
   },
   bugReport: {
+    translationTitle: "翻訳の問題を報告",
+    reportTranslation: "翻訳の問題を報告",
     title: "バグを報告",
     submit: "送信",
     issueTitle: "タイトル",

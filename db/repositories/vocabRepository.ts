@@ -248,9 +248,11 @@ export const searchVocab = async (
        SELECT vs.entry_id FROM vocab_sense vs
        JOIN vocab_sense_gloss vsg ON vsg.sense_id = vs.id
        WHERE vsg.gloss_text LIKE ?
+         -- English plus the UI language, not every stored language
+         AND (vsg.language IS NULL OR vsg.language IN ('eng', ?))
      )
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, `%${query}%`, limit],
+    [`%${query}%`, `%${query}%`, `%${query}%`, localGlossLanguage(), limit],
   );
 
   return getVocabByIds(results.map((r) => r.entry_id));
@@ -664,7 +666,7 @@ export const getJlptDrillWords = async (
       translation: string;
       furigana: string;
     }>(
-      `SELECT DISTINCT vs.entry_id AS id, s.sentence, s.translation, s.furigana
+      `SELECT DISTINCT vs.entry_id AS id, s.sentence, ${SENTENCE_TRANSLATION_SQL} AS translation, s.furigana
        FROM vocab_sense vs
        JOIN vocab_sense_example e ON e.sense_id = vs.id
        JOIN sentence s ON s.tatoeba_id = e.tatoeba_id
@@ -673,7 +675,7 @@ export const getJlptDrillWords = async (
            SELECT reading FROM vocab_kanji_element WHERE entry_id = vs.entry_id
          )
          AND length(s.sentence) <= ?`,
-      [...ids, SENTENCE_MAX_LENGTH],
+      [meaningLanguage(), ...ids, SENTENCE_MAX_LENGTH],
     ),
   ]);
 

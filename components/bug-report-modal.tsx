@@ -28,17 +28,25 @@ const GITHUB_TOKEN = process.env.EXPO_PUBLIC_GITHUB_TOKEN ?? "";
 interface BugReportModalProps {
   visible: boolean;
   onClose: () => void;
+  // What a translation report is about (a kanji or word); unset = bug report
+  translation?: string;
 }
 
-export function BugReportModal({ visible, onClose }: BugReportModalProps) {
-  const { t } = useTranslation();
+export function BugReportModal({
+  visible,
+  onClose,
+  translation,
+}: BugReportModalProps) {
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const placeholderColor = useThemeColor({}, "placeholder");
   const cardBgColor = useThemeColor({}, "cardBackground");
 
-  const [title, setTitle] = useState("");
+  const translationTitle =
+    translation !== undefined ? `Translation (${i18n.language}): ${translation}` : "";
+  const [title, setTitle] = useState(translationTitle);
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,7 +62,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const deviceInfo = `\n\n---\nDevice Info:\n- Device: ${Device.modelName ?? "unknown"}\n- OS: ${Device.osName} ${Device.osVersion}\n- Real Device: ${Device.isDevice ? "Yes" : "No"}\n- Type: ${deviceType}\n- App Version: ${appVersion}`;
 
   const handleClose = () => {
-    setTitle("");
+    setTitle(translationTitle);
     setDescription("");
     onClose();
   };
@@ -89,7 +97,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
           body: JSON.stringify({
             title,
             body: description + deviceInfo,
-            labels: ["bug", "user-reported"],
+            labels: [translation !== undefined ? "translation" : "bug", "user-reported"],
           }),
         },
       );
@@ -136,7 +144,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               {t("common.cancel")}
             </ThemedText>
           </Pressable>
-          <ThemedText type="subtitle">{t("bugReport.title")}</ThemedText>
+          <ThemedText type="subtitle">{translation !== undefined ? t("bugReport.translationTitle") : t("bugReport.title")}</ThemedText>
           <View style={styles.headerSpacer} />
         </View>
 

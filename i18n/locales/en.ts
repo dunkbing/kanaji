@@ -332,6 +332,8 @@ export default {
     firstTime: "First time",
   },
   bugReport: {
+    translationTitle: "Report a Translation Problem",
+    reportTranslation: "Report a translation problem",
     title: "Report a Bug",
     submit: "Submit",
     issueTitle: "Title",

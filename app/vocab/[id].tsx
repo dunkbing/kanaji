@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
+import { ReportTranslationLink } from "@/components/report-translation-link";
 import { PosChips } from "@/components/pos-chips";
 import { SentenceCard } from "@/components/sentence-card";
 import { FuriganaText } from "@/components/furigana-text";
@@ -32,7 +33,7 @@ import {
 } from "@/db";
 
 export default function VocabDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -70,7 +71,8 @@ export default function VocabDetailScreen() {
     };
 
     loadVocabData();
-  }, [id]);
+  // language: reload meanings and translations after a language switch
+  }, [id, i18n.language]);
 
   // Open deck picker
   const handleAddToDeck = () => {
@@ -257,6 +259,7 @@ export default function VocabDetailScreen() {
         )}
 
         {/* Banner Ad */}
+        <ReportTranslationLink subject={displayExpression} />
         <AdBanner style={styles.adBanner} />
       </ScrollView>
 

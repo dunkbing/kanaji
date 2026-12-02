@@ -333,6 +333,8 @@ export default {
     firstTime: "Primera vez",
   },
   bugReport: {
+    translationTitle: "Informar de un error de traducción",
+    reportTranslation: "Informar de un error de traducción",
     title: "Informar de un error",
     submit: "Enviar",
     issueTitle: "Título",

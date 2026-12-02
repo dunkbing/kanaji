@@ -8,7 +8,7 @@
 // Results are cached as JSONL in <cache-dir> (re-runs only send what's missing).
 // --limit N: only the N most common items of each kind (a pilot).
 // --write: store the cached results in assets/kanaji_data.db:
-//   kanji_meaning_l10n (replaces the language's rows),
+//   kanji_meaning_l10n and radical_l10n (replace the language's rows),
 //   vocab_sense_gloss with the language's gloss code (like vie),
 //   sentence_l10n for sentences without a human Tatoeba translation.
 import { Database } from "bun:sqlite";
@@ -74,6 +74,11 @@ const entries: Entry[] = (() => {
     .map(([id, s]) => ({ id, word: word.get(id) ?? kana.get(id) ?? "", kana: kana.get(id) ?? "", senses: s }))
     .sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
 })();
+
+const radicals: Kanji[] = db
+  .query<{ k: string; m: string }, []>("SELECT radical k, meaning m FROM radical WHERE meaning IS NOT NULL ORDER BY strokesCount, radical")
+  .all()
+  .map((r) => ({ k: r.k, en: [r.m] }));
 
 const sentences: Sentence[] = db
   .query<{ id: number; ja: string; en: string }, [string]>(
@@ -171,10 +176,10 @@ const arr = (items: unknown) => ({ type: "ARRAY", items });
 const str = { type: "STRING" };
 const obj = (properties: Record<string, unknown>) => ({ type: "OBJECT", properties, required: Object.keys(properties) });
 
-if (!WRITE) {
-  await run<Kanji, KanjiOut>("kanji", kanji, (k) => k.k, 80, async (batch) => {
+// Kanji and radicals: [{k, en: [meanings]}] -> same number of meanings back
+const translateMeanings = (what: string) => async (batch: Kanji[]): Promise<KanjiOut[]> => {
     const res = (await gemini(
-      `${RULES}\nEach item is a kanji with its English meanings; translate the meanings.\n${JSON.stringify(batch)}`,
+      `${RULES}\nEach item is ${what}; translate the meanings.\n${JSON.stringify(batch)}`,
       arr(obj({ k: str, t: arr(str) })),
     )) as { k: string; t: string[] }[];
     const by = new Map(res.map((r) => [r.k, r.t]));
@@ -183,7 +188,12 @@ if (!WRITE) {
       const t = by.get(k.k);
       return t && t.length === k.en.length ? [{ key: k.k, t }] : [];
     });
-  });
+};
+
+if (!WRITE) {
+  await run<Kanji, KanjiOut>("kanji", kanji, (k) => k.k, 80, translateMeanings("a kanji with its English meanings"));
+  await run<Kanji, KanjiOut>("radicals", radicals, (k) => k.k, 80,
+    translateMeanings("a kanji radical (component) with its English name, comma-separated alternatives kept as one string"));
 
   await run<Entry, EntryOut>("senses", entries, (e) => e.id, 40, async (batch) => {
     const input = batch.map((e) => ({ id: e.id, word: e.word, kana: e.kana, senses: e.senses.map((s) => s.en) }));
@@ -211,7 +221,12 @@ if (!WRITE) {
   const k = loadCache<KanjiOut>("kanji");
   const e = loadCache<EntryOut>("senses");
   const s = loadCache<SentenceOut>("sentences");
+  const r = loadCache<KanjiOut>("radicals");
+  db.run("CREATE TABLE IF NOT EXISTS radical_l10n(radical TEXT NOT NULL, lang TEXT NOT NULL, meaning TEXT NOT NULL, PRIMARY KEY (radical, lang))");
   db.transaction(() => {
+    db.run("DELETE FROM radical_l10n WHERE lang = ?", [lang]);
+    const insR = db.prepare("INSERT OR IGNORE INTO radical_l10n VALUES (?, ?, ?)");
+    for (const x of r.values()) if (x.t[0]?.trim()) insR.run(x.key, lang, x.t[0].trim());
     db.run("DELETE FROM kanji_meaning_l10n WHERE lang = ?", [lang]);
     const insK = db.prepare("INSERT OR IGNORE INTO kanji_meaning_l10n VALUES (?, ?, ?, ?)");
     for (const r of k.values()) [...new Set(r.t.map((x) => x.trim()).filter(Boolean))].forEach((m, i) => insK.run(r.key, lang, m, i));
@@ -223,6 +238,6 @@ if (!WRITE) {
     for (const r of s.values()) insS.run(r.key, lang, r.t);
   })();
   db.run("VACUUM");
-  console.log(`${lang}: wrote ${k.size} kanji, ${e.size} words, ${s.size} sentences`);
+  console.log(`${lang}: wrote ${k.size} kanji, ${r.size} radicals, ${e.size} words, ${s.size} sentences`);
 }
 db.close();

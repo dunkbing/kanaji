@@ -5,7 +5,7 @@ import { USER_DATA_SCHEMA } from "./schema";
 import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
-const DB_SCHEMA_VERSION = 12; // v12: es/pt per-sense glosses and full kanji/sentence coverage (Gemini)
+const DB_SCHEMA_VERSION = 13; // v13: radical_l10n, vocab entry_id indexes (JLPT drill query 17 s -> ms)
 const DB_VERSION_KEY = "app_data_db_schema_version";
 
 // Database singletons
