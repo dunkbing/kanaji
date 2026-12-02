@@ -2,12 +2,7 @@
   "$comment": "Source of truth for store listings. Validate with: bun aso/validate-metadata.ts. Push only from this file (Phase 6). Approved at checkpoint 1 (2026-09-29): locales en-US, en-GB, vi, ja; name/subtitle set A.",
   "pendingLocales": {
     "$comment": "Listings drafted but not live yet: the push scripts skip them until the app release that ships the language. Remove a locale from here when that release goes out.",
-    "locales": [
-      "es-ES",
-      "es-MX",
-      "es-419",
-      "pt-BR"
-    ]
+    "locales": []
   },
   "links": {
     "privacy": "https://db99.dev/policies/kanaji",
