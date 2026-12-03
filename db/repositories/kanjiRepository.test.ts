@@ -30,9 +30,10 @@ describe("searchKanji", () => {
   });
 
   describe("Vietnamese (issue #11)", () => {
-    test("finds kanji by Hán Việt reading, even with an English app language", async () => {
-      expect((await search("quốc"))[0]).toBe("国");
-      expect((await search("học"))[0]).toBe("学");
+    test("finds kanji by Hán Việt reading in the Vietnamese app only", async () => {
+      expect((await search("quốc", "vi"))[0]).toBe("国");
+      expect((await search("học", "vi"))[0]).toBe("学");
+      expect(await search("quốc")).not.toContain("国");
     });
 
     test("ranks the exact Hán Việt match first when many meanings match", async () => {
@@ -44,13 +45,13 @@ describe("searchKanji", () => {
 
     test("ignores case of accented letters", async () => {
       expect((await search("HỌC", "vi"))[0]).toBe("学");
-      expect((await search("Nhật"))[0]).toBe("日");
+      expect((await search("Nhật", "vi"))[0]).toBe("日");
     });
 
     test("matches decomposed accents (NFD) from some keyboards", async () => {
       const decomposed = "học".normalize("NFD");
       expect(decomposed).not.toBe("học");
-      expect((await search(decomposed))[0]).toBe("学");
+      expect((await search(decomposed, "vi"))[0]).toBe("学");
     });
 
     test("searches Vietnamese meanings", async () => {

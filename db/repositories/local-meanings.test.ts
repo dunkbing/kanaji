@@ -110,13 +110,16 @@ test("JLPT drill sentences are translated into the UI language", async () => {
   expect(pt.sentences.map((s) => s.translation)).not.toEqual(en.sentences.map((s) => s.translation));
 });
 
-test("Vietnamese meanings match only in the Vietnamese UI (and en/ja with Vietnamese letters)", async () => {
-  // "nước" is the Vietnamese meaning of 水, not its Hán Việt reading (thuỷ)
-  const find = async (language: string) => (await repo.searchKanji({ query: "nước", language })).map((r) => r.kanji);
-  expect(await find("vi")).toContain("水");
-  expect(await find("en")).toContain("水");
-  expect(await find("es")).not.toContain("水");
-  expect(await find("pt")).not.toContain("水");
+test("Vietnamese meanings and Hán Việt readings match only in the Vietnamese UI", async () => {
+  const find = async (query: string, language: string) =>
+    (await repo.searchKanji({ query, language })).map((r) => r.kanji);
+  // "nước" is the Vietnamese meaning of 水, "thuỷ" its Hán Việt reading
+  for (const query of ["nước", "thuỷ"]) {
+    expect(await find(query, "vi")).toContain("水");
+    for (const language of ["en", "ja", "es", "pt"]) expect(await find(query, language)).not.toContain("水");
+  }
+  expect((await find("water", "en"))).toContain("水");
+  expect((await find("agua", "es"))).toContain("水");
   i18n.language = "vi";
   expect(await repo.searchCharacters("nước")).toContain("水");
   i18n.language = "es";

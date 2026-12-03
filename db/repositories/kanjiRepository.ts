@@ -565,37 +565,32 @@ export const searchKanji = async (options: {
   // Ranks exact kanji / Hán Việt / reading matches first so the LIMIT doesn't cut them
   let orderBy = "";
   const kana = [toHiragana(q), toKatakana(q)];
+  // Vietnamese meanings and Hán Việt readings match only in the Vietnamese UI
+  const vi = language === "vi";
   if (q) {
-    // Vietnamese letters search Vietnamese meanings in en/ja too; not in es/pt,
-    // whose accents (á, ñ, ã, ç) fall in the same range
-    const searchVi =
-      language === "vi" || (!hasL10nTables(language) && /[À-ỹ]/.test(q));
-    const meaningFilter = [
-      language !== "vi" && "meaning LIKE ?",
-      searchVi && "meaning_vi LIKE ?",
-    ].filter(Boolean);
+    const meaningFilter = vi ? "meaning_vi LIKE ?" : "meaning LIKE ?";
 
     // es/pt also match their own meanings (English still matches too)
     const l10n = hasL10nTables(language);
 
     conditions.push(`(
       kd.kanji = ? OR
-      kd.hanviet LIKE ? OR
-      kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningFilter.join(" OR ")}) OR
+      ${vi ? "kd.hanviet LIKE ? OR" : ""}
+      kd.kanji IN (SELECT kanji FROM kanji_meaning WHERE ${meaningFilter}) OR
       ${l10n ? "kd.kanji IN (SELECT kanji FROM kanji_meaning_l10n WHERE lang = ? AND meaning LIKE ?) OR" : ""}
       kd.kanji IN (SELECT kanji FROM kanji_reading WHERE ${BARE_READING} LIKE ? OR ${BARE_READING} LIKE ?)
     )`);
     params.push(
       q,
+      ...(vi ? [`%${q}%`] : []),
       `%${q}%`,
-      ...meaningFilter.map(() => `%${q}%`),
       ...(l10n ? [language, `%${q}%`] : []),
       ...kana.map((k) => `%${k}%`),
     );
 
     orderBy = `ORDER BY
       CASE WHEN kd.kanji = ? THEN 0
-           WHEN ', ' || kd.hanviet || ',' LIKE ? THEN 1
+           ${vi ? "WHEN ', ' || kd.hanviet || ',' LIKE ? THEN 1" : ""}
            WHEN kd.kanji IN (SELECT kanji FROM kanji_reading WHERE ${BARE_READING} IN (?, ?)) THEN 1
            ELSE 2 END,
       kd.frequency IS NULL, kd.frequency`;
@@ -606,7 +601,7 @@ export const searchKanji = async (options: {
   }
 
   baseQuery += ` ${orderBy} LIMIT ?`;
-  if (q) params.push(q, `%, ${q},%`, ...kana);
+  if (q) params.push(q, ...(vi ? [`%, ${q},%`] : []), ...kana);
   params.push(limit);
 
   const kanjiList = await db.getAllAsync<{ kanji: string }>(baseQuery, params);

@@ -16,7 +16,6 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
-import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
@@ -36,7 +35,7 @@ const JLPT_LEVELS = [5, 4, 3, 2, 1];
 const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"] as const;
 
 export default function SearchScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { searchGridColumns, contentPadding, isLandscapePhone, screenHeight } =
     useResponsive();
@@ -158,6 +157,26 @@ export default function SearchScreen() {
       debouncedVocabSearch.cancel();
     };
   }, [debouncedKanjiSearch, debouncedVocabSearch]);
+
+  // After a language switch, rerun the current search so results match the new language
+  const searchLanguage = useRef(i18n.language);
+  useEffect(() => {
+    if (searchLanguage.current === i18n.language) return;
+    searchLanguage.current = i18n.language;
+    if (searchMode === "kanji") {
+      debouncedKanjiSearch(searchQuery, selectedJlpt, selectedStrokeCount, i18n.language);
+    } else {
+      debouncedVocabSearch(searchQuery);
+    }
+  }, [
+    i18n.language,
+    searchMode,
+    searchQuery,
+    selectedJlpt,
+    selectedStrokeCount,
+    debouncedKanjiSearch,
+    debouncedVocabSearch,
+  ]);
 
   const performKanjiSearch = (
     query: string,
