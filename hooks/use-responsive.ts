@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Dimensions, type ScaledSize } from "react-native";
+import { usePurchaseStore } from "@/store";
 
 const TABLET_BREAKPOINT = 768;
 const SIDEBAR_WIDTH = 280;
@@ -25,6 +26,8 @@ export interface ResponsiveConfig {
   practiceGroupItemsPerRow: number;
   radicalGridItemSize: number;
   // Canvas
+  // Height the banner ad takes below the content (0 when no ad is shown)
+  adHeight: number;
   canvasSize: number;
   // Spacing
   contentPadding: number;
@@ -34,9 +37,19 @@ export interface ResponsiveConfig {
   sidebarWidth: number;
 }
 
-function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
-  const { width, height } = dimensions;
-  const isTablet = width >= TABLET_BREAKPOINT && height >= TABLET_MIN_HEIGHT;
+// AdMob anchored adaptive banner: width * 50/320, 50-90dp, plus the ~16dp padding
+// screens give it. Shown in portrait only (components/ad-banner.tsx).
+// shortcut: estimated from the SDK formula, not measured; measure via onLayout if a
+// screen still overflows.
+const bannerHeight = (width: number) =>
+  Math.min(90, Math.max(50, Math.round((width * 50) / 320))) + 16;
+
+function calculateConfig(dimensions: ScaledSize, showsAds: boolean): ResponsiveConfig {
+  const { width } = dimensions;
+  const adHeight = showsAds && dimensions.width <= dimensions.height ? bannerHeight(width) : 0;
+  // The canvas has to fit above the banner
+  const height = dimensions.height - adHeight;
+  const isTablet = width >= TABLET_BREAKPOINT && dimensions.height >= TABLET_MIN_HEIGHT;
   const isLandscapePhone = !isTablet && width > height;
 
   const contentWidth = isTablet ? width - SIDEBAR_WIDTH : width;
@@ -48,7 +61,8 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
     isTablet,
     isLandscapePhone,
     screenWidth: width,
-    screenHeight: height,
+    screenHeight: dimensions.height,
+    adHeight,
     // Grid columns - more columns on tablet
     searchGridColumns: isTablet || isLandscapePhone ? 5 : 3,
     deckGridColumns: isTablet || isLandscapePhone ? 3 : 2,
@@ -77,17 +91,16 @@ function calculateConfig(dimensions: ScaledSize): ResponsiveConfig {
 }
 
 export function useResponsive(): ResponsiveConfig {
-  const [config, setConfig] = useState<ResponsiveConfig>(() =>
-    calculateConfig(Dimensions.get("window")),
-  );
+  const showsAds = usePurchaseStore((s) => !s.isPremium && s.adsReady);
+  const [window, setWindow] = useState<ScaledSize>(() => Dimensions.get("window"));
 
   useEffect(() => {
     const subscription = Dimensions.addEventListener("change", ({ window }: { window: ScaledSize }) => {
-      setConfig(calculateConfig(window));
+      setWindow(window);
     });
 
     return () => subscription.remove();
   }, []);
 
-  return config;
+  return useMemo(() => calculateConfig(window, showsAds), [window, showsAds]);
 }

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
+import { PracticeContent } from "@/components/practice-content";
 import {
   PracticeSummary,
   type SessionResultItem,
@@ -79,6 +80,7 @@ export default function WritingPracticeScreen() {
   const {
     canvasSize: baseCanvasSize,
     screenHeight,
+    adHeight,
     tabletTopPadding,
     tabletSpacing,
     isLandscapePhone,
@@ -246,7 +248,7 @@ export default function WritingPracticeScreen() {
   // screens (iPhone SE) skip the row rather than push the buttons off screen.
   const roomForContextRow =
     isLandscapePhone ||
-    screenHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >= 200;
+    screenHeight - adHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >= 200;
   // Kana-only prompts: the meaning stays hidden until the character is written
   const hideMeaning = kanaOnlyPrompts && !isCharacterComplete;
   const contextWord =
@@ -257,7 +259,7 @@ export default function WritingPracticeScreen() {
     contextWord && !isLandscapePhone
       ? Math.min(
           baseCanvasSize,
-          screenHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT,
+          screenHeight - adHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT,
         )
       : baseCanvasSize;
 
@@ -835,11 +837,11 @@ export default function WritingPracticeScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.content}>
+          <PracticeContent style={styles.content}>
             {characterInfo}
             {writingCanvas}
             {completionControls}
-          </View>
+          </PracticeContent>
           {statsBar}
         </>
       )}
@@ -947,7 +949,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   content: {
-    flex: 1,
     alignItems: "center",
     paddingHorizontal: 16,
   },
@@ -989,9 +990,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "500",
   },
+  // Full brightness: the Japanese should not look dimmer than the English (issue #18)
   readings: {
-    fontSize: 14,
-    opacity: 0.7,
+    fontSize: 15,
   },
   contextRow: {
     flexDirection: "row",

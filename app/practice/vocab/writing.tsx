@@ -9,6 +9,7 @@ import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { useAppStore } from "@/store";
 import { AdBanner } from "@/components/ad-banner";
+import { PracticeContent } from "@/components/practice-content";
 import {
   PracticeSummary,
   type SessionResultItem,
@@ -799,11 +800,11 @@ export default function VocabWritingPracticeScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.content}>
+          <PracticeContent style={styles.content}>
             {vocabInfo}
             {writingCanvas}
             {completionControls}
-          </View>
+          </PracticeContent>
           {statsBar}
         </>
       )}
@@ -858,7 +859,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   content: {
-    flex: 1,
     alignItems: "center",
     paddingHorizontal: 16,
   },
