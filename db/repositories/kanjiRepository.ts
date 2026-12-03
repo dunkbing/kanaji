@@ -153,32 +153,6 @@ export const getCharacterStrokes = async (
   return strokes.map((s) => s.stroke_path);
 };
 
-// Search kanji by meaning
-export const searchKanjiByMeaning = async (
-  query: string,
-  limit = 50,
-): Promise<Kanji[]> => {
-  const db = await getAppDataDatabase();
-
-  // Search in meanings
-  const results = await db.getAllAsync<{ kanji: string }>(
-    `SELECT DISTINCT km.kanji FROM kanji_meaning km
-     WHERE km.meaning LIKE ? OR km.meaning_vi LIKE ?
-     LIMIT ?`,
-    [`%${query}%`, `%${query}%`, limit],
-  );
-
-  const kanjiList: Kanji[] = [];
-  for (const r of results) {
-    const kanji = await getKanji(r.kanji);
-    if (kanji) {
-      kanjiList.push(kanji);
-    }
-  }
-
-  return kanjiList;
-};
-
 // Search kanji by reading
 export const searchKanjiByReading = async (
   reading: string,
@@ -391,11 +365,11 @@ export const searchCharacters = async (
   // Search in kanji meanings
   const meaningResults = await db.getAllAsync<{ kanji: string }>(
     `SELECT DISTINCT kanji FROM kanji_meaning
-     WHERE meaning LIKE ? OR meaning_vi LIKE ?
+     WHERE meaning LIKE ? OR (? = 'vi' AND meaning_vi LIKE ?)
      UNION
      SELECT kanji FROM kanji_meaning_l10n WHERE lang = ? AND meaning LIKE ?
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, meaningLanguage(), `%${query}%`, limit],
+    [`%${query}%`, meaningLanguage(), `%${query}%`, meaningLanguage(), `%${query}%`, limit],
   );
 
   // Search in kanji readings
@@ -592,8 +566,10 @@ export const searchKanji = async (options: {
   let orderBy = "";
   const kana = [toHiragana(q), toKatakana(q)];
   if (q) {
-    // Vietnamese letters search Vietnamese meanings whatever the app language
-    const searchVi = language === "vi" || /[À-ỹ]/.test(q);
+    // Vietnamese letters search Vietnamese meanings in en/ja too; not in es/pt,
+    // whose accents (á, ñ, ã, ç) fall in the same range
+    const searchVi =
+      language === "vi" || (!hasL10nTables(language) && /[À-ỹ]/.test(q));
     const meaningFilter = [
       language !== "vi" && "meaning LIKE ?",
       searchVi && "meaning_vi LIKE ?",
