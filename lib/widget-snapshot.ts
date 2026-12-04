@@ -1,11 +1,12 @@
 import { Platform } from "react-native";
 
 import i18n from "@/i18n";
+import { getKanji, getKanjiCharactersByJlptLevel } from "@/db/repositories/kanjiRepository";
 import { cardDueAt } from "@/db/repositories/srsRepository";
 import type { FsrsCardRow } from "@/db/schema";
 import { userStore } from "@/db/user-store";
-import { countStreak } from "@/lib/time";
-import { setTodaySnapshot } from "@/modules/widget-data-sync";
+import { countStreak, localDay } from "@/lib/time";
+import { setKanjiOfTheDay, setTodaySnapshot } from "@/modules/widget-data-sync";
 
 const HOUR = 3600000;
 // Practice types with FSRS cards: 0 writing, 1 reading, 2 vocab flashcard
@@ -91,5 +92,56 @@ export const syncTodayWidget = async (): Promise<void> => {
     setTodaySnapshot(JSON.stringify(snapshot));
   } catch (error) {
     console.error("[widget] Failed to sync today snapshot:", error);
+  }
+};
+
+// Android "Kanji of the day" widget: the app writes the coming days ahead,
+// so the widget changes at midnight without the app running.
+const KANJI_DAYS = 14;
+
+/** Read by the Android widget (modules/widget-data-sync/android, KanjiWidgetProvider). */
+export interface KanjiOfTheDay {
+  label: string;
+  days: { day: string; kanji: string; reading: string; meaning: string; level: string }[];
+}
+
+/** The same kanji for a given local day, whatever day the app wrote it on. */
+export const pickDailyKanji = (pool: string[], start: Date, count: number): { day: string; kanji: string }[] =>
+  Array.from({ length: count }, (_, i) => {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const day = localDay(date);
+    // FNV-1a, so neighbouring days land far apart in the pool
+    let hash = 2166136261;
+    for (const c of day) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+    return { day, kanji: pool[(hash >>> 0) % pool.length] };
+  });
+
+export const buildKanjiOfTheDay = async (now: Date, label: string): Promise<KanjiOfTheDay> => {
+  const levels = await Promise.all([5, 4, 3, 2, 1].map(getKanjiCharactersByJlptLevel));
+  const pool = [...new Set(levels.flat())].sort();
+  const days = await Promise.all(
+    pickDailyKanji(pool, now, KANJI_DAYS).map(async ({ day, kanji }) => {
+      const k = await getKanji(kanji);
+      const meanings = k?.meaningsLocal?.length ? k.meaningsLocal : (k?.meanings ?? []);
+      return {
+        day,
+        kanji,
+        reading: k?.kunReadings[0] ?? k?.onReadings[0] ?? "",
+        meaning: meanings.slice(0, 2).join(", "),
+        level: k?.jlptLevel ? `N${k.jlptLevel}` : "",
+      };
+    }),
+  );
+  return { label, days };
+};
+
+/** Called on launch and when the app is left (covers a language change). */
+export const syncKanjiWidget = async (): Promise<void> => {
+  if (Platform.OS !== "android") return;
+  try {
+    const data = await buildKanjiOfTheDay(new Date(), i18n.t("widget.kanjiOfTheDay"));
+    setKanjiOfTheDay(JSON.stringify(data));
+  } catch (error) {
+    console.error("[widget] Failed to sync kanji of the day:", error);
   }
 };

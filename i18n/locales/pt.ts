@@ -356,5 +356,6 @@ export default {
     dayStreak: "Dias seguidos",
     dueCount: "{due} pendentes",
     streakCount: "Sequência de {streak} dias",
+    kanjiOfTheDay: "Kanji do dia",
   },
 };

@@ -7,10 +7,12 @@ declare class WidgetDataSyncModuleType {
   setTodaySnapshot(json: string): void;
   isDatabaseSynced(): boolean;
   getAppGroupPath(): string | null;
+  // Android only
+  setKanjiOfTheDay(json: string): void;
 }
 
 const WidgetDataSyncModule =
-  Platform.OS === "ios"
+  Platform.OS === "ios" || Platform.OS === "android"
     ? requireNativeModule<WidgetDataSyncModuleType>("WidgetDataSync")
     : ({
         syncDatabase: async () => false,
@@ -18,6 +20,7 @@ const WidgetDataSyncModule =
         setTodaySnapshot: () => {},
         isDatabaseSynced: () => false,
         getAppGroupPath: () => null,
+        setKanjiOfTheDay: () => {},
       } as WidgetDataSyncModuleType);
 
 export default WidgetDataSyncModule;

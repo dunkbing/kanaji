@@ -353,5 +353,6 @@ export default {
     dayStreak: "連続日数",
     dueCount: "復習 {due}件",
     streakCount: "{streak}日連続",
+    kanjiOfTheDay: "今日の漢字",
   },
 };

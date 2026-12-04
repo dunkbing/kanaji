@@ -19,7 +19,7 @@ import { migrateSQLiteToUserStore } from "@/db/user-store";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
-import { syncTodayWidget } from "@/lib/widget-snapshot";
+import { syncKanjiWidget, syncTodayWidget } from "@/lib/widget-snapshot";
 import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
@@ -112,6 +112,7 @@ export default function RootLayout() {
           void syncWidgetDatabase();
           void syncTodayWidget();
         }
+        void syncKanjiWidget();
 
         // Ads: consent where required, then the SDK (lib/ads.ts)
         initAds().catch((error) => console.log("Ads init:", error));
@@ -135,12 +136,14 @@ export default function RootLayout() {
     }
   }, [isReady]);
 
-  // Refresh the "Today" widget (due count / streak) whenever the app is left,
-  // which covers reviews rated during practice.
+  // Refresh the widgets whenever the app is left: the "Today" widget for
+  // reviews rated during practice, Android's kanji of the day for a language change.
   useEffect(() => {
-    if (!isReady || Platform.OS !== "ios") return;
+    if (!isReady) return;
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "background") void syncTodayWidget();
+      if (state !== "background") return;
+      void syncTodayWidget();
+      void syncKanjiWidget();
     });
     return () => sub.remove();
   }, [isReady]);

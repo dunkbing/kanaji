@@ -56,3 +56,14 @@ export function getAppGroupPath(): string | null {
   }
   return WidgetDataSyncModule.getAppGroupPath();
 }
+
+/**
+ * Store the Android "Kanji of the day" data (JSON, see lib/widget-snapshot.ts)
+ * and redraw that widget.
+ */
+export function setKanjiOfTheDay(json: string): void {
+  if (Platform.OS !== "android") {
+    return;
+  }
+  WidgetDataSyncModule.setKanjiOfTheDay(json);
+}

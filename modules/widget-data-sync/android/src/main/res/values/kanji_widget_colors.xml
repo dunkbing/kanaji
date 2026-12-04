@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App theme colors (constants/theme.ts) -->
+<resources>
+  <color name="kanji_widget_background">#F9F6F0</color>
+  <color name="kanji_widget_text">#3D3D3D</color>
+  <color name="kanji_widget_muted">#78716C</color>
+  <color name="kanji_widget_accent">#D2691E</color>
+</resources>

@@ -53,3 +53,6 @@ ASO_PLAN.md
 aso/app-facts.md
 aso/audit.md
 aso/keywords.md
+
+# Gradle output of local modules
+modules/*/android/build/

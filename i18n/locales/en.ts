@@ -355,5 +355,6 @@ export default {
     dayStreak: "Day streak",
     dueCount: "{due} due",
     streakCount: "{streak}-day streak",
+    kanjiOfTheDay: "Kanji of the day",
   },
 };

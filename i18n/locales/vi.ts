@@ -352,5 +352,6 @@ export default {
     dayStreak: "Chuỗi ngày",
     dueCount: "{due} cần ôn",
     streakCount: "Chuỗi {streak} ngày",
+    kanjiOfTheDay: "Kanji mỗi ngày",
   },
 };

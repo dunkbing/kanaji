@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="kanji_widget_background">#242120</color>
+  <color name="kanji_widget_text">#F5F5DC</color>
+  <color name="kanji_widget_muted">#A8A29E</color>
+  <color name="kanji_widget_accent">#DEB887</color>
+</resources>
