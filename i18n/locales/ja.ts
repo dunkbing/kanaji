@@ -253,6 +253,8 @@ export default {
     strictness_strict: "厳しめ",
     notifications: "通知",
     notificationsDesc: "毎日の練習リマインダーを受け取る",
+    kanjiOfTheDay: "今日の漢字",
+    kanjiOfTheDayDesc: "毎朝9時に新しい漢字をお知らせ",
     reminderTime: "リマインダー時刻",
     notificationTitle: "練習の時間です！",
     notificationBody: "連続記録を途切れさせないで。数分だけ復習しましょう。",

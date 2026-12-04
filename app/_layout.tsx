@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import "react-native-reanimated";
@@ -19,7 +20,8 @@ import { migrateSQLiteToUserStore } from "@/db/user-store";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
-import { syncKanjiWidget, syncTodayWidget } from "@/lib/widget-snapshot";
+import { syncTodayWidget } from "@/lib/widget-snapshot";
+import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
@@ -112,7 +114,7 @@ export default function RootLayout() {
           void syncWidgetDatabase();
           void syncTodayWidget();
         }
-        void syncKanjiWidget();
+        void syncKanjiOfTheDay();
 
         // Ads: consent where required, then the SDK (lib/ads.ts)
         initAds().catch((error) => console.log("Ads init:", error));
@@ -143,8 +145,22 @@ export default function RootLayout() {
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "background") return;
       void syncTodayWidget();
-      void syncKanjiWidget();
+      void syncKanjiOfTheDay();
     });
+    return () => sub.remove();
+  }, [isReady]);
+
+  // A tapped kanji-of-the-day notification opens that kanji, also from a cold start
+  useEffect(() => {
+    if (!isReady) return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const kanji = response?.notification.request.content.data?.kanji;
+      if (typeof kanji !== "string") return;
+      Notifications.clearLastNotificationResponse();
+      router.push(`/kanji/${encodeURIComponent(kanji)}`);
+    };
+    open(Notifications.getLastNotificationResponse());
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
   }, [isReady]);
 

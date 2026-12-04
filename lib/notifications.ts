@@ -70,6 +70,43 @@ export async function cancelDailyReminder(): Promise<void> {
   }
 }
 
+// Kanji of the day: one dated notification per day written ahead
+// (lib/kanji-of-the-day.ts), so it is the same kanji as the Android widget.
+// shortcut: notifications stop if the app isn't opened for the 14 written days; a background task could top them up.
+const KANJI_PREFIX = "kanji-of-the-day-";
+const KANJI_HOUR = 9;
+
+export async function scheduleKanjiOfTheDay(
+  days: { day: string; kanji: string; reading: string; meaning: string }[],
+  label: string,
+  now: Date,
+): Promise<void> {
+  await cancelKanjiOfTheDay();
+  for (const d of days) {
+    const [year, month, day] = d.day.split("-").map(Number);
+    const date = new Date(year, month - 1, day, KANJI_HOUR);
+    if (date <= now) continue;
+    await Notifications.scheduleNotificationAsync({
+      identifier: KANJI_PREFIX + d.day,
+      content: {
+        title: `${label}: ${d.kanji}`,
+        body: [d.reading, d.meaning].filter(Boolean).join(" · "),
+        data: { kanji: d.kanji },
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+    });
+  }
+}
+
+export async function cancelKanjiOfTheDay(): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((n) => n.identifier.startsWith(KANJI_PREFIX))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
+}
+
 export function formatTime(hour: number, minute: number): string {
   const period = hour >= 12 ? "PM" : "AM";
   const displayHour = hour % 12 || 12;

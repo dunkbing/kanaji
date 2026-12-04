@@ -6,7 +6,7 @@ import { cardDueAt } from "@/db/repositories/srsRepository";
 import type { FsrsCardRow } from "@/db/schema";
 import { userStore } from "@/db/user-store";
 import { countStreak, localDay } from "@/lib/time";
-import { setKanjiOfTheDay, setTodaySnapshot } from "@/modules/widget-data-sync";
+import { setTodaySnapshot } from "@/modules/widget-data-sync";
 
 const HOUR = 3600000;
 // Practice types with FSRS cards: 0 writing, 1 reading, 2 vocab flashcard
@@ -133,15 +133,4 @@ export const buildKanjiOfTheDay = async (now: Date, label: string): Promise<Kanj
     }),
   );
   return { label, days };
-};
-
-/** Called on launch and when the app is left (covers a language change). */
-export const syncKanjiWidget = async (): Promise<void> => {
-  if (Platform.OS !== "android") return;
-  try {
-    const data = await buildKanjiOfTheDay(new Date(), i18n.t("widget.kanjiOfTheDay"));
-    setKanjiOfTheDay(JSON.stringify(data));
-  } catch (error) {
-    console.error("[widget] Failed to sync kanji of the day:", error);
-  }
 };

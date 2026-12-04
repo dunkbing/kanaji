@@ -253,6 +253,8 @@ export default {
     strictness_strict: "Nghiêm ngặt",
     notifications: "Thông báo",
     notificationsDesc: "Nhận nhắc nhở luyện tập hàng ngày",
+    kanjiOfTheDay: "Kanji mỗi ngày",
+    kanjiOfTheDayDesc: "Một chữ kanji mới mỗi sáng lúc 9:00",
     reminderTime: "Giờ nhắc nhở",
     notificationTitle: "Đến giờ luyện tập!",
     notificationBody: "Đừng bỏ lỡ chuỗi ngày. Dành vài phút để ôn tập.",

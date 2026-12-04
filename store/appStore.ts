@@ -28,6 +28,8 @@ interface AppState {
   notificationsEnabled: boolean;
   reminderHour: number;
   reminderMinute: number;
+  // A kanji every morning (lib/kanji-of-the-day.ts)
+  kanjiNotificationsEnabled: boolean;
 
   // Daily limits
   newCardsPerDay: number;
@@ -50,6 +52,7 @@ interface AppState {
   setStrokeStrictness: (strictness: StrokeStrictness) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
+  setKanjiNotificationsEnabled: (enabled: boolean) => void;
   setNewCardsPerDay: (count: number) => void;
   setReviewsPerDay: (count: number) => void;
   setInitialized: (initialized: boolean) => void;
@@ -73,6 +76,7 @@ export const useAppStore = create<AppState>()(
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
+      kanjiNotificationsEnabled: false,
       newCardsPerDay: 20,
       reviewsPerDay: 100,
       isInitialized: false,
@@ -91,6 +95,7 @@ export const useAppStore = create<AppState>()(
       setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
+      setKanjiNotificationsEnabled: (kanjiNotificationsEnabled) => set({ kanjiNotificationsEnabled }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
       setReviewsPerDay: (reviewsPerDay) => set({ reviewsPerDay }),
       setInitialized: (isInitialized) => set({ isInitialized }),
@@ -113,6 +118,7 @@ export const useAppStore = create<AppState>()(
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,
+        kanjiNotificationsEnabled: state.kanjiNotificationsEnabled,
         newCardsPerDay: state.newCardsPerDay,
         reviewsPerDay: state.reviewsPerDay,
       }),

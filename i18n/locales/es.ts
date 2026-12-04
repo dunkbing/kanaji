@@ -256,6 +256,8 @@ export default {
     strictness_strict: "Estricta",
     notifications: "Notificaciones",
     notificationsDesc: "Recibe recordatorios diarios para practicar",
+    kanjiOfTheDay: "Kanji del día",
+    kanjiOfTheDayDesc: "Un kanji nuevo cada mañana a las 9:00",
     reminderTime: "Hora del recordatorio",
     notificationTitle: "¡Hora de practicar!",
     notificationBody: "No rompas tu racha. Dedica unos minutos a repasar.",

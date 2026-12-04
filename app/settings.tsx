@@ -35,9 +35,11 @@ import { exportToFile, importFromFile } from "@/lib/backup";
 import {
   requestNotificationPermissions,
   scheduleDailyReminder,
+  cancelKanjiOfTheDay,
   cancelDailyReminder,
   formatTime,
 } from "@/lib/notifications";
+import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { requestReview } from "@/lib/store-review";
 import { showAdPrivacyOptions } from "@/lib/ads";
 import { HairlineColor } from "@/constants/theme";
@@ -163,6 +165,8 @@ export default function SettingsScreen() {
     notificationsEnabled,
     reminderHour,
     reminderMinute,
+    kanjiNotificationsEnabled,
+    setKanjiNotificationsEnabled,
     newCardsPerDay,
     reviewsPerDay,
     traceNewFirst,
@@ -270,6 +274,24 @@ export default function SettingsScreen() {
       setNotificationsEnabled(false);
       await cancelDailyReminder();
     }
+  };
+
+  const handleKanjiNotificationsChange = async (enabled: boolean) => {
+    if (!enabled) {
+      setKanjiNotificationsEnabled(false);
+      await cancelKanjiOfTheDay();
+      return;
+    }
+    if (!(await requestNotificationPermissions())) {
+      Alert.alert(
+        t("settings.notifications"),
+        t("settings.notificationPermissionDenied"),
+        [{ text: "OK" }],
+      );
+      return;
+    }
+    setKanjiNotificationsEnabled(true);
+    await syncKanjiOfTheDay();
   };
 
   const handleTimeChange = async (
@@ -553,6 +575,20 @@ export default function SettingsScreen() {
                 </ThemedText>
               </Pressable>
             )}
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.kanjiOfTheDay")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.kanjiOfTheDayDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={kanjiNotificationsEnabled}
+                onValueChange={handleKanjiNotificationsChange}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
           </Card>
         </View>
 
