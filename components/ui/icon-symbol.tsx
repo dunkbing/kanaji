@@ -36,6 +36,7 @@ const MAPPING = {
   "doc.text.fill": "description",
   "plus.circle": "add-circle-outline",
   "speaker.wave.2": "volume-up",
+  headphones: "headphones",
   "stop.circle": "stop-circle",
   "ellipsis.circle": "more-horiz",
 } satisfies Record<string, MaterialIconName>;

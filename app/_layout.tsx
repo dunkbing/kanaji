@@ -223,6 +223,14 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="practice/vocab/listening"
+                options={{
+                  title: "Listening Practice",
+                  presentation: "fullScreenModal",
+                  headerShown: false,
+                }}
+              />
+              <Stack.Screen
                 name="practice/vocab/jlpt"
                 options={{
                   title: "JLPT Drill",

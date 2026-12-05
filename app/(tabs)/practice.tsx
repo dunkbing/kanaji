@@ -162,6 +162,7 @@ const VOCAB_PRACTICE_ROUTES = [
   "reading",
   "flashcard",
   "jlpt",
+  "listening",
 ] as const;
 
 // Format relative time
@@ -724,7 +725,7 @@ export default function PracticeScreen() {
               <PracticeTypePicker
                 value={vocabPracticeType}
                 onChange={setVocabPracticeType}
-                types={[0, 1, 2, 3]}
+                types={[0, 1, 2, 3, 4]}
               />
               <View style={styles.pickerSpacer} />
               <Pressable

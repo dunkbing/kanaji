@@ -44,6 +44,7 @@ const PRACTICE_TYPES: { type: PracticeType; labelKey: string; icon: IconSymbolNa
   { type: 1, labelKey: "practice.reading", icon: "book.fill" },
   { type: 2, labelKey: "practice.vocabFlashcard", icon: "rectangle.fill.on.rectangle.fill" },
   { type: 3, labelKey: "practice.jlptDrill", icon: "doc.text.fill" },
+  { type: 4, labelKey: "practice.listening", icon: "headphones" },
 ];
 
 // Vocab practice route mapping
@@ -52,6 +53,7 @@ const VOCAB_PRACTICE_ROUTES = [
   "reading",
   "flashcard",
   "jlpt",
+  "listening",
 ] as const;
 
 interface VocabEntryWithData extends VocabDeckEntry {

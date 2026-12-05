@@ -1,7 +1,7 @@
 // Store-asset demo entry point: kanaji://demo?shot=kanji&lang=ja&theme=light
 // Dev builds with EXPO_PUBLIC_DEMO=1 only; any other build redirects home.
 //
-// shot:   home | settings | vocab-deck | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
+// shot:   home | settings | vocab-deck | listening | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
 //         search-draw | jlpt | radical | vocab            (default: home)
 //         search-draw: draws `char` (default 学) on the search pad, taps it, and the
 //         kanji page plays its stroke order. jlpt: one N5 漢字読み question, answered.
@@ -57,6 +57,9 @@ const resolveHref = async (p: DemoParams): Promise<Href> => {
       const vocabDeck = (await getAllVocabDecks())[0];
       return vocabDeck ? (`/deck/vocab/${vocabDeck.id}` as Href) : "/practice";
     }
+    case "listening":
+    case "listening-answered":
+      return "/practice/vocab/listening?jlptLevel=5" as Href;
     case "settings":
       return "/settings";
     case "radical":
@@ -95,7 +98,8 @@ export default function DemoScreen() {
       demoState.autoPlayStrokeOrder =
         params.shot === "kanji-anim" || params.shot === "search-draw";
       demoState.searchDraw = params.shot === "search-draw" ? (params.char ?? "学") : null;
-      demoState.jlptAutoAnswer = params.shot === "jlpt";
+      // Also answers the listening question (wrong on purpose, to show both marks)
+      demoState.jlptAutoAnswer = params.shot === "jlpt" || params.shot === "listening-answered";
 
       const href = await resolveHref(params);
       router.replace(href);
