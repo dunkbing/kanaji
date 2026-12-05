@@ -5,12 +5,12 @@ edition = "2024"
 publish = false
 
 [dependencies]
-fframes = { version = "=1.0.2", features = ["compile-time-svgtree", "cli"] }
-fframes_skia_renderer = { version = "=1.0.2", features = ["metal"] }
-fframes_native_player = { version = "=1.0.2", default-features = false, features = ["metal", "audio"] }
+fframes = { version = "=1.4.2", features = ["compile-time-svgtree", "cli"] }
+fframes_skia_renderer = { version = "=1.4.2", features = ["metal"] }
+fframes_native_player = { version = "=1.4.2", default-features = false, features = ["metal", "audio"] }
 
 [target.'cfg(not(windows))'.dependencies]
-fframes = { version = "=1.0.2", features = ["h264", "libav-agree-gpl"] }
+fframes = { version = "=1.4.2", features = ["h264", "libav-agree-gpl"] }
 
 [features]
 # Google Play promo video (1920x1080) instead of the App Store preview (886x1920)

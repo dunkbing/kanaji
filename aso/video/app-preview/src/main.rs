@@ -14,7 +14,7 @@ use std::process::ExitCode;
 /// inspect, audio, ...). Run `cargo run --release -- --help`.
 #[derive(Debug, clap::Args)]
 struct VideoArgs {
-    /// Caption language and clip folder (en, vi, ja).
+    /// Caption language and clip folder (en, vi, ja, es, pt).
     #[arg(long, default_value = "en", global = true)]
     lang: String,
 }

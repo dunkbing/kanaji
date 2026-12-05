@@ -47,10 +47,19 @@ const TITLE_SIZE: usize = if LANDSCAPE { 92 } else { 70 };
 const SUB_SIZE: usize = if LANDSCAPE { 44 } else { 34 };
 const ANCHOR: &str = if LANDSCAPE { "start" } else { "middle" };
 
-const GREEN_LIGHT: &str = "#5A8F68";
-const GREEN: &str = "#4A7C59";
-const GREEN_DARK: &str = "#2E5A3A";
-const CREAM: &str = "#F3EFE7";
+// Matcha look, as the app's Home hero (constants/theme.ts)
+const SKY_TOP: &str = "#F3F9EC";
+const SKY_MID: &str = "#E6F4DA";
+const SKY_BOTTOM: &str = "#CBE7B3";
+const HILL: &str = "#A9D58A";
+const HILL_DARK: &str = "#6FAE4C";
+const TEXT: &str = "#2E3328"; // ink
+const SUB: &str = "#4F6A3E";
+const TINT: &str = "#47812E";
+const APP_BG: &str = "#F7F8F1";
+const SUNKEN: &str = "#F1F4EA";
+const BORDER: &str = "#E6EADB";
+const MUTED: &str = "#6A7262";
 
 /// Captions per language: (title, subtitle) per scene. Kept short: ~8 words per
 /// line, readable in 1-2 s.
@@ -81,7 +90,7 @@ pub struct Label {
 fn copy_for(lang: &str) -> Copy {
     match lang {
         "vi" => Copy {
-            font: "Noto Sans",
+            font: "Nunito",
             writing: ("Viết sai nét? Biết ngay.", "Chấm thứ tự nét, hướng viết và hình dạng"),
             search: ("Không biết chữ? Vẽ ra để tìm.", "Nhận dạng chữ viết tay ngay trên máy"),
             stroke_order: ("Xem cách viết từng nét", "Hoạt ảnh thứ tự nét cho hơn 6.000 chữ"),
@@ -93,7 +102,7 @@ fn copy_for(lang: &str) -> Copy {
             wrong: "Sai hướng!",
         },
         "ja" => Copy {
-            font: "Noto Sans JP",
+            font: "Klee One",
             writing: ("書き間違いはすぐわかる", "向き・位置・形を画ごとにチェック"),
             search: ("読めない漢字は手書きで検索", "手書き文字を端末上で認識"),
             stroke_order: ("書き順をアニメで確認", "6,000字以上の書き順データ"),
@@ -104,8 +113,32 @@ fn copy_for(lang: &str) -> Copy {
             sho: Label { meaning: ("書く", "Noto Sans JP"), reading: ("音読み ショ", "Noto Sans JP"), done: ("✓ 完璧！", "Noto Sans JP") },
             wrong: "方向が違います！",
         },
+        "es" => Copy {
+            font: "Nunito",
+            writing: ("¿Trazo mal hecho? Lo sabrás.", "Cada trazo se revisa: orden, dirección y forma"),
+            search: ("¿No conoces un kanji? Dibújalo.", "Búsqueda por escritura, reconocida en tu móvil"),
+            stroke_order: ("Mira cómo se escribe", "Animación del orden de trazos, más de 6.000 caracteres"),
+            jlpt: ("Ejercicios JLPT, N5 a N1", "Lectura y escritura de kanji en frases de ejemplo"),
+            review: ("Repasa justo antes de olvidar", "Repetición espaciada FSRS y rachas diarias"),
+            outro: ("Kanaji", "Escritura de kanji y kana"),
+            badge: "JLPT N5–N1 · FSRS",
+            sho: Label { meaning: ("escribir", "Noto Sans"), reading: ("ショ · かく", "Noto Sans JP"), done: ("✓ ¡Perfecto!", "Noto Sans") },
+            wrong: "¡Dirección incorrecta!",
+        },
+        "pt" => Copy {
+            font: "Nunito",
+            writing: ("Errou o traço? Você vai saber.", "Cada traço é corrigido: ordem, direção e forma"),
+            search: ("Não sabe um kanji? Desenhe.", "Busca por escrita, reconhecida no seu celular"),
+            stroke_order: ("Veja como se escreve", "Animação da ordem dos traços, mais de 6.000 caracteres"),
+            jlpt: ("Exercícios JLPT, N5 a N1", "Leitura e escrita de kanji em frases de exemplo"),
+            review: ("Revise antes de esquecer", "Repetição espaçada FSRS e sequências diárias"),
+            outro: ("Kanaji", "Escrita de kanji e kana"),
+            badge: "JLPT N5–N1 · FSRS",
+            sho: Label { meaning: ("escrever", "Noto Sans"), reading: ("ショ · かく", "Noto Sans JP"), done: ("✓ Perfeito!", "Noto Sans") },
+            wrong: "Direção errada!",
+        },
         _ => Copy {
-            font: "Noto Sans",
+            font: "Nunito",
             writing: ("Wrong stroke? You'll know.", "Every stroke checked for order, direction and shape"),
             search: ("Don't know a kanji? Draw it.", "Handwriting search, recognized on your phone"),
             stroke_order: ("See how it's written", "Stroke-order animation for 6,000+ characters"),
@@ -133,18 +166,22 @@ fn fit_size<'a>(frame: &mut Frame, ctx: &FFramesContext<'a, '_>, family: &'a str
 }
 
 fn background<'a>() -> Svgr<'a> {
+    // Hills fill the bottom 42%, drawn in a 350x300 box like the app's hero
+    let hills = format!("translate(0 {}) scale({} {})", H * 0.58, W / 350.0, H * 0.42 / 300.0);
     fframes::svgr!(
         <g>
             <defs>
-                <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
-                    <stop offset="0" stop-color={GREEN_LIGHT} />
-                    <stop offset="0.45" stop-color={GREEN} />
-                    <stop offset="1" stop-color={GREEN_DARK} />
+                <linearGradient id="bg" x1="0" y1="0" x2="0.3" y2="1">
+                    <stop offset="0" stop-color={SKY_TOP} />
+                    <stop offset="0.4" stop-color={SKY_MID} />
+                    <stop offset="1" stop-color={SKY_BOTTOM} />
                 </linearGradient>
             </defs>
             <rect width={W} height={H} fill="url(#bg)" />
-            <text x={W * 0.62} y={H * 0.36} font-family="Noto Sans JP" font-size={W.max(H) * 0.34} font-weight="800" fill="#ffffff" fill-opacity="0.06">"書"</text>
-            <text x={-W * 0.08} y={H * 0.95} font-family="Noto Sans JP" font-size={W.max(H) * 0.26} font-weight="800" fill="#ffffff" fill-opacity="0.06">"字"</text>
+            <g transform={hills}>
+                <path d="M0 120 Q90 60 180 100 T350 80 V300 H0z" fill={HILL} />
+                <path d="M0 175 Q110 125 210 165 T350 150 V300 H0z" fill={HILL_DARK} fill-opacity="0.75" />
+            </g>
         </g>
     )
 }
@@ -156,12 +193,12 @@ fn caption<'a>(frame: &mut Frame, ctx: &FFramesContext<'a, '_>, font: &'a str, (
     let fade = frame.animate(&fframes::timeline!(at at => at + 0.45, animate 0.0_f32 => 1.0, Easing::EaseOut));
     let fade_sub = frame.animate(&fframes::timeline!(at at + 0.15 => at + 0.6, animate 0.0_f32 => 1.0, Easing::EaseOut));
     let title_size = fit_size(frame, ctx, font, 800, title, TITLE_SIZE, CAPTION_MAX_W);
-    let sub_size = fit_size(frame, ctx, font, 500, sub, SUB_SIZE, CAPTION_MAX_W);
+    let sub_size = fit_size(frame, ctx, font, 700, sub, SUB_SIZE, CAPTION_MAX_W);
     let sub_y = TITLE_Y + title_size as f32 * 0.55 + sub_size as f32 * 1.2;
     fframes::svgr!(
         <g transform={Transform::translate(0.0, rise)}>
-            <text x={CAPTION_X} y={TITLE_Y} font-family={font} font-size={title_size} font-weight="800" fill="#ffffff" text-anchor={ANCHOR} opacity={fade}>{title}</text>
-            <text x={CAPTION_X} y={sub_y} font-family={font} font-size={sub_size} font-weight="500" fill={CREAM} text-anchor={ANCHOR} opacity={fade_sub}>{sub}</text>
+            <text x={CAPTION_X} y={TITLE_Y} font-family={font} font-size={title_size} font-weight="800" fill={TEXT} text-anchor={ANCHOR} opacity={fade}>{title}</text>
+            <text x={CAPTION_X} y={sub_y} font-family={font} font-size={sub_size} font-weight="700" fill={SUB} text-anchor={ANCHOR} opacity={fade_sub}>{sub}</text>
         </g>
     )
 }
@@ -236,7 +273,7 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
 
     let guide: Vec<Svgr> = strokes
         .iter()
-        .map(|pts| fframes::svgr!(<path d={path_of(pts)} stroke="#E6E0D5" stroke-width={3.0 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" />))
+        .map(|pts| fframes::svgr!(<path d={path_of(pts)} stroke={BORDER} stroke-width={3.0 * scale} fill="none" stroke-linecap="round" stroke-linejoin="round" />))
         .collect();
 
     let timings = stroke_timings(strokes);
@@ -296,21 +333,19 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
         }
     }
 
-    let dot_r = SCREEN_W * 0.012;
-    let dots_w = strokes.len() as f32 * dot_r * 3.2;
+    // Stroke progress as segments, as in the app: done = ink, current = tint
+    let seg_gap = SCREEN_W * 0.008;
+    let seg_w = (size - seg_gap * (strokes.len() as f32 - 1.0)) / strokes.len() as f32;
+    let seg_y = cy + size + SCREEN_H * 0.035;
     let dots: Vec<Svgr> = (0..strokes.len())
         .map(|i| {
-            let x = SCREEN_X + (SCREEN_W - dots_w) / 2.0 + dot_r * 1.6 + i as f32 * dot_r * 3.2;
-            let y = cy + size + SCREEN_H * 0.05;
-            if i < done {
-                fframes::svgr!(<circle cx={x} cy={y} r={dot_r} fill={GREEN} />)
-            } else {
-                fframes::svgr!(<circle cx={x} cy={y} r={dot_r * 0.85} fill="none" stroke="#A8A29E" stroke-width={dot_r * 0.3} />)
-            }
+            let x = cx + i as f32 * (seg_w + seg_gap);
+            let (fill, opacity) = if i < done { (TEXT, 0.75) } else if i == done { (TINT, 1.0) } else { (SUNKEN, 1.0) };
+            fframes::svgr!(<rect x={x} y={seg_y} width={seg_w} height={SCREEN_W * 0.012} rx={SCREEN_W * 0.006} fill={fill} fill-opacity={opacity} />)
         })
         .collect();
 
-    // Counter under the dots, then a badge once the character is complete.
+    // Counter under the segments, then a badge once the character is complete.
     let all_done_at = timings.last().map(|&(s, d)| s + d).unwrap_or(0.0);
     let badge_fade = ((t - all_done_at - 0.05) / 0.25).clamp(0.0, 1.0);
     let counter_y = cy + size + SCREEN_H * 0.1;
@@ -322,11 +357,11 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
     fframes::svgr!(
         <g clip-path="url(#screen)">
             <text x={SCREEN_X + SCREEN_W * 0.12} y={SCREEN_Y + SCREEN_H * 0.035} font-family="Noto Sans" font-size={status_size} font-weight="800" fill={INK}>"9:41"</text>
-            <rect x={SCREEN_X + SCREEN_W * 0.36} y={SCREEN_Y + SCREEN_H * 0.012} width={SCREEN_W * 0.28} height={SCREEN_H * 0.028} rx={SCREEN_H * 0.014} fill="#141a16" />
+            <rect x={SCREEN_X + SCREEN_W * 0.36} y={SCREEN_Y + SCREEN_H * 0.012} width={SCREEN_W * 0.28} height={SCREEN_H * 0.028} rx={SCREEN_H * 0.014} fill={TEXT} />
             <text x={SCREEN_X + SCREEN_W / 2.0} y={SCREEN_Y + SCREEN_H * 0.13} font-family={label.meaning.1} font-size={SCREEN_W * 0.075} font-weight="800" fill={INK} text-anchor="middle">{label.meaning.0}</text>
-            <text x={SCREEN_X + SCREEN_W / 2.0} y={SCREEN_Y + SCREEN_H * 0.17} font-family={label.reading.1} font-size={SCREEN_W * 0.04} font-weight="500" fill="#78716C" text-anchor="middle">{label.reading.0}</text>
-            <rect x={cx} y={cy} width={size} height={size} rx={size * 0.04} fill="#FBF9F4" stroke="#E8E4DB" stroke-width="1.5" />
-            <g stroke="#E3DDD2" stroke-width="1.2" stroke-dasharray="6 6">
+            <text x={SCREEN_X + SCREEN_W / 2.0} y={SCREEN_Y + SCREEN_H * 0.17} font-family={label.reading.1} font-size={SCREEN_W * 0.04} font-weight="500" fill={MUTED} text-anchor="middle">{label.reading.0}</text>
+            <rect x={cx} y={cy} width={size} height={size} rx={size * 0.06} fill="#FFFFFF" stroke={BORDER} stroke-width="2" />
+            <g stroke={BORDER} stroke-width="1.2" stroke-dasharray="6 6">
                 <line x1={mid} y1={cy} x2={mid} y2={cy + size} />
                 <line x1={cx} y1={cy + q} x2={cx + size} y2={cy + q} />
                 <line x1={cx} y1={cy} x2={cx + size} y2={cy + size} />
@@ -336,9 +371,9 @@ fn drawing_screen<'a>(frame: &Frame, strokes: &'static [&'static [(f32, f32)]], 
             {drawn}
             {rejected}
             {dots}
-            <text x={SCREEN_X + SCREEN_W / 2.0} y={counter_y} font-family="Noto Sans" font-size={SCREEN_W * 0.04} font-weight="500" fill="#78716C" text-anchor="middle" opacity={1.0 - badge_fade}>{format!("{} / {}", done, strokes.len())}</text>
+            <text x={SCREEN_X + SCREEN_W / 2.0} y={counter_y} font-family="Noto Sans" font-size={SCREEN_W * 0.04} font-weight="500" fill={MUTED} text-anchor="middle" opacity={1.0 - badge_fade}>{format!("{} / {}", done, strokes.len())}</text>
             <g opacity={badge_fade}>
-                <rect x={SCREEN_X + (SCREEN_W - badge_w) / 2.0} y={counter_y - badge_h * 0.72} width={badge_w} height={badge_h} rx={badge_h / 2.0} fill={GREEN} />
+                <rect x={SCREEN_X + (SCREEN_W - badge_w) / 2.0} y={counter_y - badge_h * 0.72} width={badge_w} height={badge_h} rx={badge_h / 2.0} fill={TINT} />
                 <text x={SCREEN_X + SCREEN_W / 2.0} y={counter_y + badge_h * 0.02} font-family={label.done.1} font-size={SCREEN_W * 0.048} font-weight="800" fill="#ffffff" text-anchor="middle">{label.done.0}</text>
             </g>
         </g>
@@ -354,11 +389,11 @@ fn phone<'a>(screen: Svgr<'a>) -> Svgr<'a> {
                     <rect x={SCREEN_X} y={SCREEN_Y} width={SCREEN_W} height={SCREEN_H} rx={RADIUS - BEZEL} />
                 </clipPath>
                 <filter id="shadow" x="-30%" y="-10%" width="160%" height="130%">
-                    <feDropShadow dx="0" dy={SCREEN_W * 0.05} stdDeviation={SCREEN_W * 0.06} flood-color="#0a1e12" flood-opacity="0.45" />
+                    <feDropShadow dx="0" dy={SCREEN_W * 0.05} stdDeviation={SCREEN_W * 0.06} flood-color="#284619" flood-opacity="0.28" />
                 </filter>
             </defs>
-            <rect x={SCREEN_X - BEZEL} y={SCREEN_Y - BEZEL} width={SCREEN_W + BEZEL * 2.0} height={SCREEN_H + BEZEL * 2.0} rx={RADIUS} fill="#141a16" filter="url(#shadow)" />
-            <rect x={SCREEN_X} y={SCREEN_Y} width={SCREEN_W} height={SCREEN_H} rx={RADIUS - BEZEL} fill="#F9F6F0" />
+            <rect x={SCREEN_X - BEZEL} y={SCREEN_Y - BEZEL} width={SCREEN_W + BEZEL * 2.0} height={SCREEN_H + BEZEL * 2.0} rx={RADIUS} fill={TEXT} filter="url(#shadow)" />
+            <rect x={SCREEN_X} y={SCREEN_Y} width={SCREEN_W} height={SCREEN_H} rx={RADIUS - BEZEL} fill={APP_BG} />
             {screen}
         </g>
     )
@@ -431,14 +466,14 @@ impl Scene for Card {
         let icon = if LANDSCAPE { 220.0 } else { 260.0 };
         let (cx, cy) = (W / 2.0, H * if LANDSCAPE { 0.36 } else { 0.38 });
         let title_size = if LANDSCAPE { 120 } else { 116 };
-        let sub_size = fit_size(&mut frame, ctx, self.font, 500, self.title.1, if LANDSCAPE { 50 } else { 44 }, W * 0.84);
+        let sub_size = fit_size(&mut frame, ctx, self.font, 700, self.title.1, if LANDSCAPE { 50 } else { 44 }, W * 0.84);
         let title_y = cy + icon * 0.5 + title_size as f32 * 1.05;
         let sub_y = title_y + sub_size as f32 * 1.6;
         let badge = self
             .badge
             .map(|b| {
                 fframes::svgr!(
-                    <text x={cx} y={sub_y + sub_size as f32 * 1.9} font-family={self.font} font-size={sub_size as f32 * 0.72} font-weight="500" fill={CREAM} fill-opacity="0.85" text-anchor="middle" opacity={badge_fade}>{b}</text>
+                    <text x={cx} y={sub_y + sub_size as f32 * 1.9} font-family={self.font} font-size={sub_size as f32 * 0.72} font-weight="700" fill={SUB} fill-opacity="0.85" text-anchor="middle" opacity={badge_fade}>{b}</text>
                 )
             })
             .unwrap_or_default();
@@ -461,8 +496,8 @@ impl Scene for Card {
             <g>
                 {background()}
                 {icon_img}
-                <text x={cx} y={title_y} font-family="Noto Sans" font-size={title_size} font-weight="800" fill="#ffffff" text-anchor="middle" opacity={text_fade}>{self.title.0}</text>
-                <text x={cx} y={sub_y} font-family={self.font} font-size={sub_size} font-weight="500" fill={CREAM} text-anchor="middle" opacity={sub_fade}>{self.title.1}</text>
+                <text x={cx} y={title_y} font-family="Nunito" font-size={title_size} font-weight="800" fill={TEXT} text-anchor="middle" opacity={text_fade}>{self.title.0}</text>
+                <text x={cx} y={sub_y} font-family={self.font} font-size={sub_size} font-weight="700" fill={SUB} text-anchor="middle" opacity={sub_fade}>{self.title.1}</text>
                 {badge}
             </g>
         )

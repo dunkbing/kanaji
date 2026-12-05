@@ -10,7 +10,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-LANGS="${*:-en vi ja}"
+LANGS="${*:-en vi ja es pt}"
 PROJECT="$DIR/app-preview"
 BIN="$PROJECT/target/release/app-preview"
 mkdir -p "$DIR/out"

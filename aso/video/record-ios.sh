@@ -9,9 +9,9 @@
 set -euo pipefail
 
 BUNDLE=kanaji.db99.dev.kanajiIOS
-METRO_PORT=8082
+METRO_PORT=${METRO_PORT:-8082}
 DIR="$(cd "$(dirname "$0")" && pwd)"
-LANGS="${*:-en vi ja}"
+LANGS="${*:-en vi ja es pt}"
 
 # clip|demo query|seconds to record. Each launch spends ~10 s loading the dev
 # bundle behind the splash screen; the editor trims that (start offsets in
@@ -27,11 +27,7 @@ CLIPS=(
 curl -fs "localhost:$METRO_PORT/status" | grep -q running || {
   echo "Start the demo Metro first: EXPO_PUBLIC_DEMO=1 bunx expo start --port $METRO_PORT" >&2; exit 1; }
 
-UDID=$(xcrun simctl list devices -j | python3 -c "
-import json,sys
-for r in json.load(sys.stdin)['devices'].values():
-  for d in r:
-    if d['name']=='Kanaji Capture iPhone' and d['isAvailable']: print(d['udid'])" | head -1)
+UDID=$(xcrun simctl list devices -j | jq -r '.devices[][] | select(.name == "Kanaji Capture iPhone" and .isAvailable) | .udid' | head -1)
 [ -n "$UDID" ] || { echo "Simulator 'Kanaji Capture iPhone' not found" >&2; exit 1; }
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" >/dev/null

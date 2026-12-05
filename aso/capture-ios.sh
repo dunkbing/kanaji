@@ -2,7 +2,7 @@
 # Capture raw App Store screenshots from the demo mode (dev build).
 #
 #   EXPO_PUBLIC_DEMO=1 bunx expo start --port 8082     # in another terminal
-#   aso/capture-ios.sh [iphone|ipad|all] [en vi ja]
+#   aso/capture-ios.sh [iphone|ipad|all] [en vi ja es pt]   (METRO_PORT=8083 to use another port)
 #
 # Uses dedicated simulators ("Kanaji Capture iPhone" = iPhone 17 Pro Max,
 # 1320x2868; "Kanaji Capture iPad" = iPad Pro 13", 2064x2752) so your own
@@ -17,10 +17,10 @@
 set -euo pipefail
 
 BUNDLE=kanaji.db99.dev.kanajiIOS
-METRO_PORT=8082
+METRO_PORT=${METRO_PORT:-8082}
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 DEVICES="${1:-all}"; shift || true
-LANGS="${*:-en vi ja}"
+LANGS="${*:-en vi ja es pt}"
 
 # name|demo query|seconds to wait (auto-draw needs longer)
 SHOTS=(
@@ -29,7 +29,7 @@ SHOTS=(
   "deck|shot=deck|15"
   "home|shot=home|15"
   "kanji|shot=kanji&char=%E6%9B%B8|15"
-  "radical|shot=radical|15"
+  "listening|shot=listening-answered|18"
 )
 
 curl -fs "localhost:$METRO_PORT/status" | grep -q running || {

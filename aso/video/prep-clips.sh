@@ -10,7 +10,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-LANGS="${*:-en vi ja}"
+LANGS="${*:-en vi ja es pt}"
 
 # clip|speed|extra seconds to skip (home: counts load and a card pops in during
 # the first ~0.4 s). search (draw 学, then its stroke-order animation) runs a
