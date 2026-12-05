@@ -74,17 +74,18 @@ export async function cancelDailyReminder(): Promise<void> {
 // (lib/kanji-of-the-day.ts), so it is the same kanji as the Android widget.
 // shortcut: notifications stop if the app isn't opened for the 14 written days; a background task could top them up.
 const KANJI_PREFIX = "kanji-of-the-day-";
-const KANJI_HOUR = 9;
 
 export async function scheduleKanjiOfTheDay(
   days: { day: string; kanji: string; reading: string; meaning: string }[],
   label: string,
   now: Date,
+  hour: number,
+  minute: number,
 ): Promise<void> {
   await cancelKanjiOfTheDay();
   for (const d of days) {
     const [year, month, day] = d.day.split("-").map(Number);
-    const date = new Date(year, month - 1, day, KANJI_HOUR);
+    const date = new Date(year, month - 1, day, hour, minute);
     if (date <= now) continue;
     await Notifications.scheduleNotificationAsync({
       identifier: KANJI_PREFIX + d.day,

@@ -147,7 +147,10 @@ function AppLinkRow({
 export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false);
+  // Which time the picker is editing: the review reminder or the kanji of the day
+  const [timePicker, setTimePicker] = useState<"reminder" | "kanji" | null>(null);
+  const showTimePicker = timePicker !== null;
+  const setShowTimePicker = (show: boolean) => { if (!show) setTimePicker(null); };
   const { t } = useTranslation();
   const privacyOptionsRequired = usePurchaseStore(
     (state) => state.privacyOptionsRequired,
@@ -167,6 +170,9 @@ export default function SettingsScreen() {
     reminderMinute,
     kanjiNotificationsEnabled,
     setKanjiNotificationsEnabled,
+    kanjiHour,
+    kanjiMinute,
+    setKanjiTime,
     newCardsPerDay,
     reviewsPerDay,
     traceNewFirst,
@@ -294,10 +300,16 @@ export default function SettingsScreen() {
     await syncKanjiOfTheDay();
   };
 
+  const pickerDate =
+    timePicker === "kanji"
+      ? new Date(2024, 0, 1, kanjiHour, kanjiMinute)
+      : new Date(2024, 0, 1, reminderHour, reminderMinute);
+
   const handleTimeChange = async (
     _event: unknown,
     selectedDate: Date | undefined,
   ) => {
+    const target = timePicker;
     if (Platform.OS === "android") {
       setShowTimePicker(false);
     }
@@ -305,6 +317,12 @@ export default function SettingsScreen() {
     if (selectedDate) {
       const hour = selectedDate.getHours();
       const minute = selectedDate.getMinutes();
+      if (target === "kanji") {
+        setKanjiTime(hour, minute);
+        // Same kanji, rescheduled at the new time (identifiers are per day, so repeats overwrite)
+        await syncKanjiOfTheDay();
+        return;
+      }
       setReminderTime(hour, minute);
 
       if (notificationsEnabled) {
@@ -567,7 +585,7 @@ export default function SettingsScreen() {
                   styles.settingRow,
                   pressed && { opacity: 0.7 },
                 ]}
-                onPress={() => setShowTimePicker(true)}
+                onPress={() => setTimePicker("reminder")}
               >
                 <ThemedText>{t("settings.reminderTime")}</ThemedText>
                 <ThemedText style={[styles.settingValue, { color: tintColor }]}>
@@ -589,6 +607,20 @@ export default function SettingsScreen() {
                 thumbColor="#FFFFFF"
               />
             </View>
+            {kanjiNotificationsEnabled && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.settingRow,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => setTimePicker("kanji")}
+              >
+                <ThemedText>{t("settings.kanjiTime")}</ThemedText>
+                <ThemedText style={[styles.settingValue, { color: tintColor }]}>
+                  {formatTime(kanjiHour, kanjiMinute)}
+                </ThemedText>
+              </Pressable>
+            )}
           </Card>
         </View>
 
@@ -628,7 +660,7 @@ export default function SettingsScreen() {
                   </Pressable>
                 </View>
                 <DateTimePicker
-                  value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
+                  value={pickerDate}
                   mode="time"
                   display="spinner"
                   onChange={handleTimeChange}
@@ -643,7 +675,7 @@ export default function SettingsScreen() {
         {/* Time Picker for Android */}
         {Platform.OS === "android" && showTimePicker && (
           <DateTimePicker
-            value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
+            value={pickerDate}
             mode="time"
             display="default"
             onChange={handleTimeChange}
