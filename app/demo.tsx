@@ -98,7 +98,7 @@ export default function DemoScreen() {
       demoState.autoPlayStrokeOrder =
         params.shot === "kanji-anim" || params.shot === "search-draw";
       demoState.searchDraw = params.shot === "search-draw" ? (params.char ?? "学") : null;
-      // Also answers the listening question (wrong on purpose, to show both marks)
+      // Also answers the listening question
       demoState.jlptAutoAnswer = params.shot === "jlpt" || params.shot === "listening-answered";
 
       const href = await resolveHref(params);

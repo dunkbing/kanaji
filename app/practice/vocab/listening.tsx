@@ -131,8 +131,7 @@ export default function VocabListeningPracticeScreen() {
   const demoAnswer = useEffectEvent((vocab: VocabWord) => handleSelect(vocab));
   useEffect(() => {
     if (!DEMO_MODE || !demoState.jlptAutoAnswer || !currentItem || selected !== null) return;
-    const wrong = currentItem.options.find((o) => o.id !== currentItem.vocab.id) ?? currentItem.vocab;
-    const timer = setTimeout(() => demoAnswer(wrong), 1800);
+    const timer = setTimeout(() => demoAnswer(currentItem.vocab), 1800);
     return () => clearTimeout(timer);
   }, [currentItem, selected]);
 
