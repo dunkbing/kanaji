@@ -28,6 +28,7 @@ import {
   type PracticeType,
 } from "@/components/ui";
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { PracticeGroupCard, fillGrid, GridFiller } from "@/components/practice-group-card";
 import {
   getLetterDeck,
   getLetterDeckEntries,
@@ -58,16 +59,14 @@ export default function DeckPracticeScreen() {
   }>();
   const colorScheme = useEffectiveColorScheme();
   const { isTablet, contentPadding } = useResponsive();
-  // A group is one row of six tiles: full width on phones, two per row on tablets
-  const deckGridColumns = isTablet ? 2 : 1;
+  // Group cards: two per row on phones, three on tablets
+  const deckGridColumns = isTablet ? 3 : 2;
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const mutedColor = useThemeColor({}, "muted");
   const sunken = useThemeColor({}, "cardBackground");
   const surface = useThemeColor({}, "surface");
-  const accentSoft = useThemeColor({}, "accentSoft");
-  const accentText = useThemeColor({}, "accentText");
 
   const [deck, setDeck] = useState<LetterDeck | null>(null);
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
@@ -176,38 +175,19 @@ export default function DeckPracticeScreen() {
     { key: "mastered", label: t("stats.masteredKanji") },
   ] as const;
 
-  // One group per row: number, six tiles with a status mark, play button
-  const renderGroup = ({ item }: ListRenderItemInfo<CharacterGroup>) => (
-    <Card style={[styles.groupRow, deckGridColumns > 1 && styles.groupRowGrid]}>
-      <View style={styles.groupLabel}>
-        <ThemedText style={styles.groupNumber}>{item.index + 1}</ThemedText>
-        <ThemedText style={[styles.groupRange, { color: mutedColor }]}>{item.label}</ThemedText>
-      </View>
-      <View style={styles.tiles}>
-        {item.characters.map((char) => (
-          <Pressable
-            key={char}
-            onPress={() => handleCharacterPress(char)}
-            style={({ pressed }) => [styles.tile, { backgroundColor: sunken }, pressed && { opacity: 0.7 }]}
-          >
-            <ThemedText style={styles.tileText}>{char}</ThemedText>
-            <View style={[styles.tileMark, { backgroundColor: getSrsColor(char) }]} />
-          </Pressable>
-        ))}
-      </View>
-      <Pressable
-        onPress={() => startPractice(item)}
-        accessibilityRole="button"
-        accessibilityLabel={t("practice.startSession")}
-        style={({ pressed }) => [styles.play, { backgroundColor: accentSoft }, pressed && { opacity: 0.7 }]}
-      >
-        <IconSymbol name="play.fill" size={14} color={accentText} />
-      </Pressable>
-    </Card>
+  const renderGroup = ({ item }: ListRenderItemInfo<CharacterGroup | null>) =>
+    !item ? <GridFiller /> : (
+    <PracticeGroupCard
+      groupIndex={item.index}
+      label={item.label}
+      items={item.characters.map((char) => ({ id: char, displayText: char, statusColor: getSrsColor(char) }))}
+      onPractice={() => startPractice(item)}
+      onItemPress={(it) => handleCharacterPress(String(it.id))}
+    />
   );
 
   const header = (
-    <>
+    <View style={styles.header}>
       {/* Writing / Reading */}
       <View style={[styles.segment, { backgroundColor: sunken }]}>
         {([0, 1] as const).map((type) => (
@@ -250,7 +230,7 @@ export default function DeckPracticeScreen() {
       <ThemedText type="subtitle" style={styles.sectionTitle}>
         {t("practice.groups")}
       </ThemedText>
-    </>
+    </View>
   );
 
   // Edit and Delete live in the "…" menu
@@ -325,8 +305,8 @@ export default function DeckPracticeScreen() {
         <FlatList
           contentInsetAdjustmentBehavior="automatic"
           key={`deck-list-${deckGridColumns}`}
-          data={groups}
-          keyExtractor={(item) => String(item.index)}
+          data={fillGrid(groups, deckGridColumns)}
+          keyExtractor={(item, i) => (item ? String(item.index) : `filler-${i}`)}
           renderItem={renderGroup}
           numColumns={deckGridColumns}
           ListHeaderComponent={header}
@@ -337,7 +317,7 @@ export default function DeckPracticeScreen() {
               </ThemedText>
             </Card>
           }
-          contentContainerStyle={[styles.content, { padding: contentPadding }]}
+          contentContainerStyle={[styles.content, { paddingVertical: contentPadding, paddingHorizontal: contentPadding - 5 }]}
           removeClippedSubviews
           initialNumToRender={10}
           windowSize={7}
@@ -360,6 +340,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { justifyContent: "center", alignItems: "center" },
   content: { paddingBottom: 110 },
+  // Cards have 5px side margins; match them
+  header: { marginHorizontal: 5 },
   sectionTitle: { marginTop: 20, marginBottom: 10 },
   segment: { flexDirection: "row", borderRadius: 14, padding: 3, marginBottom: 14 },
   segmentItem: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 11 },
@@ -373,16 +355,6 @@ const styles = StyleSheet.create({
   legendLabelRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendText: { fontSize: 12, flexShrink: 1 },
-  groupRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10 },
-  groupRowGrid: { flex: 1, marginHorizontal: 5 },
-  groupLabel: { width: 44 },
-  groupNumber: { fontSize: 16, lineHeight: 20, fontWeight: "800" },
-  groupRange: { fontSize: 11, lineHeight: 14 },
-  tiles: { flex: 1, flexDirection: "row", gap: 5 },
-  tile: { flex: 1, maxWidth: 44, aspectRatio: 0.85, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingBottom: 4 },
-  tileText: { fontSize: 20, lineHeight: 26, fontWeight: "600" },
-  tileMark: { position: "absolute", bottom: 5, width: 12, height: 3, borderRadius: 2 },
-  play: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: 24 },
   emptyCard: { alignItems: "center", paddingVertical: 32 },
   emptyText: { opacity: 0.7 },

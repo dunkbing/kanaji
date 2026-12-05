@@ -24,6 +24,7 @@ import { useOnFocus } from "@/hooks/use-on-focus";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card, Button, type PracticeType } from "@/components/ui";
 import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
+import { PracticeGroupCard, fillGrid, GridFiller } from "@/components/practice-group-card";
 import {
   getVocabDeck,
   getVocabDeckEntries,
@@ -79,7 +80,8 @@ export default function VocabDeckDetailScreen() {
   const accentSoft = useThemeColor({}, "accentSoft");
   const accentText = useThemeColor({}, "accentText");
   const { isTablet, contentPadding } = useResponsive();
-  const columns = isTablet ? 2 : 1;
+  // Group cards: two per row on phones, three on tablets
+  const columns = isTablet ? 3 : 2;
 
   const [deck, setDeck] = useState<VocabDeck | null>(null);
   const [entries, setEntries] = useState<VocabEntryWithData[]>([]);
@@ -195,40 +197,24 @@ export default function VocabDeckDetailScreen() {
     { key: "mastered", label: t("stats.masteredKanji") },
   ] as const;
 
-  // One group per row: number, word chips with a status mark, play button
-  const renderGroup = ({ item }: ListRenderItemInfo<VocabGroup>) => (
-    <Card style={[styles.groupRow, columns > 1 && styles.groupRowGrid]}>
-      <View style={styles.groupLabel}>
-        <ThemedText style={styles.groupNumber}>{item.index + 1}</ThemedText>
-        <ThemedText style={[styles.groupRange, { color: mutedColor }]}>{item.label}</ThemedText>
-      </View>
-      <View style={styles.words}>
-        {item.entries.map((entry) => (
-          <Pressable
-            key={entry.expressionId}
-            onPress={() => handleVocabPress(entry.expressionId)}
-            style={({ pressed }) => [styles.word, { backgroundColor: sunken }, pressed && { opacity: 0.7 }]}
-          >
-            <View style={[styles.wordMark, { backgroundColor: getSrsColor(entry.expressionId) }]} />
-            <ThemedText style={styles.wordText} numberOfLines={1}>
-              {entry.vocab?.expression || entry.vocab?.kanaExpression || ""}
-            </ThemedText>
-          </Pressable>
-        ))}
-      </View>
-      <Pressable
-        onPress={() => startPractice(item)}
-        accessibilityRole="button"
-        accessibilityLabel={t("practice.startSession")}
-        style={({ pressed }) => [styles.play, { backgroundColor: accentSoft }, pressed && { opacity: 0.7 }]}
-      >
-        <IconSymbol name="play.fill" size={14} color={accentText} />
-      </Pressable>
-    </Card>
+  const renderGroup = ({ item }: ListRenderItemInfo<VocabGroup | null>) =>
+    !item ? <GridFiller /> : (
+    <PracticeGroupCard
+      variant="vocab"
+      groupIndex={item.index}
+      label={item.label}
+      items={item.entries.map((entry) => ({
+        id: entry.expressionId,
+        displayText: entry.vocab?.expression || entry.vocab?.kanaExpression || "",
+        statusColor: getSrsColor(entry.expressionId),
+      }))}
+      onPractice={() => startPractice(item)}
+      onItemPress={(it) => handleVocabPress(Number(it.id))}
+    />
   );
 
   const header = (
-    <>
+    <View style={styles.header}>
       {/* Practice type: four pills */}
       <View style={styles.types}>
         {PRACTICE_TYPES.map(({ type, labelKey, icon }) => {
@@ -277,7 +263,7 @@ export default function VocabDeckDetailScreen() {
       <ThemedText type="subtitle" style={styles.sectionTitle}>
         {t("practice.groups")}
       </ThemedText>
-    </>
+    </View>
   );
 
   // Edit and Delete live in the "…" menu
@@ -352,8 +338,8 @@ export default function VocabDeckDetailScreen() {
         <FlatList
           contentInsetAdjustmentBehavior="automatic"
           key={`vocab-list-${columns}`}
-          data={groups}
-          keyExtractor={(item) => String(item.index)}
+          data={fillGrid(groups, columns)}
+          keyExtractor={(item, i) => (item ? String(item.index) : `filler-${i}`)}
           renderItem={renderGroup}
           numColumns={columns}
           ListHeaderComponent={header}
@@ -364,7 +350,7 @@ export default function VocabDeckDetailScreen() {
               </ThemedText>
             </Card>
           }
-          contentContainerStyle={[styles.content, { padding: contentPadding }]}
+          contentContainerStyle={[styles.content, { paddingVertical: contentPadding, paddingHorizontal: contentPadding - 5 }]}
           removeClippedSubviews
           initialNumToRender={10}
           windowSize={7}
@@ -387,6 +373,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { justifyContent: "center", alignItems: "center" },
   content: { paddingBottom: 110 },
+  // Cards have 5px side margins; match them
+  header: { marginHorizontal: 5 },
   sectionTitle: { marginTop: 20, marginBottom: 10 },
   types: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
   type: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, flexGrow: 1, flexBasis: "45%" },
@@ -399,16 +387,6 @@ const styles = StyleSheet.create({
   legendLabelRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendText: { fontSize: 12, flexShrink: 1 },
-  groupRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10 },
-  groupRowGrid: { flex: 1, marginHorizontal: 5 },
-  groupLabel: { width: 44 },
-  groupNumber: { fontSize: 16, lineHeight: 20, fontWeight: "800" },
-  groupRange: { fontSize: 11, lineHeight: 14 },
-  words: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 5 },
-  word: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%", borderRadius: 10, paddingVertical: 5, paddingHorizontal: 9 },
-  wordMark: { width: 3, height: 14, borderRadius: 2 },
-  wordText: { fontSize: 16, lineHeight: 22, fontWeight: "600", flexShrink: 1 },
-  play: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: 24 },
   emptyCard: { alignItems: "center", paddingVertical: 32 },
   emptyText: { opacity: 0.7 },
