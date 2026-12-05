@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "@/components/haptic-tab";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Sidebar } from "@/components/navigation/sidebar";
-import { useAppFont } from "@/hooks/use-app-font";
+import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { getDemoLaunchPath } from "@/lib/demo";
@@ -28,6 +28,9 @@ export default function TabLayout() {
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
+  const surface = useThemeColor({}, "surface");
+  const divider = useThemeColor({}, "divider");
+  const accentSoft = useThemeColor({}, "accentSoft");
   const insets = useSafeAreaInsets();
   const { body: appFont } = useAppFont();
 
@@ -123,9 +126,13 @@ export default function TabLayout() {
         headerTintColor: textColor,
         headerShadowVisible: false,
         tabBarButton: HapticTab,
-        tabBarLabelStyle: { fontFamily: appFont },
+        tabBarLabelStyle: { fontFamily: appFont, fontWeight: appFont === KANJI_FONT ? "600" : "700" },
+        // Selected tab gets the accent pill, like the iOS glass tab bar
+        tabBarActiveBackgroundColor: accentSoft,
+        tabBarItemStyle: { borderRadius: 18, marginHorizontal: 4, marginVertical: 4 },
         tabBarStyle: {
-          backgroundColor,
+          backgroundColor: surface,
+          borderTopColor: divider,
         },
         sceneStyle: { paddingLeft: insets.left, paddingRight: insets.right },
       }}

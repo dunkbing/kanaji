@@ -6,23 +6,19 @@ interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  // Kept for existing callers; every card is the same "sticker" card now
   variant?: 'default' | 'elevated' | 'outlined';
 }
 
-export function Card({
-  children,
-  style,
-  onPress,
-  variant = 'default',
-}: CardProps) {
+// Heo-style "sticker" card: white, soft border, 3px solid bottom edge.
+export function Card({ children, style, onPress }: CardProps) {
   const backgroundColor = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'divider');
+  const borderColor = useThemeColor({}, 'cardBorder');
+  const sticker = useThemeColor({}, 'sticker');
 
   const cardStyle: StyleProp<ViewStyle> = [
     styles.card,
-    { backgroundColor },
-    variant === 'outlined' ? { borderWidth: 1, borderColor } : undefined,
-    variant === 'elevated' ? styles.elevated : undefined,
+    { backgroundColor, borderColor, boxShadow: `0px 3px 0px ${sticker}` },
     style,
   ];
 
@@ -30,7 +26,7 @@ export function Card({
     return (
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [cardStyle, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [cardStyle, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
       >
         {children}
       </Pressable>
@@ -42,10 +38,8 @@ export function Card({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
+    borderRadius: 20,
+    borderWidth: 1,
     padding: 16,
-  },
-  elevated: {
-    boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.1)',
   },
 });

@@ -43,7 +43,7 @@ export function Button({
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
   const tintColor = useThemeColor({}, 'tint');
   const textColor = useThemeColor({}, 'text');
-  const secondaryColor = useThemeColor({}, 'secondary');
+  const quietColor = useThemeColor({}, 'cardBackground');
   const errorColor = useThemeColor({}, 'error');
 
   const handlePress = () => {
@@ -58,7 +58,7 @@ export function Button({
       case 'primary':
         return tintColor;
       case 'secondary':
-        return secondaryColor;
+        return quietColor;
       case 'outline':
       case 'ghost':
         return 'transparent';
@@ -72,9 +72,10 @@ export function Button({
   const getTextColor = () => {
     switch (variant) {
       case 'primary':
-      case 'secondary':
       case 'danger':
         return '#FFFFFF';
+      case 'secondary':
+        return textColor;
       case 'outline':
         return tintColor;
       case 'ghost':
@@ -115,6 +116,8 @@ export function Button({
           borderColor: getBorderColor(),
           borderWidth: variant === 'outline' ? 1.5 : 0,
         },
+        // Filled buttons get a darker bottom edge, like the sticker cards
+        (variant === 'primary' || variant === 'danger') && styles.filled,
         style,
         // Disabled keeps the variant's colors, just faded, so it doesn't look like a different button
         (disabled || loading) && { opacity: 0.45 },
@@ -149,9 +152,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 16,
+  },
+  filled: {
+    boxShadow: '0px 3px 0px rgba(0, 0, 0, 0.22)',
   },
   text: {
-    fontWeight: '600',
+    fontWeight: '800',
   },
 });

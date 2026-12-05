@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { vexo } from "vexo-analytics";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
-import { useAppFont } from "@/hooks/use-app-font";
+import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
 import { Colors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
 import { initUserDatabase, initAppDataDatabase } from "@/db/database";
@@ -170,18 +170,17 @@ export default function RootLayout() {
 
   const baseTheme =
     colorScheme === "dark" ? DarkNavigationTheme : LightNavigationTheme;
-  const navigationTheme: Theme = appFont
-    ? {
-        ...baseTheme,
-        fonts: {
-          // Klee One only has 400 and 600
-          regular: { fontFamily: appFont, fontWeight: "400" },
-          medium: { fontFamily: appFont, fontWeight: "400" },
-          bold: { fontFamily: appFont, fontWeight: "600" },
-          heavy: { fontFamily: appFont, fontWeight: "600" },
-        },
-      }
-    : baseTheme;
+  // Klee One (Japanese UI) only has 400 and 600
+  const strong = appFont === KANJI_FONT ? "600" : "800";
+  const navigationTheme: Theme = {
+    ...baseTheme,
+    fonts: {
+      regular: { fontFamily: appFont, fontWeight: "400" },
+      medium: { fontFamily: appFont, fontWeight: "600" },
+      bold: { fontFamily: appFont, fontWeight: appFont === KANJI_FONT ? "600" : "700" },
+      heavy: { fontFamily: appFont, fontWeight: strong },
+    },
+  };
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

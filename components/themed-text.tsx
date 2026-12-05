@@ -1,6 +1,6 @@
 import { StyleSheet, Text, type TextProps } from "react-native";
 
-import { withAppFont } from "@/components/app-text";
+import { fontFor, withAppFont } from "@/components/app-text";
 import { useAppFont } from "@/hooks/use-app-font";
 import { useThemeColor } from "@/hooks/use-theme-color";
 
@@ -19,7 +19,7 @@ export function ThemedText({
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, "text");
   const { body, heading } = useAppFont();
-  const fontFamily = type === "title" || type === "subtitle" ? heading : body;
+  const fontFamily = fontFor(type === "title" || type === "subtitle" ? heading : body, rest.children);
 
   return (
     <Text
