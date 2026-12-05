@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -18,7 +18,7 @@ import { FuriganaText } from "@/components/furigana-text";
 import { SentenceCard } from "@/components/sentence-card";
 import { AdBanner } from "@/components/ad-banner";
 import { ReportTranslationLink } from "@/components/report-translation-link";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import { useEffectiveColorScheme, useThemeColor } from "@/hooks/use-theme-color";
 import {
   Card,
   Button,
@@ -47,7 +47,72 @@ import {
 } from "@/db";
 import type { Kanji } from "@/types";
 import { HairlineColor } from "@/constants/theme";
+import { IconSymbol } from "@/components/ui/icon-symbol";
 import { DEMO_MODE, demoState } from "@/lib/demo";
+
+const TAG_COLORS = {
+  light: { on: ["#E5ECF6", "#3F6AA3"], kun: ["#E7F0E9", "#4D7A5A"], hanviet: ["#FDEEDC", "#A8651A"] },
+  dark: { on: ["#1F2A38", "#8FB2E0"], kun: ["#1F2D23", "#8FC19B"], hanviet: ["#352818", "#E6B77A"] },
+} as const;
+
+/** A reading row: 音 / 訓 tag, label, values and a speak button. */
+function ReadingRow({
+  tag,
+  label,
+  tone,
+  speak,
+  children,
+}: {
+  tag: string;
+  label: string;
+  tone: keyof (typeof TAG_COLORS)["light"];
+  speak?: string;
+  children: ReactNode;
+}) {
+  const scheme = useEffectiveColorScheme();
+  const [bg, fg] = TAG_COLORS[scheme][tone];
+  const muted = useThemeColor({}, "muted");
+  return (
+    <View style={styles.readingRow}>
+      <View style={[styles.tag, { backgroundColor: bg }]}>
+        <Text style={[styles.tagText, { color: fg }]}>{tag}</Text>
+      </View>
+      <View style={styles.flex}>
+        <ThemedText style={[styles.readingLabel, { color: muted }]}>{label}</ThemedText>
+        {children}
+      </View>
+      {speak ? <SpeakButton text={speak} size={18} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Dictionary readings without the raw notation: "か.く" shows か with the
+ * okurigana く dimmed, and the "-" affix marks are dimmed too.
+ */
+function Readings({ readings, dim }: { readings: string[]; dim: string }) {
+  return (
+    <ThemedText style={styles.readingValue}>
+      {readings.map((reading, i) => {
+        const [stem, okurigana = ""] = reading.split(".");
+        const prefix = stem.startsWith("-") ? "-" : "";
+        const suffix = okurigana.endsWith("-") || (!okurigana && stem.endsWith("-")) ? "-" : "";
+        const core = stem.replace(/^-|-$/g, "");
+        return (
+          <Text key={reading}>
+            {i > 0 ? "、" : ""}
+            <Text style={{ color: dim }}>{prefix}</Text>
+            {core}
+            <Text style={{ color: dim }}>
+              {okurigana.replace(/-$/, "")}
+              {suffix}
+            </Text>
+          </Text>
+        );
+      })}
+    </ThemedText>
+  );
+}
 
 interface KanjiDetailData extends Kanji {
   strokes: string[];
@@ -64,6 +129,11 @@ export default function KanjiDetailScreen() {
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
   const cardBgColor = useThemeColor({}, "cardBackground");
+  const accentSoft = useThemeColor({}, "accentSoft");
+  const mutedColor = useThemeColor({}, "muted");
+  const placeholder = useThemeColor({}, "placeholder");
+  const surface = useThemeColor({}, "surface");
+  const dividerColor = useThemeColor({}, "divider");
 
   const [loading, setLoading] = useState(true);
   const [kanjiData, setKanjiData] = useState<KanjiDetailData | null>(null);
@@ -212,182 +282,90 @@ export default function KanjiDetailScreen() {
         style={styles.container}
         contentContainerStyle={styles.content}
       >
-        {/* Kanji Display */}
-        <View style={styles.kanjiSection}>
-          <KanjiDisplay
-            character={kanjiData.character}
-            strokes={kanjiData.strokes}
-            size={200}
-            showGrid={true}
-          />
-          {kanjiData.strokes.length > 0 && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.animateButton,
-                { backgroundColor: cardBgColor },
-                pressed && { opacity: 0.7 },
-              ]}
-              onPress={() => setShowStrokeAnimation(true)}
-            >
-              <ThemedText>▶ {t("practice.strokeOrder")}</ThemedText>
-            </Pressable>
-          )}
-
-          {/* Actions */}
-          <View style={styles.actions}>
-            <Button
-              title={t("kanji.addToDeck")}
-              onPress={handleAddToDeck}
-              variant="outline"
-              size="medium"
-              style={styles.actionButton}
+        {/* Kanji, meaning and key facts in one view */}
+        <View style={styles.hero}>
+          <Card style={styles.kanjiCard}>
+            <KanjiDisplay
+              character={kanjiData.character}
+              strokes={kanjiData.strokes}
+              size={150}
+              showGrid={true}
             />
             {kanjiData.strokes.length > 0 && (
-              <Button
-                title={t("kanji.practiceThis")}
-                onPress={() =>
-                  router.push(
-                    `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
-                  )
-                }
-                variant="primary"
-                size="medium"
-                style={styles.actionButton}
-              />
+              <Pressable
+                style={({ pressed }) => [
+                  styles.replay,
+                  { backgroundColor: accentSoft },
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => setShowStrokeAnimation(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("practice.strokeOrder")}
+              >
+                <IconSymbol name="play.fill" size={14} color={tintColor} />
+              </Pressable>
             )}
+          </Card>
+          <View style={styles.heroSide}>
+            {hasMeanings && (
+              <ThemedText style={styles.meaning} numberOfLines={3}>
+                {(kanjiData.meaningsLocal?.length
+                  ? kanjiData.meaningsLocal
+                  : kanjiData.meanings
+                ).join(", ")}
+              </ThemedText>
+            )}
+            <View style={styles.facts}>
+              {Boolean(kanjiData.jlptLevel) && (
+                <ThemedText style={[styles.fact, { backgroundColor: accentSoft, color: tintColor }]}>
+                  N{kanjiData.jlptLevel}
+                </ThemedText>
+              )}
+              <ThemedText style={[styles.fact, { backgroundColor: cardBgColor, color: mutedColor }]}>
+                {kanjiData.strokeCount} {t("kanji.strokes")}
+              </ThemedText>
+              {kanjiData.frequency && (
+                <ThemedText
+                  style={[styles.fact, { backgroundColor: cardBgColor, color: mutedColor }]}
+                  accessibilityLabel={`${t("kanji.frequency")} ${kanjiData.frequency}`}
+                >
+                  #{kanjiData.frequency}
+                </ThemedText>
+              )}
+            </View>
           </View>
         </View>
 
-        {/* Meanings */}
-        {hasMeanings && (
-          <Card variant="outlined" style={styles.card}>
-            <ThemedText type="subtitle" style={styles.cardTitle}>
-              {t("kanji.meanings")}
-            </ThemedText>
-            <ThemedText style={styles.meanings}>
-              {kanjiData.meaningsLocal &&
-              kanjiData.meaningsLocal.length > 0
-                ? kanjiData.meaningsLocal.join(", ")
-                : kanjiData.meanings.join(", ")}
-            </ThemedText>
-          </Card>
-        )}
-
-        {/* Readings */}
+        {/* Readings: 音 / 訓 tags, okurigana dimmed */}
         {hasReadings && (
-          <Card variant="outlined" style={styles.card}>
-            <ThemedText type="subtitle" style={styles.cardTitle}>
-              {t("kanji.readings")}
-            </ThemedText>
-            {/* Hán Việt - only show when locale is Vietnamese */}
+          <Card style={[styles.card, styles.readingsCard]}>
             {i18n.language === "vi" && kanjiData.hanviet && (
-              <View style={styles.hanvietRow}>
-                <ThemedText style={[styles.readingLabel, styles.hanvietLabel]}>
-                  {t("kanji.hanviet")}
-                </ThemedText>
-                <ThemedText style={styles.hanvietValue}>
-                  {kanjiData.hanviet}
-                </ThemedText>
-              </View>
+              <ReadingRow tag="漢" label={t("kanji.hanviet")} tone="hanviet">
+                <ThemedText style={styles.readingValue}>{kanjiData.hanviet}</ThemedText>
+              </ReadingRow>
             )}
-            <View style={styles.readingsRow}>
-              {kanjiData.onReadings.length > 0 && (
-                <View style={styles.readingCol}>
-                  <View style={styles.readingLabelRow}>
-                    <ThemedText style={styles.readingLabel}>
-                      {t("kanji.onYomi")}
-                    </ThemedText>
-                    <SpeakButton
-                      text={kanjiData.onReadings
-                        .map(stripReadingMarks)
-                        .join("、")}
-                      size={18}
-                    />
-                  </View>
-                  <ThemedText style={styles.readingValue}>
-                    {kanjiData.onReadings.join("、")}
-                  </ThemedText>
-                </View>
-              )}
-              {kanjiData.kunReadings.length > 0 && (
-                <View style={styles.readingCol}>
-                  <View style={styles.readingLabelRow}>
-                    <ThemedText style={styles.readingLabel}>
-                      {t("kanji.kunYomi")}
-                    </ThemedText>
-                    <SpeakButton
-                      text={kanjiData.kunReadings
-                        .map(stripReadingMarks)
-                        .join("、")}
-                      size={18}
-                    />
-                  </View>
-                  <ThemedText style={styles.readingValue}>
-                    {kanjiData.kunReadings.join("、")}
-                  </ThemedText>
-                </View>
-              )}
-            </View>
+            {kanjiData.onReadings.length > 0 && (
+              <ReadingRow
+                tag="音"
+                label={t("kanji.onYomi")}
+                tone="on"
+                speak={kanjiData.onReadings.map(stripReadingMarks).join("、")}
+              >
+                <Readings readings={kanjiData.onReadings} dim={placeholder} />
+              </ReadingRow>
+            )}
+            {kanjiData.kunReadings.length > 0 && (
+              <ReadingRow
+                tag="訓"
+                label={t("kanji.kunYomi")}
+                tone="kun"
+                speak={kanjiData.kunReadings.map(stripReadingMarks).join("、")}
+              >
+                <Readings readings={kanjiData.kunReadings} dim={placeholder} />
+              </ReadingRow>
+            )}
           </Card>
         )}
-
-        {/* Info */}
-        <Card variant="outlined" style={styles.card}>
-          <View style={styles.infoGrid}>
-            <View style={styles.infoItem}>
-              <ThemedText style={styles.infoLabel}>
-                {t("kanji.strokeCount")}
-              </ThemedText>
-              <ThemedText style={styles.infoValue}>
-                {kanjiData.strokeCount} {t("kanji.strokes")}
-              </ThemedText>
-            </View>
-            {Boolean(kanjiData.jlptLevel) && (
-              <View style={styles.infoItem}>
-                <ThemedText style={styles.infoLabel}>
-                  {t("kanji.jlptLevel")}
-                </ThemedText>
-                <ThemedText style={styles.infoValue}>
-                  N{kanjiData.jlptLevel}
-                </ThemedText>
-              </View>
-            )}
-            {kanjiData.frequency && (
-              <View style={styles.infoItem}>
-                <ThemedText style={styles.infoLabel}>
-                  {t("kanji.frequency")}
-                </ThemedText>
-                <ThemedText style={styles.infoValue}>
-                  #{kanjiData.frequency}
-                </ThemedText>
-              </View>
-            )}
-          </View>
-        </Card>
-
-        {/* Decomposition */}
-        {decomposition && (
-          <Card variant="outlined" style={styles.card}>
-            <ThemedText type="subtitle" style={styles.cardTitle}>
-              {t("kanji.decomposition")}
-            </ThemedText>
-            <DecompositionTree
-              decomposition={decomposition}
-              rootCharacter={kanjiData.character}
-            />
-          </Card>
-        )}
-
-        {/* Memory story (Apple Intelligence, hidden where unavailable) */}
-        {hasMeanings && (
-          <MemoryStoryCard
-            kanji={kanjiData}
-            components={decomposition?.children.map((c) => c.character) ?? []}
-          />
-        )}
-
-        {/* Easy-to-confuse kanji (shared components) */}
-        <LookAlikeCard character={kanjiData.character} />
 
         {/* Words containing this character */}
         {expressions.length > 0 && (
@@ -461,10 +439,58 @@ export default function KanjiDetailScreen() {
           </Card>
         )}
 
+        {/* Decomposition */}
+        {decomposition && (
+          <Card variant="outlined" style={styles.card}>
+            <ThemedText type="subtitle" style={styles.cardTitle}>
+              {t("kanji.decomposition")}
+            </ThemedText>
+            <DecompositionTree
+              decomposition={decomposition}
+              rootCharacter={kanjiData.character}
+            />
+          </Card>
+        )}
+
+        {/* Memory story (Apple Intelligence, hidden where unavailable) */}
+        {hasMeanings && (
+          <MemoryStoryCard
+            kanji={kanjiData}
+            components={decomposition?.children.map((c) => c.character) ?? []}
+          />
+        )}
+
+        {/* Easy-to-confuse kanji (shared components) */}
+        <LookAlikeCard character={kanjiData.character} />
+
         {/* Banner Ad */}
         <ReportTranslationLink subject={kanjiData.character} />
         <AdBanner style={styles.adBanner} />
       </ScrollView>
+
+      {/* Actions: add to deck (icon) and practice */}
+      <View style={[styles.actionBar, { backgroundColor: surface, borderTopColor: dividerColor }]}>
+        <Pressable
+          onPress={handleAddToDeck}
+          accessibilityRole="button"
+          accessibilityLabel={t("kanji.addToDeck")}
+          style={({ pressed }) => [styles.addButton, { backgroundColor: cardBgColor }, pressed && { opacity: 0.7 }]}
+        >
+          <Ionicons name="add" size={26} color={textColor} />
+        </Pressable>
+        {kanjiData.strokes.length > 0 && (
+          <Button
+            title={t("kanji.practiceThis")}
+            onPress={() =>
+              router.push(
+                `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
+              )
+            }
+            size="large"
+            style={styles.flex}
+          />
+        )}
+      </View>
 
       {/* Stroke Order Animation Modal */}
       {kanjiData.strokes.length > 0 && (
@@ -483,6 +509,23 @@ export default function KanjiDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  cardTitle: { marginBottom: 10 },
+  hero: { flexDirection: "row", gap: 16, alignItems: "center", marginBottom: 16 },
+  kanjiCard: { padding: 8, alignItems: "center", justifyContent: "center" },
+  replay: { position: "absolute", right: 8, bottom: 8, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  heroSide: { flex: 1, gap: 10 },
+  meaning: { fontSize: 24, lineHeight: 30, fontWeight: "800" },
+  facts: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  fact: { fontSize: 12, fontWeight: "800", borderRadius: 8, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 3 },
+  readingsCard: { paddingVertical: 4 },
+  readingRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  tag: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  tagText: { fontSize: 16, fontWeight: "600" },
+  readingLabel: { fontSize: 11, lineHeight: 14 },
+  readingValue: { fontSize: 19, lineHeight: 28 },
+  actionBar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 30, borderTopWidth: StyleSheet.hairlineWidth },
+  addButton: { width: 54, height: 54, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   container: {
     flex: 1,
   },
@@ -492,7 +535,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
   notFound: {
     flex: 1,
@@ -503,70 +546,8 @@ const styles = StyleSheet.create({
     fontSize: 80,
     marginBottom: 16,
   },
-  kanjiSection: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  animateButton: {
-    marginTop: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-  },
   card: {
     marginBottom: 16,
-  },
-  cardTitle: {
-    marginBottom: 12,
-  },
-  meanings: {
-    fontSize: 18,
-  },
-  hanvietRow: {
-    marginBottom: 12,
-  },
-  hanvietLabel: {
-    marginBottom: 4,
-  },
-  hanvietValue: {
-    fontSize: 20,
-    fontWeight: "600",
-  },
-  readingsRow: {
-    flexDirection: "row",
-  },
-  readingCol: {
-    flex: 1,
-  },
-  readingLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginBottom: 4,
-  },
-  readingLabel: {
-    fontSize: 12,
-    opacity: 0.7,
-  },
-  readingValue: {
-    fontSize: 18,
-  },
-  infoGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  infoItem: {
-    width: "50%",
-    marginBottom: 12,
-  },
-  infoLabel: {
-    fontSize: 12,
-    opacity: 0.7,
-    marginBottom: 2,
-  },
-  infoValue: {
-    fontSize: 16,
-    fontWeight: "500",
   },
   wordItem: {
     paddingVertical: 8,
@@ -603,15 +584,6 @@ const styles = StyleSheet.create({
   },
   addWordButton: {
     padding: 4,
-  },
-  actions: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 16,
-    width: "100%",
-  },
-  actionButton: {
-    flex: 1,
   },
   adBanner: {
     marginTop: 24,
