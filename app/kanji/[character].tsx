@@ -130,6 +130,7 @@ export default function KanjiDetailScreen() {
   const tintColor = useThemeColor({}, "tint");
   const cardBgColor = useThemeColor({}, "cardBackground");
   const accentSoft = useThemeColor({}, "accentSoft");
+  const accentText = useThemeColor({}, "accentText");
   const mutedColor = useThemeColor({}, "muted");
   const placeholder = useThemeColor({}, "placeholder");
   const surface = useThemeColor({}, "surface");
@@ -302,7 +303,7 @@ export default function KanjiDetailScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t("practice.strokeOrder")}
               >
-                <IconSymbol name="play.fill" size={14} color={tintColor} />
+                <IconSymbol name="play.fill" size={14} color={accentText} />
               </Pressable>
             )}
           </Card>
@@ -317,7 +318,7 @@ export default function KanjiDetailScreen() {
             )}
             <View style={styles.facts}>
               {Boolean(kanjiData.jlptLevel) && (
-                <ThemedText style={[styles.fact, { backgroundColor: accentSoft, color: tintColor }]}>
+                <ThemedText style={[styles.fact, { backgroundColor: accentSoft, color: accentText }]}>
                   N{kanjiData.jlptLevel}
                 </ThemedText>
               )}

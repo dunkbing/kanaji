@@ -14,6 +14,9 @@ const ART = {
   dark: { top: "#1F2B1A", bottom: "#2B3F22", hill: "#2F4A24", hill2: "#3B6D25" },
 };
 
+// Dark text on the mango day circles (white is under 3:1)
+const DONE_TEXT = "#3A2A0A";
+
 // Same greeting in every UI language: it's a Japanese app
 const greeting = (hour: number) => (hour < 11 ? "おはよう!" : hour < 18 ? "こんにちは!" : "こんばんは!");
 
@@ -30,7 +33,9 @@ export function HomeHero({
   accuracy,
   activity,
   startCount,
+  reviewCount,
   onStart,
+  onLearnNew,
   onSettings,
 }: {
   dueCount: number;
@@ -41,7 +46,11 @@ export function HomeHero({
   activity: Map<string, number>;
   /** Characters in today's session; 0 hides the Start button */
   startCount: number;
+  /** Mastered cards added to today's session for review */
+  reviewCount: number;
   onStart: () => void;
+  /** Opens a deck with new cards; shown when nothing is due */
+  onLearnNew?: () => void;
   onSettings: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -131,7 +140,7 @@ export function HomeHero({
                 ]}
               >
                 <ThemedText
-                  style={[styles.dayText, { color: done ? "#FFFFFF" : isToday ? learning : placeholder }]}
+                  style={[styles.dayText, { color: done ? DONE_TEXT : isToday ? learning : placeholder }]}
                 >
                   {d.toLocaleDateString(i18n.language, { weekday: "narrow" })}
                 </ThemedText>
@@ -140,7 +149,17 @@ export function HomeHero({
           })}
         </View>
         {startCount > 0 ? (
-          <Button title={t("home.todayPlanStart")} onPress={onStart} size="large" />
+          <Button
+            title={
+              reviewCount > 0
+                ? t("home.startPlan", { due: dueCount, review: reviewCount })
+                : t("home.todayPlanStart")
+            }
+            onPress={onStart}
+            size="large"
+          />
+        ) : onLearnNew ? (
+          <Button title={t("home.learnNew")} onPress={onLearnNew} size="large" />
         ) : (
           <ThemedText style={[styles.allDone, { color: muted }]}>{t("home.allDone")}</ThemedText>
         )}

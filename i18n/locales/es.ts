@@ -43,6 +43,8 @@ export default {
     todayPlanStart: "Empezar",
     thisWeek: "Esta semana",
     allDone: "Todo al día por hoy 🎉",
+    startPlan: "Empezar: {{due}} pendientes + {{review}} de repaso",
+    learnNew: "Aprender kanji nuevos",
     leechTitle: "Difíciles de recordar",
     leechDescription: "Los olvidas una y otra vez después de aprenderlos. Toca uno para estudiarlo de nuevo, o practícalos todos.",
     leechDescriptionStory: "Los olvidas una y otra vez después de aprenderlos. Toca uno para obtener una historia para recordarlo, o practícalos todos.",

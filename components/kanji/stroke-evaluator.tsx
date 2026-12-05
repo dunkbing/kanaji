@@ -381,9 +381,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   strokeProgressRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    gap: 8,
     width: "100%",
     marginTop: 16,
     marginBottom: 16,
@@ -405,10 +403,7 @@ const styles = StyleSheet.create({
   strokeDots: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    flex: 1,
-    justifyContent: "flex-end",
-    marginLeft: 12,
+    gap: 3,
   },
   strokeDot: {
     width: 12,
@@ -432,6 +427,7 @@ const styles = StyleSheet.create({
   },
   strokeDotsColumn: {
     flex: 0,
+    flexWrap: "wrap",
     marginLeft: 0,
     justifyContent: "center",
   },

@@ -1,7 +1,7 @@
 // Store-asset demo entry point: kanaji://demo?shot=kanji&lang=ja&theme=light
 // Dev builds with EXPO_PUBLIC_DEMO=1 only; any other build redirects home.
 //
-// shot:   home | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
+// shot:   home | settings | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
 //         search-draw | jlpt | radical | vocab            (default: home)
 //         search-draw: draws `char` (default 学) on the search pad, taps it, and the
 //         kanji page plays its stroke order. jlpt: one N5 漢字読み question, answered.
@@ -53,6 +53,8 @@ const resolveHref = async (p: DemoParams): Promise<Href> => {
       return "/search";
     case "jlpt":
       return `/practice/vocab/jlpt?jlptLevel=5&vocabIds=${DEMO_VOCAB_ID}` as Href;
+    case "settings":
+      return "/settings";
     case "radical":
       return "/radical";
     case "vocab":

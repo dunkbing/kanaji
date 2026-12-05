@@ -79,6 +79,7 @@ export default function HomeScreen() {
   const srsDue = useThemeColor({}, "srsDue");
   const srsMastered = useThemeColor({}, "srsMastered");
   const srsNew = useThemeColor({}, "srsNew");
+  const accentText = useThemeColor({}, "accentText");
   const successColor = Colors[colorScheme].success;
   const pendingColor = useThemeColor({}, "srsLearning");
 
@@ -446,6 +447,9 @@ export default function HomeScreen() {
     );
   };
 
+  // Nothing due: point to the first deck that still has new characters
+  const newDeck = deckRows.find((row) => row.stats.newCount > 0);
+
   const handleStartTodayPlan = () => {
     if (todayPlan.characters.length === 0) return;
     router.push(
@@ -471,7 +475,11 @@ export default function HomeScreen() {
           accuracy={stats.accuracy}
           activity={yearlyActivity}
           startCount={todayPlan.characters.length}
+          reviewCount={todayPlan.masteredCount}
           onStart={handleStartTodayPlan}
+          onLearnNew={
+            newDeck ? () => router.push(`/deck/character/${newDeck.deck.id}`) : undefined
+          }
           onSettings={() => router.push("/settings")}
         />
 
@@ -485,9 +493,9 @@ export default function HomeScreen() {
             ]}
             onPress={() => setShowPaywall(true)}
           >
-            <IconSymbol name="star.fill" size={16} color={tintColor} />
+            <IconSymbol name="star.fill" size={16} color={accentText} />
             <ThemedText
-              style={[styles.premiumButtonText, { color: tintColor }]}
+              style={[styles.premiumButtonText, { color: accentText }]}
             >
               {t("settings.getPremium")}
             </ThemedText>
@@ -507,7 +515,7 @@ export default function HomeScreen() {
               }
             >
               <View style={[styles.kotdTile, { backgroundColor: accentSoft }]}>
-                <ThemedText style={[styles.kotdKanji, { color: tintColor }]}>
+                <ThemedText style={[styles.kotdKanji, { color: accentText }]}>
                   {kanjiOfTheDay.kanji}
                 </ThemedText>
               </View>
@@ -648,7 +656,7 @@ export default function HomeScreen() {
               onPress={quickCram.characters.length > 0 ? handleQuickCramCharacters : undefined}
             >
               <View style={[styles.quickIcon, { backgroundColor: accentSoft }]}>
-                <IconSymbol name="sparkles" size={18} color={tintColor} />
+                <IconSymbol name="sparkles" size={18} color={accentText} />
               </View>
               <ThemedText style={styles.quickTitle}>{t("home.cramCharacters")}</ThemedText>
               <ThemedText style={[styles.quickSub, { color: mutedColor }]}>
@@ -660,7 +668,7 @@ export default function HomeScreen() {
               onPress={quickCram.vocabIds.length > 0 ? handleQuickCramVocab : undefined}
             >
               <View style={[styles.quickIcon, { backgroundColor: accentSoft }]}>
-                <IconSymbol name="rectangle.fill.on.rectangle.fill" size={18} color={tintColor} />
+                <IconSymbol name="rectangle.fill.on.rectangle.fill" size={18} color={accentText} />
               </View>
               <ThemedText style={styles.quickTitle}>{t("home.cramWords")}</ThemedText>
               <ThemedText style={[styles.quickSub, { color: mutedColor }]}>

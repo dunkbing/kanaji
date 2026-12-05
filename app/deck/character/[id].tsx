@@ -67,6 +67,7 @@ export default function DeckPracticeScreen() {
   const sunken = useThemeColor({}, "cardBackground");
   const surface = useThemeColor({}, "surface");
   const accentSoft = useThemeColor({}, "accentSoft");
+  const accentText = useThemeColor({}, "accentText");
 
   const [deck, setDeck] = useState<LetterDeck | null>(null);
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
@@ -200,7 +201,7 @@ export default function DeckPracticeScreen() {
         accessibilityLabel={t("practice.startSession")}
         style={({ pressed }) => [styles.play, { backgroundColor: accentSoft }, pressed && { opacity: 0.7 }]}
       >
-        <IconSymbol name="play.fill" size={14} color={tintColor} />
+        <IconSymbol name="play.fill" size={14} color={accentText} />
       </Pressable>
     </Card>
   );

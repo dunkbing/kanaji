@@ -27,6 +27,8 @@ export const Colors = {
     cardBorder: "#E6EADB",
     // Accent background for chips, selected rows and icon tiles
     accentSoft: "#E6F4DA",
+    // Accent text/icons on accentSoft (and on the background)
+    accentText: "#47812E",
     // 3px bottom edge under cards ("sticker" cards)
     sticker: "#DCE5CF",
     // SRS status colors
@@ -64,6 +66,7 @@ export const Colors = {
     card: "#1A2018",
     cardBorder: "#2A3426",
     accentSoft: "#24331D",
+    accentText: "#8FC46E",
     sticker: "#0A0C09",
     srsNew: "#5DB2F0",
     srsLearning: "#FFB547",

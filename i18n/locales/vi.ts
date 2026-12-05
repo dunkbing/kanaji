@@ -42,6 +42,8 @@ export default {
     todayPlanStart: "Bắt đầu",
     thisWeek: "Tuần này",
     allDone: "Hôm nay đã ôn xong 🎉",
+    startPlan: "Bắt đầu: {{due}} đến hạn + {{review}} ôn lại",
+    learnNew: "Học kanji mới",
     leechTitle: "Chữ khó nhớ",
     leechDescription: "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để xem lại, hoặc luyện tập tất cả.",
     leechDescriptionStory: "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để tạo câu chuyện ghi nhớ, hoặc luyện tập tất cả.",
