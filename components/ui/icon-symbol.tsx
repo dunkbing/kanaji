@@ -37,6 +37,7 @@ const MAPPING = {
   "plus.circle": "add-circle-outline",
   "speaker.wave.2": "volume-up",
   "stop.circle": "stop-circle",
+  "ellipsis.circle": "more-horiz",
 } satisfies Record<string, MaterialIconName>;
 
 export type IconSymbolName = keyof typeof MAPPING;
