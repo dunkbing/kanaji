@@ -40,6 +40,8 @@ export default {
     todayPlanDue: "復習予定",
     todayPlanMastered: "復習済み",
     todayPlanStart: "始める",
+    thisWeek: "今週",
+    allDone: "今日の復習はすべて完了 🎉",
     leechTitle: "覚えにくい文字",
     leechDescription: "覚えた後に何度も忘れている文字です。タップして見直すか、まとめて練習しましょう。",
     leechDescriptionStory: "覚えた後に何度も忘れている文字です。タップして覚え方ストーリーを作るか、まとめて練習しましょう。",

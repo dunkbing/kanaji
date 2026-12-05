@@ -116,21 +116,31 @@ export const pickDailyKanji = (pool: string[], start: Date, count: number): { da
     return { day, kanji: pool[(hash >>> 0) % pool.length] };
   });
 
-export const buildKanjiOfTheDay = async (now: Date, label: string): Promise<KanjiOfTheDay> => {
+type DailyKanji = KanjiOfTheDay["days"][number];
+
+const kanjiPool = async (): Promise<string[]> => {
   const levels = await Promise.all([5, 4, 3, 2, 1].map(getKanjiCharactersByJlptLevel));
-  const pool = [...new Set(levels.flat())].sort();
-  const days = await Promise.all(
-    pickDailyKanji(pool, now, KANJI_DAYS).map(async ({ day, kanji }) => {
-      const k = await getKanji(kanji);
-      const meanings = k?.meaningsLocal?.length ? k.meaningsLocal : (k?.meanings ?? []);
-      return {
-        day,
-        kanji,
-        reading: k?.kunReadings[0] ?? k?.onReadings[0] ?? "",
-        meaning: meanings.slice(0, 2).join(", "),
-        level: k?.jlptLevel ? `N${k.jlptLevel}` : "",
-      };
-    }),
-  );
+  return [...new Set(levels.flat())].sort();
+};
+
+const describeDay = async ({ day, kanji }: { day: string; kanji: string }): Promise<DailyKanji> => {
+  const k = await getKanji(kanji);
+  const meanings = k?.meaningsLocal?.length ? k.meaningsLocal : (k?.meanings ?? []);
+  return {
+    day,
+    kanji,
+    reading: k?.kunReadings[0] ?? k?.onReadings[0] ?? "",
+    meaning: meanings.slice(0, 2).join(", "),
+    level: k?.jlptLevel ? `N${k.jlptLevel}` : "",
+  };
+};
+
+export const buildKanjiOfTheDay = async (now: Date, label: string): Promise<KanjiOfTheDay> => {
+  const pool = await kanjiPool();
+  const days = await Promise.all(pickDailyKanji(pool, now, KANJI_DAYS).map(describeDay));
   return { label, days };
 };
+
+/** Today's kanji of the day, as on the Android widget and the notification. */
+export const getKanjiOfTheDay = async (now: Date): Promise<DailyKanji> =>
+  describeDay(pickDailyKanji(await kanjiPool(), now, 1)[0]);

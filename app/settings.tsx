@@ -43,6 +43,8 @@ import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { requestReview } from "@/lib/store-review";
 import { showAdPrivacyOptions } from "@/lib/ads";
 import { HairlineColor } from "@/constants/theme";
+import { BugReportModal } from "@/components/bug-report-modal";
+import { ChangelogModal } from "@/components/changelog-modal";
 
 function SettingRow({
   label,
@@ -148,6 +150,8 @@ export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   // Which time the picker is editing: the review reminder or the kanji of the day
+  const [showChangelog, setShowChangelog] = useState(false);
+  const [showBugReport, setShowBugReport] = useState(false);
   const [timePicker, setTimePicker] = useState<"reminder" | "kanji" | null>(null);
   const showTimePicker = timePicker !== null;
   const setShowTimePicker = (show: boolean) => { if (!show) setTimePicker(null); };
@@ -778,6 +782,8 @@ export default function SettingsScreen() {
                   : (Constants.expoConfig?.android?.versionCode ?? "1")
               })`}
             />
+            <SettingRow label={t("settings.changelog")} onPress={() => setShowChangelog(true)} />
+            <SettingRow label={t("bugReport.title")} onPress={() => setShowBugReport(true)} />
             <SettingRow
               label={t("settings.shareApp")}
               onPress={() => {
@@ -857,6 +863,8 @@ export default function SettingsScreen() {
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
       </ScrollView>
+      <ChangelogModal visible={showChangelog} onClose={() => setShowChangelog(false)} />
+      <BugReportModal visible={showBugReport} onClose={() => setShowBugReport(false)} />
     </View>
   );
 }
