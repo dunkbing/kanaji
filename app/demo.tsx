@@ -1,7 +1,7 @@
 // Store-asset demo entry point: kanaji://demo?shot=kanji&lang=ja&theme=light
 // Dev builds with EXPO_PUBLIC_DEMO=1 only; any other build redirects home.
 //
-// shot:   home | settings | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
+// shot:   home | settings | vocab-deck | practice | writing | writing-hint | kanji | kanji-anim | deck | search |
 //         search-draw | jlpt | radical | vocab            (default: home)
 //         search-draw: draws `char` (default 学) on the search pad, taps it, and the
 //         kanji page plays its stroke order. jlpt: one N5 漢字読み question, answered.
@@ -13,7 +13,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { type Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
-import { getAllLetterDecks } from "@/db";
+import { getAllLetterDecks, getAllVocabDecks } from "@/db";
 import { changeLanguage, type SupportedLanguage } from "@/i18n";
 import { DEMO_MODE, demoState } from "@/lib/demo";
 import { useAppStore, type ThemeMode } from "@/store";
@@ -53,6 +53,10 @@ const resolveHref = async (p: DemoParams): Promise<Href> => {
       return "/search";
     case "jlpt":
       return `/practice/vocab/jlpt?jlptLevel=5&vocabIds=${DEMO_VOCAB_ID}` as Href;
+    case "vocab-deck": {
+      const vocabDeck = (await getAllVocabDecks())[0];
+      return vocabDeck ? (`/deck/vocab/${vocabDeck.id}` as Href) : "/practice";
+    }
     case "settings":
       return "/settings";
     case "radical":
