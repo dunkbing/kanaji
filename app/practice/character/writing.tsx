@@ -3,6 +3,7 @@ import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
@@ -90,6 +91,7 @@ export default function WritingPracticeScreen() {
   const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
   const mutedColor = useThemeColor({}, "muted");
+  const sunkenColor = useThemeColor({}, "cardBackground");
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
   const [wordsSheetOpen, setWordsSheetOpen] = useState(false);
@@ -753,13 +755,13 @@ export default function WritingPracticeScreen() {
       {/* Session Stats */}
       <View style={styles.statsBar}>
         <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✓</ThemedText>
+          <ThemedText style={[styles.statIcon, { color: Colors[colorScheme].srsMastered }]}>✓</ThemedText>
           <ThemedText style={styles.statValue}>
             {sessionStats.correct}
           </ThemedText>
         </View>
         <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✗</ThemedText>
+          <ThemedText style={[styles.statIcon, { color: Colors[colorScheme].srsDue }]}>✗</ThemedText>
           <ThemedText style={styles.statValue}>
             {sessionStats.incorrect}
           </ThemedText>
@@ -777,46 +779,24 @@ export default function WritingPracticeScreen() {
     >
       {/* Header with SRS Status */}
       <View style={styles.header}>
-        <Button
-          title={t("common.close")}
+        <Pressable
           onPress={handleEndSession}
-          variant="ghost"
-          size="small"
-        />
-        <View style={styles.srsStatusContainer}>
-          <View style={styles.srsStatusItem}>
-            <View
-              style={[
-                styles.srsStatusDot,
-                { backgroundColor: Colors[colorScheme].srsNew },
-              ]}
-            />
-            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
-              {srsStatusCounts.new}
-            </ThemedText>
-          </View>
-          <View style={styles.srsStatusItem}>
-            <View
-              style={[
-                styles.srsStatusDot,
-                { backgroundColor: Colors[colorScheme].srsLearning },
-              ]}
-            />
-            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
-              {srsStatusCounts.learning}
-            </ThemedText>
-          </View>
-          <View style={styles.srsStatusItem}>
-            <View
-              style={[
-                styles.srsStatusDot,
-                { backgroundColor: Colors[colorScheme].srsMastered },
-              ]}
-            />
-            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
-              {srsStatusCounts.mastered}
-            </ThemedText>
-          </View>
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.close")}
+          style={({ pressed }) => [styles.closeButton, pressed && { opacity: 0.6 }]}
+        >
+          <Ionicons name="close" size={24} color={mutedColor} />
+        </Pressable>
+        {/* Session progress: mastered, then learning; the rest is new */}
+        <View
+          style={[styles.sessionBar, { backgroundColor: sunkenColor }]}
+          accessible
+          accessibilityLabel={`${srsStatusCounts.mastered} / ${srsStatusCounts.learning} / ${srsStatusCounts.new}`}
+        >
+          <View style={{ flex: srsStatusCounts.mastered, backgroundColor: Colors[colorScheme].srsMastered }} />
+          <View style={{ flex: srsStatusCounts.learning, backgroundColor: Colors[colorScheme].srsLearning }} />
+          <View style={{ flex: srsStatusCounts.new }} />
         </View>
         <ThemedText style={styles.progressText}>
           {currentIndex + 1} / {practiceData.length}
@@ -943,7 +923,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
   progressText: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: "700",
     opacity: 0.7,
     minWidth: 50,
     textAlign: "right",
@@ -1013,28 +994,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textDecorationLine: "underline",
   },
-  srsStatusContainer: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 16,
-    marginHorizontal: 12,
-  },
-  srsStatusItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  srsStatusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  srsStatusText: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
+  closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  sessionBar: { flex: 1, flexDirection: "row", height: 6, borderRadius: 3, overflow: "hidden", marginHorizontal: 12 },
   srsContainer: {
     width: "100%",
     alignItems: "center",
@@ -1074,8 +1035,8 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
   statValue: {
-    fontSize: 18,
-    fontWeight: "600",
+    fontSize: 16,
+    fontWeight: "800",
   },
   sheetHeader: {
     flexDirection: "row",

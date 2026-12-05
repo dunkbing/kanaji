@@ -15,6 +15,7 @@ import { DEMO_AUTO_DRAW, DEMO_MODE, demoState } from "@/lib/demo";
 import { AnimatedStrokeDisplay } from "./animated-stroke-display";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAppStore } from "@/store";
 import { evaluateStroke, checkStrokeDirection, gradeStroke } from "@/lib";
@@ -64,6 +65,9 @@ export const StrokeEvaluator = forwardRef<
 ) {
   const { t } = useTranslation();
   const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
+  const sunkenColor = useThemeColor({}, "cardBackground");
+  const errorColor = useThemeColor({}, "srsDue");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
   const strokeStrictness = useAppStore((state) => state.strokeStrictness);
 
@@ -260,15 +264,16 @@ export const StrokeEvaluator = forwardRef<
         >
           <Pressable
             onPress={() => setShowStrokeAnimation(true)}
-            style={({ pressed }) => pressed && { opacity: 0.7 }}
+            style={({ pressed }) => [styles.strokeOrderButton, pressed && { opacity: 0.7 }]}
           >
+            <Ionicons name="play-circle" size={18} color={tintColor} />
             <ThemedText
               style={[
                 styles.strokeText,
-                { color: tintColor, textDecorationLine: "underline" },
+                { color: tintColor },
               ]}
             >
-              {t("practice.strokeOrder")}: {currentStrokeIndex} / {totalStrokes}
+              {t("practice.strokeOrder")} · {currentStrokeIndex}/{totalStrokes}
             </ThemedText>
           </Pressable>
 
@@ -280,14 +285,18 @@ export const StrokeEvaluator = forwardRef<
               <View
                 key={`${stroke}-${index}`}
                 style={[
-                  styles.strokeDot,
-                  index < currentStrokeIndex && styles.strokeDotComplete,
-                  index === currentStrokeIndex && styles.strokeDotCurrent,
-                  completedStrokes[index] === false && styles.strokeDotError,
+                  horizontal ? styles.strokeDot : styles.strokeSegment,
                   {
                     backgroundColor:
-                      index < currentStrokeIndex ? tintColor : undefined,
+                      completedStrokes[index] === false
+                        ? errorColor
+                        : index < currentStrokeIndex
+                          ? textColor
+                          : index === currentStrokeIndex
+                            ? tintColor
+                            : sunkenColor,
                   },
+                  index < currentStrokeIndex && completedStrokes[index] !== false && styles.strokeDone,
                 ]}
               />
             ))}
@@ -301,9 +310,10 @@ export const StrokeEvaluator = forwardRef<
               <Button
                 title={t("practice.hint")}
                 onPress={handleShowHint}
-                variant="outline"
+                variant="secondary"
                 size="medium"
                 style={styles.actionButton}
+                icon={<Ionicons name="bulb-outline" size={18} color={textColor} />}
               />
             )}
             {showAnswerButton && (
@@ -313,6 +323,7 @@ export const StrokeEvaluator = forwardRef<
                 variant="secondary"
                 size="medium"
                 style={styles.actionButton}
+                icon={<Ionicons name="eye-outline" size={18} color={textColor} />}
               />
             )}
           </View>
@@ -382,14 +393,19 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 0,
   },
+  strokeOrderButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   strokeText: {
     fontSize: 14,
+    fontWeight: "700",
   },
   strokeDots: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    flexWrap: "wrap",
+    gap: 4,
     flex: 1,
     justifyContent: "flex-end",
     marginLeft: 12,
@@ -398,18 +414,14 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    borderWidth: 2,
-    borderColor: "#9CA3AF",
   },
-  strokeDotComplete: {
-    borderColor: "transparent",
+  strokeSegment: {
+    flex: 1,
+    height: 5,
+    borderRadius: 3,
   },
-  strokeDotCurrent: {
-    borderColor: "#3B82F6",
-  },
-  strokeDotError: {
-    backgroundColor: "#EF4444",
-    borderColor: "#EF4444",
+  strokeDone: {
+    opacity: 0.75,
   },
   actions: {
     flexDirection: "row",
