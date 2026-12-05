@@ -26,31 +26,24 @@ import {
 } from "@/components/ui";
 import { MAXIMUM_FREE_DECK, useAppStore, usePurchaseStore } from "@/store";
 import {
-  getAllLetterDecks,
-  getLetterDeckCharacterCount,
-  getDeckSrsStats,
   getLetterDeckEntries,
-  getAllVocabDecks,
   getVocabDeckEntries,
-  getVocabDeckSrsStats,
   getPracticeQueue,
   getRemainingDailyAllowance,
   type DeckSrsStats,
   type SrsDisplayStatus,
 } from "@/db";
 import { Colors } from "@/constants/theme";
-import type { LetterDeck, VocabDeck } from "@/types";
+import {
+  cachedLetterDecks,
+  cachedVocabDecks,
+  loadLetterDecks,
+  loadVocabDecks as loadVocabDeckList,
+  type DeckWithStats,
+  type VocabDeckWithStats,
+} from "@/lib/practice-decks";
 
 
-interface DeckWithStats extends LetterDeck {
-  characterCount: number;
-  srsStats: DeckSrsStats | null;
-}
-
-interface VocabDeckWithStats extends VocabDeck {
-  vocabCount: number;
-  srsStats: DeckSrsStats | null;
-}
 
 // Completion ring component
 function CompletionRing({
@@ -203,8 +196,9 @@ export default function PracticeScreen() {
 
   const { isPremium, setShowPaywall, bonusDeckSlots } = usePurchaseStore();
 
-  const [decks, setDecks] = useState<DeckWithStats[]>([]);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>([]);
+  // Start from the last loaded lists (warmed at app start), then refresh on focus
+  const [decks, setDecks] = useState<DeckWithStats[]>(() => cachedLetterDecks(0) ?? []);
+  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>(() => cachedVocabDecks(0) ?? []);
   const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
   const [expandedVocabDeckId, setExpandedVocabDeckId] = useState<number | null>(
     null,
@@ -245,47 +239,16 @@ export default function PracticeScreen() {
   };
 
   const loadDecks = async () => {
-    const work = async () => {
-      const deckList = await getAllLetterDecks();
-      const decksWithStats = await Promise.all(
-        deckList.map(async (deck) => {
-          const characterCount = await getLetterDeckCharacterCount(deck.id);
-          const srsStats = await getDeckSrsStats(deck.id, practiceType);
-          return {
-            ...deck,
-            characterCount,
-            srsStats,
-          };
-        }),
-      );
-      setDecks(decksWithStats);
-    };
-    await work()
+    await loadLetterDecks(practiceType)
+      .then(setDecks)
       .catch((error) => {
         console.error("Failed to load decks:", error);
       });
   };
 
   const loadVocabDecks = async () => {
-    const work = async () => {
-      const deckList = await getAllVocabDecks();
-      const decksWithStats = await Promise.all(
-        deckList.map(async (deck) => {
-          const entries = await getVocabDeckEntries(deck.id);
-          const srsStats = await getVocabDeckSrsStats(
-            deck.id,
-            vocabPracticeType,
-          );
-          return {
-            ...deck,
-            vocabCount: entries.length,
-            srsStats,
-          };
-        }),
-      );
-      setVocabDecks(decksWithStats);
-    };
-    await work()
+    await loadVocabDeckList(vocabPracticeType)
+      .then(setVocabDecks)
       .catch((error) => {
         console.error("Failed to load vocab decks:", error);
       });

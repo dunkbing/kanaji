@@ -22,6 +22,7 @@ import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
 import { syncTodayWidget } from "@/lib/widget-snapshot";
 import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
+import { prefetchPracticeDecks } from "@/lib/practice-decks";
 import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
@@ -115,6 +116,7 @@ export default function RootLayout() {
         }
         void syncTodayWidget();
         void syncKanjiOfTheDay();
+        void prefetchPracticeDecks();
 
         // Ads: consent where required, then the SDK (lib/ads.ts)
         initAds().catch((error) => console.log("Ads init:", error));
