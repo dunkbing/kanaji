@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="today_widget_name">Hoy</string>
+  <string name="today_widget_due">Pendientes</string>
+  <string name="today_widget_desc">Repasos pendientes, repasos de hoy y tu racha</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="today_widget_name">Hôm nay</string>
+  <string name="today_widget_due">Cần ôn</string>
+  <string name="today_widget_desc">Thẻ cần ôn, số lần ôn hôm nay và chuỗi ngày</string>
+</resources>

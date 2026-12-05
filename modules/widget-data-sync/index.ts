@@ -25,11 +25,11 @@ export function refreshWidget(): void {
 }
 
 /**
- * Store the "Today" widget snapshot (JSON, see lib/widget-snapshot.ts) in the
- * App Group and reload that widget.
+ * Store the "Today" widget snapshot (JSON, see lib/widget-snapshot.ts) and
+ * redraw that widget: App Group on iOS, SharedPreferences on Android.
  */
 export function setTodaySnapshot(json: string): void {
-  if (Platform.OS !== "ios") {
+  if (Platform.OS === "web") {
     return;
   }
   WidgetDataSyncModule.setTodaySnapshot(json);

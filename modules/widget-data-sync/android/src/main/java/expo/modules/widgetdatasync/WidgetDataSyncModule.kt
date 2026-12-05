@@ -12,5 +12,11 @@ class WidgetDataSyncModule : Module() {
       val context = appContext.reactContext ?: return@Function
       KanjiWidgetProvider.save(context, json)
     }
+
+    // "Today" snapshot (JSON from lib/widget-snapshot.ts), then redraw the widgets
+    Function("setTodaySnapshot") { json: String ->
+      val context = appContext.reactContext ?: return@Function
+      TodayWidgetProvider.save(context, json)
+    }
   }
 }

@@ -112,8 +112,8 @@ export default function RootLayout() {
         // Sync database to App Group for widget (iOS only)
         if (Platform.OS === "ios") {
           void syncWidgetDatabase();
-          void syncTodayWidget();
         }
+        void syncTodayWidget();
         void syncKanjiOfTheDay();
 
         // Ads: consent where required, then the SDK (lib/ads.ts)

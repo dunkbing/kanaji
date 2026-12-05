@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="today_widget_name">今日</string>
+  <string name="today_widget_due">復習待ち</string>
+  <string name="today_widget_desc">復習待ち、今日の復習、連続日数</string>
+</resources>

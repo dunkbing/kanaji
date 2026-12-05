@@ -17,7 +17,7 @@ const PRACTICE_TYPES = [0, 1, 2];
 const UPCOMING_WINDOW = 48 * HOUR;
 const UPCOMING_CAP = 500;
 
-/** Read by the "Today" widget (targets/widget/today-widget.swift). */
+/** Read by the "Today" widget: targets/widget/today-widget.swift and TodayWidgetProvider.kt. */
 export interface TodaySnapshot {
   updatedAt: number;
   /** Cards due at `updatedAt` (learning/relearning + overdue reviews) */
@@ -69,12 +69,12 @@ export const buildTodaySnapshot = (
 };
 
 /**
- * Write the due / today / streak snapshot to the App Group and reload the
- * "Today" widget. Called on launch and whenever the app goes to the
+ * Write the due / today / streak snapshot for the "Today" widget (iOS and
+ * Android) and redraw it. Called on launch and whenever the app goes to the
  * background, which is the only time the widget can be looked at.
  */
 export const syncTodayWidget = async (): Promise<void> => {
-  if (Platform.OS !== "ios") return;
+  if (Platform.OS === "web") return;
   try {
     const now = new Date();
     const [cardLists, reviewDayCounts] = await Promise.all([

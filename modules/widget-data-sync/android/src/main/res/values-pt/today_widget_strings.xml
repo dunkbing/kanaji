@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="today_widget_name">Hoje</string>
+  <string name="today_widget_due">Pendentes</string>
+  <string name="today_widget_desc">Revisões pendentes, revisões de hoje e sua sequência</string>
+</resources>
