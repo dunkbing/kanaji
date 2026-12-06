@@ -2,27 +2,33 @@ import { useState } from "react";
 import {
   StyleSheet,
   View,
-  Text,
-  TouchableOpacity,
   Modal,
   Pressable,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
+import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";
 
-// 0 = writing, 1 = reading, 2 = flashcard
-export type PracticeType = 0 | 1 | 2;
+// 0 = writing, 1 = reading, 2 = flashcard, 3 = JLPT drill, 4 = listening (2-4 vocab only)
+export type PracticeType = 0 | 1 | 2 | 3 | 4;
 
 interface PracticeTypeOption {
   value: PracticeType;
   labelKey: string;
-  icon: string;
+  icon: IconSymbolName;
 }
 
 const ALL_OPTIONS: PracticeTypeOption[] = [
-  { value: 0, labelKey: "practice.writing", icon: "✏️" },
-  { value: 1, labelKey: "practice.reading", icon: "📖" },
-  { value: 2, labelKey: "practice.vocabFlashcard", icon: "🎴" },
+  { value: 0, labelKey: "practice.writing", icon: "pencil.and.outline" },
+  { value: 1, labelKey: "practice.reading", icon: "book.fill" },
+  {
+    value: 2,
+    labelKey: "practice.vocabFlashcard",
+    icon: "rectangle.fill.on.rectangle.fill",
+  },
+  { value: 3, labelKey: "practice.jlptDrill", icon: "doc.text.fill" },
+  { value: 4, labelKey: "practice.listening", icon: "headphones" },
 ];
 
 interface PracticeTypePickerProps {
@@ -49,18 +55,23 @@ export function PracticeTypePicker({
 
   return (
     <>
-      <TouchableOpacity
-        style={[styles.pickerButton, { borderColor: tintColor }]}
+      <Pressable
+        style={({ pressed }) => [
+          styles.pickerButton,
+          { borderColor: tintColor },
+          pressed && { opacity: 0.7 },
+        ]}
         onPress={() => setShowPicker(true)}
       >
-        <Text style={styles.pickerIcon}>{selectedOption.icon}</Text>
+        <IconSymbol name={selectedOption.icon} size={18} color={textColor} />
         <Text style={[styles.pickerText, { color: textColor }]}>
           {t(selectedOption.labelKey)}
         </Text>
         <Text style={[styles.pickerArrow, { color: textColor }]}>▼</Text>
-      </TouchableOpacity>
+      </Pressable>
 
       <Modal
+        supportedOrientations={["portrait", "landscape"]}
         visible={showPicker}
         transparent
         animationType="fade"
@@ -75,20 +86,25 @@ export function PracticeTypePicker({
               {t("practice.selectType")}
             </Text>
             {options.map((option) => (
-              <TouchableOpacity
+              <Pressable
                 key={option.value}
-                style={[
+                style={({ pressed }) => [
                   styles.pickerOption,
                   value === option.value && {
                     backgroundColor: tintColor + "20",
                   },
+                  pressed && { opacity: 0.7 },
                 ]}
                 onPress={() => {
                   onChange(option.value);
                   setShowPicker(false);
                 }}
               >
-                <Text style={styles.pickerOptionIcon}>{option.icon}</Text>
+                <IconSymbol
+                  name={option.icon}
+                  size={22}
+                  color={value === option.value ? tintColor : textColor}
+                />
                 <Text
                   style={[
                     styles.pickerOptionText,
@@ -106,7 +122,7 @@ export function PracticeTypePicker({
                     ✓
                   </Text>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </View>
         </Pressable>
@@ -124,9 +140,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1.5,
     gap: 8,
-  },
-  pickerIcon: {
-    fontSize: 16,
   },
   pickerText: {
     fontSize: 14,
@@ -146,11 +159,7 @@ const styles = StyleSheet.create({
     width: 280,
     borderRadius: 12,
     padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
   },
   pickerTitle: {
     fontSize: 16,
@@ -165,9 +174,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
     gap: 12,
-  },
-  pickerOptionIcon: {
-    fontSize: 20,
   },
   pickerOptionText: {
     flex: 1,

@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
   RefreshControl,
-  TouchableOpacity,
+  Pressable,
   Linking,
+  type ScrollViewInstance,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -39,11 +39,16 @@ import {
   getVocabDeckEntries,
   getCharactersSrsStatus,
   getVocabSrsStatus,
+  getLeechCharacters,
+  getDeckSrsStats,
+  type DeckSrsStats,
   type LearningProgressStats,
+  type LeechCharacter,
 } from "@/db";
+import { canExplainKanji } from "@/lib/kanji-explainer";
 import type { LetterDeck, VocabDeck } from "@/types";
-import { BugReportModal } from "@/components/bug-report-modal";
-import { ChangelogModal } from "@/components/changelog-modal";
+import { HomeHero } from "@/components/home-hero";
+import { getKanjiOfTheDay } from "@/lib/widget-snapshot";
 
 const QUICK_CRAM_CHARACTER_LIMIT = 30;
 const QUICK_CRAM_VOCAB_LIMIT = 20;
@@ -51,13 +56,17 @@ const QUICK_CRAM_CHARACTER_PRACTICE_TYPE = 1;
 const QUICK_CRAM_VOCAB_PRACTICE_TYPE = 1;
 const TODAY_PLAN_PRACTICE_TYPE = 0;
 
+// "#RRGGBB" plus an opacity
+const alpha = (hex: string, opacity: number) =>
+  hex + Math.round(opacity * 255).toString(16).padStart(2, "0");
+
 const pickRandomItems = <T,>(items: T[], limit: number): T[] => {
   const shuffled = [...items].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, limit);
 };
 
 export default function HomeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { isTablet, contentPadding } = useResponsive();
   const colorScheme = useEffectiveColorScheme();
@@ -65,13 +74,23 @@ export default function HomeScreen() {
   const tintColor = useThemeColor({}, "tint");
   const cardBgColor = useThemeColor({}, "cardBackground");
   const borderColor = useThemeColor({}, "divider");
+  const mutedColor = useThemeColor({}, "muted");
+  const accentSoft = useThemeColor({}, "accentSoft");
+  const srsDue = useThemeColor({}, "srsDue");
+  const srsMastered = useThemeColor({}, "srsMastered");
+  const srsNew = useThemeColor({}, "srsNew");
+  const accentText = useThemeColor({}, "accentText");
   const successColor = Colors[colorScheme].success;
-  const pendingColor = "#FF9800";
+  const pendingColor = useThemeColor({}, "srsLearning");
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
   const reviewsPerDay = useAppStore((state) => state.reviewsPerDay);
 
-  const [decks, setDecks] = useState<LetterDeck[]>([]);
+  const [deckRows, setDeckRows] = useState<
+    { deck: LetterDeck; first: string; stats: DeckSrsStats }[]
+  >([]);
+  const [kanjiOfTheDay, setKanjiOfTheDay] =
+    useState<Awaited<ReturnType<typeof getKanjiOfTheDay>>>();
   const [stats, setStats] = useState({
     totalReviews: 0,
     todayReviews: 0,
@@ -108,176 +127,9 @@ export default function HomeScreen() {
     target: 0,
   });
 
-  const yearActivityScrollRef = useRef<ScrollView>(null);
-  const [showBugReportModal, setShowBugReportModal] = useState(false);
-  const [showChangelogModal, setShowChangelogModal] = useState(false);
+  const [leeches, setLeeches] = useState<LeechCharacter[]>([]);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [
-        deckList,
-        vocabDeckList,
-        total,
-        today,
-        streak,
-        acc,
-        weekCount,
-        monthCount,
-        progress,
-        monthCalendar,
-        yearActivity,
-        yearDays,
-      ] = await Promise.all([
-        getAllLetterDecks(),
-        getAllVocabDecks(),
-        getTotalReviewCount(),
-        getTodayReviewCount(),
-        getReviewStreak(),
-        getAccuracy(),
-        getWeekReviewCount(),
-        getMonthReviewCount(),
-        getLearningProgressStats(),
-        getMonthlyCalendarData(),
-        getYearlyActivityData(),
-        getDaysPracticedThisYear(),
-      ]);
-
-      setDecks(deckList);
-      setStats({
-        totalReviews: total,
-        todayReviews: today,
-        currentStreak: streak,
-        accuracy: acc,
-        weekReviews: weekCount,
-        monthReviews: monthCount,
-      });
-      setLearningProgress(progress);
-      setMonthlyCalendar(monthCalendar);
-      setYearlyActivity(yearActivity);
-      setDaysPracticedYear(yearDays);
-      const cramData = await buildQuickCram(deckList, vocabDeckList);
-      setQuickCram(cramData);
-      const planData = await buildTodayPlan(deckList, reviewsPerDay);
-      setTodayPlan(planData);
-    } catch (error) {
-      console.error("Failed to load home data:", error);
-    }
-  }, [reviewsPerDay]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadData();
-    setRefreshing(false);
-  };
-
-  // Calculate daily progress based on user's daily goal setting
-  const dailyProgress = Math.min(stats.todayReviews / reviewsPerDay, 1);
-
-  // Generate monthly calendar data
-  const calendarData = useMemo(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const today = now.getDate();
-
-    // First day of month (0 = Sunday, 1 = Monday, etc.)
-    const firstDay = new Date(year, month, 1).getDay();
-    // Adjust to Monday start (0 = Monday, 6 = Sunday)
-    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
-
-    // Days in month
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    // Month name
-    const monthName = now.toLocaleString("default", { month: "short" });
-
-    // Week day labels (Japanese kanji)
-    const weekDays = ["月", "火", "水", "木", "金", "土", "日"];
-
-    return {
-      year,
-      month,
-      today,
-      startOffset,
-      daysInMonth,
-      monthName,
-      weekDays,
-    };
-  }, []);
-
-  // Generate yearly activity grid (GitHub-style)
-  const yearlyGridData = useMemo(() => {
-    const weeks: { date: string; count: number; month: number }[][] = [];
-    const monthLabels: { weekIndex: number; label: string }[] = [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Start from 52 weeks ago, aligned to Sunday
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - 364);
-    // Align to start of week (Sunday)
-    const dayOfWeek = startDate.getDay();
-    startDate.setDate(startDate.getDate() - dayOfWeek);
-
-    let currentDate = new Date(startDate);
-    let lastMonth = -1;
-
-    // Helper to format date as YYYY-MM-DD in local time (matches database format)
-    const formatLocalDate = (date: Date) => {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    };
-
-    const monthNames = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-
-    for (let week = 0; week < 53; week++) {
-      const weekData: { date: string; count: number; month: number }[] = [];
-      for (let day = 0; day < 7; day++) {
-        const dateStr = formatLocalDate(currentDate);
-        const count = yearlyActivity.get(dateStr) || 0;
-        const month = currentDate.getMonth();
-
-        // Track month changes (check first day of each week)
-        if (day === 0 && month !== lastMonth) {
-          monthLabels.push({ weekIndex: week, label: monthNames[month] });
-          lastMonth = month;
-        }
-
-        weekData.push({ date: dateStr, count, month });
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
-      weeks.push(weekData);
-    }
-
-    return { weeks, monthLabels };
-  }, [yearlyActivity]);
-
-  const weekDayLabels = ["", "Mon", "", "Wed", "", "Fri", ""];
-
-  // Calculate progress percentages
-  const progressTotal = learningProgress.total || 1;
-  const masteredProgress = learningProgress.mastered / progressTotal;
-  const learningProgressValue = learningProgress.learning / progressTotal;
-  const newProgress = learningProgress.newCount / progressTotal;
+  const yearActivityScrollRef = useRef<ScrollViewInstance>(null);
 
   const buildQuickCram = async (
     letterDecks: LetterDeck[],
@@ -386,6 +238,189 @@ export default function HomeScreen() {
     };
   };
 
+  const loadData = async () => {
+    const work = async () => {
+      const [
+        deckList,
+        vocabDeckList,
+        total,
+        today,
+        streak,
+        acc,
+        weekCount,
+        monthCount,
+        progress,
+        monthCalendar,
+        yearActivity,
+        yearDays,
+      ] = await Promise.all([
+        getAllLetterDecks(),
+        getAllVocabDecks(),
+        getTotalReviewCount(),
+        getTodayReviewCount(),
+        getReviewStreak(),
+        getAccuracy(),
+        getWeekReviewCount(),
+        getMonthReviewCount(),
+        getLearningProgressStats(),
+        getMonthlyCalendarData(),
+        getYearlyActivityData(),
+        getDaysPracticedThisYear(),
+      ]);
+
+      setDeckRows(
+        await Promise.all(
+          deckList.slice(0, 5).map(async (deck) => {
+            const [entries, deckStats] = await Promise.all([
+              getLetterDeckEntries(deck.id),
+              getDeckSrsStats(deck.id, TODAY_PLAN_PRACTICE_TYPE),
+            ]);
+            return { deck, first: entries[0]?.character ?? "", stats: deckStats };
+          }),
+        ),
+      );
+      setKanjiOfTheDay(await getKanjiOfTheDay(new Date()).catch(() => undefined));
+      setStats({
+        totalReviews: total,
+        todayReviews: today,
+        currentStreak: streak,
+        accuracy: acc,
+        weekReviews: weekCount,
+        monthReviews: monthCount,
+      });
+      setLearningProgress(progress);
+      setMonthlyCalendar(monthCalendar);
+      setYearlyActivity(yearActivity);
+      setDaysPracticedYear(yearDays);
+      setLeeches(await getLeechCharacters());
+      const cramData = await buildQuickCram(deckList, vocabDeckList);
+      setQuickCram(cramData);
+      const planData = await buildTodayPlan(deckList, reviewsPerDay);
+      setTodayPlan(planData);
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to load home data:", error);
+      });
+  };
+
+  // Only reviewsPerDay should trigger a reload; the effect event reads the
+  // latest loadData without making it a dependency.
+  const reload = useEffectEvent(() => {
+    loadData();
+  });
+  useEffect(() => {
+    reload();
+  }, [reviewsPerDay]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  };
+
+  // Generate monthly calendar data
+  const calendarData = (() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const today = now.getDate();
+
+    // First day of month (0 = Sunday, 1 = Monday, etc.)
+    const firstDay = new Date(year, month, 1).getDay();
+    // Adjust to Monday start (0 = Monday, 6 = Sunday)
+    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+
+    // Days in month
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    // Month name
+    const monthName = now.toLocaleString("default", { month: "short" });
+
+    // Week day labels (Japanese kanji)
+    const weekDays = ["月", "火", "水", "木", "金", "土", "日"];
+
+    return {
+      year,
+      month,
+      today,
+      startOffset,
+      daysInMonth,
+      monthName,
+      weekDays,
+    };
+  })();
+
+  // Generate yearly activity grid (GitHub-style)
+  const yearlyGridData = (() => {
+    const weeks: { date: string; count: number; month: number }[][] = [];
+    const monthLabels: { weekIndex: number; label: string }[] = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Start from 52 weeks ago, aligned to Sunday
+    const startDate = new Date(today);
+    startDate.setDate(today.getDate() - 364);
+    // Align to start of week (Sunday)
+    const dayOfWeek = startDate.getDay();
+    startDate.setDate(startDate.getDate() - dayOfWeek);
+
+    let currentDate = new Date(startDate);
+    let lastMonth = -1;
+
+    // Helper to format date as YYYY-MM-DD in local time (matches database format)
+    const formatLocalDate = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    };
+
+    const monthNames = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+
+    for (let week = 0; week < 53; week++) {
+      const weekData: { date: string; count: number; month: number }[] = [];
+      for (let day = 0; day < 7; day++) {
+        const dateStr = formatLocalDate(currentDate);
+        const count = yearlyActivity.get(dateStr) || 0;
+        const month = currentDate.getMonth();
+
+        // Track month changes (check first day of each week)
+        if (day === 0 && month !== lastMonth) {
+          monthLabels.push({ weekIndex: week, label: monthNames[month] });
+          lastMonth = month;
+        }
+
+        weekData.push({ date: dateStr, count, month });
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      weeks.push(weekData);
+    }
+
+    return { weeks, monthLabels };
+  })();
+
+  const weekDayLabels = ["", "Mon", "", "Wed", "", "Fri", ""];
+
+  // Calculate progress percentages
+  const progressTotal = learningProgress.total || 1;
+  const masteredProgress = learningProgress.mastered / progressTotal;
+  const learningProgressValue = learningProgress.learning / progressTotal;
+  const newProgress = learningProgress.newCount / progressTotal;
+
   const handleQuickCramCharacters = () => {
     if (quickCram.characters.length === 0) return;
     router.push(
@@ -403,6 +438,17 @@ export default function HomeScreen() {
       )}`,
     );
   };
+
+  const handleStartLeeches = () => {
+    router.push(
+      `/practice/character/writing?characters=${encodeURIComponent(
+        leeches.map((l) => l.character).join(","),
+      )}`,
+    );
+  };
+
+  // Nothing due: point to the first deck that still has new characters
+  const newDeck = deckRows.find((row) => row.stats.newCount > 0);
 
   const handleStartTodayPlan = () => {
     if (todayPlan.characters.length === 0) return;
@@ -422,219 +468,214 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <ThemedText type="title" style={styles.title}>
-              {t("home.title")}
-            </ThemedText>
-            <ThemedText style={styles.subtitle}>
-              {t("home.subtitle")}
-            </ThemedText>
-          </View>
-          <View style={styles.headerButtons}>
-            <TouchableOpacity
-              style={styles.settingsButton}
-              onPress={() => setShowChangelogModal(true)}
-            >
-              <IconSymbol name="doc.text.fill" size={20} color={tintColor} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.settingsButton}
-              onPress={() => setShowBugReportModal(true)}
-            >
-              <IconSymbol name="ladybug.fill" size={22} color={tintColor} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.settingsButton}
-              onPress={() => router.push("/settings")}
-            >
-              <IconSymbol name="gearshape.fill" size={24} color={tintColor} />
-            </TouchableOpacity>
-          </View>
-        </View>
+        <HomeHero
+          dueCount={todayPlan.dueCount}
+          todayReviews={stats.todayReviews}
+          streak={stats.currentStreak}
+          accuracy={stats.accuracy}
+          activity={yearlyActivity}
+          startCount={todayPlan.characters.length}
+          reviewCount={todayPlan.masteredCount}
+          onStart={handleStartTodayPlan}
+          onLearnNew={
+            newDeck ? () => router.push(`/deck/character/${newDeck.deck.id}`) : undefined
+          }
+          onSettings={() => router.push("/settings")}
+        />
 
         {/* Get Premium Button */}
         {!isPremium && (
-          <TouchableOpacity
-            style={[
+          <Pressable
+            style={({ pressed }) => [
               styles.premiumButton,
-              { backgroundColor: `${tintColor}15` },
+              { backgroundColor: accentSoft },
+              pressed && { opacity: 0.7 },
             ]}
             onPress={() => setShowPaywall(true)}
           >
-            <Text style={styles.premiumButtonIcon}>⭐</Text>
+            <IconSymbol name="star.fill" size={16} color={accentText} />
             <ThemedText
-              style={[styles.premiumButtonText, { color: tintColor }]}
+              style={[styles.premiumButtonText, { color: accentText }]}
             >
               {t("settings.getPremium")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         )}
 
-        {/* Today's Progress */}
-        <Card variant="elevated" style={styles.progressCard}>
-          <ThemedText type="subtitle" style={styles.cardTitle}>
-            {t("home.todayProgress")}
-          </ThemedText>
-
-          <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <ThemedText
-                type="title"
-                style={[styles.statNumber, { color: tintColor }]}
-              >
-                {stats.todayReviews}
-              </ThemedText>
-              <ThemedText style={styles.statLabel}>
-                {t("home.reviewsDue")}
-              </ThemedText>
-            </View>
-
-            <View style={styles.statItem}>
-              <ThemedText
-                type="title"
-                style={[styles.statNumber, { color: tintColor }]}
-              >
-                {stats.currentStreak}
-              </ThemedText>
-              <ThemedText style={styles.statLabel}>
-                {t("home.streak")}
-              </ThemedText>
-            </View>
-
-            <View style={styles.statItem}>
-              <ThemedText
-                type="title"
-                style={[styles.statNumber, { color: tintColor }]}
-              >
-                {stats.accuracy.toFixed(0)}%
-              </ThemedText>
-              <ThemedText style={styles.statLabel}>
-                {t("practice.accuracy")}
-              </ThemedText>
-            </View>
-          </View>
-
-          <ProgressBar
-            progress={dailyProgress}
-            height={10}
-            style={styles.progressBar}
-          />
-          <ThemedText style={styles.progressText}>
-            {stats.todayReviews} / {reviewsPerDay}{" "}
-            {t("home.reviewsDue").toLowerCase()}
-          </ThemedText>
-        </Card>
-
-        {/* Today's Plan - only show if there are characters to practice */}
-        {todayPlan.characters.length > 0 && (
+        {/* Kanji of the day (same as the widget and the notification) */}
+        {kanjiOfTheDay && (
           <View style={styles.section}>
             <ThemedText type="subtitle" style={styles.sectionTitle}>
-              {t("home.todayPlanTitle")}
+              {t("widget.kanjiOfTheDay")}
             </ThemedText>
-            <Card variant="elevated" style={styles.planCard}>
-              <ThemedText style={styles.planDescription}>
-                {t("home.todayPlanDescription")}
+            <Card
+              style={styles.kotdCard}
+              onPress={() =>
+                router.push(`/kanji/${encodeURIComponent(kanjiOfTheDay.kanji)}`)
+              }
+            >
+              <View style={[styles.kotdTile, { backgroundColor: accentSoft }]}>
+                <ThemedText style={[styles.kotdKanji, { color: accentText }]}>
+                  {kanjiOfTheDay.kanji}
+                </ThemedText>
+              </View>
+              <View style={styles.flex}>
+                <ThemedText style={styles.kotdMeaning} numberOfLines={1}>
+                  {kanjiOfTheDay.meaning}
+                </ThemedText>
+                <ThemedText style={[styles.kotdReading, { color: mutedColor }]}>
+                  {kanjiOfTheDay.reading}
+                </ThemedText>
+              </View>
+              {kanjiOfTheDay.level ? (
+                <ThemedText
+                  style={[styles.levelBadge, { borderColor, color: mutedColor }]}
+                >
+                  {kanjiOfTheDay.level}
+                </ThemedText>
+              ) : null}
+            </Card>
+          </View>
+        )}
+
+        {/* Hard to remember: characters forgotten repeatedly after learning */}
+        {leeches.length > 0 && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("home.leechTitle")}
+            </ThemedText>
+            <Card style={styles.planCard}>
+              <ThemedText style={[styles.planDescription, { color: mutedColor }]}>
+                {canExplainKanji(i18n.language)
+                  ? t("home.leechDescriptionStory")
+                  : t("home.leechDescription")}
               </ThemedText>
-              <View style={styles.planStatsRow}>
-                <View style={styles.planStat}>
-                  <ThemedText
-                    type="title"
-                    style={[styles.planStatNumber, { color: tintColor }]}
+              <View style={styles.leechRow}>
+                {leeches.slice(0, 12).map((leech) => (
+                  <Pressable
+                    key={leech.character}
+                    onPress={() =>
+                      router.push(
+                        `/kanji/${encodeURIComponent(leech.character)}`,
+                      )
+                    }
+                    style={({ pressed }) => [
+                      styles.leechChip,
+                      { backgroundColor: cardBgColor },
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
-                    {todayPlan.dueCount}
-                  </ThemedText>
-                  <ThemedText style={styles.planStatLabel}>
-                    {t("home.todayPlanDue")}
-                  </ThemedText>
-                </View>
-                <View
-                  style={[
-                    styles.planStatDivider,
-                    { backgroundColor: borderColor },
-                  ]}
-                />
-                <View style={styles.planStat}>
-                  <ThemedText
-                    type="title"
-                    style={[styles.planStatNumber, { color: tintColor }]}
-                  >
-                    {todayPlan.masteredCount}
-                  </ThemedText>
-                  <ThemedText style={styles.planStatLabel}>
-                    {t("home.todayPlanMastered")}
-                  </ThemedText>
-                </View>
+                    <ThemedText style={styles.leechCharacter}>
+                      {leech.character}
+                    </ThemedText>
+                    <ThemedText style={[styles.leechLapses, { color: srsDue }]}>
+                      ×{leech.lapses}
+                    </ThemedText>
+                  </Pressable>
+                ))}
               </View>
               <Button
-                title={t("home.todayPlanStart")}
-                onPress={handleStartTodayPlan}
-                variant="primary"
+                title={t("home.leechPractice")}
+                onPress={handleStartLeeches}
+                variant="secondary"
                 size="medium"
               />
             </Card>
           </View>
         )}
 
-        {/* Quick Cram */}
+        {/* Decks: progress at a glance (writing) */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ThemedText type="subtitle">{t("decks.myDecks")}</ThemedText>
+            <Pressable
+              onPress={() => router.push("/deck/create")}
+              style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+            >
+              <ThemedText style={[styles.sectionLink, { color: tintColor }]}>
+                + {t("decks.createDeck")}
+              </ThemedText>
+            </Pressable>
+          </View>
+
+          {deckRows.length === 0 ? (
+            <Card>
+              <ThemedText style={styles.emptyText}>
+                {t("decks.noVocabDecks")}
+              </ThemedText>
+            </Card>
+          ) : (
+            <Card style={styles.deckList}>
+              {deckRows.map(({ deck, first, stats: deckStats }, index) => (
+                <Pressable
+                  key={deck.id}
+                  onPress={() => router.push(`/deck/character/${deck.id}`)}
+                  style={({ pressed }) => [
+                    styles.deckRow,
+                    index > 0 && { borderTopWidth: 1, borderTopColor: borderColor },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <View style={[styles.deckTile, { backgroundColor: cardBgColor }]}>
+                    <ThemedText style={styles.deckTileText}>{first}</ThemedText>
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText style={styles.deckName} numberOfLines={1}>
+                      {deck.name}
+                    </ThemedText>
+                    <ThemedText style={[styles.deckSub, { color: mutedColor }]}>
+                      {deckStats.total} · {deckStats.mastered} {t("stats.masteredKanji")}
+                    </ThemedText>
+                    <View style={[styles.deckBar, { backgroundColor: cardBgColor }]}>
+                      <View style={{ flex: deckStats.mastered, backgroundColor: srsMastered }} />
+                      <View style={{ flex: deckStats.due, backgroundColor: srsDue }} />
+                      <View style={{ flex: deckStats.newCount }} />
+                    </View>
+                  </View>
+                  {deckStats.due > 0 && (
+                    <ThemedText
+                      style={[styles.duePill, { color: srsDue, backgroundColor: `${srsDue}22` }]}
+                    >
+                      {deckStats.due}
+                    </ThemedText>
+                  )}
+                </Pressable>
+              ))}
+            </Card>
+          )}
+        </View>
+
+        {/* Quick cram: short reading sessions from learned items */}
         <View style={styles.section}>
           <ThemedText type="subtitle" style={styles.sectionTitle}>
             {t("home.quickCramTitle")}
           </ThemedText>
-          <Card variant="elevated" style={styles.cramCard}>
-            <ThemedText style={styles.cramDescription}>
-              {t("home.quickCramDescription")}
-            </ThemedText>
-            <View style={styles.cramRow}>
-              <View style={styles.cramStat}>
-                <ThemedText
-                  type="title"
-                  style={[styles.cramStatNumber, { color: tintColor }]}
-                >
-                  {quickCram.characterCount}
-                </ThemedText>
-                <ThemedText style={styles.cramStatLabel}>
-                  {t("home.learnedCharacters")}
-                </ThemedText>
+          <View style={styles.quickRow}>
+            <Card
+              style={[styles.quickTile, quickCram.characters.length === 0 && styles.disabled]}
+              onPress={quickCram.characters.length > 0 ? handleQuickCramCharacters : undefined}
+            >
+              <View style={[styles.quickIcon, { backgroundColor: accentSoft }]}>
+                <IconSymbol name="sparkles" size={18} color={accentText} />
               </View>
-              <View
-                style={[
-                  styles.cramStatDivider,
-                  { backgroundColor: borderColor },
-                ]}
-              />
-              <View style={styles.cramStat}>
-                <ThemedText
-                  type="title"
-                  style={[styles.cramStatNumber, { color: tintColor }]}
-                >
-                  {quickCram.vocabCount}
-                </ThemedText>
-                <ThemedText style={styles.cramStatLabel}>
-                  {t("home.learnedWords")}
-                </ThemedText>
+              <ThemedText style={styles.quickTitle}>{t("home.cramCharacters")}</ThemedText>
+              <ThemedText style={[styles.quickSub, { color: mutedColor }]}>
+                {quickCram.characterCount} {t("home.learnedCharacters")}
+              </ThemedText>
+            </Card>
+            <Card
+              style={[styles.quickTile, quickCram.vocabIds.length === 0 && styles.disabled]}
+              onPress={quickCram.vocabIds.length > 0 ? handleQuickCramVocab : undefined}
+            >
+              <View style={[styles.quickIcon, { backgroundColor: accentSoft }]}>
+                <IconSymbol name="rectangle.fill.on.rectangle.fill" size={18} color={accentText} />
               </View>
-            </View>
-            <View style={styles.cramButtons}>
-              <Button
-                title={t("home.cramCharacters")}
-                onPress={handleQuickCramCharacters}
-                variant="primary"
-                size="medium"
-                style={styles.cramButton}
-                disabled={quickCram.characters.length === 0}
-              />
-              <Button
-                title={t("home.cramWords")}
-                onPress={handleQuickCramVocab}
-                variant="outline"
-                size="medium"
-                style={styles.cramButton}
-                disabled={quickCram.vocabIds.length === 0}
-              />
-            </View>
-          </Card>
+              <ThemedText style={styles.quickTitle}>{t("home.cramWords")}</ThemedText>
+              <ThemedText style={[styles.quickSub, { color: mutedColor }]}>
+                {quickCram.vocabCount} {t("home.learnedWords")}
+              </ThemedText>
+            </Card>
+          </View>
         </View>
 
         {/* Overview Stats */}
@@ -742,7 +783,7 @@ export default function HomeScreen() {
                     key={dayNum}
                     style={[
                       styles.calendarDay,
-                      isToday && styles.calendarDayToday,
+                      isToday && [styles.calendarDayToday, { borderColor: tintColor }],
                     ]}
                   >
                     <ThemedText
@@ -779,7 +820,7 @@ export default function HomeScreen() {
               {/* Week day labels on the left */}
               <View style={styles.weekDayLabels}>
                 {weekDayLabels.map((label, index) => (
-                  <ThemedText key={index} style={styles.weekDayLabel}>
+                  <ThemedText key={`${label}-${index}`} style={styles.weekDayLabel}>
                     {label}
                   </ThemedText>
                 ))}
@@ -802,9 +843,9 @@ export default function HomeScreen() {
                 <View>
                   {/* Month labels on top */}
                   <View style={styles.monthLabelsRow}>
-                    {yearlyGridData.monthLabels.map((item, index) => (
+                    {yearlyGridData.monthLabels.map((item) => (
                       <ThemedText
-                        key={index}
+                        key={item.weekIndex}
                         style={[
                           styles.monthLabel,
                           { left: item.weekIndex * 12 },
@@ -818,13 +859,13 @@ export default function HomeScreen() {
                   {/* Activity grid */}
                   <View style={styles.yearGrid}>
                     {yearlyGridData.weeks.map((week, weekIndex) => (
-                      <View key={weekIndex} style={styles.yearWeekColumn}>
+                      <View key={week[0]?.date ?? `w-${weekIndex}`} style={styles.yearWeekColumn}>
                         {week.map((day, dayIndex) => {
                           const intensity =
                             day.count > 0 ? Math.min(day.count / 10, 1) : 0;
                           const bgColor =
                             day.count > 0
-                              ? `rgba(139, 90, 43, ${0.3 + intensity * 0.7})`
+                              ? alpha(tintColor, 0.3 + intensity * 0.7)
                               : cardBgColor;
 
                           return (
@@ -859,62 +900,25 @@ export default function HomeScreen() {
                 <View
                   style={[
                     styles.yearLegendCell,
-                    { backgroundColor: "rgba(139, 90, 43, 0.3)" },
+                    { backgroundColor: alpha(tintColor, 0.3) },
                   ]}
                 />
                 <View
                   style={[
                     styles.yearLegendCell,
-                    { backgroundColor: "rgba(139, 90, 43, 0.6)" },
+                    { backgroundColor: alpha(tintColor, 0.6) },
                   ]}
                 />
                 <View
                   style={[
                     styles.yearLegendCell,
-                    { backgroundColor: "rgba(139, 90, 43, 1)" },
+                    { backgroundColor: tintColor },
                   ]}
                 />
                 <ThemedText style={styles.yearLegendText}>More</ThemedText>
               </View>
             </View>
           </Card>
-        </View>
-
-        {/* Decks Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="subtitle">{t("decks.myDecks")}</ThemedText>
-            <Button
-              title={t("decks.createDeck")}
-              onPress={() => router.push("/deck/create")}
-              variant="outline"
-              size="small"
-            />
-          </View>
-
-          {decks.length === 0 ? (
-            <Card variant="outlined">
-              <ThemedText style={styles.emptyText}>
-                {t("decks.noVocabDecks")}
-              </ThemedText>
-            </Card>
-          ) : (
-            decks.slice(0, 5).map((deck) => (
-              <Card
-                key={deck.id}
-                variant="outlined"
-                style={styles.deckCard}
-                onPress={() => router.push(`/deck/character/${deck.id}`)}
-              >
-                <View style={styles.deckRow}>
-                  <ThemedText type="defaultSemiBold">{deck.name}</ThemedText>
-                  <ThemedText style={styles.deckCount}>
-                    {/* Character count would go here */}
-                  </ThemedText>
-                </View>
-              </Card>
-            ))
-          )}
         </View>
 
         {/* Learning Progress */}
@@ -954,7 +958,7 @@ export default function HomeScreen() {
                   {learningProgress.newCount}
                 </ThemedText>
               </View>
-              <ProgressBar progress={newProgress} color="#9E9E9E" />
+              <ProgressBar progress={newProgress} color={srsNew} />
             </View>
           </Card>
         </View>
@@ -984,7 +988,8 @@ export default function HomeScreen() {
               <ThemedText style={styles.guideText}>
                 {t("guide.srsDesc")}
               </ThemedText>
-              <TouchableOpacity
+              <Pressable
+                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
                 onPress={() =>
                   Linking.openURL(
                     "https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS",
@@ -994,7 +999,7 @@ export default function HomeScreen() {
                 <ThemedText style={[styles.guideLink, { color: tintColor }]}>
                   {t("guide.learnMore")}
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             <View style={styles.guideDivider} />
@@ -1025,20 +1030,33 @@ export default function HomeScreen() {
         <AdBanner style={{ marginTop: 8 }} />
       </ScrollView>
 
-      <BugReportModal
-        visible={showBugReportModal}
-        onClose={() => setShowBugReportModal(false)}
-      />
-
-      <ChangelogModal
-        visible={showChangelogModal}
-        onClose={() => setShowChangelogModal(false)}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  disabled: { opacity: 0.5 },
+  sectionLink: { fontSize: 14, fontWeight: "700" },
+  kotdCard: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
+  kotdTile: { width: 60, height: 60, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  kotdKanji: { fontSize: 36, lineHeight: 44, fontWeight: "600" },
+  kotdMeaning: { fontSize: 16, fontWeight: "700" },
+  kotdReading: { fontSize: 14, marginTop: 2 },
+  levelBadge: { fontSize: 12, fontWeight: "800", borderWidth: 1, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  deckList: { paddingVertical: 4, paddingHorizontal: 0 },
+  deckRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  deckTile: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  deckTileText: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
+  deckName: { fontSize: 15, fontWeight: "700" },
+  deckSub: { fontSize: 13, lineHeight: 18 },
+  deckBar: { flexDirection: "row", height: 5, borderRadius: 3, overflow: "hidden", marginTop: 6 },
+  duePill: { fontSize: 13, fontWeight: "800", borderRadius: 10, overflow: "hidden", paddingHorizontal: 9, paddingVertical: 3 },
+  quickRow: { flexDirection: "row", gap: 10 },
+  quickTile: { flex: 1, gap: 6 },
+  quickIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  quickTitle: { fontSize: 15, fontWeight: "700" },
+  quickSub: { fontSize: 12, lineHeight: 16 },
   container: {
     flex: 1,
   },
@@ -1047,17 +1065,6 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: 100,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 24,
-  },
-  headerButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
   },
   premiumButton: {
     flexDirection: "row",
@@ -1069,58 +1076,14 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 16,
   },
-  premiumButtonIcon: {
-    fontSize: 14,
-  },
   premiumButtonText: {
     fontSize: 13,
     fontWeight: "600",
-  },
-  settingsButton: {
-    padding: 8,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: "bold",
-  },
-  subtitle: {
-    fontSize: 16,
-    opacity: 0.7,
-    marginTop: 4,
-  },
-  progressCard: {
-    marginBottom: 16,
-  },
-  cardTitle: {
-    marginBottom: 16,
-  },
-  statsRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    marginBottom: 16,
-  },
-  statItem: {
-    alignItems: "center",
-  },
-  statNumber: {
-    fontSize: 28,
-    fontWeight: "bold",
   },
   statLabel: {
     fontSize: 12,
     opacity: 0.7,
     marginTop: 4,
-  },
-  progressBar: {
-    marginBottom: 8,
-  },
-  progressText: {
-    fontSize: 12,
-    textAlign: "center",
-    opacity: 0.7,
-  },
-  actionsRow: {
-    marginBottom: 24,
   },
   planCard: {
     gap: 12,
@@ -1129,67 +1092,26 @@ const styles = StyleSheet.create({
     fontSize: 13,
     opacity: 0.7,
   },
-  planStatsRow: {
+  leechRow: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
   },
-  planStat: {
-    flex: 1,
+  leechChip: {
     alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  planStatNumber: {
+  leechCharacter: {
     fontSize: 24,
-    fontWeight: "bold",
+    lineHeight: 32,
   },
-  planStatLabel: {
-    fontSize: 12,
-    opacity: 0.7,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  planStatDivider: {
-    width: 1,
-    height: 36,
-    marginHorizontal: 12,
+  leechLapses: {
+    fontSize: 11,
+    lineHeight: 14,
     opacity: 0.6,
-  },
-  cramCard: {
-    gap: 12,
-  },
-  cramDescription: {
-    fontSize: 13,
-    opacity: 0.7,
-  },
-  cramRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  cramStat: {
-    flex: 1,
-    alignItems: "center",
-  },
-  cramStatNumber: {
-    fontSize: 24,
-    fontWeight: "bold",
-  },
-  cramStatLabel: {
-    fontSize: 12,
-    opacity: 0.7,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  cramStatDivider: {
-    width: 1,
-    height: 36,
-    marginHorizontal: 12,
-    opacity: 0.6,
-  },
-  cramButtons: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  cramButton: {
-    flex: 1,
   },
   section: {
     marginBottom: 24,
@@ -1207,30 +1129,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     opacity: 0.7,
   },
-  deckCard: {
-    marginBottom: 8,
-  },
-  deckRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  deckCount: {
-    opacity: 0.7,
-  },
-  practiceGrid: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  practiceCard: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  practiceIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1247,34 +1145,6 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 24,
     fontWeight: "bold",
-  },
-  chartCard: {
-    padding: 16,
-  },
-  barChart: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    height: 120,
-  },
-  barContainer: {
-    flex: 1,
-    alignItems: "center",
-  },
-  barWrapper: {
-    width: 24,
-    height: 100,
-    justifyContent: "flex-end",
-  },
-  bar: {
-    width: "100%",
-    borderRadius: 4,
-    minHeight: 4,
-  },
-  barLabel: {
-    fontSize: 10,
-    marginTop: 4,
-    opacity: 0.7,
   },
   learningProgressCard: {
     gap: 16,
@@ -1323,7 +1193,6 @@ const styles = StyleSheet.create({
   },
   calendarDayToday: {
     borderWidth: 2,
-    borderColor: "#8B5A2B",
     borderRadius: 20,
   },
   calendarDayText: {

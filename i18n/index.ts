@@ -5,7 +5,7 @@ import i18n, {
 import { initReactI18next } from "react-i18next";
 import * as Localization from "expo-localization";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { en, ja, vi } from "./locales";
+import { en, es, ja, pt, vi } from "./locales";
 
 const LANGUAGE_KEY = "@kanaji/language";
 
@@ -13,6 +13,8 @@ export const supportedLanguages = {
   en: { name: "English", nativeName: "English" },
   ja: { name: "Japanese", nativeName: "日本語" },
   vi: { name: "Vietnamese", nativeName: "Tiếng Việt" },
+  es: { name: "Spanish", nativeName: "Español" },
+  pt: { name: "Portuguese", nativeName: "Português" },
 } as const;
 
 export type SupportedLanguage = keyof typeof supportedLanguages;
@@ -21,6 +23,8 @@ const resources = {
   en: { translation: en },
   ja: { translation: ja },
   vi: { translation: vi },
+  es: { translation: es },
+  pt: { translation: pt },
 };
 
 const getDeviceLanguage = (): SupportedLanguage => {

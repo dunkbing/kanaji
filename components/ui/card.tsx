@@ -1,40 +1,35 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle, TouchableOpacity, StyleProp } from 'react-native';
+import { View, StyleSheet, ViewStyle, Pressable, StyleProp } from 'react-native';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  // Kept for existing callers; every card is the same "sticker" card now
   variant?: 'default' | 'elevated' | 'outlined';
 }
 
-export function Card({
-  children,
-  style,
-  onPress,
-  variant = 'default',
-}: CardProps) {
+// Heo-style "sticker" card: white, soft border, 3px solid bottom edge.
+export function Card({ children, style, onPress }: CardProps) {
   const backgroundColor = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'divider');
+  const borderColor = useThemeColor({}, 'cardBorder');
+  const sticker = useThemeColor({}, 'sticker');
 
   const cardStyle: StyleProp<ViewStyle> = [
     styles.card,
-    { backgroundColor },
-    variant === 'outlined' ? { borderWidth: 1, borderColor } : undefined,
-    variant === 'elevated' ? styles.elevated : undefined,
+    { backgroundColor, borderColor, boxShadow: `0px 3px 0px ${sticker}` },
     style,
   ];
 
   if (onPress) {
     return (
-      <TouchableOpacity
+      <Pressable
         onPress={onPress}
-        activeOpacity={0.7}
-        style={cardStyle}
+        style={({ pressed }) => [cardStyle, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
       >
         {children}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 
@@ -43,14 +38,8 @@ export function Card({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
+    borderRadius: 20,
+    borderWidth: 1,
     padding: 16,
-  },
-  elevated: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
   },
 });

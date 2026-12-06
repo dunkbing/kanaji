@@ -133,7 +133,6 @@ export default async function CharacterDetailPage({ params }: Props) {
             style={{ background: colors.surface }}
           >
             <StrokeDisplay
-              character={character.character}
               strokes={character.strokes}
               size={250}
               animated={true}

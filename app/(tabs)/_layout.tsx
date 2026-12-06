@@ -1,19 +1,38 @@
-import { Tabs, Slot } from "expo-router";
+import { Tabs, Slot, type Href, useRouter } from "expo-router";
+import { useEffect } from "react";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useTranslation } from "react-i18next";
 import { Platform, View, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HapticTab } from "@/components/haptic-tab";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { Sidebar } from "@/components/navigation/sidebar";
+import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
+import { getDemoLaunchPath } from "@/lib/demo";
 
 export default function TabLayout() {
+  const router = useRouter();
+
+  // Demo mode (dev only): jump to the screen named in the launch argument
+  useEffect(() => {
+    const path = getDemoLaunchPath();
+    if (path) router.replace(path as Href);
+  }, [router]);
+
   const { t } = useTranslation();
   const { isTablet, sidebarWidth, tabletTopPadding } = useResponsive();
   const tintColor = useThemeColor({}, "tint");
   const tabIconDefault = useThemeColor({}, "tabIconDefault");
   const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
+  const surface = useThemeColor({}, "surface");
+  const divider = useThemeColor({}, "divider");
+  const accentSoft = useThemeColor({}, "accentSoft");
+  const insets = useSafeAreaInsets();
+  const { body: appFont } = useAppFont();
 
   if (isTablet) {
     return (
@@ -31,29 +50,105 @@ export default function TabLayout() {
     );
   }
 
-  // phone: bottom tabs
+  if (Platform.OS === "ios") {
+    const nativeTabContentStyle = {
+      backgroundColor,
+      paddingTop: insets.top,
+      // Keep content clear of the notch / Dynamic Island in landscape
+      paddingLeft: insets.left,
+      paddingRight: insets.right,
+    };
+
+    return (
+      <NativeTabs
+        tintColor={tintColor}
+        labelStyle={{ fontFamily: appFont }}
+        iconColor={{
+          default: tabIconDefault,
+          selected: tintColor,
+        }}
+        minimizeBehavior="automatic"
+        blurEffect="systemDefault"
+        disableTransparentOnScrollEdge
+      >
+        <NativeTabs.Trigger
+          name="index"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{ default: "house", selected: "house.fill" }}
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="practice"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>
+            {t("tabs.practice")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="pencil.and.outline" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="random"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>{t("tabs.random")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="sparkles" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="search"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>{t("tabs.search")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="magnifyingglass" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="radical"
+          contentStyle={nativeTabContentStyle}
+        >
+          <NativeTabs.Trigger.Label>
+            {t("kanji.radicals")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="character.ja" />
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    );
+  }
+
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: tintColor,
         tabBarInactiveTintColor: tabIconDefault,
         headerShown: true,
+        headerStyle: { backgroundColor },
+        headerTintColor: textColor,
+        headerShadowVisible: false,
         tabBarButton: HapticTab,
-        tabBarStyle: Platform.select({
-          ios: {
-            position: "absolute",
-            backgroundColor: backgroundColor,
-          },
-          default: {
-            backgroundColor: backgroundColor,
-          },
-        }),
+        tabBarLabelStyle: { fontFamily: appFont, fontWeight: appFont === KANJI_FONT ? "600" : "700" },
+        // Selected tab gets the accent pill, like the iOS glass tab bar
+        tabBarActiveBackgroundColor: accentSoft,
+        tabBarItemStyle: { borderRadius: 18, marginHorizontal: 4, marginVertical: 4 },
+        tabBarStyle: {
+          backgroundColor: surface,
+          borderTopColor: divider,
+        },
+        sceneStyle: { paddingLeft: insets.left, paddingRight: insets.right },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: t("tabs.home"),
+          // Home has its own large title; the header only duplicated it
+          headerShown: false,
+          sceneStyle: {
+            backgroundColor,
+            paddingTop: insets.top,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="house.fill" color={color} />
           ),

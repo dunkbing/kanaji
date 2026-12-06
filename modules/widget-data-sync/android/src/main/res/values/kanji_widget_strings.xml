@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="kanji_widget_name">Kanji of the day</string>
+  <string name="kanji_widget_open_app">Open Kanaji to start</string>
+</resources>

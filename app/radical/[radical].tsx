@@ -1,11 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
   View,
-  Text,
   ActivityIndicator,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +13,6 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
-import i18n from "@/i18n";
 import {
   getKanjiByRadical,
   getRadical,
@@ -24,7 +23,7 @@ import {
 const NUM_COLUMNS = 3;
 
 export default function RadicalDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { radical } = useLocalSearchParams<{ radical: string }>();
   const decodedRadical = radical ? decodeURIComponent(radical) : "";
@@ -50,29 +49,20 @@ export default function RadicalDetailScreen() {
         setKanjiList(kanji);
       } catch (error) {
         console.error("Failed to load radical data:", error);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
     loadData();
-  }, [decodedRadical]);
+  // language: reload meanings and translations after a language switch
+  }, [decodedRadical, i18n.language]);
 
-  // Get the display meaning based on current language
-  const radicalMeaning = radicalData
-    ? i18n.language === "vi" && radicalData.meaningVi
-      ? radicalData.meaningVi
-      : radicalData.meaning
-    : undefined;
+  const radicalMeaning = radicalData?.meaningLocal ?? radicalData?.meaning;
 
-  const handleKanjiPress = useCallback(
-    (kanji: string) => {
-      router.push(`/kanji/${encodeURIComponent(kanji)}`);
-    },
-    [router],
-  );
+  const handleKanjiPress = (kanji: string) => {
+    router.push(`/kanji/${encodeURIComponent(kanji)}`);
+  };
 
-  const renderKanjiItem = useCallback(
-    ({ item }: { item: KanjiSearchResult }) => (
+  const renderKanjiItem = ({ item }: { item: KanjiSearchResult }) => (
       <Card
         variant="outlined"
         style={styles.kanjiCard}
@@ -82,20 +72,17 @@ export default function RadicalDetailScreen() {
           {item.kanji}
         </Text>
         <ThemedText style={styles.meaningText} numberOfLines={1}>
-          {i18n.language === "vi" && item.meaningsVi.length > 0
-            ? item.meaningsVi[0]
+          {item.meaningsLocal.length > 0
+            ? item.meaningsLocal[0]
             : item.meanings[0] || ""}
         </ThemedText>
         <ThemedText style={styles.readingText} numberOfLines={1}>
           {item.readings[0] || ""}
         </ThemedText>
       </Card>
-    ),
-    [textColor, handleKanjiPress],
   );
 
-  const ListHeaderComponent = useCallback(
-    () => (
+  const listHeader = (
       <>
         {/* Radical Display */}
         <View style={styles.radicalHeader}>
@@ -142,23 +129,9 @@ export default function RadicalDetailScreen() {
           </View>
         )}
       </>
-    ),
-    [
-      textColor,
-      decodedRadical,
-      radicalMeaning,
-      radicalData,
-      t,
-      loading,
-      tintColor,
-      kanjiList.length,
-    ],
   );
 
-  const ListFooterComponent = useCallback(
-    () => <AdBanner style={styles.adBanner} />,
-    [],
-  );
+  const listFooter = <AdBanner style={styles.adBanner} />;
 
   return (
     <>
@@ -169,6 +142,7 @@ export default function RadicalDetailScreen() {
         }}
       />
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={kanjiList}
         keyExtractor={(item) => item.kanji}
         renderItem={renderKanjiItem}
@@ -176,8 +150,8 @@ export default function RadicalDetailScreen() {
         columnWrapperStyle={styles.columnWrapper}
         style={[styles.container, { backgroundColor }]}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={ListHeaderComponent}
-        ListFooterComponent={ListFooterComponent}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
       />
     </>
   );

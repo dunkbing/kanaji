@@ -1,15 +1,11 @@
 // Fallback for using MaterialIcons on Android and web.
 
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { SymbolWeight, SymbolViewProps } from "expo-symbols";
+import { SymbolWeight } from "expo-symbols";
 import { ComponentProps } from "react";
-import { OpaqueColorValue, type StyleProp, type TextStyle } from "react-native";
+import { type ColorValue, type StyleProp, type TextStyle } from "react-native";
 
-type IconMapping = Record<
-  SymbolViewProps["name"],
-  ComponentProps<typeof MaterialIcons>["name"]
->;
-export type IconSymbolName = keyof typeof MAPPING;
+type MaterialIconName = ComponentProps<typeof MaterialIcons>["name"];
 
 /**
  * Add your SF Symbols to Material Icons mappings here.
@@ -21,6 +17,8 @@ const MAPPING = {
   "paperplane.fill": "send",
   "chevron.left.forwardslash.chevron.right": "code",
   "chevron.right": "chevron-right",
+  "sidebar.left": "view-sidebar",
+  "sidebar.right": "view-sidebar",
   "pencil.and.outline": "edit",
   magnifyingglass: "search",
   "character.ja": "translate",
@@ -30,10 +28,20 @@ const MAPPING = {
   "ladybug.fill": "bug-report",
   "play.fill": "play-arrow",
   sparkles: "auto-awesome",
+  "star.fill": "star",
+  "book.fill": "menu-book",
+  "rectangle.fill.on.rectangle.fill": "style",
   "square.and.arrow.up": "share",
   bookmark: "bookmark",
   "doc.text.fill": "description",
-} as IconMapping;
+  "plus.circle": "add-circle-outline",
+  "speaker.wave.2": "volume-up",
+  headphones: "headphones",
+  "stop.circle": "stop-circle",
+  "ellipsis.circle": "more-horiz",
+} satisfies Record<string, MaterialIconName>;
+
+export type IconSymbolName = keyof typeof MAPPING;
 
 /**
  * An icon component that uses native SF Symbols on iOS, and Material Icons on Android and web.
@@ -48,16 +56,15 @@ export function IconSymbol({
 }: {
   name: IconSymbolName;
   size?: number;
-  color: string | OpaqueColorValue;
+  color: ColorValue;
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
   return (
     <MaterialIcons
-      color={color}
       size={size}
       name={MAPPING[name]}
-      style={style}
+      style={[{ color }, style]}
     />
   );
 }

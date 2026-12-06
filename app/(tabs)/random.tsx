@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { StyleSheet, View, ActivityIndicator } from "react-native";
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -35,6 +36,7 @@ interface DiscoverWord {
 export default function DiscoverScreen() {
   const { t } = useTranslation();
   const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
+  const insets = useSafeAreaInsets();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
@@ -48,7 +50,7 @@ export default function DiscoverScreen() {
   const loadedIdsRef = useRef<Set<number>>(new Set());
 
   // Load initial words
-  const loadInitialWords = useCallback(async () => {
+  const loadInitialWords = async () => {
     setLoading(true);
     try {
       const vocabList = await getRandomVocab(INITIAL_LOAD_COUNT);
@@ -69,13 +71,12 @@ export default function DiscoverScreen() {
       setWords(wordsWithSentences);
     } catch (error) {
       console.error("Failed to load vocab:", error);
-    } finally {
-      setLoading(false);
     }
-  }, []);
+    setLoading(false);
+  };
 
   // Load more words when approaching end
-  const loadMoreWords = useCallback(async () => {
+  const loadMoreWords = async () => {
     if (loadingMore) return;
 
     setLoadingMore(true);
@@ -103,13 +104,12 @@ export default function DiscoverScreen() {
       setWords((prev) => [...prev, ...wordsWithSentences]);
     } catch (error) {
       console.error("Failed to load more vocab:", error);
-    } finally {
-      setLoadingMore(false);
     }
-  }, [loadingMore]);
+    setLoadingMore(false);
+  };
 
   // Load sentence for current word if not loaded
-  const loadSentenceForIndex = useCallback(async (index: number) => {
+  const loadSentenceForIndex = async (index: number) => {
     setWords((prev) => {
       const word = prev[index];
       if (!word || word.sentence) return prev;
@@ -129,27 +129,27 @@ export default function DiscoverScreen() {
 
       return prev;
     });
-  }, []);
+  };
 
   // Handle index change
-  const handleIndexChange = useCallback(
-    (newIndex: number) => {
-      setCurrentIndex(newIndex);
-      // Preload sentence for current and next word
-      loadSentenceForIndex(newIndex);
-      loadSentenceForIndex(newIndex + 1);
-    },
-    [loadSentenceForIndex],
-  );
+  const handleIndexChange = (newIndex: number) => {
+    setCurrentIndex(newIndex);
+    // Preload sentence for current and next word
+    loadSentenceForIndex(newIndex);
+    loadSentenceForIndex(newIndex + 1);
+  };
 
   // Open deck picker
-  const handleAddToDeck = useCallback((vocabId: number) => {
+  const handleAddToDeck = (vocabId: number) => {
     deckPickerRef.current?.openForVocab(vocabId);
-  }, []);
+  };
 
   useEffect(() => {
-    loadInitialWords();
-  }, [loadInitialWords]);
+    const run = async () => {
+      await loadInitialWords();
+    };
+    run();
+  }, []);
 
   if (loading) {
     return (
@@ -182,8 +182,13 @@ export default function DiscoverScreen() {
   }
 
   return (
-    <GestureHandlerRootView style={[styles.container, { backgroundColor }]}>
+    <GestureHandlerRootView
+      style={[styles.container, { backgroundColor, paddingTop: insets.top }]}
+    >
       <Stack.Screen options={{ headerShown: false }} />
+
+      {/* In normal flow above the pager so it never covers a card */}
+      <AdBanner />
 
       <VocabPager
         data={words}
@@ -205,8 +210,6 @@ export default function DiscoverScreen() {
         )}
       />
 
-      <AdBanner style={styles.adBanner} />
-
       <DeckPickerBottomSheet ref={deckPickerRef} />
     </GestureHandlerRootView>
   );
@@ -227,11 +230,5 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     opacity: 0.7,
-  },
-  adBanner: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
   },
 });

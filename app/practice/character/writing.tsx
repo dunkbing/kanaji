@@ -1,24 +1,14 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import {
-  StyleSheet,
-  View,
-  TouchableOpacity,
-  Modal,
-  Text,
-  Alert,
-} from "react-native";
+import { useState, useEffect, useRef } from "react";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomSheet, {
-  BottomSheetScrollView,
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-} from "@gorhom/bottom-sheet";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { AdBanner } from "@/components/ad-banner";
+import { PracticeContent } from "@/components/practice-content";
 import {
   PracticeSummary,
   type SessionResultItem,
@@ -27,14 +17,28 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import { useResponsive } from "@/hooks/use-responsive";
-import { Button, SrsRatingButtons, IconSymbol } from "@/components/ui";
-import { Colors } from "@/constants/theme";
+import {
+  PRACTICE_CHROME_HEIGHT,
+  useResponsive,
+} from "@/hooks/use-responsive";
+import {
+  Button,
+  DeckPickerBottomSheet,
+  type DeckPickerBottomSheetRef,
+  IconSymbol,
+  SrsRatingButtons,
+  ThemedBottomSheet,
+} from "@/components/ui";
+import { SpeakButton } from "@/components/ui/speak-button";
+import { Colors, HairlineColor } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
+import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
-import type { FsrsCard, FsrsCardStatus, FsrsRating, VocabDeck } from "@/types";
+import { queueRecallAfterTrace } from "@/lib/trace-ladder";
+import { useAppStore } from "@/store";
+import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
   getLetterDeckEntries,
   getKanji,
@@ -43,10 +47,11 @@ import {
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
-  getAllVocabDecks,
-  addVocabDeckEntry,
+  searchSentences,
   type ExpressionWord,
+  type VocabSentence,
 } from "@/db";
+import { SentenceCard } from "@/components/sentence-card";
 
 // Practice type constant
 const PRACTICE_TYPE_WRITING = 0;
@@ -55,11 +60,14 @@ interface PracticeItem {
   character: string;
   strokes: string[];
   meanings: string[];
-  meaningsVi: string[];
+  meaningsLocal: string[];
   readings: { on: string[]; kun: string[] };
   hanviet?: string;
   words: ExpressionWord[];
 }
+
+// Context word row under the readings: furigana word plus top margin
+const CONTEXT_ROW_HEIGHT = 40;
 
 export default function WritingPracticeScreen() {
   const { t } = useTranslation();
@@ -70,15 +78,31 @@ export default function WritingPracticeScreen() {
     character?: string;
     characters?: string;
   }>();
-  const { canvasSize, tabletTopPadding, tabletSpacing } = useResponsive();
+  const {
+    canvasSize: baseCanvasSize,
+    screenHeight,
+    adHeight,
+    tabletTopPadding,
+    tabletSpacing,
+    isLandscapePhone,
+  } = useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
   const mutedColor = useThemeColor({}, "muted");
+  const sunkenColor = useThemeColor({}, "cardBackground");
 
   const evaluatorRef = useRef<StrokeEvaluatorRef>(null);
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [wordsSheetOpen, setWordsSheetOpen] = useState(false);
+  const [sheetSentences, setSheetSentences] = useState<{
+    character: string;
+    rows: VocabSentence[];
+  } | null>(null);
+  const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
+  const deckPickerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const [practiceData, setPracticeData] = useState<PracticeItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,20 +114,33 @@ export default function WritingPracticeScreen() {
     incorrect: 0,
   });
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
-  const [selectedWord, setSelectedWord] = useState<ExpressionWord | null>(null);
-  const [showDeckModal, setShowDeckModal] = useState(false);
 
   // Summary screen state
   const [showSummary, setShowSummary] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
-  const [sessionStartTime] = useState(Date.now());
+  const [sessionStartTime] = useState(() => Date.now());
+  const [sessionEndTime, setSessionEndTime] = useState(0);
+
+  // Snapshot the end time when the session completes so the summary's duration
+  // is fixed at completion rather than recomputed on every render.
+  const finishSession = () => {
+    setSessionEndTime(now());
+    setShowSummary(true);
+    void maybeRequestReview();
+  };
 
   // Track stroke accuracy for summary
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
 
-  // Track if user has reviewed the character in this session (for first-time flow)
-  const [hasReviewedInSession, setHasReviewedInSession] = useState(false);
+  const traceNewFirst = useAppStore((state) => state.traceNewFirst);
+  const kanaOnlyPrompts = useAppStore((state) => state.kanaOnlyPrompts);
+  // Characters already traced this session (their next rep is recall)
+  const [tracedCharacters, setTracedCharacters] = useState<Set<string>>(
+    new Set(),
+  );
+  // Which character currentCard was loaded for (avoids using the previous
+  // item's card, and flashing the trace outline, while the next one loads)
+  const [cardLoadedFor, setCardLoadedFor] = useState<string | null>(null);
 
   // Track if current character is first-time practice
   const isFirstTimePractice =
@@ -114,9 +151,7 @@ export default function WritingPracticeScreen() {
     Map<string, FsrsCardStatus>
   >(new Map());
 
-  // Bottom sheet snap points
-  const snapPoints = useMemo(() => ["50%"], []);
-  const [characterStartTime, setCharacterStartTime] = useState<number>(
+  const [characterStartTime, setCharacterStartTime] = useState<number>(() =>
     Date.now(),
   );
 
@@ -127,44 +162,30 @@ export default function WritingPracticeScreen() {
   }
   const [repeatQueue, setRepeatQueue] = useState<QueuedItem[]>([]);
 
-  // Load vocab decks on mount
   useEffect(() => {
-    const loadVocabDecks = async () => {
-      const decks = await getAllVocabDecks();
-      setVocabDecks(decks);
-    };
-    loadVocabDecks();
-  }, []);
-
-  const handleAddToDeck = useCallback((word: ExpressionWord) => {
-    setSelectedWord(word);
-    setShowDeckModal(true);
-  }, []);
-
-  const handleSelectDeck = useCallback(
-    async (deck: VocabDeck) => {
-      if (!selectedWord) return;
-
-      try {
-        await addVocabDeckEntry(deck.id, selectedWord.id);
-        setShowDeckModal(false);
-        setSelectedWord(null);
-        Alert.alert(
-          t("common.success"),
-          `${selectedWord.expression} ${t("decks.addedToDeck")} "${deck.name}"`,
-        );
-      } catch (error) {
-        console.error("Failed to add word to deck:", error);
-        Alert.alert(t("common.error"), t("common.tryAgain"));
+    return () => {
+      if (deckPickerTimeoutRef.current) {
+        clearTimeout(deckPickerTimeoutRef.current);
       }
-    },
-    [selectedWord, t],
-  );
+    };
+  }, []);
+
+  const handleAddToDeck = (word: ExpressionWord) => {
+    setWordsSheetOpen(false);
+
+    if (deckPickerTimeoutRef.current) {
+      clearTimeout(deckPickerTimeoutRef.current);
+    }
+    deckPickerTimeoutRef.current = setTimeout(() => {
+      deckPickerRef.current?.openForVocab(word.id);
+      deckPickerTimeoutRef.current = null;
+    }, 250);
+  };
 
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const load = async () => {
         let characterList: string[] = [];
 
         if (characters) {
@@ -178,20 +199,26 @@ export default function WritingPracticeScreen() {
           characterList = ["日", "本", "人"];
         }
 
-        const items: PracticeItem[] = [];
-        for (const char of characterList) {
-          const [kanji, strokes, words] = await Promise.all([
-            getKanji(char),
-            getCharacterStrokes(char),
-            getExpressionsContainingCharacter(char, 10),
-          ]);
+        // All characters in parallel; a deck can hold dozens.
+        const loaded = await Promise.all(
+          characterList.map(async (char) => {
+            const [kanji, strokes, words] = await Promise.all([
+              getKanji(char),
+              getCharacterStrokes(char),
+              getExpressionsContainingCharacter(char, 10),
+            ]);
+            return { char, kanji, strokes, words };
+          }),
+        );
 
+        const items: PracticeItem[] = [];
+        for (const { char, kanji, strokes, words } of loaded) {
           if (strokes.length > 0) {
             items.push({
               character: char,
               strokes,
               meanings: kanji?.meanings || [char],
-              meaningsVi: kanji?.meaningsVi || [],
+              meaningsLocal: kanji?.meaningsLocal || [],
               readings: {
                 on: kanji?.onReadings || [],
                 kun: kanji?.kunReadings || [],
@@ -203,17 +230,47 @@ export default function WritingPracticeScreen() {
         }
 
         setPracticeData(items);
-      } catch (error) {
+      };
+      await load().catch((error) => {
         console.error("Failed to load practice data:", error);
-      } finally {
-        setLoading(false);
-      }
+      });
+      setLoading(false);
     };
 
     loadPracticeData();
   }, [deckId, character, characters]);
 
   const currentItem = practiceData[currentIndex];
+
+  // The most common word with this kanji, its kanji blanked until written: it
+  // tells which kanji the readings mean (今 → ○日 きょう), unlike a list of every reading.
+  // Words come sorted by frequency; kana have no use for one.
+  // The row sits above the canvas (beside it on landscape phones), so the
+  // canvas gives up its height where the screen is short, and very short
+  // screens (iPhone SE) skip the row rather than push the buttons off screen.
+  const roomForContextRow =
+    isLandscapePhone ||
+    screenHeight - adHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >= 200;
+  // Kana-only prompts: the meaning stays hidden until the character is written
+  const hideMeaning = kanaOnlyPrompts && !isCharacterComplete;
+  const contextWord =
+    roomForContextRow && /\p{Script=Han}/u.test(currentItem?.character ?? "")
+      ? currentItem.words.find((word) => word.furigana.length > 0)
+      : undefined;
+  const canvasSize =
+    contextWord && !isLandscapePhone
+      ? Math.min(
+          baseCanvasSize,
+          screenHeight - adHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT,
+        )
+      : baseCanvasSize;
+
+  // First rep of a new character is a trace rep: outline shown, not rated
+  const isTraceRep =
+    traceNewFirst &&
+    isFirstTimePractice &&
+    cardLoadedFor === currentItem?.character &&
+    !tracedCharacters.has(currentItem.character);
 
   // Load FSRS card when current character changes
   useEffect(() => {
@@ -224,32 +281,47 @@ export default function WritingPracticeScreen() {
           PRACTICE_TYPE_WRITING,
         );
         setCurrentCard(card);
+        setCardLoadedFor(currentItem.character);
         setCharacterStartTime(Date.now());
         setIsCharacterComplete(false);
         setMistakes(0);
-        setHasReviewedInSession(false);
       }
     };
     loadCard();
   }, [currentIndex, currentItem]);
 
-  // Initialize session item statuses when practice data first loads
-  const [initialItemCount, setInitialItemCount] = useState(0);
+  // Example sentences for the words sheet, fetched when it opens (kanji only:
+  // kana appear in nearly every sentence)
+  const sheetCharacter = currentItem?.character;
   useEffect(() => {
-    if (practiceData.length > 0 && initialItemCount === 0) {
-      const statusMap = new Map<string, FsrsCardStatus>();
-      for (const item of practiceData) {
-        if (!statusMap.has(item.character)) {
-          statusMap.set(item.character, "new");
-        }
+    if (!wordsSheetOpen || !sheetCharacter) return;
+    if (!/\p{Script=Han}/u.test(sheetCharacter)) return;
+    let cancelled = false;
+    searchSentences(sheetCharacter, 3)
+      .then((rows) => !cancelled && setSheetSentences({ character: sheetCharacter, rows }))
+      .catch((error) => console.error("Failed to load sentences:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [wordsSheetOpen, sheetCharacter]);
+
+  // Initialize session item statuses once practice data has loaded. Computed
+  // during render (the "derive state from props" pattern) so it runs a single
+  // time without the extra commit a setState-in-effect would trigger.
+  const [initialItemCount, setInitialItemCount] = useState(0);
+  if (practiceData.length > 0 && initialItemCount === 0) {
+    const statusMap = new Map<string, FsrsCardStatus>();
+    for (const item of practiceData) {
+      if (!statusMap.has(item.character)) {
+        statusMap.set(item.character, "new");
       }
-      setSessionItemStatuses(statusMap);
-      setInitialItemCount(statusMap.size);
     }
-  }, [practiceData, initialItemCount]);
+    setSessionItemStatuses(statusMap);
+    setInitialItemCount(statusMap.size);
+  }
 
   // Calculate SRS status counts from tracked statuses
-  const srsStatusCounts = useMemo(() => {
+  const srsStatusCounts = (() => {
     const counts = { new: 0, learning: 0, mastered: 0 };
     for (const status of sessionItemStatuses.values()) {
       if (status === "new") {
@@ -261,7 +333,7 @@ export default function WritingPracticeScreen() {
       }
     }
     return counts;
-  }, [sessionItemStatuses]);
+  })();
 
   const handleCharacterComplete = (
     totalMistakes: number,
@@ -276,55 +348,49 @@ export default function WritingPracticeScreen() {
     router.back();
   };
 
-  // Handle "Review" button for first-time practice
-  const handleReview = () => {
+  // After a trace rep: bring the character back later to write from memory
+  const handleTraceContinue = () => {
+    if (!currentItem) return;
+    setTracedCharacters((prev) => new Set(prev).add(currentItem.character));
+    setPracticeData((prev) => queueRecallAfterTrace(prev, currentIndex));
+    setCurrentIndex((prev) => prev + 1);
     evaluatorRef.current?.clear();
     setIsCharacterComplete(false);
     setMistakes(0);
-    setHasReviewedInSession(true);
+    setCurrentTotalStrokes(0);
   };
 
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem || !card) return;
 
-    try {
+    const saveRating = async () => {
       // Calculate new card parameters based on rating
-      const params = fsrs.updateParams(card, rating);
-      const interval = fsrs.nextInterval(params);
-
-      // Create updated card
       const updatedCard: FsrsCard = {
+        ...fsrs.schedule(card, rating, now()),
         key: currentItem.character,
         practiceType: PRACTICE_TYPE_WRITING,
-        status: params.status,
-        stability: params.stability,
-        difficulty: params.difficulty,
-        lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-        repeats: card.repeats + 1,
-        lastReview: Date.now(),
-        interval,
       };
 
-      // Save to database
-      await upsertFsrsCard(updatedCard);
+      // Save card and review history together (one round trip instead of two)
+      const duration = now() - characterStartTime;
+      await Promise.all([
+        upsertFsrsCard(updatedCard),
+        addReviewHistory({
+          key: currentItem.character,
+          practiceType: PRACTICE_TYPE_WRITING,
+          timestamp: now(),
+          duration,
+          grade: rating,
+          mistakes,
+          deckId: deckId ? parseInt(deckId, 10) : null,
+        }),
+      ]);
 
       // Update session item status for accurate SRS counts
       setSessionItemStatuses((prev) => {
         const newMap = new Map(prev);
         newMap.set(currentItem.character, updatedCard.status);
         return newMap;
-      });
-
-      // Save review history
-      const duration = Date.now() - characterStartTime;
-      await addReviewHistory({
-        key: currentItem.character,
-        practiceType: PRACTICE_TYPE_WRITING,
-        timestamp: Date.now(),
-        duration,
-        grade: rating,
-        mistakes,
-        deckId: deckId ? parseInt(deckId, 10) : null,
       });
 
       // Update session stats
@@ -370,7 +436,7 @@ export default function WritingPracticeScreen() {
           60 * 1000,
         ); // minimum 1 minute
 
-        const dueTime = Date.now() + delayMs;
+        const dueTime = now() + delayMs;
         setRepeatQueue((prev) => {
           const newQueue = [...prev, { item: currentItem, dueTime }];
           // Sort by due time (earliest first)
@@ -383,16 +449,17 @@ export default function WritingPracticeScreen() {
 
       // Move to next character (pass addingToQueue to handle race condition)
       moveToNextCharacter(updatedCard.status, addingToQueue);
-    } catch (error) {
+    };
+    await saveRating().catch((error) => {
       console.error("Failed to save rating:", error);
       // Reset UI state so user can try again
       setIsCharacterComplete(false);
       evaluatorRef.current?.clear();
-    }
+    });
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)
-  const processFromQueue = useCallback(() => {
+  const processFromQueue = () => {
     if (repeatQueue.length === 0) {
       // Check if all items are mastered before showing summary
       let allMastered = sessionItemStatuses.size > 0;
@@ -408,8 +475,7 @@ export default function WritingPracticeScreen() {
       }
 
       if (allMastered) {
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       }
       return;
     }
@@ -423,7 +489,7 @@ export default function WritingPracticeScreen() {
     setIsCharacterComplete(false);
     setMistakes(0);
     setCurrentTotalStrokes(0);
-  }, [repeatQueue, sessionItemStatuses]);
+  };
 
   const moveToNextCharacter = (
     cardStatus?: FsrsCardStatus,
@@ -473,13 +539,11 @@ export default function WritingPracticeScreen() {
 
       // Only show summary if truly all items are mastered and no queued items
       if (currentItemMastered && allOthersMastered && !hasQueuedItems) {
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       } else if (!hasQueuedItems) {
         // No queued items but not all mastered - this shouldn't happen normally
         // but handle it gracefully by showing summary anyway
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       } else {
         // Items in queue (or being added), process them
         processFromQueue();
@@ -533,11 +597,178 @@ export default function WritingPracticeScreen() {
     return (
       <PracticeSummary
         results={sessionResults}
-        totalDuration={Date.now() - sessionStartTime}
+        totalDuration={sessionEndTime - sessionStartTime}
         onClose={() => router.back()}
       />
     );
   }
+
+  const characterInfo = (
+    <>
+      {/* Character Info */}
+      <View
+        style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}
+      >
+        <ThemedText type="title" style={styles.meaning}>
+          {hideMeaning
+            ? "?"
+            : (currentItem.meaningsLocal.length > 0
+                ? currentItem.meaningsLocal
+                : currentItem.meanings
+              )
+                .slice(0, 3)
+                .join(", ")}
+        </ThemedText>
+        {i18n.language === "vi" && currentItem.hanviet && (
+          <View style={styles.hanvietRow}>
+            <ThemedText style={styles.hanvietLabel}>Hán Việt:</ThemedText>
+            <ThemedText style={styles.hanviet}>
+              {hideMeaning ? "?" : currentItem.hanviet}
+            </ThemedText>
+          </View>
+        )}
+        <ThemedText style={styles.readings}>
+          {[
+            currentItem.readings.on.join(", "),
+            currentItem.readings.kun.join(", "),
+          ]
+            .filter(Boolean)
+            .join(" /")}
+        </ThemedText>
+        {contextWord && (
+          <View style={styles.contextRow}>
+            <FuriganaText
+              furigana={contextWord.furigana}
+              textSize={18}
+              annotationSize={10}
+              hideCharacters={
+                isCharacterComplete ? undefined : currentItem.character
+              }
+            />
+            <ThemedText
+              style={[styles.contextMeaning, { color: mutedColor }]}
+              numberOfLines={1}
+            >
+              {hideMeaning
+                ? ""
+                : (contextWord.meaningLocal
+                    ? contextWord.meaningLocal
+                    : contextWord.meaning
+                  ).split(";")[0]}
+            </ThemedText>
+            <SpeakButton text={contextWord.expression} size={18} />
+          </View>
+        )}
+      </View>
+    </>
+  );
+
+  const completionControls = (
+    <>
+      {/* Words Button */}
+      {currentItem.words.length > 0 && (
+        <Pressable
+          onPress={() => setWordsSheetOpen(true)}
+          style={({ pressed }) => [
+            styles.wordsButton,
+            { marginTop: tabletSpacing },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
+            {t("kanji.words")} ({currentItem.words.length})
+          </ThemedText>
+        </Pressable>
+      )}
+
+      {/* Completion Buttons */}
+      {isCharacterComplete && (
+        <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
+          {isTraceRep ? (
+            // Trace rep of a new character: not rated, recall comes later
+            <>
+              <View style={styles.firstTimeLabel}>
+                <ThemedText
+                  style={[styles.firstTimeLabelText, { color: mutedColor }]}
+                >
+                  {t("summary.firstTime")}
+                </ThemedText>
+              </View>
+              <ThemedText style={[styles.traceDoneText, { color: mutedColor }]}>
+                {t("practice.traceDone")}
+              </ThemedText>
+              <Button
+                title={t("common.continue")}
+                onPress={handleTraceContinue}
+                variant="primary"
+                size="medium"
+                style={styles.reviewButton}
+              />
+            </>
+          ) : (
+            // After review or already practiced: show SRS rating buttons
+            <>
+              <Button
+                title={t("common.retry")}
+                onPress={handleRetry}
+                variant="ghost"
+                size="small"
+                style={styles.retryButton}
+              />
+              <SrsRatingButtons
+                character={currentItem.character}
+                practiceType={PRACTICE_TYPE_WRITING}
+                onRatingSelect={handleRatingSelect}
+                card={currentCard}
+              />
+            </>
+          )}
+        </View>
+      )}
+    </>
+  );
+
+  const writingCanvas = (
+    <>
+      {/* Writing Canvas with Stroke Evaluator */}
+      <View style={{ marginBottom: tabletSpacing }}>
+        <StrokeEvaluator
+          ref={evaluatorRef}
+          key={`${currentItem.character}-${currentIndex}`}
+          strokes={currentItem.strokes}
+          character={currentItem.character}
+          size={canvasSize}
+          onComplete={handleCharacterComplete}
+          showHintButton={!isCharacterComplete}
+          showAnswerButton={!isCharacterComplete}
+          trace={isTraceRep}
+          horizontal={isLandscapePhone}
+          // Rating buttons on the right, under the thumb of most users
+          sideContent={completionControls}
+        />
+      </View>
+    </>
+  );
+
+  const statsBar = (
+    <>
+      {/* Session Stats */}
+      <View style={styles.statsBar}>
+        <View style={styles.statItem}>
+          <ThemedText style={[styles.statIcon, { color: Colors[colorScheme].srsMastered }]}>✓</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.correct}
+          </ThemedText>
+        </View>
+        <View style={styles.statItem}>
+          <ThemedText style={[styles.statIcon, { color: Colors[colorScheme].srsDue }]}>✗</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.incorrect}
+          </ThemedText>
+        </View>
+      </View>
+    </>
+  );
 
   return (
     <SafeAreaView
@@ -548,292 +779,125 @@ export default function WritingPracticeScreen() {
     >
       {/* Header with SRS Status */}
       <View style={styles.header}>
-        <Button
-          title={t("common.close")}
+        <Pressable
           onPress={handleEndSession}
-          variant="ghost"
-          size="small"
-        />
-        <View style={styles.srsStatusContainer}>
-          <View style={styles.srsStatusItem}>
-            <View
-              style={[
-                styles.srsStatusDot,
-                { backgroundColor: Colors[colorScheme].srsNew },
-              ]}
-            />
-            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
-              {srsStatusCounts.new}
-            </ThemedText>
-          </View>
-          <View style={styles.srsStatusItem}>
-            <View
-              style={[
-                styles.srsStatusDot,
-                { backgroundColor: Colors[colorScheme].srsLearning },
-              ]}
-            />
-            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
-              {srsStatusCounts.learning}
-            </ThemedText>
-          </View>
-          <View style={styles.srsStatusItem}>
-            <View
-              style={[
-                styles.srsStatusDot,
-                { backgroundColor: Colors[colorScheme].srsMastered },
-              ]}
-            />
-            <ThemedText style={[styles.srsStatusText, { color: mutedColor }]}>
-              {srsStatusCounts.mastered}
-            </ThemedText>
-          </View>
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.close")}
+          style={({ pressed }) => [styles.closeButton, pressed && { opacity: 0.6 }]}
+        >
+          <Ionicons name="close" size={24} color={mutedColor} />
+        </Pressable>
+        {/* Session progress: mastered, then learning; the rest is new */}
+        <View
+          style={[styles.sessionBar, { backgroundColor: sunkenColor }]}
+          accessible
+          accessibilityLabel={`${srsStatusCounts.mastered} / ${srsStatusCounts.learning} / ${srsStatusCounts.new}`}
+        >
+          <View style={{ flex: srsStatusCounts.mastered, backgroundColor: Colors[colorScheme].srsMastered }} />
+          <View style={{ flex: srsStatusCounts.learning, backgroundColor: Colors[colorScheme].srsLearning }} />
+          <View style={{ flex: srsStatusCounts.new }} />
         </View>
         <ThemedText style={styles.progressText}>
           {currentIndex + 1} / {practiceData.length}
         </ThemedText>
       </View>
 
-      {/* Main Content */}
-      <View style={styles.content}>
-        {/* Character Info */}
-        <View
-          style={[styles.characterInfo, { marginBottom: 16 + tabletSpacing }]}
-        >
-          <ThemedText type="title" style={styles.meaning}>
-            {(i18n.language === "vi" && currentItem.meaningsVi.length > 0
-              ? currentItem.meaningsVi
-              : currentItem.meanings
-            )
-              .slice(0, 3)
-              .join(", ")}
-          </ThemedText>
-          {i18n.language === "vi" && currentItem.hanviet && (
-            <View style={styles.hanvietRow}>
-              <ThemedText style={styles.hanvietLabel}>Hán Việt:</ThemedText>
-              <ThemedText style={styles.hanviet}>
-                {currentItem.hanviet}
-              </ThemedText>
-            </View>
-          )}
-          <ThemedText style={styles.readings}>
-            {[
-              currentItem.readings.on.join(", "),
-              currentItem.readings.kun.join(", "),
-            ]
-              .filter(Boolean)
-              .join(" /")}
-          </ThemedText>
-        </View>
-
-        {/* Writing Canvas with Stroke Evaluator */}
-        <View style={{ marginBottom: tabletSpacing }}>
-          <StrokeEvaluator
-            ref={evaluatorRef}
-            key={`${currentItem.character}-${currentIndex}`}
-            strokes={currentItem.strokes}
-            character={currentItem.character}
-            size={canvasSize}
-            onComplete={handleCharacterComplete}
-            showHintButton={!isCharacterComplete}
-            showAnswerButton={!isCharacterComplete}
-            hintMode={
-              isFirstTimePractice && !hasReviewedInSession
-                ? "always"
-                : "onMistakes"
-            }
-          />
-        </View>
-
-        {/* Words Button */}
-        {currentItem.words.length > 0 && (
-          <TouchableOpacity
-            onPress={() => bottomSheetRef.current?.snapToIndex(0)}
-            style={[styles.wordsButton, { marginTop: tabletSpacing }]}
+      {/* Main Content: controls beside the canvas on landscape phones */}
+      {isLandscapePhone ? (
+        <View style={styles.landscapeContent}>
+          <ScrollView
+            style={styles.landscapeSide}
+            contentContainerStyle={styles.landscapeSideContent}
           >
-            <ThemedText style={[styles.wordsButtonText, { color: tintColor }]}>
-              {t("kanji.words")} ({currentItem.words.length})
-            </ThemedText>
-          </TouchableOpacity>
-        )}
-
-        {/* Completion Buttons */}
-        {isCharacterComplete && (
-          <View style={[styles.srsContainer, { marginTop: tabletSpacing }]}>
-            {isFirstTimePractice && !hasReviewedInSession ? (
-              // First-time practice (first pass): show only Review button
-              <>
-                <View style={styles.firstTimeLabel}>
-                  <ThemedText
-                    style={[styles.firstTimeLabelText, { color: mutedColor }]}
-                  >
-                    {t("summary.firstTime")}
-                  </ThemedText>
-                </View>
-                <Button
-                  title={t("summary.review")}
-                  onPress={handleReview}
-                  variant="primary"
-                  size="medium"
-                  style={styles.reviewButton}
-                />
-              </>
-            ) : (
-              // After review or already practiced: show SRS rating buttons
-              <>
-                <Button
-                  title={t("common.retry")}
-                  onPress={handleRetry}
-                  variant="ghost"
-                  size="small"
-                  style={styles.retryButton}
-                />
-                <SrsRatingButtons
-                  character={currentItem.character}
-                  practiceType={PRACTICE_TYPE_WRITING}
-                  onRatingSelect={handleRatingSelect}
-                  card={currentCard}
-                />
-              </>
-            )}
-          </View>
-        )}
-      </View>
-
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✓</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
-          </ThemedText>
+            {characterInfo}
+            {statsBar}
+          </ScrollView>
+          {writingCanvas}
         </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✗</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-      </View>
+      ) : (
+        <>
+          <PracticeContent style={styles.content}>
+            {characterInfo}
+            {writingCanvas}
+            {completionControls}
+          </PracticeContent>
+          {statsBar}
+        </>
+      )}
 
       {/* Words Bottom Sheet */}
-      <BottomSheet
-        ref={bottomSheetRef}
-        index={-1}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        enableDynamicSizing={false}
-        backdropComponent={(props: BottomSheetBackdropProps) => (
-          <BottomSheetBackdrop
-            {...props}
-            disappearsOnIndex={-1}
-            appearsOnIndex={0}
-            opacity={0.5}
-            pressBehavior="close"
-          />
-        )}
-        handleIndicatorStyle={{ backgroundColor: borderColor }}
-        backgroundStyle={{ backgroundColor }}
+      <ThemedBottomSheet
+        isPresented={wordsSheetOpen}
+        onDismiss={() => setWordsSheetOpen(false)}
       >
         <View style={[styles.sheetHeader, { borderBottomColor: borderColor }]}>
           <ThemedText type="subtitle">{t("kanji.words")}</ThemedText>
-          <TouchableOpacity
-            onPress={() => bottomSheetRef.current?.close()}
-            style={styles.sheetCloseButton}
+          <Pressable
+            onPress={() => setWordsSheetOpen(false)}
+            style={({ pressed }) => [
+              styles.sheetCloseButton,
+              pressed && { opacity: 0.7 },
+            ]}
           >
             <ThemedText style={styles.sheetCloseText}>×</ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         </View>
-        <BottomSheetScrollView style={styles.sheetContent}>
-          {currentItem.words.map((word, index) => (
-            <View key={index} style={styles.wordItem}>
+        <ScrollView
+          style={styles.sheetContent}
+          contentContainerStyle={styles.sheetScrollContent}
+        >
+          {currentItem.words.map((word) => (
+            <View key={word.id} style={styles.wordItem}>
               <View style={styles.wordRow}>
                 <View style={styles.wordContent}>
                   <FuriganaText
                     furigana={word.furigana}
                     textSize={20}
                     annotationSize={11}
-                    hideCharacter={
+                    hideCharacters={
                       isCharacterComplete ? undefined : currentItem.character
                     }
                   />
                   <ThemedText style={styles.wordMeaning}>
-                    {i18n.language === "vi" && word.meaningVi
-                      ? word.meaningVi
+                    {word.meaningLocal
+                      ? word.meaningLocal
                       : word.meaning}
                   </ThemedText>
                 </View>
-                <TouchableOpacity
-                  style={styles.addButton}
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.addButton,
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={() => handleAddToDeck(word)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <IconSymbol name="plus.circle" size={24} color={tintColor} />
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           ))}
-        </BottomSheetScrollView>
-      </BottomSheet>
+          {/* Sentences would give the kanji away, so only once it's written */}
+          {isCharacterComplete &&
+            sheetSentences?.character === currentItem.character &&
+            sheetSentences.rows.length > 0 && (
+            <>
+              <ThemedText type="subtitle" style={styles.sheetSectionTitle}>
+                {t("vocab.examples")}
+              </ThemedText>
+              {sheetSentences.rows.map((sentence) => (
+                <SentenceCard key={sentence.japanese} sentence={sentence} />
+              ))}
+            </>
+          )}
+        </ScrollView>
+      </ThemedBottomSheet>
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
 
-      {/* Deck Selection Modal */}
-      <Modal
-        visible={showDeckModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowDeckModal(false)}
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowDeckModal(false)}
-        >
-          <View
-            style={[styles.modalContent, { backgroundColor }]}
-            onStartShouldSetResponder={() => true}
-          >
-            <View style={styles.modalHeader}>
-              <ThemedText type="subtitle">
-                {t("practice.selectDeck")}
-              </ThemedText>
-              <TouchableOpacity onPress={() => setShowDeckModal(false)}>
-                <Text style={[styles.modalCloseText, { color: tintColor }]}>
-                  {t("common.cancel")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {vocabDecks.length === 0 ? (
-              <View style={styles.emptyDecks}>
-                <ThemedText style={styles.emptyDecksText}>
-                  {t("decks.noVocabDecks")}
-                </ThemedText>
-              </View>
-            ) : (
-              vocabDecks.map((deck) => (
-                <TouchableOpacity
-                  key={deck.id}
-                  style={[
-                    styles.deckOption,
-                    { borderBottomColor: borderColor },
-                  ]}
-                  onPress={() => handleSelectDeck(deck)}
-                >
-                  <ThemedText style={styles.deckName}>{deck.name}</ThemedText>
-                  <IconSymbol
-                    name="chevron.right"
-                    size={16}
-                    color={tintColor}
-                  />
-                </TouchableOpacity>
-              ))
-            )}
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <DeckPickerBottomSheet ref={deckPickerRef} />
     </SafeAreaView>
   );
 }
@@ -859,15 +923,31 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
   progressText: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: "700",
     opacity: 0.7,
     minWidth: 50,
     textAlign: "right",
   },
   content: {
-    flex: 1,
     alignItems: "center",
     paddingHorizontal: 16,
+  },
+  landscapeContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+  },
+  landscapeSide: {
+    flex: 1,
+    alignSelf: "stretch",
+  },
+  landscapeSideContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   characterInfo: {
     alignItems: "center",
@@ -891,9 +971,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "500",
   },
+  // Full brightness: the Japanese should not look dimmer than the English (issue #18)
   readings: {
-    fontSize: 14,
-    opacity: 0.7,
+    fontSize: 15,
+  },
+  contextRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    marginTop: 6,
+    maxWidth: "100%",
+  },
+  contextMeaning: {
+    fontSize: 13,
+    flexShrink: 1,
+    marginBottom: 2,
   },
   wordsButton: {
     marginTop: 5,
@@ -902,28 +994,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textDecorationLine: "underline",
   },
-  srsStatusContainer: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 16,
-    marginHorizontal: 12,
-  },
-  srsStatusItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  srsStatusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  srsStatusText: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
+  closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  sessionBar: { flex: 1, flexDirection: "row", height: 6, borderRadius: 3, overflow: "hidden", marginHorizontal: 12 },
   srsContainer: {
     width: "100%",
     alignItems: "center",
@@ -938,6 +1010,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: "uppercase",
   },
+  traceDoneText: {
+    fontSize: 14,
+    textAlign: "center",
+    marginBottom: 12,
+  },
   reviewButton: {
     minWidth: 150,
   },
@@ -947,7 +1024,7 @@ const styles = StyleSheet.create({
     gap: 32,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: HairlineColor,
   },
   statItem: {
     flexDirection: "row",
@@ -958,8 +1035,8 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
   statValue: {
-    fontSize: 18,
-    fontWeight: "600",
+    fontSize: 16,
+    fontWeight: "800",
   },
   sheetHeader: {
     flexDirection: "row",
@@ -977,14 +1054,21 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   sheetContent: {
+    flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
+    paddingTop: 16,
+  },
+  sheetScrollContent: {
+    paddingBottom: 48,
+  },
+  sheetSectionTitle: {
+    marginTop: 20,
+    marginBottom: 4,
   },
   wordItem: {
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   wordRow: {
     flexDirection: "row",
@@ -1005,52 +1089,5 @@ const styles = StyleSheet.create({
   },
   adBanner: {
     paddingVertical: 8,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContent: {
-    width: "85%",
-    maxHeight: "70%",
-    borderRadius: 16,
-    paddingVertical: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
-  },
-  modalCloseText: {
-    fontSize: 16,
-  },
-  emptyDecks: {
-    padding: 24,
-    alignItems: "center",
-  },
-  emptyDecksText: {
-    opacity: 0.6,
-  },
-  deckOption: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  deckName: {
-    fontSize: 16,
   },
 });

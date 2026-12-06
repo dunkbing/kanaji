@@ -1,5 +1,4 @@
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
 
 // Configure notification handler
 Notifications.setNotificationHandler({
@@ -28,11 +27,6 @@ export async function requestNotificationPermissions(): Promise<boolean> {
   }
 
   const { status } = await Notifications.requestPermissionsAsync();
-  return status === "granted";
-}
-
-export async function checkNotificationPermissions(): Promise<boolean> {
-  const { status } = await Notifications.getPermissionsAsync();
   return status === "granted";
 }
 
@@ -76,10 +70,42 @@ export async function cancelDailyReminder(): Promise<void> {
   }
 }
 
-export async function getScheduledNotifications(): Promise<
-  Notifications.NotificationRequest[]
-> {
-  return Notifications.getAllScheduledNotificationsAsync();
+// Kanji of the day: one dated notification per day written ahead
+// (lib/kanji-of-the-day.ts), so it is the same kanji as the Android widget.
+// shortcut: notifications stop if the app isn't opened for the 14 written days; a background task could top them up.
+const KANJI_PREFIX = "kanji-of-the-day-";
+
+export async function scheduleKanjiOfTheDay(
+  days: { day: string; kanji: string; reading: string; meaning: string }[],
+  label: string,
+  now: Date,
+  hour: number,
+  minute: number,
+): Promise<void> {
+  await cancelKanjiOfTheDay();
+  for (const d of days) {
+    const [year, month, day] = d.day.split("-").map(Number);
+    const date = new Date(year, month - 1, day, hour, minute);
+    if (date <= now) continue;
+    await Notifications.scheduleNotificationAsync({
+      identifier: KANJI_PREFIX + d.day,
+      content: {
+        title: `${label}: ${d.kanji}`,
+        body: [d.reading, d.meaning].filter(Boolean).join(" · "),
+        data: { kanji: d.kanji },
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+    });
+  }
+}
+
+export async function cancelKanjiOfTheDay(): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((n) => n.identifier.startsWith(KANJI_PREFIX))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
 }
 
 export function formatTime(hour: number, minute: number): string {
@@ -89,33 +115,3 @@ export function formatTime(hour: number, minute: number): string {
   return `${displayHour}:${displayMinute} ${period}`;
 }
 
-export function parseTimeString(
-  timeString: string,
-): { hour: number; minute: number } | null {
-  const match = timeString.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return null;
-
-  let hour = parseInt(match[1], 10);
-  const minute = parseInt(match[2], 10);
-  const period = match[3].toUpperCase();
-
-  if (period === "PM" && hour !== 12) {
-    hour += 12;
-  } else if (period === "AM" && hour === 12) {
-    hour = 0;
-  }
-
-  return { hour, minute };
-}
-
-// Initialize notification channel for Android
-export async function initializeNotifications(): Promise<void> {
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("reminders", {
-      name: "Daily Reminders",
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#0A84FF",
-    });
-  }
-}

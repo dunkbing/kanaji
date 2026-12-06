@@ -1,0 +1,12 @@
+# fframes build output and raw captures
+video/**/target/
+video/.fframes-*.log
+video/out/
+screenshots/raw/
+node_modules/
+video/rec/
+video/rec-prep/
+video/app-preview/strip.png
+video/app-preview/onion.png
+video/app-preview/frames/
+screenshots/contact/

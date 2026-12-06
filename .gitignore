@@ -39,10 +39,20 @@ yarn-error.*
 app-example
 
 # generated native folders
-#/ios
+/ios
 /android
 *.aab
 *.apk
 *.ipa
 
 .env
+
+# Business notes: kept local, never published
+MARKETING.md
+ASO_PLAN.md
+aso/app-facts.md
+aso/audit.md
+aso/keywords.md
+
+# Gradle output of local modules
+modules/*/android/build/

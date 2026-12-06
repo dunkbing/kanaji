@@ -1,17 +1,16 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   StyleSheet,
   FlatList,
   type ListRenderItemInfo,
   View,
-  TouchableOpacity,
+  Pressable,
   Alert,
 } from "react-native";
 import {
   useLocalSearchParams,
   useRouter,
   Stack,
-  useFocusEffect,
 } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,14 +20,15 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
+import { useOnFocus } from "@/hooks/use-on-focus";
 import { useResponsive } from "@/hooks/use-responsive";
 import {
   Card,
   Button,
-  PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
-import { PracticeGroupCard } from "@/components/practice-group-card";
+import { IconSymbol } from "@/components/ui/icon-symbol";
+import { PracticeGroupCard, fillGrid, GridFiller } from "@/components/practice-group-card";
 import {
   getLetterDeck,
   getLetterDeckEntries,
@@ -58,11 +58,15 @@ export default function DeckPracticeScreen() {
     practiceType?: string;
   }>();
   const colorScheme = useEffectiveColorScheme();
-  const { deckGridColumns, contentPadding, practiceGroupItemsPerRow } =
-    useResponsive();
+  const { isTablet, contentPadding } = useResponsive();
+  // Group cards: two per row on phones, three on tablets
+  const deckGridColumns = isTablet ? 3 : 2;
 
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const mutedColor = useThemeColor({}, "muted");
+  const sunken = useThemeColor({}, "cardBackground");
+  const surface = useThemeColor({}, "surface");
 
   const [deck, setDeck] = useState<LetterDeck | null>(null);
   const [entries, setEntries] = useState<LetterDeckEntry[]>([]);
@@ -75,21 +79,18 @@ export default function DeckPracticeScreen() {
   >(new Map());
 
   // SRS colors based on theme
-  const srsColors = useMemo(
-    () => ({
-      new: Colors[colorScheme].srsNew,
-      learning: Colors[colorScheme].srsLearning,
-      due: Colors[colorScheme].srsDue,
-      mastered: Colors[colorScheme].srsMastered,
-    }),
-    [colorScheme],
-  );
+  const srsColors = {
+    new: Colors[colorScheme].srsNew,
+    learning: Colors[colorScheme].srsLearning,
+    due: Colors[colorScheme].srsDue,
+    mastered: Colors[colorScheme].srsMastered,
+  };
 
   useEffect(() => {
     (async () => {
       if (!id) return;
 
-      try {
+      const work = async () => {
         const deckId = parseInt(id, 10);
         const [deckData, entriesData] = await Promise.all([
           getLetterDeck(deckId),
@@ -97,30 +98,37 @@ export default function DeckPracticeScreen() {
         ]);
         setDeck(deckData);
         setEntries(entriesData);
-      } catch (error) {
-        console.error("Failed to load deck:", error);
-      } finally {
-        setLoading(false);
-      }
+        // Statuses for this practice type (focus alone can run before the entries load)
+        setSrsStatusMap(
+          await getCharactersSrsStatus(
+            entriesData.map((e) => e.character),
+            practiceType,
+          ),
+        );
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load deck:", error);
+        });
+      setLoading(false);
     })();
-  }, [id]);
+  }, [id, practiceType]);
 
-  const loadSrsStatus = useCallback(async () => {
+  const loadSrsStatus = async () => {
     if (!entries.length) return;
     const characters = entries.map((e) => e.character);
     const statusMap = await getCharactersSrsStatus(characters, practiceType);
     setSrsStatusMap(statusMap);
-  }, [entries, practiceType]);
+  };
 
   // Reload SRS status when screen comes into focus (after returning from practice)
-  useFocusEffect(
-    useCallback(() => {
-      loadSrsStatus();
-    }, [loadSrsStatus]),
-  );
+  // Reload when the screen gains focus (e.g. back from practice)
+  useOnFocus(() => {
+    loadSrsStatus();
+  });
 
   // Split characters into groups of GROUP_SIZE
-  const groups: CharacterGroup[] = useMemo(() => {
+  const groups: CharacterGroup[] = (() => {
     const result: CharacterGroup[] = [];
     for (let i = 0; i < entries.length; i += GROUP_SIZE) {
       const groupCharacters = entries
@@ -133,160 +141,106 @@ export default function DeckPracticeScreen() {
       });
     }
     return result;
-  }, [entries]);
+  })();
 
-  const getSrsBorderColor = useCallback(
-    (character: string): string => {
-      const status = srsStatusMap.get(character) || "new";
-      return srsColors[status];
-    },
-    [srsColors, srsStatusMap],
-  );
+  const getSrsColor = (character: string): string => {
+    const status = srsStatusMap.get(character) || "new";
+    return srsColors[status];
+  };
 
-  const startPractice = useCallback(
-    (group: CharacterGroup) => {
-      const charactersParam = encodeURIComponent(group.characters.join(","));
-      const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
-      router.push(`/practice/character/${route}?characters=${charactersParam}`);
-    },
-    [practiceType, router],
-  );
+  const startPractice = (group: CharacterGroup) => {
+    const charactersParam = encodeURIComponent(group.characters.join(","));
+    const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
+    router.push(`/practice/character/${route}?characters=${charactersParam}`);
+  };
 
-  const startAllPractice = useCallback(() => {
+  const startAllPractice = () => {
     const charactersParam = encodeURIComponent(
       entries.map((e) => e.character).join(","),
     );
     const route = CHARACTER_PRACTICE_ROUTES[practiceType as 0 | 1];
     router.push(`/practice/character/${route}?characters=${charactersParam}`);
-  }, [entries, practiceType, router]);
+  };
 
-  const handleCharacterPress = useCallback(
-    (char: string) => {
-      router.push(`/kanji/${encodeURIComponent(char)}`);
-    },
-    [router],
+  const handleCharacterPress = (char: string) => {
+    router.push(`/kanji/${encodeURIComponent(char)}`);
+  };
+
+  const counts = { new: 0, learning: 0, due: 0, mastered: 0 };
+  for (const e of entries) counts[srsStatusMap.get(e.character) ?? "new"]++;
+  const legend = [
+    { key: "new", label: t("stats.newKanji") },
+    { key: "learning", label: t("stats.learningKanji") },
+    { key: "due", label: t("stats.dueKanji") },
+    { key: "mastered", label: t("stats.masteredKanji") },
+  ] as const;
+
+  const renderGroup = ({ item }: ListRenderItemInfo<CharacterGroup | null>) =>
+    !item ? <GridFiller /> : (
+    <PracticeGroupCard
+      groupIndex={item.index}
+      label={item.label}
+      items={item.characters.map((char) => ({ id: char, displayText: char, statusColor: getSrsColor(char) }))}
+      onPractice={() => startPractice(item)}
+      onItemPress={(it) => handleCharacterPress(String(it.id))}
+    />
   );
 
-  const renderGroup = useCallback(
-    ({ item, index }: ListRenderItemInfo<CharacterGroup>) => {
-      const items = item.characters.map((char) => ({
-        id: char,
-        displayText: char,
-        borderColor: getSrsBorderColor(char),
-      }));
-
-      // Calculate margin based on position in row
-      const isFirstInRow = index % deckGridColumns === 0;
-      const isLastInRow = index % deckGridColumns === deckGridColumns - 1;
-
-      return (
-        <PracticeGroupCard
-          groupIndex={item.index}
-          label={item.label}
-          items={items}
-          onPractice={() => startPractice(item)}
-          onItemPress={(itemData) => handleCharacterPress(itemData.displayText)}
-          variant="character"
-          itemsPerRow={practiceGroupItemsPerRow}
-          style={{
-            marginLeft: isFirstInRow ? 0 : 6,
-            marginRight: isLastInRow ? 0 : 6,
-          }}
-        />
-      );
-    },
-    [
-      getSrsBorderColor,
-      startPractice,
-      handleCharacterPress,
-      deckGridColumns,
-      practiceGroupItemsPerRow,
-    ],
-  );
-
-  const header = useMemo(
-    () => (
-      <>
-        {/* Practice Type Selection */}
-        <View style={styles.pickerRow}>
-          <ThemedText type="defaultSemiBold">{t("practice.type")}:</ThemedText>
-          <PracticeTypePicker value={practiceType} onChange={setPracticeType} />
-        </View>
-
-        {/* SRS Legend */}
-        <View style={styles.legendContainer}>
-          <View style={styles.legendItem}>
-            <View
-              style={[styles.legendDot, { backgroundColor: srsColors.new }]}
-            />
-            <ThemedText style={styles.legendText}>
-              {t("stats.newKanji")}
+  const header = (
+    <View style={styles.header}>
+      {/* Writing / Reading */}
+      <View style={[styles.segment, { backgroundColor: sunken }]}>
+        {([0, 1] as const).map((type) => (
+          <Pressable
+            key={type}
+            onPress={() => setPracticeType(type)}
+            style={[styles.segmentItem, practiceType === type && [styles.segmentOn, { backgroundColor: surface }]]}
+          >
+            <ThemedText style={[styles.segmentText, practiceType !== type && { color: mutedColor }]}>
+              {t(type === 0 ? "practice.writing" : "practice.reading")}
             </ThemedText>
-          </View>
-          <View style={styles.legendItem}>
-            <View
-              style={[
-                styles.legendDot,
-                { backgroundColor: srsColors.learning },
-              ]}
-            />
-            <ThemedText style={styles.legendText}>
-              {t("stats.learningKanji")}
-            </ThemedText>
-          </View>
-          <View style={styles.legendItem}>
-            <View
-              style={[styles.legendDot, { backgroundColor: srsColors.due }]}
-            />
-            <ThemedText style={styles.legendText}>
-              {t("stats.dueKanji")}
-            </ThemedText>
-          </View>
-          <View style={styles.legendItem}>
-            <View
-              style={[
-                styles.legendDot,
-                { backgroundColor: srsColors.mastered },
-              ]}
-            />
-            <ThemedText style={styles.legendText}>
-              {t("stats.masteredKanji")}
-            </ThemedText>
-          </View>
-        </View>
+          </Pressable>
+        ))}
+      </View>
 
-        {/* Practice All Button */}
-        {entries.length > 0 && (
-          <Card variant="elevated" style={styles.allCard}>
-            <View style={styles.allCardContent}>
-              <View>
-                <ThemedText type="defaultSemiBold">
-                  {t("practice.practiceAll")}
-                </ThemedText>
-                <ThemedText style={styles.allCardSubtitle}>
-                  {entries.length} {t("decks.characters").toLowerCase()}
-                </ThemedText>
+      {/* Status summary: one stacked bar with counts */}
+      {entries.length > 0 && (
+        <Card style={styles.summary}>
+          <View style={[styles.summaryBar, { backgroundColor: sunken }]}>
+            {legend.map(({ key }) => (
+              <View key={key} style={{ flex: counts[key], backgroundColor: srsColors[key] }} />
+            ))}
+          </View>
+          <View style={styles.legendRow}>
+            {legend.map(({ key, label }) => (
+              <View key={key} style={styles.legendItem}>
+                <ThemedText style={styles.legendCount}>{counts[key]}</ThemedText>
+                <View style={styles.legendLabelRow}>
+                  <View style={[styles.legendDot, { backgroundColor: srsColors[key] }]} />
+                  <ThemedText style={[styles.legendText, { color: mutedColor }]} numberOfLines={1}>
+                    {label}
+                  </ThemedText>
+                </View>
               </View>
-              <Button
-                title={t("practice.startSession")}
-                onPress={startAllPractice}
-                variant="primary"
-                size="small"
-              />
-            </View>
-          </Card>
-        )}
+            ))}
+          </View>
+        </Card>
+      )}
 
-        {/* Groups */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("practice.groups")}
-          </ThemedText>
-        </View>
-      </>
-    ),
-    [entries.length, practiceType, srsColors, startAllPractice, t],
+      <ThemedText type="subtitle" style={styles.sectionTitle}>
+        {t("practice.groups")}
+      </ThemedText>
+    </View>
   );
+
+  // Edit and Delete live in the "…" menu
+  const showMenu = () => {
+    Alert.alert(deck?.name ?? "", undefined, [
+      { text: t("common.edit"), onPress: () => router.push(`/deck/character/edit/${id}`) },
+      { text: t("common.delete"), style: "destructive", onPress: handleDeleteDeck },
+      { text: t("common.cancel"), style: "cancel" },
+    ]);
+  };
 
   const handleDeleteDeck = () => {
     Alert.alert(t("decks.deleteDeck"), t("decks.confirmDelete"), [
@@ -296,12 +250,14 @@ export default function DeckPracticeScreen() {
         style: "destructive",
         onPress: async () => {
           if (!id) return;
-          try {
+          const work = async () => {
             await deleteLetterDeck(parseInt(id, 10));
             router.back();
-          } catch (error) {
-            console.error("Failed to delete deck:", error);
-          }
+          };
+          await work()
+            .catch((error) => {
+              console.error("Failed to delete deck:", error);
+            });
         },
       },
     ]);
@@ -330,20 +286,15 @@ export default function DeckPracticeScreen() {
           title: deck.name,
           headerBackTitle: t("common.back"),
           headerRight: () => (
-            <View style={styles.headerButtons}>
-              <TouchableOpacity
-                onPress={() => router.push(`/deck/character/edit/${id}`)}
-              >
-                <ThemedText style={{ color: tintColor }}>
-                  {t("common.edit")}
-                </ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleDeleteDeck}>
-                <ThemedText style={{ color: "#EF4444" }}>
-                  {t("common.delete")}
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
+            <Pressable
+              onPress={showMenu}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.edit")}
+              style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+            >
+              <IconSymbol name="ellipsis.circle" size={24} color={tintColor} />
+            </Pressable>
           ),
         }}
       />
@@ -352,9 +303,10 @@ export default function DeckPracticeScreen() {
         edges={["bottom"]}
       >
         <FlatList
+          contentInsetAdjustmentBehavior="automatic"
           key={`deck-list-${deckGridColumns}`}
-          data={groups}
-          keyExtractor={(item) => String(item.index)}
+          data={fillGrid(groups, deckGridColumns)}
+          keyExtractor={(item, i) => (item ? String(item.index) : `filler-${i}`)}
           renderItem={renderGroup}
           numColumns={deckGridColumns}
           ListHeaderComponent={header}
@@ -365,82 +317,45 @@ export default function DeckPracticeScreen() {
               </ThemedText>
             </Card>
           }
-          contentContainerStyle={[styles.content, { padding: contentPadding }]}
+          contentContainerStyle={[styles.content, { paddingVertical: contentPadding, paddingHorizontal: contentPadding - 5 }]}
           removeClippedSubviews
           initialNumToRender={10}
           windowSize={7}
         />
+        {entries.length > 0 && (
+          <View style={[styles.bottomBar, { paddingHorizontal: contentPadding }]}>
+            <Button
+              title={`${t("practice.practiceAll")} · ${entries.length}`}
+              onPress={startAllPractice}
+              size="large"
+            />
+          </View>
+        )}
       </SafeAreaView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  centered: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerButtons: {
-    flexDirection: "row",
-    gap: 16,
-  },
-  content: {
-    paddingBottom: 40,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    marginBottom: 12,
-  },
-  pickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 16,
-  },
-  legendContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: 16,
-    paddingHorizontal: 4,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  legendDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  legendText: {
-    fontSize: 11,
-    opacity: 0.8,
-  },
-  allCard: {
-    marginBottom: 24,
-  },
-  allCardContent: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  allCardSubtitle: {
-    fontSize: 12,
-    opacity: 0.7,
-    marginTop: 2,
-  },
-  emptyCard: {
-    alignItems: "center",
-    paddingVertical: 32,
-  },
-  emptyText: {
-    opacity: 0.7,
-  },
+  container: { flex: 1 },
+  centered: { justifyContent: "center", alignItems: "center" },
+  content: { paddingBottom: 110 },
+  // Cards have 5px side margins; match them
+  header: { marginHorizontal: 5 },
+  sectionTitle: { marginTop: 20, marginBottom: 10 },
+  segment: { flexDirection: "row", borderRadius: 14, padding: 3, marginBottom: 14 },
+  segmentItem: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 11 },
+  segmentOn: { boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.08)" },
+  segmentText: { fontSize: 15, fontWeight: "700" },
+  summary: { gap: 12 },
+  summaryBar: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden" },
+  legendRow: { flexDirection: "row" },
+  legendItem: { flex: 1 },
+  legendCount: { fontSize: 20, lineHeight: 26, fontWeight: "800" },
+  legendLabelRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legendText: { fontSize: 12, flexShrink: 1 },
+  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: 24 },
+  emptyCard: { alignItems: "center", paddingVertical: 32 },
+  emptyText: { opacity: 0.7 },
 });

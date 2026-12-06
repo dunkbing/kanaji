@@ -48,6 +48,35 @@ export interface ReviewHistoryRow {
   deck_id: number | null;
 }
 
+// User store shapes shared by the SQLite and SwiftData backends.
+// Letter and vocab decks share one shape; an entry's `item` is the character,
+// or the expression id as a string for vocab decks.
+export type DeckKind = "letter" | "vocab";
+
+export interface DeckRow {
+  id: number;
+  name: string;
+  position: number;
+}
+
+export interface DeckEntryRow {
+  item: string;
+  position: number;
+}
+
+export interface DailyProgress {
+  newCardsToday: number;
+  reviewsToday: number;
+}
+
+// Everything in the user store, for migration and backup files
+export interface UserStoreData {
+  decks: (DeckRow & { kind: DeckKind })[];
+  entries: (DeckEntryRow & { kind: DeckKind; deck_id: number })[];
+  cards: FsrsCardRow[];
+  reviews: ReviewHistoryRow[];
+}
+
 // User Data Database Schema (practice progress)
 export const USER_DATA_SCHEMA = `
 -- Letter (kanji/kana) practice decks

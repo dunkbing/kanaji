@@ -25,6 +25,17 @@ export function refreshWidget(): void {
 }
 
 /**
+ * Store the "Today" widget snapshot (JSON, see lib/widget-snapshot.ts) and
+ * redraw that widget: App Group on iOS, SharedPreferences on Android.
+ */
+export function setTodaySnapshot(json: string): void {
+  if (Platform.OS === "web") {
+    return;
+  }
+  WidgetDataSyncModule.setTodaySnapshot(json);
+}
+
+/**
  * Check if the database has been synced to the App Group container.
  * @returns true if the database exists in the shared container
  */
@@ -44,4 +55,15 @@ export function getAppGroupPath(): string | null {
     return null;
   }
   return WidgetDataSyncModule.getAppGroupPath();
+}
+
+/**
+ * Store the Android "Kanji of the day" data (JSON, see lib/widget-snapshot.ts)
+ * and redraw that widget.
+ */
+export function setKanjiOfTheDay(json: string): void {
+  if (Platform.OS !== "android") {
+    return;
+  }
+  WidgetDataSyncModule.setKanjiOfTheDay(json);
 }

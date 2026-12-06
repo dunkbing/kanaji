@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupportedLanguage } from '@/i18n';
+import type { StrokeStrictness } from '@/lib/strokeEvaluator';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -12,11 +13,25 @@ interface AppState {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   iCloudSyncEnabled: boolean;
+  // Vocab reading practice: type the reading instead of picking it
+  typedReadingAnswers: boolean;
+  // Character writing: trace new characters once before recalling them
+  traceNewFirst: boolean;
+  // Writing practice: how strictly strokes are graded
+  strokeStrictness: StrokeStrictness;
+  // iPad: only Apple Pencil draws, so a resting hand or finger doesn't
+  pencilOnly: boolean;
+  // Writing practice: hide the meaning until written, so the prompt is the reading only
+  kanaOnlyPrompts: boolean;
 
   // Notification settings
   notificationsEnabled: boolean;
   reminderHour: number;
   reminderMinute: number;
+  // A kanji every morning (lib/kanji-of-the-day.ts)
+  kanjiNotificationsEnabled: boolean;
+  kanjiHour: number;
+  kanjiMinute: number;
 
   // Daily limits
   newCardsPerDay: number;
@@ -32,8 +47,15 @@ interface AppState {
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setICloudSyncEnabled: (enabled: boolean) => void;
+  setTypedReadingAnswers: (enabled: boolean) => void;
+  setTraceNewFirst: (enabled: boolean) => void;
+  setPencilOnly: (enabled: boolean) => void;
+  setKanaOnlyPrompts: (enabled: boolean) => void;
+  setStrokeStrictness: (strictness: StrokeStrictness) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
+  setKanjiNotificationsEnabled: (enabled: boolean) => void;
+  setKanjiTime: (hour: number, minute: number) => void;
   setNewCardsPerDay: (count: number) => void;
   setReviewsPerDay: (count: number) => void;
   setInitialized: (initialized: boolean) => void;
@@ -49,9 +71,17 @@ export const useAppStore = create<AppState>()(
       soundEnabled: true,
       hapticsEnabled: true,
       iCloudSyncEnabled: false,
+      typedReadingAnswers: false,
+      traceNewFirst: true,
+      strokeStrictness: 'normal',
+      pencilOnly: false,
+      kanaOnlyPrompts: false,
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
+      kanjiNotificationsEnabled: false,
+      kanjiHour: 9,
+      kanjiMinute: 0,
       newCardsPerDay: 20,
       reviewsPerDay: 100,
       isInitialized: false,
@@ -63,8 +93,15 @@ export const useAppStore = create<AppState>()(
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
+      setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
+      setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
+      setPencilOnly: (pencilOnly) => set({ pencilOnly }),
+      setKanaOnlyPrompts: (kanaOnlyPrompts) => set({ kanaOnlyPrompts }),
+      setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
       setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
       setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
+      setKanjiNotificationsEnabled: (kanjiNotificationsEnabled) => set({ kanjiNotificationsEnabled }),
+      setKanjiTime: (kanjiHour, kanjiMinute) => set({ kanjiHour, kanjiMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
       setReviewsPerDay: (reviewsPerDay) => set({ reviewsPerDay }),
       setInitialized: (isInitialized) => set({ isInitialized }),
@@ -79,9 +116,17 @@ export const useAppStore = create<AppState>()(
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
         iCloudSyncEnabled: state.iCloudSyncEnabled,
+        typedReadingAnswers: state.typedReadingAnswers,
+        traceNewFirst: state.traceNewFirst,
+        strokeStrictness: state.strokeStrictness,
+        pencilOnly: state.pencilOnly,
+        kanaOnlyPrompts: state.kanaOnlyPrompts,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,
+        kanjiNotificationsEnabled: state.kanjiNotificationsEnabled,
+        kanjiHour: state.kanjiHour,
+        kanjiMinute: state.kanjiMinute,
         newCardsPerDay: state.newCardsPerDay,
         reviewsPerDay: state.reviewsPerDay,
       }),

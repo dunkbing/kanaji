@@ -1,18 +1,11 @@
-import {
-  useRef,
-  useCallback,
-  useImperativeHandle,
-  forwardRef,
-  useState,
-} from "react";
-import { StyleSheet, View } from "react-native";
+import { useImperativeHandle, forwardRef, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import { ThemedBottomSheet } from "@/components/ui/themed-bottom-sheet";
 import {
   getAllLetterDecks,
   getAllVocabDecks,
@@ -20,6 +13,7 @@ import {
   addVocabDeckEntry,
 } from "@/db";
 import type { LetterDeck, VocabDeck } from "@/types";
+import { HairlineColor } from "@/constants/theme";
 
 export type DeckType = "letter" | "vocab";
 
@@ -39,11 +33,8 @@ export const DeckPickerBottomSheet = forwardRef<
 >(function DeckPickerBottomSheet({ onAdded }, ref) {
   const { t } = useTranslation();
   const router = useRouter();
-  const bottomSheetRef = useRef<BottomSheet>(null);
 
-  const sheetBgColor = useThemeColor({}, "sheetBackground");
-  const handleColor = useThemeColor({}, "sheetHandle");
-
+  const [isPresented, setIsPresented] = useState(false);
   const [deckType, setDeckType] = useState<DeckType>("letter");
   const [letterDecks, setLetterDecks] = useState<LetterDeck[]>([]);
   const [vocabDecks, setVocabDecks] = useState<VocabDeck[]>([]);
@@ -52,27 +43,27 @@ export const DeckPickerBottomSheet = forwardRef<
   );
   const [selectedVocabId, setSelectedVocabId] = useState<number | null>(null);
 
-  const openForCharacter = useCallback(async (character: string) => {
+  const openForCharacter = async (character: string) => {
     setDeckType("letter");
     setSelectedCharacter(character);
     setSelectedVocabId(null);
     const decks = await getAllLetterDecks();
     setLetterDecks(decks);
-    bottomSheetRef.current?.expand();
-  }, []);
+    setIsPresented(true);
+  };
 
-  const openForVocab = useCallback(async (vocabId: number) => {
+  const openForVocab = async (vocabId: number) => {
     setDeckType("vocab");
     setSelectedVocabId(vocabId);
     setSelectedCharacter(null);
     const decks = await getAllVocabDecks();
     setVocabDecks(decks);
-    bottomSheetRef.current?.expand();
-  }, []);
+    setIsPresented(true);
+  };
 
-  const close = useCallback(() => {
-    bottomSheetRef.current?.close();
-  }, []);
+  const close = () => {
+    setIsPresented(false);
+  };
 
   useImperativeHandle(ref, () => ({
     openForCharacter,
@@ -80,56 +71,50 @@ export const DeckPickerBottomSheet = forwardRef<
     close,
   }));
 
-  const handleDeckSelect = useCallback(
-    async (deckId: number) => {
-      try {
-        if (deckType === "letter" && selectedCharacter) {
-          await addLetterDeckEntry(deckId, selectedCharacter);
-        } else if (deckType === "vocab" && selectedVocabId !== null) {
-          await addVocabDeckEntry(deckId, selectedVocabId);
-        }
-        bottomSheetRef.current?.close();
-        onAdded?.();
-      } catch (error) {
-        console.error("Failed to add to deck:", error);
+  const handleDeckSelect = async (deckId: number) => {
+    const work = async () => {
+      if (deckType === "letter" && selectedCharacter) {
+        await addLetterDeckEntry(deckId, selectedCharacter);
+      } else if (deckType === "vocab" && selectedVocabId !== null) {
+        await addVocabDeckEntry(deckId, selectedVocabId);
       }
-    },
-    [deckType, selectedCharacter, selectedVocabId, onAdded],
-  );
+      setIsPresented(false);
+      onAdded?.();
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to add to deck:", error);
+      });
+  };
 
-  const handleCreateDeck = useCallback(() => {
-    bottomSheetRef.current?.close();
+  const handleCreateDeck = () => {
+    setIsPresented(false);
     if (deckType === "vocab") {
       router.push("/deck/create?type=vocab");
     } else {
       router.push("/deck/create");
     }
-  }, [deckType, router]);
+  };
 
   const decks = deckType === "letter" ? letterDecks : vocabDecks;
   const emptyMessage =
     deckType === "letter" ? t("decks.emptyDeck") : t("decks.noVocabDecks");
 
   return (
-    <BottomSheet
-      ref={bottomSheetRef}
-      index={-1}
-      snapPoints={["50%"]}
-      enablePanDownToClose
-      backgroundStyle={{ backgroundColor: sheetBgColor }}
-      handleIndicatorStyle={{ backgroundColor: handleColor }}
+    <ThemedBottomSheet
+      isPresented={isPresented}
+      onDismiss={() => setIsPresented(false)}
     >
       <View style={styles.sheetHeader}>
-        <ThemedText style={styles.sheetTitle}>
-          {t("kanji.addToDeck")}
-        </ThemedText>
+        <ThemedText style={styles.sheetTitle}>{t("kanji.addToDeck")}</ThemedText>
       </View>
-      <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
+      <ScrollView
+        style={styles.sheetScroll}
+        contentContainerStyle={styles.sheetContent}
+      >
         {decks.length === 0 ? (
           <View style={styles.emptyDecks}>
-            <ThemedText style={styles.emptyDecksText}>
-              {emptyMessage}
-            </ThemedText>
+            <ThemedText style={styles.emptyDecksText}>{emptyMessage}</ThemedText>
             <Button
               title={t("decks.createDeck")}
               onPress={handleCreateDeck}
@@ -150,17 +135,20 @@ export const DeckPickerBottomSheet = forwardRef<
             />
           ))
         )}
-      </BottomSheetScrollView>
-    </BottomSheet>
+      </ScrollView>
+    </ThemedBottomSheet>
   );
 });
 
 const styles = StyleSheet.create({
+  sheetScroll: {
+    flex: 1,
+  },
   sheetHeader: {
     paddingHorizontal: 20,
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   sheetTitle: {
     fontSize: 18,
@@ -169,6 +157,7 @@ const styles = StyleSheet.create({
   },
   sheetContent: {
     padding: 16,
+    paddingBottom: 48,
   },
   emptyDecks: {
     alignItems: "center",

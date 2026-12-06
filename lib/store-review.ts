@@ -12,17 +12,19 @@ const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=kanaji.db99.dev";
 
 /**
- * Request an in-app review if available, otherwise open the store page.
- * Use this for manual review requests (e.g., from settings).
+ * Open the store's review page, for the "Rate the app" button. Not the in-app
+ * review sheet: Play and the App Store may silently skip it (quota, already
+ * reviewed, not installed from the store), so a tap would do nothing.
  */
 export async function requestReview(): Promise<void> {
-  if (await StoreReview.hasAction()) {
-    await StoreReview.requestReview();
-  } else {
-    // Fallback to opening store URL
-    const url = Platform.OS === "ios" ? APP_STORE_URL : PLAY_STORE_URL;
-    Linking.openURL(url);
+  if (Platform.OS === "ios") {
+    await Linking.openURL(APP_STORE_URL);
+    return;
   }
+  // The Play Store app if there is one, else the web page
+  await Linking.openURL("market://details?id=kanaji.db99.dev").catch(() =>
+    Linking.openURL(PLAY_STORE_URL),
+  );
 }
 
 /**

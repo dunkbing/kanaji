@@ -1,19 +1,19 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
   ActivityIndicator,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
-import i18n from "@/i18n";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
+import { ReportTranslationLink } from "@/components/report-translation-link";
 import { PosChips } from "@/components/pos-chips";
 import { SentenceCard } from "@/components/sentence-card";
 import { FuriganaText } from "@/components/furigana-text";
@@ -21,6 +21,7 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import {
   Card,
   Button,
+  SpeakButton,
   DeckPickerBottomSheet,
   type DeckPickerBottomSheetRef,
 } from "@/components/ui";
@@ -32,7 +33,7 @@ import {
 } from "@/db";
 
 export default function VocabDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -46,38 +47,38 @@ export default function VocabDetailScreen() {
   const [vocab, setVocab] = useState<VocabWord | null>(null);
   const [sentences, setSentences] = useState<VocabSentence[]>([]);
 
-  const loadVocabData = useCallback(async () => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const vocabId = parseInt(id, 10);
-      const [data, sentenceData] = await Promise.all([
-        getVocabById(vocabId),
-        getVocabSentences(vocabId, 5),
-      ]);
-      setVocab(data);
-      setSentences(sentenceData);
-    } catch (error) {
-      console.error("Failed to load vocab data:", error);
-      setVocab(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
   useEffect(() => {
+    const loadVocabData = async () => {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const vocabId = parseInt(id, 10);
+        const [data, sentenceData] = await Promise.all([
+          getVocabById(vocabId),
+          getVocabSentences(vocabId, 5),
+        ]);
+        setVocab(data);
+        setSentences(sentenceData);
+      } catch (error) {
+        console.error("Failed to load vocab data:", error);
+        setVocab(null);
+      }
+      setLoading(false);
+    };
+
     loadVocabData();
-  }, [loadVocabData]);
+  // language: reload meanings and translations after a language switch
+  }, [id, i18n.language]);
 
   // Open deck picker
-  const handleAddToDeck = useCallback(() => {
+  const handleAddToDeck = () => {
     if (!vocab) return;
     deckPickerRef.current?.openForVocab(vocab.id);
-  }, [vocab]);
+  };
 
   if (loading) {
     return (
@@ -123,8 +124,8 @@ export default function VocabDetailScreen() {
 
   // Get meanings based on language
   const getMeaningsForSense = (sense: (typeof vocab.senses)[0]) => {
-    return i18n.language === "vi" && sense.meaningsVi.length > 0
-      ? sense.meaningsVi
+    return sense.meaningsLocal.length > 0
+      ? sense.meaningsLocal
       : sense.meanings;
   };
 
@@ -137,6 +138,7 @@ export default function VocabDetailScreen() {
         }}
       />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         style={styles.container}
         contentContainerStyle={styles.content}
       >
@@ -153,11 +155,15 @@ export default function VocabDetailScreen() {
               {displayExpression}
             </Text>
           )}
-          {vocab.expression && vocab.kanaExpression !== vocab.expression && (
-            <ThemedText style={styles.kanaReading}>
-              {vocab.kanaExpression}
-            </ThemedText>
-          )}
+          <View style={styles.kanaRow}>
+            {Boolean(vocab.expression) &&
+              vocab.kanaExpression !== vocab.expression && (
+              <ThemedText style={styles.kanaReading}>
+                {vocab.kanaExpression}
+              </ThemedText>
+            )}
+            <SpeakButton text={vocab.kanaExpression || displayExpression} />
+          </View>
 
           {/* Actions */}
           <View style={styles.actions}>
@@ -202,7 +208,7 @@ export default function VocabDetailScreen() {
                     )}
                   <View style={styles.meaningsList}>
                     {meanings.map((meaning, index) => (
-                      <View key={index} style={styles.meaningItem}>
+                      <View key={`${meaning}-${index}`} style={styles.meaningItem}>
                         <ThemedText style={styles.meaningNumber}>
                           {senseIndex * 10 + index + 1}.
                         </ThemedText>
@@ -240,7 +246,7 @@ export default function VocabDetailScreen() {
               {t("vocab.examples")}
             </ThemedText>
             {sentences.map((sentence, index) => (
-              <View key={index}>
+              <View key={sentence.japanese}>
                 <SentenceCard sentence={sentence} />
                 {index < sentences.length - 1 && (
                   <View
@@ -253,6 +259,7 @@ export default function VocabDetailScreen() {
         )}
 
         {/* Banner Ad */}
+        <ReportTranslationLink subject={displayExpression} />
         <AdBanner style={styles.adBanner} />
       </ScrollView>
 
@@ -287,10 +294,15 @@ const styles = StyleSheet.create({
     fontSize: 48,
     fontWeight: "500",
   },
+  kanaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 8,
+  },
   kanaReading: {
     fontSize: 20,
     opacity: 0.7,
-    marginTop: 8,
   },
   posChips: {
     justifyContent: "center",

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="kanji_widget_name">今日の漢字</string>
+  <string name="kanji_widget_open_app">Kanajiを開いて始めましょう</string>
+</resources>

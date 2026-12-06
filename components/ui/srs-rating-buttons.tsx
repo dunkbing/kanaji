@@ -1,5 +1,6 @@
-import React, { useMemo } from "react";
-import { View, TouchableOpacity, Text, StyleSheet } from "react-native";
+import React from "react";
+import { View, Pressable, StyleSheet } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 
@@ -38,13 +39,10 @@ export function SrsRatingButtons({
   const textColor = useThemeColor({}, "text");
 
   // Get or create card
-  const card = useMemo(() => {
-    if (providedCard) return providedCard;
-    return createNewCard(character, practiceType);
-  }, [providedCard, character, practiceType]);
+  const card = providedCard ?? createNewCard(character, practiceType);
 
   // Calculate intervals for each rating
-  const ratingOptions: RatingOption[] = useMemo(() => {
+  const ratingOptions: RatingOption[] = (() => {
     const intervals = fsrs.getIntervalOptions(card);
 
     return [
@@ -73,7 +71,7 @@ export function SrsRatingButtons({
         color: Colors[colorScheme].srsNew,
       },
     ];
-  }, [card, colorScheme, t]);
+  })();
 
   const handlePress = (option: RatingOption) => {
     if (hapticsEnabled) {
@@ -86,11 +84,14 @@ export function SrsRatingButtons({
     <View style={styles.container}>
       <View style={styles.buttonsRow}>
         {ratingOptions.map((option) => (
-          <TouchableOpacity
+          <Pressable
             key={option.rating}
-            style={[styles.button, { borderColor: option.color }]}
+            style={({ pressed }) => [
+              styles.button,
+              { borderColor: option.color },
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={() => handlePress(option)}
-            activeOpacity={0.7}
           >
             <Text style={[styles.intervalText, { color: option.color }]}>
               {option.interval}
@@ -98,7 +99,7 @@ export function SrsRatingButtons({
             <Text style={[styles.labelText, { color: textColor }]}>
               {option.label}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         ))}
       </View>
     </View>

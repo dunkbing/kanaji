@@ -1,13 +1,14 @@
-import { useState, useCallback, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
-  TextInput,
-  TouchableOpacity,
-  Text,
+  Pressable,
   ActivityIndicator,
+  useWindowDimensions,
+  type TextInputInstance,
 } from "react-native";
+import { TextInput, Text } from "@/components/app-text";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
@@ -15,11 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
-import i18n from "@/i18n";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
-import { KanjiThumbnail } from "@/components/kanji";
+import { HandwritingPad, KanjiThumbnail } from "@/components/kanji";
+import { DEMO_MODE, demoState } from "@/lib/demo";
 import {
   searchKanji,
   getRandomKanji,
@@ -34,9 +35,11 @@ const JLPT_LEVELS = [5, 4, 3, 2, 1];
 const STROKE_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "11+"] as const;
 
 export default function SearchScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { searchGridColumns, contentPadding } = useResponsive();
+  const { searchGridColumns, contentPadding, isLandscapePhone, screenHeight } =
+    useResponsive();
+  const { width: windowWidth } = useWindowDimensions();
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const placeholderColor = useThemeColor({}, "placeholder");
@@ -57,7 +60,11 @@ export default function SearchScreen() {
     number | null | "11+"
   >(null);
   const [isSearching, setIsSearching] = useState(false);
-  const searchInputRef = useRef<TextInput>(null);
+  const [showHandwriting, setShowHandwriting] = useState(
+    () => DEMO_MODE && demoState.searchDraw !== null,
+  );
+  const [isDrawing, setIsDrawing] = useState(false);
+  const searchInputRef = useRef<TextInputInstance>(null);
 
   // Load random kanji for browse section on mount
   useEffect(() => {
@@ -69,6 +76,8 @@ export default function SearchScreen() {
   }, []);
 
   // Create debounced kanji search function
+  // useMemo is needed: React Compiler skips this component (try/catch), and a
+  // new debounce per render gets cancelled by the cleanup effect below
   const debouncedKanjiSearch = useMemo(
     () =>
       debounce(
@@ -85,7 +94,7 @@ export default function SearchScreen() {
           }
 
           setIsSearching(true);
-          try {
+          const work = async () => {
             const results = await searchKanji({
               query: query.trim() || undefined,
               jlptLevel: jlpt || undefined,
@@ -96,15 +105,18 @@ export default function SearchScreen() {
                     ? undefined
                     : strokes,
               limit: 50,
-              language: lang as "en" | "vi" | "ja",
+              language: lang,
             });
             setKanjiResults(results);
-          } catch (error) {
-            console.error("Kanji search error:", error);
-            setKanjiResults([]);
-          } finally {
-            setIsSearching(false);
-          }
+          };
+          await work()
+            .catch((error) => {
+              console.error("Kanji search error:", error);
+              setKanjiResults([]);
+            })
+            .finally(() => {
+              setIsSearching(false);
+            });
         },
         300,
       ),
@@ -122,15 +134,18 @@ export default function SearchScreen() {
         }
 
         setIsSearching(true);
-        try {
+        const work = async () => {
           const results = await searchVocab(query.trim(), 50);
           setVocabResults(results);
-        } catch (error) {
-          console.error("Vocab search error:", error);
-          setVocabResults([]);
-        } finally {
-          setIsSearching(false);
-        }
+        };
+        await work()
+          .catch((error) => {
+            console.error("Vocab search error:", error);
+            setVocabResults([]);
+          })
+          .finally(() => {
+            setIsSearching(false);
+          });
       }, 300),
     [],
   );
@@ -143,19 +158,37 @@ export default function SearchScreen() {
     };
   }, [debouncedKanjiSearch, debouncedVocabSearch]);
 
-  const performKanjiSearch = useCallback(
-    (query: string, jlpt: number | null, strokes: number | null | "11+") => {
-      debouncedKanjiSearch(query, jlpt, strokes, i18n.language);
-    },
-    [debouncedKanjiSearch],
-  );
+  // After a language switch, rerun the current search so results match the new language
+  const searchLanguage = useRef(i18n.language);
+  useEffect(() => {
+    if (searchLanguage.current === i18n.language) return;
+    searchLanguage.current = i18n.language;
+    if (searchMode === "kanji") {
+      debouncedKanjiSearch(searchQuery, selectedJlpt, selectedStrokeCount, i18n.language);
+    } else {
+      debouncedVocabSearch(searchQuery);
+    }
+  }, [
+    i18n.language,
+    searchMode,
+    searchQuery,
+    selectedJlpt,
+    selectedStrokeCount,
+    debouncedKanjiSearch,
+    debouncedVocabSearch,
+  ]);
 
-  const performVocabSearch = useCallback(
-    (query: string) => {
-      debouncedVocabSearch(query);
-    },
-    [debouncedVocabSearch],
-  );
+  const performKanjiSearch = (
+    query: string,
+    jlpt: number | null,
+    strokes: number | null | "11+",
+  ) => {
+    debouncedKanjiSearch(query, jlpt, strokes, i18n.language);
+  };
+
+  const performVocabSearch = (query: string) => {
+    debouncedVocabSearch(query);
+  };
 
   const handleSearchChange = (text: string) => {
     setSearchQuery(text);
@@ -202,6 +235,20 @@ export default function SearchScreen() {
     router.push(`/vocab/${vocabId}`);
   };
 
+  // Kanji mode: a drawn kanji opens its page (and stays as the query for the
+  // way back); kana have no page, so they search by reading instead. Vocab
+  // mode: characters are appended so whole words can be written.
+  const handleHandwritingSelect = (character: string) => {
+    if (searchMode === "vocab") {
+      handleSearchChange(searchQuery + character);
+      return;
+    }
+    handleSearchChange(character);
+    const code = character.codePointAt(0) ?? 0;
+    const isKana = code >= 0x3040 && code <= 0x30ff;
+    if (!isKana) handleKanjiPress(character);
+  };
+
   const handleClearSearch = () => {
     setSearchQuery("");
     setKanjiResults([]);
@@ -220,13 +267,14 @@ export default function SearchScreen() {
     <View style={[styles.container, { backgroundColor }]}>
       {/* Top-level Tab Switch */}
       <View style={[styles.topTabsContainer, { backgroundColor }]}>
-        <TouchableOpacity
-          style={[
+        <Pressable
+          style={({ pressed }) => [
             styles.topTab,
             searchMode === "kanji" && [
               styles.topTabActive,
               { borderBottomColor: tintColor },
             ],
+            pressed && { opacity: 0.7 },
           ]}
           onPress={() => handleModeChange("kanji")}
         >
@@ -239,14 +287,15 @@ export default function SearchScreen() {
           >
             {t("search.kanji")}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
             styles.topTab,
             searchMode === "vocab" && [
               styles.topTabActive,
               { borderBottomColor: tintColor },
             ],
+            pressed && { opacity: 0.7 },
           ]}
           onPress={() => handleModeChange("vocab")}
         >
@@ -259,13 +308,14 @@ export default function SearchScreen() {
           >
             {t("search.vocab")}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.content, { padding: contentPadding }]}
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={!isDrawing}
       >
         {/* Search Input */}
         <View style={styles.searchContainer}>
@@ -287,9 +337,32 @@ export default function SearchScreen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
+            <Pressable
+              style={({ pressed }) => [
+                styles.handwritingButton,
+                pressed && { opacity: 0.7 },
+              ]}
+              onPress={() => {
+                searchInputRef.current?.blur();
+                setShowHandwriting((v) => !v);
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={t("search.handwriting")}
+              accessibilityState={{ selected: showHandwriting }}
+            >
+              <Ionicons
+                name={showHandwriting ? "pencil" : "pencil-outline"}
+                size={20}
+                color={showHandwriting ? tintColor : placeholderColor}
+              />
+            </Pressable>
             {searchQuery.length > 0 && (
-              <TouchableOpacity
-                style={styles.clearButton}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.clearButton,
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={handleClearSearch}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
@@ -298,10 +371,26 @@ export default function SearchScreen() {
                   size={20}
                   color={placeholderColor}
                 />
-              </TouchableOpacity>
+              </Pressable>
             )}
           </View>
         </View>
+
+        {showHandwriting && (
+          <View style={styles.section}>
+            <HandwritingPad
+              size={
+                isLandscapePhone
+                  ? // Fit between the search bar and the floating tab bar
+                    Math.max(150, Math.min(screenHeight - 220, 300))
+                  : Math.min(windowWidth - contentPadding * 2, 300)
+              }
+              horizontal={isLandscapePhone}
+              onSelect={handleHandwritingSelect}
+              onDrawingChange={setIsDrawing}
+            />
+          </View>
+        )}
 
         {/* Filter Options (Kanji mode only) */}
         {searchMode === "kanji" && (
@@ -313,14 +402,15 @@ export default function SearchScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={styles.filterRow}>
                   {JLPT_LEVELS.map((level) => (
-                    <TouchableOpacity
+                    <Pressable
                       key={level}
-                      style={[
+                      style={({ pressed }) => [
                         styles.filterChip,
                         { backgroundColor: inputBgColor },
                         selectedJlpt === level && {
                           backgroundColor: tintColor,
                         },
+                        pressed && { opacity: 0.7 },
                       ]}
                       onPress={() => handleJlptSelect(level)}
                     >
@@ -333,7 +423,7 @@ export default function SearchScreen() {
                       >
                         N{level}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
                 </View>
               </ScrollView>
@@ -346,14 +436,15 @@ export default function SearchScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={styles.filterRow}>
                   {STROKE_COUNTS.map((count) => (
-                    <TouchableOpacity
+                    <Pressable
                       key={count}
-                      style={[
+                      style={({ pressed }) => [
                         styles.filterChip,
                         { backgroundColor: inputBgColor },
                         selectedStrokeCount === count && {
                           backgroundColor: tintColor,
                         },
+                        pressed && { opacity: 0.7 },
                       ]}
                       onPress={() => handleStrokeCountSelect(count)}
                     >
@@ -366,7 +457,7 @@ export default function SearchScreen() {
                       >
                         {count}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   ))}
                 </View>
               </ScrollView>
@@ -399,8 +490,8 @@ export default function SearchScreen() {
                     {result.kanji}
                   </Text>
                   <ThemedText style={styles.resultMeaning} numberOfLines={1}>
-                    {i18n.language === "vi" && result.meaningsVi.length > 0
-                      ? result.meaningsVi[0]
+                    {result.meaningsLocal.length > 0
+                      ? result.meaningsLocal[0]
                       : result.meanings[0] || ""}
                   </ThemedText>
                   <ThemedText style={styles.resultReading} numberOfLines={1}>
@@ -445,8 +536,8 @@ export default function SearchScreen() {
                       )}
                     </View>
                     <ThemedText style={styles.vocabMeaning} numberOfLines={2}>
-                      {i18n.language === "vi" && vocab.meaningsVi.length > 0
-                        ? vocab.meaningsVi.slice(0, 3).join("; ")
+                      {vocab.meaningsLocal.length > 0
+                        ? vocab.meaningsLocal.slice(0, 3).join("; ")
                         : vocab.meanings.slice(0, 3).join("; ")}
                     </ThemedText>
                   </View>
@@ -478,13 +569,16 @@ export default function SearchScreen() {
               </ThemedText>
               <View style={styles.browseGrid}>
                 {browseKanji.map((k) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={k.kanji}
-                    style={styles.browseItem}
+                    style={({ pressed }) => [
+                      styles.browseItem,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={() => handleKanjiPress(k.kanji)}
                   >
                     <KanjiThumbnail character={k.kanji} size={50} />
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             </View>
@@ -540,12 +634,20 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     paddingHorizontal: 16,
-    paddingRight: 44,
+    paddingRight: 76,
     fontSize: 16,
+  },
+  handwritingButton: {
+    position: "absolute",
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
   },
   clearButton: {
     position: "absolute",
-    right: 12,
+    right: 44,
     top: 0,
     bottom: 0,
     justifyContent: "center",

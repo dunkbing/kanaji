@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver
+      android:name="expo.modules.widgetdatasync.KanjiWidgetProvider"
+      android:label="@string/kanji_widget_name"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/kanji_widget_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.widgetdatasync.TodayWidgetProvider"
+      android:label="@string/today_widget_name"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/today_widget_info" />
+    </receiver>
+  </application>
+</manifest>

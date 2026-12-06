@@ -20,6 +20,12 @@ public class WidgetDataSyncModule: Module {
             }
         }
 
+        // Store the "Today" widget snapshot (JSON) and reload that widget
+        Function("setTodaySnapshot") { (json: String) in
+            UserDefaults(suiteName: self.appGroupId)?.set(json, forKey: "todaySnapshot")
+            WidgetCenter.shared.reloadTimelines(ofKind: "KanajiTodayWidget")
+        }
+
         // Check if the database exists in the App Group
         Function("isDatabaseSynced") { () -> Bool in
             return self.isDatabaseInAppGroup()

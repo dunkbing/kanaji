@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { StyleSheet, View, Text } from "react-native";
+import { useState, useEffect, useRef } from "react";
+import { StyleSheet, View, ScrollView } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
+import { useAppStore } from "@/store";
 import { AdBanner } from "@/components/ad-banner";
+import { PracticeContent } from "@/components/practice-content";
 import {
   PracticeSummary,
   type SessionResultItem,
@@ -17,10 +20,10 @@ import {
 } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Button, SrsRatingButtons } from "@/components/ui";
-import { Colors } from "@/constants/theme";
-import i18n from "@/i18n";
+import { Colors, HairlineColor } from "@/constants/theme";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
+import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
@@ -28,7 +31,7 @@ import {
   getFsrsCard,
   upsertFsrsCard,
   addReviewHistory,
-  getVocabById,
+  getVocabByIds,
   getVocabByJlptLevel,
   getVocabDeckEntries,
   type VocabWord,
@@ -52,7 +55,8 @@ export default function VocabWritingPracticeScreen() {
     vocabIds?: string;
     jlptLevel?: string;
   }>();
-  const { canvasSize, tabletTopPadding, tabletSpacing } = useResponsive();
+  const { canvasSize, tabletTopPadding, tabletSpacing, isLandscapePhone } =
+    useResponsive();
 
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
@@ -73,7 +77,9 @@ export default function VocabWritingPracticeScreen() {
     incorrect: 0,
   });
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [vocabStartTime, setVocabStartTime] = useState<number>(Date.now());
+  const [vocabStartTime, setVocabStartTime] = useState<number>(() =>
+    Date.now(),
+  );
 
   // Repeat queue with scheduled times
   interface QueuedItem {
@@ -85,7 +91,16 @@ export default function VocabWritingPracticeScreen() {
   // Summary screen state
   const [showSummary, setShowSummary] = useState(false);
   const [sessionResults, setSessionResults] = useState<SessionResultItem[]>([]);
-  const [sessionStartTime] = useState(Date.now());
+  const [sessionStartTime] = useState(() => Date.now());
+  const [sessionEndTime, setSessionEndTime] = useState(0);
+
+  // Snapshot the end time when the session completes so the summary's duration
+  // is fixed at completion rather than recomputed on every render.
+  const finishSession = () => {
+    setSessionEndTime(now());
+    setShowSummary(true);
+    void maybeRequestReview();
+  };
 
   // Track stroke accuracy for summary
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
@@ -111,25 +126,17 @@ export default function VocabWritingPracticeScreen() {
   useEffect(() => {
     const loadPracticeData = async () => {
       setLoading(true);
-      try {
+      const work = async () => {
         let vocabList: VocabWord[] = [];
 
         if (vocabIds) {
           const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-          for (const id of ids) {
-            const vocab = await getVocabById(id);
-            if (vocab) {
-              vocabList.push(vocab);
-            }
-          }
+          vocabList.push(...(await getVocabByIds(ids)));
         } else if (deckId) {
           const entries = await getVocabDeckEntries(parseInt(deckId, 10));
-          for (const entry of entries) {
-            const vocab = await getVocabById(entry.expressionId);
-            if (vocab) {
-              vocabList.push(vocab);
-            }
-          }
+          vocabList.push(
+            ...(await getVocabByIds(entries.map((e) => e.expressionId))),
+          );
         } else if (jlptLevel) {
           vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
         }
@@ -137,14 +144,22 @@ export default function VocabWritingPracticeScreen() {
         // Shuffle and prepare items
         vocabList = vocabList.sort(() => Math.random() - 0.5);
 
+        // Load strokes for every distinct character in parallel
+        const allChars = [...new Set(vocabList.flatMap(getCharactersFromVocab))];
+        const strokesByChar = new Map(
+          await Promise.all(
+            allChars.map(
+              async (char) => [char, await getCharacterStrokes(char)] as const,
+            ),
+          ),
+        );
+
         const items: VocabPracticeItem[] = [];
         for (const vocab of vocabList) {
           const characters = getCharactersFromVocab(vocab);
           const characterStrokes = new Map<string, string[]>();
-
-          // Load strokes for each character
           for (const char of characters) {
-            const strokes = await getCharacterStrokes(char);
+            const strokes = strokesByChar.get(char) ?? [];
             if (strokes.length > 0) {
               characterStrokes.set(char, strokes);
             }
@@ -161,11 +176,12 @@ export default function VocabWritingPracticeScreen() {
         }
 
         setPracticeData(items);
-      } catch (error) {
-        console.error("Failed to load vocab practice data:", error);
-      } finally {
-        setLoading(false);
-      }
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab practice data:", error);
+        });
+      setLoading(false);
     };
 
     loadPracticeData();
@@ -173,17 +189,14 @@ export default function VocabWritingPracticeScreen() {
 
   const currentItem = practiceData[currentVocabIndex];
   const currentCharacter = currentItem?.characters[currentCharIndex];
-  const currentStrokes = useMemo(
-    () =>
-      currentCharacter
-        ? currentItem?.characterStrokes.get(currentCharacter) || []
-        : [],
-    [currentCharacter, currentItem?.characterStrokes],
-  );
+  const currentStrokes = currentCharacter
+    ? currentItem?.characterStrokes.get(currentCharacter) || []
+    : [];
   const hasStrokes = currentStrokes.length > 0;
   const isVocabComplete =
     currentCharIndex >= (currentItem?.characters.length || 0) - 1 &&
     isCharacterComplete;
+  const kanaOnlyPrompts = useAppStore((state) => state.kanaOnlyPrompts);
 
   // Load FSRS card when current vocab changes
   useEffect(() => {
@@ -201,24 +214,24 @@ export default function VocabWritingPracticeScreen() {
     loadCard();
   }, [currentVocabIndex, currentItem]);
 
-  // Initialize session item statuses when practice data first loads
+  // Initialize session item statuses once practice data has loaded. Computed
+  // during render (the "derive state from props" pattern) so it runs a single
+  // time without the extra commit a setState-in-effect would trigger.
   const [initialItemCount, setInitialItemCount] = useState(0);
-  useEffect(() => {
-    if (practiceData.length > 0 && initialItemCount === 0) {
-      const statusMap = new Map<string, FsrsCardStatus>();
-      for (const item of practiceData) {
-        const key = `vocab_${item.vocab.id}`;
-        if (!statusMap.has(key)) {
-          statusMap.set(key, "new");
-        }
+  if (practiceData.length > 0 && initialItemCount === 0) {
+    const statusMap = new Map<string, FsrsCardStatus>();
+    for (const item of practiceData) {
+      const key = `vocab_${item.vocab.id}`;
+      if (!statusMap.has(key)) {
+        statusMap.set(key, "new");
       }
-      setSessionItemStatuses(statusMap);
-      setInitialItemCount(statusMap.size);
     }
-  }, [practiceData, initialItemCount]);
+    setSessionItemStatuses(statusMap);
+    setInitialItemCount(statusMap.size);
+  }
 
   // Calculate SRS status counts from tracked statuses
-  const srsStatusCounts = useMemo(() => {
+  const srsStatusCounts = (() => {
     const counts = { new: 0, learning: 0, mastered: 0 };
     for (const status of sessionItemStatuses.values()) {
       if (status === "new") {
@@ -230,7 +243,7 @@ export default function VocabWritingPracticeScreen() {
       }
     }
     return counts;
-  }, [sessionItemStatuses]);
+  })();
 
   const handleCharacterComplete = (
     totalMistakes: number,
@@ -267,44 +280,35 @@ export default function VocabWritingPracticeScreen() {
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem || !card) return;
 
-    try {
+    const work = async () => {
       // Calculate new card parameters based on rating
-      const params = fsrs.updateParams(card, rating);
-      const interval = fsrs.nextInterval(params);
-
-      // Create updated card
       const updatedCard: FsrsCard = {
+        ...fsrs.schedule(card, rating, now()),
         key: `vocab_${currentItem.vocab.id}`,
         practiceType: PRACTICE_TYPE_VOCAB_WRITING,
-        status: params.status,
-        stability: params.stability,
-        difficulty: params.difficulty,
-        lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-        repeats: card.repeats + 1,
-        lastReview: Date.now(),
-        interval,
       };
 
-      // Save to database
-      await upsertFsrsCard(updatedCard);
+      const duration = now() - vocabStartTime;
+
+      // Save card and review history together (one round trip, not two)
+      await Promise.all([
+        upsertFsrsCard(updatedCard),
+        addReviewHistory({
+          key: `vocab_${currentItem.vocab.id}`,
+          practiceType: PRACTICE_TYPE_VOCAB_WRITING,
+          timestamp: now(),
+          duration,
+          grade: rating,
+          mistakes,
+          deckId: deckId ? parseInt(deckId, 10) : null,
+        }),
+      ]);
 
       // Update session item status for accurate SRS counts
       setSessionItemStatuses((prev) => {
         const newMap = new Map(prev);
         newMap.set(`vocab_${currentItem.vocab.id}`, updatedCard.status);
         return newMap;
-      });
-
-      // Save review history
-      const duration = Date.now() - vocabStartTime;
-      await addReviewHistory({
-        key: `vocab_${currentItem.vocab.id}`,
-        practiceType: PRACTICE_TYPE_VOCAB_WRITING,
-        timestamp: Date.now(),
-        duration,
-        grade: rating,
-        mistakes,
-        deckId: deckId ? parseInt(deckId, 10) : null,
       });
 
       // Update session stats
@@ -351,7 +355,7 @@ export default function VocabWritingPracticeScreen() {
           60 * 1000,
         ); // minimum 1 minute
 
-        const dueTime = Date.now() + delayMs;
+        const dueTime = now() + delayMs;
         setRepeatQueue((prev) => {
           const newQueue = [...prev, { item: currentItem, dueTime }];
           return newQueue.sort((a, b) => a.dueTime - b.dueTime);
@@ -363,16 +367,18 @@ export default function VocabWritingPracticeScreen() {
 
       // Move to next vocab word (pass addingToQueue to handle race condition)
       moveToNextVocab(updatedCard.status, addingToQueue);
-    } catch (error) {
-      console.error("Failed to save rating:", error);
-      // Reset UI state so user can try again
-      setIsCharacterComplete(false);
-      evaluatorRef.current?.clear();
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to save rating:", error);
+        // Reset UI state so user can try again
+        setIsCharacterComplete(false);
+        evaluatorRef.current?.clear();
+      });
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)
-  const processFromQueue = useCallback(() => {
+  const processFromQueue = () => {
     if (repeatQueue.length === 0) {
       // Check if all items are mastered before showing summary
       let allMastered = sessionItemStatuses.size > 0;
@@ -388,8 +394,7 @@ export default function VocabWritingPracticeScreen() {
       }
 
       if (allMastered) {
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       }
       return;
     }
@@ -404,7 +409,7 @@ export default function VocabWritingPracticeScreen() {
     setMistakes(0);
     setCurrentTotalStrokes(0);
     evaluatorRef.current?.clear();
-  }, [repeatQueue, sessionItemStatuses]);
+  };
 
   const moveToNextVocab = (
     cardStatus?: FsrsCardStatus,
@@ -453,13 +458,11 @@ export default function VocabWritingPracticeScreen() {
 
       // Only show summary if truly all items are mastered and no queued items
       if (currentItemMastered && allOthersMastered && !hasQueuedItems) {
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       } else if (!hasQueuedItems) {
         // No queued items but not all mastered - this shouldn't happen normally
         // but handle it gracefully by showing summary anyway
-        setShowSummary(true);
-        void maybeRequestReview();
+        finishSession();
       } else {
         // Items in queue (or being added), process them
         processFromQueue();
@@ -478,8 +481,8 @@ export default function VocabWritingPracticeScreen() {
   const getMeaning = () => {
     if (!currentItem) return "";
     const meanings =
-      i18n.language === "vi" && currentItem.vocab.meaningsVi.length > 0
-        ? currentItem.vocab.meaningsVi
+      currentItem.vocab.meaningsLocal.length > 0
+        ? currentItem.vocab.meaningsLocal
         : currentItem.vocab.meanings;
     return meanings.slice(0, 3).join(", ");
   };
@@ -524,11 +527,207 @@ export default function VocabWritingPracticeScreen() {
     return (
       <PracticeSummary
         results={sessionResults}
-        totalDuration={Date.now() - sessionStartTime}
+        totalDuration={sessionEndTime - sessionStartTime}
         onClose={() => router.back()}
       />
     );
   }
+
+  const vocabInfo = (
+    <>
+      {/* Vocab Info */}
+      <View style={[styles.vocabInfo, { marginBottom: 8 + tabletSpacing }]}>
+        <FuriganaText
+          furigana={currentItem.vocab.furigana}
+          textSize={24}
+          annotationSize={11}
+          hideCharacters={
+            // The current character and the ones still to write
+            isVocabComplete
+              ? undefined
+              : currentItem.characters.slice(currentCharIndex).join("")
+          }
+        />
+        <ThemedText style={styles.meaning}>
+          {kanaOnlyPrompts && !isVocabComplete ? "?" : getMeaning()}
+        </ThemedText>
+      </View>
+
+      {/* Character Progress Indicator */}
+      <View
+        style={[
+          styles.charProgressContainer,
+          { marginBottom: 8 + tabletSpacing },
+        ]}
+      >
+        {currentItem.characters.map((char, index) => {
+          const isCurrentChar = index === currentCharIndex;
+          const isCompleted = index < currentCharIndex;
+          const charHasStrokes = currentItem.characterStrokes.has(char);
+
+          return (
+            <View
+              key={`${char}-${index}`}
+              style={[
+                styles.charIndicator,
+                isCurrentChar && styles.charIndicatorCurrent,
+                isCompleted && styles.charIndicatorCompleted,
+                !charHasStrokes && styles.charIndicatorNoStrokes,
+                {
+                  borderColor: isCurrentChar
+                    ? tintColor
+                    : isCompleted
+                      ? "#4CAF50"
+                      : borderColor,
+                  backgroundColor: isCompleted ? "#4CAF5020" : "transparent",
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.charIndicatorText,
+                  {
+                    color: isCurrentChar
+                      ? tintColor
+                      : isCompleted
+                        ? "#4CAF50"
+                        : textColor,
+                  },
+                ]}
+              >
+                {isCompleted || (isCurrentChar && isCharacterComplete)
+                  ? char
+                  : "?"}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </>
+  );
+
+  const completionControls = (
+    <>
+      {/* Completion Buttons (only shown after last character is complete) */}
+      {isVocabComplete && (
+        <View style={styles.srsContainer}>
+          {isFirstTimePractice && !hasReviewedInSession ? (
+            // First-time practice (first pass): show only Review button
+            <>
+              <View style={styles.firstTimeLabel}>
+                <ThemedText
+                  style={[styles.firstTimeLabelText, { color: mutedColor }]}
+                >
+                  {t("summary.firstTime")}
+                </ThemedText>
+              </View>
+              <Button
+                title={t("summary.review")}
+                onPress={handleReview}
+                variant="primary"
+                size="medium"
+                style={styles.reviewButton}
+              />
+            </>
+          ) : (
+            // After review or already practiced: show SRS rating buttons
+            <>
+              <Button
+                title={t("common.retry")}
+                onPress={handleRetry}
+                variant="ghost"
+                size="small"
+                style={styles.retryButton}
+              />
+              <SrsRatingButtons
+                character={`vocab_${currentItem.vocab.id}`}
+                practiceType={PRACTICE_TYPE_VOCAB_WRITING}
+                onRatingSelect={handleRatingSelect}
+                card={currentCard}
+              />
+            </>
+          )}
+        </View>
+      )}
+    </>
+  );
+
+  const writingCanvas = (
+    <>
+      {/* Writing Canvas */}
+      <View style={styles.canvasContainer}>
+        {!hasStrokes ? (
+          // No strokes for this character - show it and auto-advance
+          <View
+            style={[
+              styles.noStrokesContainer,
+              { width: canvasSize, height: canvasSize },
+            ]}
+          >
+            <Text style={[styles.noStrokesChar, { color: textColor }]}>
+              {currentCharacter}
+            </Text>
+            <ThemedText style={styles.noStrokesText}>No stroke data</ThemedText>
+            {!isCharacterComplete && (
+              <Button
+                title={t("common.next")}
+                onPress={() => {
+                  if (currentCharIndex < currentItem.characters.length - 1) {
+                    setCurrentCharIndex((prev) => prev + 1);
+                    evaluatorRef.current?.clear();
+                  } else {
+                    setIsCharacterComplete(true);
+                  }
+                }}
+                variant="primary"
+                size="small"
+                style={{ marginTop: 12 }}
+              />
+            )}
+          </View>
+        ) : (
+          <StrokeEvaluator
+            ref={evaluatorRef}
+            key={`${currentCharacter}-${currentCharIndex}`}
+            strokes={currentStrokes}
+            character={currentCharacter}
+            size={canvasSize}
+            onComplete={handleCharacterComplete}
+            horizontal={isLandscapePhone}
+            // Rating buttons on the right, under the thumb of most users
+            sideContent={completionControls}
+            showHintButton={!isCharacterComplete}
+            showAnswerButton={!isCharacterComplete}
+            hintMode={
+              isFirstTimePractice && !hasReviewedInSession
+                ? "always"
+                : "onMistakes"
+            }
+          />
+        )}
+      </View>
+    </>
+  );
+
+  const statsBar = (
+    <>
+      {/* Session Stats */}
+      <View style={styles.statsBar}>
+        <View style={styles.statItem}>
+          <ThemedText style={styles.statIcon}>✓</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.correct}
+          </ThemedText>
+        </View>
+        <View style={styles.statItem}>
+          <ThemedText style={styles.statIcon}>✗</ThemedText>
+          <ThemedText style={styles.statValue}>
+            {sessionStats.incorrect}
+          </ThemedText>
+        </View>
+      </View>
+    </>
+  );
 
   return (
     <SafeAreaView
@@ -585,176 +784,30 @@ export default function VocabWritingPracticeScreen() {
         </ThemedText>
       </View>
 
-      {/* Main Content */}
-      <View style={styles.content}>
-        {/* Vocab Info */}
-        <View style={[styles.vocabInfo, { marginBottom: 8 + tabletSpacing }]}>
-          <FuriganaText
-            furigana={currentItem.vocab.furigana}
-            textSize={24}
-            annotationSize={11}
-            hideCharacter={!isVocabComplete ? currentCharacter : undefined}
-          />
-          <ThemedText style={styles.meaning}>{getMeaning()}</ThemedText>
+      {/* Main Content: controls beside the canvas on landscape phones */}
+      {isLandscapePhone ? (
+        <View style={styles.landscapeContent}>
+          <ScrollView
+            style={styles.landscapeSide}
+            contentContainerStyle={styles.landscapeSideContent}
+          >
+            {vocabInfo}
+            {/* No evaluator (and so no side column) without stroke data */}
+            {!hasStrokes && completionControls}
+            {statsBar}
+          </ScrollView>
+          {writingCanvas}
         </View>
-
-        {/* Character Progress Indicator */}
-        <View
-          style={[
-            styles.charProgressContainer,
-            { marginBottom: 8 + tabletSpacing },
-          ]}
-        >
-          {currentItem.characters.map((char, index) => {
-            const isCurrentChar = index === currentCharIndex;
-            const isCompleted = index < currentCharIndex;
-            const charHasStrokes = currentItem.characterStrokes.has(char);
-
-            return (
-              <View
-                key={index}
-                style={[
-                  styles.charIndicator,
-                  isCurrentChar && styles.charIndicatorCurrent,
-                  isCompleted && styles.charIndicatorCompleted,
-                  !charHasStrokes && styles.charIndicatorNoStrokes,
-                  {
-                    borderColor: isCurrentChar
-                      ? tintColor
-                      : isCompleted
-                        ? "#4CAF50"
-                        : borderColor,
-                    backgroundColor: isCompleted ? "#4CAF5020" : "transparent",
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.charIndicatorText,
-                    {
-                      color: isCurrentChar
-                        ? tintColor
-                        : isCompleted
-                          ? "#4CAF50"
-                          : textColor,
-                    },
-                  ]}
-                >
-                  {char}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Writing Canvas */}
-        <View style={styles.canvasContainer}>
-          {!hasStrokes ? (
-            // No strokes for this character - show it and auto-advance
-            <View
-              style={[
-                styles.noStrokesContainer,
-                { width: canvasSize, height: canvasSize },
-              ]}
-            >
-              <Text style={[styles.noStrokesChar, { color: textColor }]}>
-                {currentCharacter}
-              </Text>
-              <ThemedText style={styles.noStrokesText}>
-                No stroke data
-              </ThemedText>
-              <Button
-                title={t("common.next")}
-                onPress={() => {
-                  if (currentCharIndex < currentItem.characters.length - 1) {
-                    setCurrentCharIndex((prev) => prev + 1);
-                    evaluatorRef.current?.clear();
-                  } else {
-                    setIsCharacterComplete(true);
-                  }
-                }}
-                variant="primary"
-                size="small"
-                style={{ marginTop: 12 }}
-              />
-            </View>
-          ) : (
-            <StrokeEvaluator
-              ref={evaluatorRef}
-              key={`${currentCharacter}-${currentCharIndex}`}
-              strokes={currentStrokes}
-              character={currentCharacter}
-              size={canvasSize}
-              onComplete={handleCharacterComplete}
-              showHintButton={!isCharacterComplete}
-              showAnswerButton={!isCharacterComplete}
-              hintMode={
-                isFirstTimePractice && !hasReviewedInSession
-                  ? "always"
-                  : "onMistakes"
-              }
-            />
-          )}
-        </View>
-
-        {/* Completion Buttons (only shown after last character is complete) */}
-        {hasStrokes && isVocabComplete && (
-          <View style={styles.srsContainer}>
-            {isFirstTimePractice && !hasReviewedInSession ? (
-              // First-time practice (first pass): show only Review button
-              <>
-                <View style={styles.firstTimeLabel}>
-                  <ThemedText
-                    style={[styles.firstTimeLabelText, { color: mutedColor }]}
-                  >
-                    {t("summary.firstTime")}
-                  </ThemedText>
-                </View>
-                <Button
-                  title={t("summary.review")}
-                  onPress={handleReview}
-                  variant="primary"
-                  size="medium"
-                  style={styles.reviewButton}
-                />
-              </>
-            ) : (
-              // After review or already practiced: show SRS rating buttons
-              <>
-                <Button
-                  title={t("common.retry")}
-                  onPress={handleRetry}
-                  variant="ghost"
-                  size="small"
-                  style={styles.retryButton}
-                />
-                <SrsRatingButtons
-                  character={`vocab_${currentItem.vocab.id}`}
-                  practiceType={PRACTICE_TYPE_VOCAB_WRITING}
-                  onRatingSelect={handleRatingSelect}
-                  card={currentCard}
-                />
-              </>
-            )}
-          </View>
-        )}
-      </View>
-
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✓</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.correct}
-          </ThemedText>
-        </View>
-        <View style={styles.statItem}>
-          <ThemedText style={styles.statIcon}>✗</ThemedText>
-          <ThemedText style={styles.statValue}>
-            {sessionStats.incorrect}
-          </ThemedText>
-        </View>
-      </View>
+      ) : (
+        <>
+          <PracticeContent style={styles.content}>
+            {vocabInfo}
+            {writingCanvas}
+            {completionControls}
+          </PracticeContent>
+          {statsBar}
+        </>
+      )}
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
@@ -806,9 +859,24 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   content: {
-    flex: 1,
     alignItems: "center",
     paddingHorizontal: 16,
+  },
+  landscapeContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+  },
+  landscapeSide: {
+    flex: 1,
+    alignSelf: "stretch",
+  },
+  landscapeSideContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   vocabInfo: {
     alignItems: "center",
@@ -853,7 +921,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    borderColor: "#E5E7EB",
+    borderColor: HairlineColor,
     borderRadius: 8,
   },
   noStrokesChar: {
@@ -889,7 +957,7 @@ const styles = StyleSheet.create({
     gap: 32,
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: HairlineColor,
   },
   statItem: {
     flexDirection: "row",

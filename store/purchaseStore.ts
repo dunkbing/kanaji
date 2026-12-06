@@ -10,6 +10,10 @@ import {
 } from "@/lib/purchases";
 
 export type PurchaseState = "idle" | "loading" | "purchasing";
+export type DeckKind = "character" | "vocab";
+
+/** Custom decks per kind before Pro or a rewarded-ad slot is needed. */
+export const MAXIMUM_FREE_DECK = 3;
 
 interface PurchaseStore {
   // State
@@ -26,10 +30,19 @@ interface PurchaseStore {
   purchase: () => Promise<boolean>;
   checkStatus: () => Promise<void>;
   clearError: () => void;
-  setShowPaywall: (show: boolean) => void;
+  /** `deckKind`: opened from that kind's deck limit (offers a rewarded ad). */
+  setShowPaywall: (show: boolean, deckKind?: DeckKind) => void;
+  addBonusDeckSlot: (kind: DeckKind) => void;
 
   // Paywall visibility
   showPaywall: boolean;
+  paywallDeckKind: DeckKind | null;
+  /** Extra free deck slots earned by watching rewarded ads, per kind. */
+  bonusDeckSlots: Record<DeckKind, number>;
+  /** Ads SDK started after the consent step (lib/ads.ts); no ad loads before. */
+  adsReady: boolean;
+  /** The user's region needs a "Privacy choices" entry (GDPR etc.). */
+  privacyOptionsRequired: boolean;
 }
 
 export const usePurchaseStore = create<PurchaseStore>()(
@@ -43,6 +56,10 @@ export const usePurchaseStore = create<PurchaseStore>()(
       error: null,
       isInitialized: false,
       showPaywall: false,
+      paywallDeckKind: null,
+      bonusDeckSlots: { character: 0, vocab: 0 },
+      adsReady: false,
+      privacyOptionsRequired: false,
 
       initialize: async () => {
         if (get().isInitialized) return;
@@ -125,13 +142,23 @@ export const usePurchaseStore = create<PurchaseStore>()(
 
       clearError: () => set({ error: null }),
 
-      setShowPaywall: (show) => set({ showPaywall: show }),
+      setShowPaywall: (show, deckKind) =>
+        set({ showPaywall: show, paywallDeckKind: show ? (deckKind ?? null) : null }),
+
+      addBonusDeckSlot: (kind) =>
+        set((state) => ({
+          bonusDeckSlots: {
+            ...state.bonusDeckSlots,
+            [kind]: state.bonusDeckSlots[kind] + 1,
+          },
+        })),
     }),
     {
       name: "kanaji-purchase-store",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         isPremium: state.isPremium,
+        bonusDeckSlots: state.bonusDeckSlots,
       }),
     },
   ),

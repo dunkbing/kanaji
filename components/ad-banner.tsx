@@ -1,4 +1,13 @@
-import { Platform, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  Keyboard,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import {
   BannerAd,
   BannerAdSize,
@@ -14,14 +23,29 @@ const BANNER_AD_UNIT_ID = __DEV__
     });
 
 interface AdBannerProps {
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function AdBanner({ style }: AdBannerProps) {
   const isPremium = usePurchaseStore((state) => state.isPremium);
+  const adsReady = usePurchaseStore((state) => state.adsReady);
+  const { width, height } = useWindowDimensions();
+  const [keyboardShown, setKeyboardShown] = useState(false);
 
-  // Only show ads for non-premium users.
-  if (isPremium || !BANNER_AD_UNIT_ID) {
+  // Hide while typing so the banner doesn't sit between an input and the keyboard.
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardShown(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardShown(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  // Only show ads for non-premium users. Skip landscape: tablets (Android 16+
+  // large screens, Xiaomi full-screen mode) ignore our portrait lock, and the
+  // banner then eats the little vertical space and lands between content.
+  if (isPremium || !adsReady || !BANNER_AD_UNIT_ID || width > height || keyboardShown) {
     return null;
   }
 

@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 
 interface StrokeDisplayProps {
-  character: string;
   strokes: string[];
   size?: number;
   animated?: boolean;
@@ -13,7 +12,6 @@ interface StrokeDisplayProps {
 const VIEWBOX_SIZE = 109;
 
 export function StrokeDisplay({
-  character,
   strokes,
   size = 200,
   animated = true,

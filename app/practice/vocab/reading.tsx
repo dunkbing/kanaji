@@ -1,5 +1,14 @@
-import { useState, useEffect, useCallback } from "react";
-import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
+import { useState, useEffect } from "react";
+import {
+  StyleSheet,
+  View,
+  Pressable,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { Text, TextInput } from "@/components/app-text";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,11 +17,17 @@ import * as wanakana from "wanakana";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
+import { ReadingMistakeHelp } from "@/components/reading-mistake-help";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
 import { useAppStore } from "@/store";
 import { fsrs } from "@/lib/fsrs";
+import {
+  isCorrectReading,
+  normalizeTypedReading,
+  pickReadingOptions,
+} from "@/lib/reading-options";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getFsrsCard,
@@ -20,10 +35,12 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
+  getVocabByIds,
+  getKanjiWordReadings,
+  getRandomReadings,
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
-import i18n from "@/i18n";
 
 // Practice type constant for vocabulary reading
 const PRACTICE_TYPE_VOCAB_READING = 1;
@@ -151,6 +168,49 @@ function prepareVocabItem(vocab: VocabWord): VocabPracticeItem | null {
   }
 }
 
+const targetText = (item: VocabPracticeItem) =>
+  item.displaySegments[item.targetIndex]?.text ?? "";
+
+// Kanji questions get real readings as wrong options instead of random kana
+async function withReadingOptions(
+  items: VocabPracticeItem[],
+): Promise<VocabPracticeItem[]> {
+  const kanjiItems = items.filter(
+    (item) =>
+      !item.isKanaOnly && item.displaySegments[item.targetIndex]?.annotation,
+  );
+  const singleKanji = [
+    ...new Set(
+      kanjiItems.map(targetText).filter((text) => [...text].length === 1),
+    ),
+  ];
+  const ownReadings = await getKanjiWordReadings(singleKanji);
+  const sessionReadings = kanjiItems.map((item) => item.correctAnswer);
+  const lengths = [
+    ...new Set(kanjiItems.map((item) => [...item.correctAnswer].length)),
+  ];
+  const randomReadings = new Map(
+    await Promise.all(
+      lengths.map(
+        async (length) =>
+          [length, await getRandomReadings(length, 12)] as const,
+      ),
+    ),
+  );
+
+  return items.map((item) => {
+    if (!kanjiItems.includes(item)) return item;
+    const options = pickReadingOptions({
+      correct: item.correctAnswer,
+      ownReadings: ownReadings.get(targetText(item)) ?? [],
+      sessionReadings,
+      randomReadings: randomReadings.get([...item.correctAnswer].length) ?? [],
+    });
+    // Too few real readings (e.g. a rare long reading): keep the kana options
+    return options.length >= 4 ? { ...item, options } : item;
+  });
+}
+
 export default function VocabReadingPracticeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -163,61 +223,61 @@ export default function VocabReadingPracticeScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
-  const { tabletTopPadding, tabletSpacing } = useResponsive();
+  const typedAnswers = useAppStore((state) => state.typedReadingAnswers);
+  const setTypedAnswers = useAppStore((state) => state.setTypedReadingAnswers);
+  const dividerColor = useThemeColor({}, "divider");
+  const { tabletTopPadding, tabletSpacing, isLandscapePhone } =
+    useResponsive();
 
   const [practiceData, setPracticeData] = useState<VocabPracticeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [typedAnswer, setTypedAnswer] = useState("");
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [itemStartTime, setItemStartTime] = useState<number>(Date.now());
+  const [itemStartTime, setItemStartTime] = useState<number>(() => Date.now());
   const [mistakes, setMistakes] = useState(0);
   const [repeatQueue, setRepeatQueue] = useState<VocabPracticeItem[]>([]);
 
   const currentItem = practiceData[currentIndex];
 
-  const loadPracticeData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let vocabList: VocabWord[];
-
-      if (vocabIds) {
-        const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-        const { getVocabById } = await import("@/db");
-        const loadedVocab: VocabWord[] = [];
-        for (const id of ids) {
-          const vocab = await getVocabById(id);
-          if (vocab) loadedVocab.push(vocab);
-        }
-        vocabList = loadedVocab;
-      } else if (jlptLevel) {
-        vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
-      } else {
-        vocabList = await getRandomVocab(20);
-      }
-
-      // Shuffle and prepare items
-      vocabList = vocabList.sort(() => Math.random() - 0.5);
-
-      const items: VocabPracticeItem[] = [];
-      for (const vocab of vocabList) {
-        const item = prepareVocabItem(vocab);
-        if (item) {
-          items.push(item);
-        }
-      }
-
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load vocab practice data:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [jlptLevel, vocabIds]);
-
   useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      const work = async () => {
+        let vocabList: VocabWord[];
+
+        if (vocabIds) {
+          const ids = decodeURIComponent(vocabIds).split(",").map(Number);
+          vocabList = await getVocabByIds(ids);
+        } else if (jlptLevel) {
+          vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
+        } else {
+          vocabList = await getRandomVocab(20);
+        }
+
+        // Shuffle and prepare items
+        vocabList = vocabList.sort(() => Math.random() - 0.5);
+
+        const items: VocabPracticeItem[] = [];
+        for (const vocab of vocabList) {
+          const item = prepareVocabItem(vocab);
+          if (item) {
+            items.push(item);
+          }
+        }
+
+        setPracticeData(await withReadingOptions(items));
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab practice data:", error);
+        });
+      setLoading(false);
+    };
+
     loadPracticeData();
-  }, [loadPracticeData]);
+  }, [jlptLevel, vocabIds]);
 
   useEffect(() => {
     const loadCard = async () => {
@@ -241,7 +301,7 @@ export default function VocabReadingPracticeScreen() {
     if (selectedAnswer) return;
 
     setSelectedAnswer(answer);
-    const correct = answer === currentItem.correctAnswer;
+    const correct = isCorrectReading(answer, currentItem.correctAnswer);
 
     if (hapticsEnabled) {
       Haptics.notificationAsync(
@@ -256,36 +316,37 @@ export default function VocabReadingPracticeScreen() {
     }
   };
 
+  const submitTypedAnswer = () => {
+    const answer = normalizeTypedReading(typedAnswer);
+    if (!answer) return;
+    Keyboard.dismiss();
+    handleSelectAnswer(answer);
+  };
+
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem) return;
 
-    const params = fsrs.updateParams(card, rating);
-    const interval = fsrs.nextInterval(params);
-
     const updatedCard: FsrsCard = {
+      ...fsrs.schedule(card, rating),
       key: `vocab_${currentItem.vocab.id}`,
       practiceType: PRACTICE_TYPE_VOCAB_READING,
-      status: params.status,
-      stability: params.stability,
-      difficulty: params.difficulty,
-      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-      repeats: card.repeats + 1,
-      lastReview: Date.now(),
-      interval,
     };
 
-    await upsertFsrsCard(updatedCard);
-
     const duration = Date.now() - itemStartTime;
-    await addReviewHistory({
-      key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB_READING,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes,
-      deckId: null,
-    });
+
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard(updatedCard),
+      addReviewHistory({
+        key: `vocab_${currentItem.vocab.id}`,
+        practiceType: PRACTICE_TYPE_VOCAB_READING,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes,
+        deckId: null,
+      }),
+    ]);
 
     if (rating === "again") {
       setRepeatQueue((prev) => [...prev, currentItem]);
@@ -293,6 +354,7 @@ export default function VocabReadingPracticeScreen() {
 
     const moveToNext = () => {
       setSelectedAnswer(null);
+      setTypedAnswer("");
       setMistakes(0);
     };
 
@@ -326,11 +388,30 @@ export default function VocabReadingPracticeScreen() {
   const getMeaning = () => {
     if (!currentItem) return "";
     const meanings =
-      i18n.language === "vi" && currentItem.vocab.meaningsVi.length > 0
-        ? currentItem.vocab.meaningsVi
+      currentItem.vocab.meaningsLocal.length > 0
+        ? currentItem.vocab.meaningsLocal
         : currentItem.vocab.meanings;
     return meanings.slice(0, 3).join(", ");
   };
+
+  // A wrong pick on a single-kanji question can be explained ("Why?")
+  const wrongKanji = currentItem ? targetText(currentItem) : "";
+  const mistake =
+    selectedAnswer &&
+    !isCorrectReading(selectedAnswer, currentItem.correctAnswer) &&
+    !currentItem.isKanaOnly &&
+    [...wrongKanji].length === 1 &&
+    wanakana.isKanji(wrongKanji)
+      ? {
+          word:
+            currentItem.vocab.expression || currentItem.vocab.kanaExpression,
+          wordReading: currentItem.vocab.kanaExpression,
+          meaning: getMeaning(),
+          kanji: wrongKanji,
+          correct: currentItem.correctAnswer,
+          picked: selectedAnswer,
+        }
+      : null;
 
   const getOptionStyle = (option: string) => {
     if (!selectedAnswer) {
@@ -367,7 +448,11 @@ export default function VocabReadingPracticeScreen() {
   if (loading) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("common.loading")}</ThemedText>
@@ -378,7 +463,11 @@ export default function VocabReadingPracticeScreen() {
   if (!currentItem || practiceData.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, styles.centered, { backgroundColor, paddingTop: tabletTopPadding }]}
+        style={[
+          styles.container,
+          styles.centered,
+          { backgroundColor, paddingTop: tabletTopPadding },
+        ]}
       >
         <Stack.Screen options={{ title: t("practice.vocab") }} />
         <ThemedText>{t("search.noResults")}</ThemedText>
@@ -394,7 +483,12 @@ export default function VocabReadingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor, paddingTop: tabletTopPadding }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor, paddingTop: tabletTopPadding },
+      ]}
+    >
       <Stack.Screen
         options={{
           title: t("practice.vocab"),
@@ -416,15 +510,37 @@ export default function VocabReadingPracticeScreen() {
         <ThemedText style={styles.progressText}>
           {currentIndex + 1} / {practiceData.length}
         </ThemedText>
+        <Pressable
+          onPress={() => setTypedAnswers(!typedAnswers)}
+          accessibilityLabel={t(
+            typedAnswers ? "practice.pickReading" : "practice.typeReading",
+          )}
+          hitSlop={8}
+          style={styles.answerModeButton}
+        >
+          <Ionicons
+            name={typedAnswers ? "grid-outline" : "keypad-outline"}
+            size={20}
+            color={textColor}
+          />
+        </Pressable>
       </View>
 
-      {/* Main Content */}
-      <View style={styles.content}>
+      {/* Main Content (lifted above the keyboard when typing answers) */}
+      <KeyboardAvoidingView
+        style={[styles.content, isLandscapePhone && { paddingTop: 4 }]}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         {/* Word Display */}
-        <View style={[styles.wordContainer, { marginBottom: 8 + tabletSpacing }]}>
+        <View
+          style={[styles.wordContainer, { marginBottom: 8 + tabletSpacing }]}
+        >
           <View style={styles.wordRow}>
             {currentItem.displaySegments.map((segment, idx) => (
-              <View key={idx} style={styles.segmentContainer}>
+              <View
+                key={`${segment.text}-${idx}`}
+                style={styles.segmentContainer}
+              >
                 {/* Show circle indicator above target kanji, or furigana after answer */}
                 {segment.isTarget && !currentItem.isKanaOnly && (
                   <Text style={[styles.circleIndicator, { color: textColor }]}>
@@ -462,24 +578,77 @@ export default function VocabReadingPracticeScreen() {
           {getMeaning()}
         </ThemedText>
 
+        {mistake && <ReadingMistakeHelp key={currentIndex} mistake={mistake} />}
+
         {/* Spacer */}
         <View style={styles.spacer} />
 
-        {/* Options Grid (2 columns, 4 rows) */}
-        <View style={[styles.optionsGrid, { marginBottom: 16 + tabletSpacing }]}>
-          {currentItem.options.map((option, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.optionButton, getOptionStyle(option)]}
-              onPress={() => handleSelectAnswer(option)}
-              disabled={!!selectedAnswer}
-            >
-              <Text style={[styles.optionText, getOptionTextStyle(option)]}>
-                {option}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {typedAnswers ? (
+          /* Typed answer: romaji converts to kana while typing */
+          <View
+            style={[styles.typedAnswer, { marginBottom: 16 + tabletSpacing }]}
+          >
+            <TextInput
+              value={selectedAnswer ?? typedAnswer}
+              onChangeText={(text) =>
+                setTypedAnswer(wanakana.toHiragana(text, { IMEMode: true }))
+              }
+              onSubmitEditing={submitTypedAnswer}
+              editable={!selectedAnswer}
+              placeholder={t("practice.typeReadingPlaceholder")}
+              placeholderTextColor={dividerColor}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              style={[
+                styles.typedInput,
+                {
+                  color: textColor,
+                  borderColor: !selectedAnswer
+                    ? dividerColor
+                    : isCorrectReading(
+                          selectedAnswer,
+                          currentItem.correctAnswer,
+                        )
+                      ? "#22C55E"
+                      : "#EF4444",
+                },
+              ]}
+            />
+            {!selectedAnswer && (
+              <Button
+                title={t("practice.check")}
+                onPress={submitTypedAnswer}
+                variant="primary"
+                size="medium"
+              />
+            )}
+          </View>
+        ) : (
+          /* Options Grid (2 columns, 4 rows) */
+          <View
+            style={[styles.optionsGrid, { marginBottom: 16 + tabletSpacing }]}
+          >
+            {currentItem.options.map((option) => (
+              <Pressable
+                key={option}
+                style={({ pressed }) => [
+                  styles.optionButton,
+                  // One row of options so the rating buttons fit sideways
+                  isLandscapePhone && styles.optionButtonLandscape,
+                  getOptionStyle(option),
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => handleSelectAnswer(option)}
+                disabled={!!selectedAnswer}
+              >
+                <Text style={[styles.optionText, getOptionTextStyle(option)]}>
+                  {option}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         {/* SRS Rating after answering */}
         {selectedAnswer && (
@@ -492,7 +661,7 @@ export default function VocabReadingPracticeScreen() {
             />
           </View>
         )}
-      </View>
+      </KeyboardAvoidingView>
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
@@ -519,6 +688,20 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     marginHorizontal: 12,
+  },
+  answerModeButton: {
+    marginLeft: 12,
+  },
+  typedAnswer: {
+    gap: 12,
+  },
+  typedInput: {
+    borderWidth: 2,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 24,
+    textAlign: "center",
   },
   progressText: {
     fontSize: 12,
@@ -583,6 +766,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  optionButtonLandscape: {
+    width: "22%",
+    paddingVertical: 10,
+  },
   optionCorrect: {
     backgroundColor: "#22C55E",
   },
@@ -602,7 +789,9 @@ const styles = StyleSheet.create({
   srsContainer: {
     marginTop: 8,
   },
+  // Keep clear of the answer/rating buttons so fast taps don't hit the ad.
   adBanner: {
-    paddingVertical: 4,
+    marginTop: 16,
+    paddingBottom: 4,
   },
 });

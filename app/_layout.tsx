@@ -1,28 +1,31 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
-import { Theme, ThemeProvider } from "@react-navigation/native";
-import { Stack } from "expo-router";
+import { Theme, ThemeProvider } from "expo-router/react-navigation";
+import { router, Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import mobileAds, { MaxAdContentRating } from "react-native-google-mobile-ads";
 import { vexo } from "vexo-analytics";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
+import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
 import { Colors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
-import {
-  initUserDatabase,
-  initAppDataDatabase,
-  seedDefaultDecks,
-} from "@/db/database";
+import { initUserDatabase, initAppDataDatabase } from "@/db/database";
+import { seedDefaultDecks } from "@/db/seed-default-decks";
+import { migrateSQLiteToUserStore } from "@/db/user-store";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
-import { performFullSync } from "@/lib/icloud-sync";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
+import { syncTodayWidget } from "@/lib/widget-snapshot";
+import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
+import { prefetchPracticeDecks } from "@/lib/practice-decks";
+import { initAds } from "@/lib/ads";
+import { DEMO_MODE } from "@/lib/demo";
+import { seedDemoData } from "@/lib/demo-seed";
 
 if (!__DEV__) {
   vexo(process.env.EXPO_PUBLIC_VEXO_TOKEN ?? "");
@@ -76,9 +79,9 @@ const DarkNavigationTheme: Theme = {
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const setInitialized = useAppStore((state) => state.setInitialized);
-  const iCloudSyncEnabled = useAppStore((state) => state.iCloudSyncEnabled);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
+  const { body: appFont } = useAppFont();
 
   useEffect(() => {
     async function prepare() {
@@ -88,6 +91,22 @@ export default function RootLayout() {
         // databases
         await Promise.all([initUserDatabase(), initAppDataDatabase()]);
 
+        if (DEMO_MODE) {
+          // Store captures: seeded learner data, premium (no ads/paywall), no
+          // network services. Dev builds only (see lib/demo.ts).
+          await seedDemoData();
+          usePurchaseStore.setState({ isPremium: true, isInitialized: true });
+          setInitialized(true);
+          setIsReady(true);
+          return;
+        }
+
+        // iOS: copy pre-SwiftData user data over once, before anything reads it.
+        // A failure is retried next launch; the SQLite data stays untouched.
+        await migrateSQLiteToUserStore().catch((error) => {
+          console.error("[user-store] SQLite migration failed:", error);
+        });
+
         // Seed default decks with characters (after both DBs are ready)
         void seedDefaultDecks();
 
@@ -95,28 +114,12 @@ export default function RootLayout() {
         if (Platform.OS === "ios") {
           void syncWidgetDatabase();
         }
+        void syncTodayWidget();
+        void syncKanjiOfTheDay();
+        void prefetchPracticeDecks();
 
-        // iCloud sync on launch (if enabled)
-        if (Platform.OS === "ios" && iCloudSyncEnabled) {
-          void performFullSync().catch((error) => {
-            console.log("[icloud-sync] Initial sync failed:", error);
-          });
-        }
-
-        // Ads SDK - Configure for Families policy compliance
-        void mobileAds()
-          .setRequestConfiguration({
-            // COPPA compliance - treats all users as children
-            tagForChildDirectedTreatment: true,
-            // EU consent compliance - treats users as under consent age
-            tagForUnderAgeOfConsent: true,
-            // Only show G-rated (family-friendly) ads
-            maxAdContentRating: MaxAdContentRating.G,
-          })
-          .then(() => mobileAds().initialize())
-          .then((adapterStatuses) => {
-            console.log("ads initialized", { adapterStatuses });
-          });
+        // Ads: consent where required, then the SDK (lib/ads.ts)
+        initAds().catch((error) => console.log("Ads init:", error));
 
         // RevenueCat
         void initializePurchases();
@@ -124,13 +127,12 @@ export default function RootLayout() {
         setInitialized(true);
       } catch (error) {
         console.error("Initialization error:", error);
-      } finally {
-        setIsReady(true);
       }
+      setIsReady(true);
     }
 
     prepare();
-  }, [setInitialized, initializePurchases, iCloudSyncEnabled]);
+  }, [setInitialized, initializePurchases]);
 
   useEffect(() => {
     if (isReady) {
@@ -138,39 +140,57 @@ export default function RootLayout() {
     }
   }, [isReady]);
 
-  // Sync when app comes to foreground
+  // Refresh the widgets whenever the app is left: the "Today" widget for
+  // reviews rated during practice, Android's kanji of the day for a language change.
   useEffect(() => {
-    if (Platform.OS !== "ios" || !iCloudSyncEnabled) {
-      return;
-    }
-
-    const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (nextAppState === "active") {
-        void performFullSync().catch((error) => {
-          console.log("[icloud-sync] Background sync failed:", error);
-        });
-      }
+    if (!isReady) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "background") return;
+      void syncTodayWidget();
+      void syncKanjiOfTheDay();
     });
+    return () => sub.remove();
+  }, [isReady]);
 
-    return () => {
-      subscription.remove();
+  // A tapped kanji-of-the-day notification opens that kanji, also from a cold start
+  useEffect(() => {
+    if (!isReady) return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const kanji = response?.notification.request.content.data?.kanji;
+      if (typeof kanji !== "string") return;
+      Notifications.clearLastNotificationResponse();
+      router.push(`/kanji/${encodeURIComponent(kanji)}`);
     };
-  }, [iCloudSyncEnabled]);
+    open(Notifications.getLastNotificationResponse());
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+  }, [isReady]);
 
   if (!isReady) {
     return null;
   }
 
-  const navigationTheme =
+  const baseTheme =
     colorScheme === "dark" ? DarkNavigationTheme : LightNavigationTheme;
+  // Klee One (Japanese UI) only has 400 and 600
+  const strong = appFont === KANJI_FONT ? "600" : "800";
+  const navigationTheme: Theme = {
+    ...baseTheme,
+    fonts: {
+      regular: { fontFamily: appFont, fontWeight: "400" },
+      medium: { fontFamily: appFont, fontWeight: "600" },
+      bold: { fontFamily: appFont, fontWeight: appFont === KANJI_FONT ? "600" : "700" },
+      heavy: { fontFamily: appFont, fontWeight: strong },
+    },
+  };
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <BottomSheetModalProvider>
-        <I18nextProvider i18n={i18n}>
+      <I18nextProvider i18n={i18n}>
           <ThemeProvider value={navigationTheme}>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="demo" options={{ headerShown: false, animation: "none" }} />
               <Stack.Screen
                 name="kanji/[character]"
                 options={{
@@ -198,6 +218,22 @@ export default function RootLayout() {
                 name="practice/vocab/reading"
                 options={{
                   title: "Vocab Reading Practice",
+                  presentation: "fullScreenModal",
+                  headerShown: false,
+                }}
+              />
+              <Stack.Screen
+                name="practice/vocab/listening"
+                options={{
+                  title: "Listening Practice",
+                  presentation: "fullScreenModal",
+                  headerShown: false,
+                }}
+              />
+              <Stack.Screen
+                name="practice/vocab/jlpt"
+                options={{
+                  title: "JLPT Drill",
                   presentation: "fullScreenModal",
                   headerShown: false,
                 }}
@@ -268,7 +304,6 @@ export default function RootLayout() {
             <PaywallModal />
           </ThemeProvider>
         </I18nextProvider>
-      </BottomSheetModalProvider>
     </GestureHandlerRootView>
   );
 }

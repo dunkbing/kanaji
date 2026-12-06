@@ -1,13 +1,13 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import {
   StyleSheet,
   ScrollView,
   View,
-  Text,
-  TouchableOpacity,
+  Pressable,
   RefreshControl,
 } from "react-native";
-import { Route, useFocusEffect, useRouter } from "expo-router";
+import { Text } from "@/components/app-text";
+import { type Href, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Svg, { Circle } from "react-native-svg";
 
@@ -16,6 +16,7 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
+import { useOnFocus } from "@/hooks/use-on-focus";
 import {
   Card,
   Button,
@@ -23,34 +24,26 @@ import {
   PracticeTypePicker,
   type PracticeType,
 } from "@/components/ui";
-import { usePurchaseStore } from "@/store";
+import { MAXIMUM_FREE_DECK, useAppStore, usePurchaseStore } from "@/store";
 import {
-  getAllLetterDecks,
-  getLetterDeckCharacterCount,
-  getDeckSrsStats,
   getLetterDeckEntries,
-  getCharactersSrsStatus,
-  getAllVocabDecks,
   getVocabDeckEntries,
-  getVocabDeckSrsStats,
-  getVocabSrsStatus,
+  getPracticeQueue,
+  getRemainingDailyAllowance,
   type DeckSrsStats,
   type SrsDisplayStatus,
 } from "@/db";
 import { Colors } from "@/constants/theme";
-import type { LetterDeck, VocabDeck } from "@/types";
+import {
+  cachedLetterDecks,
+  cachedVocabDecks,
+  loadLetterDecks,
+  loadVocabDecks as loadVocabDeckList,
+  type DeckWithStats,
+  type VocabDeckWithStats,
+} from "@/lib/practice-decks";
 
-const MAXIMUM_FREE_DECK = 3;
 
-interface DeckWithStats extends LetterDeck {
-  characterCount: number;
-  srsStats: DeckSrsStats | null;
-}
-
-interface VocabDeckWithStats extends VocabDeck {
-  vocabCount: number;
-  srsStats: DeckSrsStats | null;
-}
 
 // Completion ring component
 function CompletionRing({
@@ -67,6 +60,8 @@ function CompletionRing({
   const colorScheme = useEffectiveColorScheme();
   const tintColor = Colors[colorScheme].tint;
   const successColor = Colors[colorScheme].success;
+  const dueColor = Colors[colorScheme].srsDue;
+  const trackColor = Colors[colorScheme].grid;
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -102,7 +97,7 @@ function CompletionRing({
           cx={center}
           cy={center}
           r={radius}
-          stroke="#3A3A3C"
+          stroke={trackColor}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -127,7 +122,7 @@ function CompletionRing({
             cx={center}
             cy={center}
             r={radius}
-            stroke="#FFD60A"
+            stroke={dueColor}
             strokeWidth={strokeWidth}
             fill="none"
             strokeDasharray={`${dueLength} ${circumference}`}
@@ -162,7 +157,13 @@ function CompletionRing({
   );
 }
 
-const VOCAB_PRACTICE_ROUTES = ["writing", "reading", "flashcard"] as const;
+const VOCAB_PRACTICE_ROUTES = [
+  "writing",
+  "reading",
+  "flashcard",
+  "jlpt",
+  "listening",
+] as const;
 
 // Format relative time
 function formatLastReview(
@@ -189,11 +190,16 @@ export default function PracticeScreen() {
   const colorScheme = useEffectiveColorScheme();
   const successColor = Colors[colorScheme].success;
   const cardBgColor = useThemeColor({}, "cardBackground");
+  const dueColor = Colors[colorScheme].srsDue;
+  const mutedColor = useThemeColor({}, "muted");
+  const newCardsPerDay = useAppStore((s) => s.newCardsPerDay);
+  const reviewsPerDay = useAppStore((s) => s.reviewsPerDay);
 
-  const { isPremium, setShowPaywall } = usePurchaseStore();
+  const { isPremium, setShowPaywall, bonusDeckSlots } = usePurchaseStore();
 
-  const [decks, setDecks] = useState<DeckWithStats[]>([]);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>([]);
+  // Start from the last loaded lists (warmed at app start), then refresh on focus
+  const [decks, setDecks] = useState<DeckWithStats[]>(() => cachedLetterDecks(0) ?? []);
+  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>(() => cachedVocabDecks(0) ?? []);
   const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
   const [expandedVocabDeckId, setExpandedVocabDeckId] = useState<number | null>(
     null,
@@ -204,67 +210,71 @@ export default function PracticeScreen() {
     "characters",
   );
   const [refreshing, setRefreshing] = useState(false);
+  // Today's remaining new/review allowance for the selected practice types
+  const [allowance, setAllowance] = useState({
+    newCards: Infinity,
+    reviews: Infinity,
+  });
+  const [vocabAllowance, setVocabAllowance] = useState({
+    newCards: Infinity,
+    reviews: Infinity,
+  });
 
-  const loadDecks = useCallback(async () => {
-    try {
-      const deckList = await getAllLetterDecks();
-      const decksWithStats = await Promise.all(
-        deckList.map(async (deck) => {
-          const characterCount = await getLetterDeckCharacterCount(deck.id);
-          const srsStats = await getDeckSrsStats(deck.id, practiceType);
-          return {
-            ...deck,
-            characterCount,
-            srsStats,
-          };
-        }),
-      );
-      setDecks(decksWithStats);
-    } catch (error) {
-      console.error("Failed to load decks:", error);
-    }
-  }, [practiceType]);
+  const loadAllowances = async () => {
+    const [chars, vocab] = await Promise.all([
+      getRemainingDailyAllowance(newCardsPerDay, reviewsPerDay, practiceType),
+      getRemainingDailyAllowance(
+        newCardsPerDay,
+        reviewsPerDay,
+        vocabPracticeType,
+      ),
+    ]);
+    setAllowance({
+      newCards: chars.newCardsRemaining,
+      reviews: chars.reviewsRemaining,
+    });
+    setVocabAllowance({
+      newCards: vocab.newCardsRemaining,
+      reviews: vocab.reviewsRemaining,
+    });
+  };
 
-  const loadVocabDecks = useCallback(async () => {
-    try {
-      const deckList = await getAllVocabDecks();
-      const decksWithStats = await Promise.all(
-        deckList.map(async (deck) => {
-          const entries = await getVocabDeckEntries(deck.id);
-          const srsStats = await getVocabDeckSrsStats(
-            deck.id,
-            vocabPracticeType,
-          );
-          return {
-            ...deck,
-            vocabCount: entries.length,
-            srsStats,
-          };
-        }),
-      );
-      setVocabDecks(decksWithStats);
-    } catch (error) {
-      console.error("Failed to load vocab decks:", error);
-    }
-  }, [vocabPracticeType]);
+  const loadDecks = async () => {
+    await loadLetterDecks(practiceType)
+      .then(setDecks)
+      .catch((error) => {
+        console.error("Failed to load decks:", error);
+      });
+  };
+
+  const loadVocabDecks = async () => {
+    await loadVocabDeckList(vocabPracticeType)
+      .then(setVocabDecks)
+      .catch((error) => {
+        console.error("Failed to load vocab decks:", error);
+      });
+  };
 
   // Reload when screen gains focus
-  useFocusEffect(
-    useCallback(() => {
-      loadDecks();
-      loadVocabDecks();
-    }, [loadDecks, loadVocabDecks]),
-  );
+  // Reload when the screen gains focus (e.g. back from practice)
+  useOnFocus(() => {
+    loadDecks();
+    loadVocabDecks();
+    loadAllowances();
+  });
 
   // Pull to refresh handler
-  const onRefresh = useCallback(async () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    try {
-      await Promise.all([loadDecks(), loadVocabDecks()]);
-    } finally {
-      setRefreshing(false);
-    }
-  }, [loadDecks, loadVocabDecks]);
+    const work = async () => {
+      await Promise.all([loadDecks(), loadVocabDecks(), loadAllowances()]);
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to refresh:", error);
+      });
+    setRefreshing(false);
+  };
 
   const handleDeckPress = (deckId: number) => {
     setExpandedDeckId(expandedDeckId === deckId ? null : deckId);
@@ -285,132 +295,87 @@ export default function PracticeScreen() {
     );
   };
 
+  // Cap New/Due sessions at what's left of today's limits (per practice type)
+  const getSessionLimit = async (
+    status: SrsDisplayStatus | "all",
+    type: PracticeType,
+  ): Promise<number> => {
+    if (status !== "new" && status !== "due") return Infinity;
+    const { newCardsRemaining, reviewsRemaining } =
+      await getRemainingDailyAllowance(newCardsPerDay, reviewsPerDay, type);
+    return status === "new" ? newCardsRemaining : reviewsRemaining;
+  };
+
   const handlePracticeByStatus = async (
     deckId: number,
     status: SrsDisplayStatus | "all",
   ) => {
-    try {
-      // Get all characters in the deck
+    const work = async () => {
       const entries = await getLetterDeckEntries(deckId);
-      const characters = entries.map((e) => e.character);
-
+      const characters = await getPracticeQueue(
+        entries.map((e) => e.character),
+        practiceType,
+        status,
+        await getSessionLimit(status, practiceType),
+      );
       if (characters.length === 0) return;
 
-      let filteredCharacters: string[];
-
-      if (status === "all") {
-        filteredCharacters = characters;
-      } else {
-        // Get SRS status for all characters
-        const srsStatusMap = await getCharactersSrsStatus(
-          characters,
-          practiceType,
-        );
-
-        // Filter by status
-        // Note: "due" in stats includes both "due" and "learning" statuses
-        filteredCharacters = characters.filter((char) => {
-          const charStatus = srsStatusMap.get(char) || "new";
-          if (status === "due") {
-            // Due includes both "due" and "learning" statuses
-            return charStatus === "due" || charStatus === "learning";
-          }
-          return charStatus === status;
-        });
-      }
-
-      if (filteredCharacters.length === 0) return;
-
-      // Navigate to practice screen
       const practiceRoute =
         practiceType === 0
           ? "/practice/character/writing"
           : "/practice/character/reading";
       router.push(
         `${practiceRoute}?deckId=${deckId}&characters=${encodeURIComponent(
-          filteredCharacters.join(","),
+          characters.join(","),
         )}`,
       );
-    } catch (error) {
-      console.error("Failed to start practice:", error);
-    }
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to start practice:", error);
+      });
   };
 
-  const handlePracticeNew = (deckId: number) => {
-    handlePracticeByStatus(deckId, "new");
-  };
-
-  const handlePracticeDue = (deckId: number) => {
-    handlePracticeByStatus(deckId, "due");
-  };
-
-  // Vocab practice handlers
   const handleVocabPracticeByStatus = async (
     deckId: number,
     status: SrsDisplayStatus | "all",
   ) => {
-    try {
-      // Get all vocab IDs in the deck
+    const work = async () => {
       const entries = await getVocabDeckEntries(deckId);
-      const expressionIds = entries.map((e) => e.expressionId);
+      const keys = await getPracticeQueue(
+        entries.map((e) => `vocab_${e.expressionId}`),
+        vocabPracticeType,
+        status,
+        await getSessionLimit(status, vocabPracticeType),
+      );
+      if (keys.length === 0) return;
 
-      if (expressionIds.length === 0) return;
-
-      let filteredIds: number[];
-
-      if (status === "all") {
-        filteredIds = expressionIds;
-      } else {
-        // Get SRS status for all vocab items
-        const srsStatusMap = await getVocabSrsStatus(
-          expressionIds,
-          vocabPracticeType,
-        );
-
-        // Filter by status
-        filteredIds = expressionIds.filter((id) => {
-          const vocabStatus = srsStatusMap.get(id) || "new";
-          if (status === "due") {
-            return vocabStatus === "due" || vocabStatus === "learning";
-          }
-          return vocabStatus === status;
-        });
-      }
-
-      if (filteredIds.length === 0) return;
-
-      // Navigate to appropriate practice screen based on practice type
+      const vocabIds = keys.map((k) => k.slice("vocab_".length));
       const practiceRoute = `/practice/vocab/${VOCAB_PRACTICE_ROUTES[vocabPracticeType]}`;
-
       router.push(
         `${practiceRoute}?deckId=${deckId}&vocabIds=${encodeURIComponent(
-          filteredIds.join(","),
-        )}` as Route,
+          vocabIds.join(","),
+        )}` as Href,
       );
-    } catch (error) {
-      console.error("Failed to start vocab practice:", error);
-    }
-  };
-
-  const handleVocabPracticeNew = (deckId: number) => {
-    handleVocabPracticeByStatus(deckId, "new");
-  };
-
-  const handleVocabPracticeDue = (deckId: number) => {
-    handleVocabPracticeByStatus(deckId, "due");
+    };
+    await work()
+      .catch((error) => {
+        console.error("Failed to start vocab practice:", error);
+      });
   };
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
       {/* Top-level Tab Switch */}
       <View style={[styles.topTabsContainer, { backgroundColor }]}>
-        <TouchableOpacity
-          style={[
+        <Pressable
+          style={({ pressed }) => [
             styles.topTab,
             activeTab === "characters" && [
               styles.topTabActive,
               { borderBottomColor: tintColor },
             ],
+            pressed && { opacity: 0.7 },
           ]}
           onPress={() => setActiveTab("characters")}
         >
@@ -423,14 +388,15 @@ export default function PracticeScreen() {
           >
             {t("search.kanji")}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
             styles.topTab,
             activeTab === "vocab" && [
               styles.topTabActive,
               { borderBottomColor: tintColor },
             ],
+            pressed && { opacity: 0.7 },
           ]}
           onPress={() => setActiveTab("vocab")}
         >
@@ -443,7 +409,7 @@ export default function PracticeScreen() {
           >
             {t("search.vocab")}
           </Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -469,19 +435,25 @@ export default function PracticeScreen() {
                 onChange={setPracticeType}
               />
               <View style={styles.pickerSpacer} />
-              <TouchableOpacity
-                style={[styles.addButton, { backgroundColor: tintColor }]}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.addButton,
+                  { backgroundColor: tintColor },
+                  pressed && { opacity: 0.8 },
+                ]}
                 onPress={() => {
-                  if (!isPremium && decks.length >= MAXIMUM_FREE_DECK) {
-                    setShowPaywall(true);
+                  if (
+                    !isPremium &&
+                    decks.length >= MAXIMUM_FREE_DECK + bonusDeckSlots.character
+                  ) {
+                    setShowPaywall(true, "character");
                   } else {
                     router.push("/deck/create?type=character");
                   }
                 }}
-                activeOpacity={0.8}
               >
                 <Text style={styles.addButtonText}>+</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {/* Deck List */}
@@ -502,10 +474,12 @@ export default function PracticeScreen() {
                   ]}
                 >
                   {/* Deck Header */}
-                  <TouchableOpacity
-                    style={styles.deckHeader}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.deckHeader,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={() => handleDeckPress(deck.id)}
-                    activeOpacity={0.7}
                   >
                     <View style={styles.deckInfo}>
                       <ThemedText
@@ -520,7 +494,7 @@ export default function PracticeScreen() {
                     </View>
                     <View style={styles.deckRight}>
                       <View style={styles.countBadges}>
-                        <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                        <Text style={[styles.countBadge, { color: dueColor }]}>
                           {stats?.due ?? 0}
                         </Text>
                         <Text style={styles.countDivider}>|</Text>
@@ -528,8 +502,11 @@ export default function PracticeScreen() {
                           {stats?.newCount ?? 0}
                         </Text>
                       </View>
-                      <TouchableOpacity
-                        style={styles.detailButton}
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.detailButton,
+                          pressed && { opacity: 0.7 },
+                        ]}
                         onPress={() => handleChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
@@ -539,9 +516,9 @@ export default function PracticeScreen() {
                           {t("common.detail")}
                         </ThemedText>
                         <IconSymbol name="eye" size={14} color={tintColor} />
-                      </TouchableOpacity>
+                      </Pressable>
                     </View>
-                  </TouchableOpacity>
+                  </Pressable>
 
                   {/* Expanded Content */}
                   {isExpanded && stats && (
@@ -549,10 +526,11 @@ export default function PracticeScreen() {
                       <View style={styles.statsSection}>
                         {/* Stats List */}
                         <View style={styles.statsList}>
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handlePracticeByStatus(deck.id, "all")
@@ -562,7 +540,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#8E8E93" },
+                                { backgroundColor: mutedColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -578,12 +556,13 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
 
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handlePracticeByStatus(deck.id, "mastered")
@@ -609,12 +588,13 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
 
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handlePracticeByStatus(deck.id, "due")
@@ -624,7 +604,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#FFD60A" },
+                                { backgroundColor: dueColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -640,12 +620,13 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
 
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handlePracticeByStatus(deck.id, "new")
@@ -671,7 +652,7 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
                         </View>
 
                         {/* Completion Ring */}
@@ -695,20 +676,28 @@ export default function PracticeScreen() {
                         </ThemedText>
                         <View style={styles.practiceButtons}>
                           <Button
-                            title={`New (${stats.newCount})`}
-                            onPress={() => handlePracticeNew(deck.id)}
+                            title={`New (${Math.min(stats.newCount, allowance.newCards)})`}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "new")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.newCount === 0}
+                            disabled={
+                              Math.min(stats.newCount, allowance.newCards) === 0
+                            }
                           />
                           <Button
-                            title={`Due (${stats.due})`}
-                            onPress={() => handlePracticeDue(deck.id)}
+                            title={`Due (${Math.min(stats.due, allowance.reviews)})`}
+                            onPress={() =>
+                              handlePracticeByStatus(deck.id, "due")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.due === 0}
+                            disabled={
+                              Math.min(stats.due, allowance.reviews) === 0
+                            }
                           />
                         </View>
                       </View>
@@ -736,22 +725,28 @@ export default function PracticeScreen() {
               <PracticeTypePicker
                 value={vocabPracticeType}
                 onChange={setVocabPracticeType}
-                types={[0, 1, 2]}
+                types={[0, 1, 2, 3, 4]}
               />
               <View style={styles.pickerSpacer} />
-              <TouchableOpacity
-                style={[styles.addButton, { backgroundColor: tintColor }]}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.addButton,
+                  { backgroundColor: tintColor },
+                  pressed && { opacity: 0.8 },
+                ]}
                 onPress={() => {
-                  if (!isPremium && vocabDecks.length >= MAXIMUM_FREE_DECK) {
-                    setShowPaywall(true);
+                  if (
+                    !isPremium &&
+                    vocabDecks.length >= MAXIMUM_FREE_DECK + bonusDeckSlots.vocab
+                  ) {
+                    setShowPaywall(true, "vocab");
                   } else {
                     router.push("/deck/create?type=vocab");
                   }
                 }}
-                activeOpacity={0.8}
               >
                 <Text style={styles.addButtonText}>+</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
             {/* Vocab Deck List */}
@@ -772,10 +767,12 @@ export default function PracticeScreen() {
                   ]}
                 >
                   {/* Deck Header */}
-                  <TouchableOpacity
-                    style={styles.deckHeader}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.deckHeader,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={() => handleVocabDeckPress(deck.id)}
-                    activeOpacity={0.7}
                   >
                     <View style={styles.deckInfo}>
                       <ThemedText
@@ -790,7 +787,7 @@ export default function PracticeScreen() {
                     </View>
                     <View style={styles.deckRight}>
                       <View style={styles.countBadges}>
-                        <Text style={[styles.countBadge, { color: "#FFD60A" }]}>
+                        <Text style={[styles.countBadge, { color: dueColor }]}>
                           {stats?.due ?? 0}
                         </Text>
                         <Text style={styles.countDivider}>|</Text>
@@ -798,8 +795,11 @@ export default function PracticeScreen() {
                           {stats?.newCount ?? 0}
                         </Text>
                       </View>
-                      <TouchableOpacity
-                        style={styles.detailButton}
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.detailButton,
+                          pressed && { opacity: 0.7 },
+                        ]}
                         onPress={() => handleVocabChevronPress(deck.id)}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       >
@@ -809,9 +809,9 @@ export default function PracticeScreen() {
                           {t("common.detail")}
                         </ThemedText>
                         <IconSymbol name="eye" size={14} color={tintColor} />
-                      </TouchableOpacity>
+                      </Pressable>
                     </View>
-                  </TouchableOpacity>
+                  </Pressable>
 
                   {/* Expanded Content */}
                   {isExpanded && stats && (
@@ -819,10 +819,11 @@ export default function PracticeScreen() {
                       <View style={styles.statsSection}>
                         {/* Stats List */}
                         <View style={styles.statsList}>
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handleVocabPracticeByStatus(deck.id, "all")
@@ -832,7 +833,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#8E8E93" },
+                                { backgroundColor: mutedColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -848,12 +849,13 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
 
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handleVocabPracticeByStatus(deck.id, "mastered")
@@ -879,12 +881,13 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
 
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handleVocabPracticeByStatus(deck.id, "due")
@@ -894,7 +897,7 @@ export default function PracticeScreen() {
                             <View
                               style={[
                                 styles.statDot,
-                                { backgroundColor: "#FFD60A" },
+                                { backgroundColor: dueColor },
                               ]}
                             />
                             <ThemedText style={styles.statLabel}>
@@ -910,12 +913,13 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
 
-                          <TouchableOpacity
-                            style={[
+                          <Pressable
+                            style={({ pressed }) => [
                               styles.statRow,
                               { backgroundColor: cardBgColor },
+                              pressed && { opacity: 0.7 },
                             ]}
                             onPress={() =>
                               handleVocabPracticeByStatus(deck.id, "new")
@@ -941,7 +945,7 @@ export default function PracticeScreen() {
                             >
                               ›
                             </Text>
-                          </TouchableOpacity>
+                          </Pressable>
                         </View>
 
                         {/* Completion Ring */}
@@ -965,20 +969,31 @@ export default function PracticeScreen() {
                         </ThemedText>
                         <View style={styles.practiceButtons}>
                           <Button
-                            title={`New (${stats.newCount})`}
-                            onPress={() => handleVocabPracticeNew(deck.id)}
+                            title={`New (${Math.min(stats.newCount, vocabAllowance.newCards)})`}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "new")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.newCount === 0}
+                            disabled={
+                              Math.min(
+                                stats.newCount,
+                                vocabAllowance.newCards,
+                              ) === 0
+                            }
                           />
                           <Button
-                            title={`Due (${stats.due})`}
-                            onPress={() => handleVocabPracticeDue(deck.id)}
+                            title={`Due (${Math.min(stats.due, vocabAllowance.reviews)})`}
+                            onPress={() =>
+                              handleVocabPracticeByStatus(deck.id, "due")
+                            }
                             variant="primary"
                             size="medium"
                             style={styles.practiceButton}
-                            disabled={stats.due === 0}
+                            disabled={
+                              Math.min(stats.due, vocabAllowance.reviews) === 0
+                            }
                           />
                         </View>
                       </View>
@@ -1004,9 +1019,13 @@ export default function PracticeScreen() {
             {/* JLPT Level Options */}
             <View style={styles.jlptRow}>
               {[5, 4, 3, 2, 1].map((level) => (
-                <TouchableOpacity
+                <Pressable
                   key={level}
-                  style={[styles.jlptButton, { backgroundColor: cardBgColor }]}
+                  style={({ pressed }) => [
+                    styles.jlptButton,
+                    { backgroundColor: cardBgColor },
+                    pressed && { opacity: 0.7 },
+                  ]}
                   onPress={() => {
                     router.push(
                       `/practice/vocab/${VOCAB_PRACTICE_ROUTES[vocabPracticeType]}?jlptLevel=${level}`,
@@ -1016,7 +1035,7 @@ export default function PracticeScreen() {
                   <Text style={[styles.jlptButtonText, { color: textColor }]}>
                     N{level}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
           </>
@@ -1117,11 +1136,7 @@ const styles = StyleSheet.create({
     width: 280,
     borderRadius: 12,
     padding: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.3)",
   },
   pickerTitle: {
     fontSize: 16,

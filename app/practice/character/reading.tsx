@@ -1,27 +1,23 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import {
-  StyleSheet,
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-} from "react-native";
+import { useState, useEffect, useRef } from "react";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BottomSheet, {
-  BottomSheetScrollView,
-  BottomSheetBackdrop,
-  type BottomSheetBackdropProps,
-} from "@gorhom/bottom-sheet";
-import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
-import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
-import i18n from "@/i18n";
+import {
+  Button,
+  DeckPickerBottomSheet,
+  type DeckPickerBottomSheetRef,
+  IconSymbol,
+  ProgressBar,
+  SrsRatingButtons,
+  ThemedBottomSheet,
+} from "@/components/ui";
 import { fsrs } from "@/lib/fsrs";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
@@ -40,7 +36,7 @@ const PRACTICE_TYPE_READING = 1;
 interface ReadingItem {
   character: string;
   meanings: string[];
-  meaningsVi: string[];
+  meaningsLocal: string[];
   onReadings: string[];
   kunReadings: string[];
   words: ExpressionWord[];
@@ -61,67 +57,71 @@ export default function ReadingPracticeScreen() {
   const borderColor = useThemeColor({}, "divider");
   const chipBgColor = useThemeColor({}, "chip");
   const { tabletTopPadding, tabletSpacing } = useResponsive();
-
-  const bottomSheetRef = useRef<BottomSheet>(null);
-  const snapPoints = useMemo(() => ["50%"], []);
+  const [wordsSheetOpen, setWordsSheetOpen] = useState(false);
+  const deckPickerRef = useRef<DeckPickerBottomSheetRef>(null);
 
   const [practiceData, setPracticeData] = useState<ReadingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [characterStartTime, setCharacterStartTime] = useState<number>(
+  const [characterStartTime, setCharacterStartTime] = useState<number>(() =>
     Date.now(),
   );
   const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
   const currentItem = practiceData[currentIndex];
 
-  const loadPracticeData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let characterList: string[] = [];
+  useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      const work = async () => {
+        let characterList: string[] = [];
 
-      if (characters) {
-        characterList = decodeURIComponent(characters).split(",");
-      } else if (character) {
-        characterList = [decodeURIComponent(character)];
-      } else if (deckId) {
-        const entries = await getLetterDeckEntries(parseInt(deckId, 10));
-        characterList = entries.map((e) => e.character);
-      } else {
-        characterList = ["日", "本", "人"];
-      }
-
-      const items: ReadingItem[] = [];
-      for (const char of characterList) {
-        const [kanji, words] = await Promise.all([
-          getKanji(char),
-          getExpressionsContainingCharacter(char, 50),
-        ]);
-
-        if (kanji) {
-          items.push({
-            character: char,
-            meanings: kanji.meanings || [],
-            meaningsVi: kanji.meaningsVi || [],
-            onReadings: kanji.onReadings || [],
-            kunReadings: kanji.kunReadings || [],
-            words,
-          });
+        if (characters) {
+          characterList = decodeURIComponent(characters).split(",");
+        } else if (character) {
+          characterList = [decodeURIComponent(character)];
+        } else if (deckId) {
+          const entries = await getLetterDeckEntries(parseInt(deckId, 10));
+          characterList = entries.map((e) => e.character);
+        } else {
+          characterList = ["日", "本", "人"];
         }
-      }
 
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load reading practice data:", error);
-    } finally {
+        const items: ReadingItem[] = [];
+        for (const char of characterList) {
+          const [kanji, words] = await Promise.all([
+            getKanji(char),
+            getExpressionsContainingCharacter(char, 50),
+          ]);
+
+          if (kanji) {
+            items.push({
+              character: char,
+              meanings: kanji.meanings || [],
+              meaningsLocal: kanji.meaningsLocal || [],
+              onReadings: kanji.onReadings || [],
+              kunReadings: kanji.kunReadings || [],
+              words,
+            });
+          }
+        }
+
+        setPracticeData(items);
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load reading practice data:", error);
+        });
       setLoading(false);
-    }
+    };
+
+    loadPracticeData();
   }, [character, characters, deckId]);
 
-  useEffect(() => {
-    loadPracticeData();
-  }, [loadPracticeData]);
+  const handleAddToDeck = (word: ExpressionWord) => {
+    deckPickerRef.current?.openForVocab(word.id);
+  };
 
   // Load FSRS card when current character changes
   useEffect(() => {
@@ -150,36 +150,28 @@ export default function ReadingPracticeScreen() {
     if (!currentItem) return;
 
     // Calculate new card parameters based on rating
-    const params = fsrs.updateParams(card, rating);
-    const interval = fsrs.nextInterval(params);
-
-    // Create updated card
     const updatedCard: FsrsCard = {
+      ...fsrs.schedule(card, rating),
       key: currentItem.character,
       practiceType: PRACTICE_TYPE_READING,
-      status: params.status,
-      stability: params.stability,
-      difficulty: params.difficulty,
-      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-      repeats: card.repeats + 1,
-      lastReview: Date.now(),
-      interval,
     };
 
     // Save to database
-    await upsertFsrsCard(updatedCard);
-
-    // Save review history
     const duration = Date.now() - characterStartTime;
-    await addReviewHistory({
-      key: currentItem.character,
-      practiceType: PRACTICE_TYPE_READING,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes: 0,
-      deckId: deckId ? parseInt(deckId, 10) : null,
-    });
+
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard(updatedCard),
+      addReviewHistory({
+        key: currentItem.character,
+        practiceType: PRACTICE_TYPE_READING,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes: 0,
+        deckId: deckId ? parseInt(deckId, 10) : null,
+      }),
+    ]);
 
     // If "Again" was selected, add to repeat queue
     if (rating === "again") {
@@ -258,8 +250,8 @@ export default function ReadingPracticeScreen() {
   }
 
   const displayMeanings =
-    i18n.language === "vi" && currentItem.meaningsVi.length > 0
-      ? currentItem.meaningsVi
+    currentItem.meaningsLocal.length > 0
+      ? currentItem.meaningsLocal
       : currentItem.meanings;
 
   return (
@@ -320,7 +312,7 @@ export default function ReadingPracticeScreen() {
                   <View style={styles.readingChips}>
                     {currentItem.onReadings.slice(0, 4).map((reading, idx) => (
                       <View
-                        key={idx}
+                        key={`${reading}-${idx}`}
                         style={[styles.chip, { backgroundColor: chipBgColor }]}
                       >
                         <ThemedText style={styles.chipText}>
@@ -337,7 +329,7 @@ export default function ReadingPracticeScreen() {
                   <View style={styles.readingChips}>
                     {currentItem.kunReadings.slice(0, 4).map((reading, idx) => (
                       <View
-                        key={idx}
+                        key={`${reading}-${idx}`}
                         style={[styles.chip, { backgroundColor: chipBgColor }]}
                       >
                         <ThemedText style={styles.chipText}>
@@ -366,7 +358,7 @@ export default function ReadingPracticeScreen() {
 
               return (
                 <View
-                  key={index}
+                  key={word.id}
                   style={[styles.wordItem, { borderBottomColor: borderColor }]}
                 >
                   <View style={styles.wordContent}>
@@ -386,36 +378,40 @@ export default function ReadingPracticeScreen() {
                     </View>
                     {showAnswer && (
                       <ThemedText style={styles.wordMeaningBelow}>
-                        {i18n.language === "vi" && word.meaningVi
-                          ? word.meaningVi
+                        {word.meaningLocal
+                          ? word.meaningLocal
                           : word.meaning}
                       </ThemedText>
                     )}
                   </View>
-                  <TouchableOpacity
-                    style={styles.addButton}
-                    onPress={() => {
-                      // TODO: Add to deck functionality
-                    }}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.addButton,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    onPress={() => handleAddToDeck(word)}
                   >
-                    <Ionicons
-                      name="add-circle-outline"
+                    <IconSymbol
+                      name="plus.circle"
                       size={24}
                       color={tintColor}
                     />
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               );
             })}
             {currentItem.words.length > 10 && (
-              <TouchableOpacity
-                onPress={() => bottomSheetRef.current?.snapToIndex(0)}
-                style={styles.showMoreButton}
+              <Pressable
+                onPress={() => setWordsSheetOpen(true)}
+                style={({ pressed }) => [
+                  styles.showMoreButton,
+                  pressed && { opacity: 0.7 },
+                ]}
               >
                 <ThemedText style={[styles.showMoreText, { color: tintColor }]}>
                   {t("common.showMore")} (+{currentItem.words.length - 10})
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             )}
           </View>
         )}
@@ -424,14 +420,18 @@ export default function ReadingPracticeScreen() {
       {/* Bottom Section */}
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
         {!showAnswer ? (
-          <TouchableOpacity
-            style={[styles.showAnswerButton, { borderTopColor: borderColor }]}
+          <Pressable
+            style={({ pressed }) => [
+              styles.showAnswerButton,
+              { borderTopColor: borderColor },
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={handleShowAnswer}
           >
             <ThemedText style={styles.showAnswerText}>
               {t("practice.showAnswer")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         ) : (
           <View style={styles.srsContainer}>
             <SrsRatingButtons
@@ -445,36 +445,28 @@ export default function ReadingPracticeScreen() {
       </View>
 
       {/* Words Bottom Sheet for showing all expressions */}
-      <BottomSheet
-        ref={bottomSheetRef}
-        index={-1}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        enableDynamicSizing={false}
-        backdropComponent={(props: BottomSheetBackdropProps) => (
-          <BottomSheetBackdrop
-            {...props}
-            disappearsOnIndex={-1}
-            appearsOnIndex={0}
-            opacity={0.5}
-            pressBehavior="close"
-          />
-        )}
-        handleIndicatorStyle={{ backgroundColor: borderColor }}
-        backgroundStyle={{ backgroundColor }}
+      <ThemedBottomSheet
+        isPresented={wordsSheetOpen}
+        onDismiss={() => setWordsSheetOpen(false)}
       >
         <View style={[styles.sheetHeader, { borderBottomColor: borderColor }]}>
           <ThemedText type="subtitle">
             {t("kanji.expressions")} ({currentItem.words.length})
           </ThemedText>
-          <TouchableOpacity
-            onPress={() => bottomSheetRef.current?.close()}
-            style={styles.sheetCloseButton}
+          <Pressable
+            onPress={() => setWordsSheetOpen(false)}
+            style={({ pressed }) => [
+              styles.sheetCloseButton,
+              pressed && { opacity: 0.7 },
+            ]}
           >
             <ThemedText style={styles.sheetCloseText}>×</ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         </View>
-        <BottomSheetScrollView style={styles.sheetContent}>
+        <ScrollView
+          style={styles.sheetContent}
+          contentContainerStyle={styles.sheetScrollContent}
+        >
           {currentItem.words.map((word, index) => {
             const reading =
               word.reading ||
@@ -482,7 +474,7 @@ export default function ReadingPracticeScreen() {
 
             return (
               <View
-                key={index}
+                key={word.id}
                 style={[
                   styles.sheetWordItem,
                   { borderBottomColor: borderColor },
@@ -504,19 +496,21 @@ export default function ReadingPracticeScreen() {
                 </View>
                 {showAnswer && (
                   <ThemedText style={styles.sheetWordMeaning}>
-                    {i18n.language === "vi" && word.meaningVi
-                      ? word.meaningVi
+                    {word.meaningLocal
+                      ? word.meaningLocal
                       : word.meaning}
                   </ThemedText>
                 )}
               </View>
             );
           })}
-        </BottomSheetScrollView>
-      </BottomSheet>
+        </ScrollView>
+      </ThemedBottomSheet>
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />
+
+      <DeckPickerBottomSheet ref={deckPickerRef} />
     </SafeAreaView>
   );
 }
@@ -676,9 +670,12 @@ const styles = StyleSheet.create({
     lineHeight: 28,
   },
   sheetContent: {
+    flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
+    paddingTop: 16,
+  },
+  sheetScrollContent: {
+    paddingBottom: 48,
   },
   sheetWordItem: {
     paddingVertical: 12,
@@ -690,7 +687,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginLeft: 24,
   },
+  // Keep clear of the answer/rating buttons so fast taps don't hit the ad.
   adBanner: {
-    paddingVertical: 4,
+    marginTop: 16,
+    paddingBottom: 4,
   },
 });

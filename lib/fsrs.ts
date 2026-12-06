@@ -76,8 +76,13 @@ export class FsrsAlgorithm {
    */
   private nextDifficulty(d: number, rating: number): number {
     const w = this.weights;
-    const newD = d - w[6] * (rating - 3);
-    return this.clampDifficulty(this.meanReversion(w[4], newD));
+    // FSRS-5: linear damping so difficulty approaches 10 asymptotically
+    const deltaD = -w[6] * (rating - 3);
+    const dampedD = d + (deltaD * (10 - d)) / 9;
+    // Mean-revert toward D0(Easy), not w4 (that was FSRS-4.5)
+    return this.clampDifficulty(
+      this.meanReversion(this.initDifficulty(4), dampedD),
+    );
   }
 
   /**
@@ -135,12 +140,13 @@ export class FsrsAlgorithm {
    */
   private nextForgetStability(d: number, s: number, r: number): number {
     const w = this.weights;
-    return (
+    const forgetS =
       w[11] *
       Math.pow(d, -w[12]) *
       (Math.pow(s + 1, w[13]) - 1) *
-      Math.exp((1 - r) * w[14])
-    );
+      Math.exp((1 - r) * w[14]);
+    // Forgetting must never make a card more stable than it was
+    return Math.min(forgetS, s);
   }
 
   /**
@@ -154,7 +160,11 @@ export class FsrsAlgorithm {
   /**
    * Update card parameters based on review rating
    */
-  updateParams(card: FsrsCard, rating: FsrsRating): FsrsCardParams {
+  updateParams(
+    card: FsrsCard,
+    rating: FsrsRating,
+    now: number = Date.now(),
+  ): FsrsCardParams {
     const ratingNum =
       rating === "again"
         ? 1
@@ -175,7 +185,6 @@ export class FsrsAlgorithm {
     }
 
     // Calculate elapsed days since last review
-    const now = Date.now();
     const elapsedMs = card.lastReview ? now - card.lastReview : 0;
     const elapsedDays = elapsedMs / (1000 * 60 * 60 * 24);
 
@@ -242,42 +251,120 @@ export class FsrsAlgorithm {
   /**
    * Get all possible intervals for rating options
    */
-  getIntervalOptions(card: FsrsCard): Record<FsrsRating, number> {
-    const ratings: FsrsRating[] = ["again", "hard", "good", "easy"];
-    const result: Record<FsrsRating, number> = {} as Record<FsrsRating, number>;
-
-    for (const rating of ratings) {
-      const params = this.updateParams(card, rating);
-      result[rating] = this.nextInterval(params);
-    }
-
-    return result;
+  getIntervalOptions(
+    card: FsrsCard,
+    now: number = Date.now(),
+  ): Record<FsrsRating, number> {
+    const options = this.scheduleOptions(card, now);
+    return {
+      again: options.again.interval,
+      hard: options.hard.interval,
+      good: options.good.interval,
+      easy: options.easy.interval,
+    };
   }
+
+  /**
+   * Params + interval for every rating, with review intervals kept in order
+   * (hard <= good < easy) so a harsher rating never schedules further out.
+   */
+  private scheduleOptions(
+    card: FsrsCard,
+    now: number,
+  ): Record<FsrsRating, { params: FsrsCardParams; interval: number }> {
+    const option = (rating: FsrsRating) => {
+      const params = this.updateParams(card, rating, now);
+      return { params, interval: this.nextInterval(params) };
+    };
+    const again = option("again");
+    const hard = option("hard");
+    const good = option("good");
+    const easy = option("easy");
+
+    if (hard.params.status === "review" && good.params.status === "review") {
+      hard.interval = Math.min(hard.interval, good.interval);
+      good.interval = Math.max(good.interval, hard.interval + 1);
+    }
+    if (good.params.status === "review" && easy.params.status === "review") {
+      easy.interval = Math.min(
+        Math.max(easy.interval, good.interval + 1),
+        MAX_INTERVAL,
+      );
+    }
+    return { again, hard, good, easy };
+  }
+
+  /**
+   * Apply a rating and return the updated card, ready to save.
+   * Review intervals get a small random fuzz so cards learned together
+   * don't all come due on the same day.
+   */
+  schedule(
+    card: FsrsCard,
+    rating: FsrsRating,
+    now: number = Date.now(),
+    random: () => number = Math.random,
+  ): FsrsCard {
+    const { params, interval } = this.scheduleOptions(card, now)[rating];
+    return {
+      ...card,
+      status: params.status,
+      stability: params.stability,
+      difficulty: params.difficulty,
+      // A lapse is forgetting a graduated card, not failing while still learning
+      lapses:
+        rating === "again" && card.status === "review"
+          ? card.lapses + 1
+          : card.lapses,
+      repeats: card.repeats + 1,
+      lastReview: now,
+      interval:
+        params.status === "review" ? fuzzInterval(interval, random) : interval,
+    };
+  }
+}
+
+/**
+ * FSRS fuzz: spread intervals >= 2.5 days by a few percent (wider for short
+ * intervals), never below 2 days or above MAX_INTERVAL.
+ */
+export function fuzzInterval(
+  interval: number,
+  random: () => number = Math.random,
+): number {
+  if (interval < 2.5) return interval;
+  const ranges = [
+    { start: 2.5, end: 7, factor: 0.15 },
+    { start: 7, end: 20, factor: 0.1 },
+    { start: 20, end: Infinity, factor: 0.05 },
+  ];
+  let delta = 1;
+  for (const { start, end, factor } of ranges) {
+    delta += factor * Math.max(Math.min(interval, end) - start, 0);
+  }
+  const min = Math.max(2, Math.round(interval - delta));
+  const max = Math.min(Math.round(interval + delta), MAX_INTERVAL);
+  return Math.floor(random() * (max - min + 1)) + min;
 }
 
 // Export singleton instance
 export const fsrs = new FsrsAlgorithm();
 
 /**
- * Format interval for display
+ * Compact Anki-style interval label ("<1m", "10m", "6h", "4d", "2mo", "1.5y").
+ * Each unit is rounded before choosing it, so 59.6 minutes reads "1h", not "60m".
  */
 export function formatInterval(days: number): string {
-  if (days < 1 / 1440) {
-    return "< 1m";
-  }
-  if (days < 1 / 24) {
-    return `${Math.round(days * 1440)}m`;
-  }
-  if (days < 1) {
-    return `${Math.round(days * 24)}h`;
-  }
-  if (days < 30) {
-    return `${Math.round(days)}d`;
-  }
-  if (days < 365) {
-    return `${Math.round(days / 30)}mo`;
-  }
-  return `${(days / 365).toFixed(1)}y`;
+  const minutes = Math.round(days * 1440);
+  if (minutes < 1) return "<1m";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(days * 24);
+  if (hours < 24) return `${hours}h`;
+  const wholeDays = Math.round(days);
+  if (wholeDays < 30) return `${wholeDays}d`;
+  const months = Math.round(days / 30);
+  if (months < 12) return `${months}mo`;
+  return `${Math.max(1, Number((days / 365).toFixed(1)))}y`;
 }
 
 /**

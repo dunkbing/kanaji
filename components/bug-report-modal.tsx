@@ -3,14 +3,14 @@ import {
   StyleSheet,
   View,
   Modal,
-  TextInput,
   Alert,
   Platform,
   KeyboardAvoidingView,
-  TouchableOpacity,
+  Pressable,
   Linking,
   ScrollView,
 } from "react-native";
+import { TextInput } from "@/components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
@@ -28,16 +28,25 @@ const GITHUB_TOKEN = process.env.EXPO_PUBLIC_GITHUB_TOKEN ?? "";
 interface BugReportModalProps {
   visible: boolean;
   onClose: () => void;
+  // What a translation report is about (a kanji or word); unset = bug report
+  translation?: string;
 }
 
-export function BugReportModal({ visible, onClose }: BugReportModalProps) {
-  const { t } = useTranslation();
+export function BugReportModal({
+  visible,
+  onClose,
+  translation,
+}: BugReportModalProps) {
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const placeholderColor = useThemeColor({}, "placeholder");
   const cardBgColor = useThemeColor({}, "cardBackground");
 
-  const [title, setTitle] = useState("");
+  const translationTitle =
+    translation !== undefined ? `Translation (${i18n.language}): ${translation}` : "";
+  const [title, setTitle] = useState(translationTitle);
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -53,7 +62,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
   const deviceInfo = `\n\n---\nDevice Info:\n- Device: ${Device.modelName ?? "unknown"}\n- OS: ${Device.osName} ${Device.osVersion}\n- Real Device: ${Device.isDevice ? "Yes" : "No"}\n- Type: ${deviceType}\n- App Version: ${appVersion}`;
 
   const handleClose = () => {
-    setTitle("");
+    setTitle(translationTitle);
     setDescription("");
     onClose();
   };
@@ -88,7 +97,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
           body: JSON.stringify({
             title,
             body: description + deviceInfo,
-            labels: ["bug", "user-reported"],
+            labels: [translation !== undefined ? "translation" : "bug", "user-reported"],
           }),
         },
       );
@@ -104,13 +113,13 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
     } catch (error) {
       console.error("Bug report submission error:", error);
       Alert.alert(t("common.error"), t("bugReport.failedMessage"));
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   return (
     <Modal
+      supportedOrientations={["portrait", "landscape"]}
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
@@ -127,12 +136,15 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
         ]}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleClose}>
+          <Pressable
+            onPress={handleClose}
+            style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+          >
             <ThemedText style={[styles.cancelButton, { color: tintColor }]}>
               {t("common.cancel")}
             </ThemedText>
-          </TouchableOpacity>
-          <ThemedText type="subtitle">{t("bugReport.title")}</ThemedText>
+          </Pressable>
+          <ThemedText type="subtitle">{translation !== undefined ? t("bugReport.translationTitle") : t("bugReport.title")}</ThemedText>
           <View style={styles.headerSpacer} />
         </View>
 
@@ -149,7 +161,7 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               value={title}
               onChangeText={setTitle}
               placeholder={t("bugReport.issueTitlePlaceholder")}
-              placeholderTextColor="#999"
+              placeholderTextColor={placeholderColor}
               autoFocus
             />
           </View>
@@ -167,25 +179,25 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               value={description}
               onChangeText={setDescription}
               placeholder={t("bugReport.descriptionPlaceholder")}
-              placeholderTextColor="#999"
+              placeholderTextColor={placeholderColor}
               multiline
               numberOfLines={6}
               textAlignVertical="top"
             />
           </View>
 
-          {/*<TouchableOpacity
+          {/*<Pressable
             onPress={() =>
               Linking.openURL(
                 `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues`,
               )
             }
-            style={styles.githubLink}
+            style={({ pressed }) => [styles.githubLink, pressed && { opacity: 0.7 }]}
           >
             <ThemedText style={[styles.githubLinkText, { color: tintColor }]}>
               View existing issues →
             </ThemedText>
-          </TouchableOpacity>*/}
+          </Pressable>*/}
 
           {/* SNS Contact Section */}
           <View style={styles.snsSection}>
@@ -193,8 +205,12 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               {t("bugReport.chatWithMe")}
             </ThemedText>
             <View style={styles.snsButtons}>
-              <TouchableOpacity
-                style={[styles.snsButton, { backgroundColor: "#EA4335" }]}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
+                  { backgroundColor: "#EA4335" },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() =>
                   Linking.openURL(
                     `mailto:bing@db99.dev?subject=${encodeURIComponent("[Kanaji] Bug Report")}&body=${encodeURIComponent(deviceInfo)}`,
@@ -203,23 +219,31 @@ export function BugReportModal({ visible, onClose }: BugReportModalProps) {
               >
                 <Ionicons name="mail" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>Email</ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.snsButton, { backgroundColor: "#25D366" }]}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
+                  { backgroundColor: "#25D366" },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() => Linking.openURL("https://wa.me/84393631923")}
               >
                 <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>WhatsApp</ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.snsButton, { backgroundColor: "#E4405F" }]}
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
+                  { backgroundColor: "#E4405F" },
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={() =>
                   Linking.openURL("https://instagram.com/dunkbingg")
                 }
               >
                 <Ionicons name="logo-instagram" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>Instagram</ThemedText>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           </View>
 

@@ -1,11 +1,11 @@
-import React, { useMemo } from "react";
+import React from "react";
 import {
   StyleSheet,
   View,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
-  Text,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -125,13 +125,11 @@ export function PracticeSummary({
   const { t } = useTranslation();
   const colorScheme = useEffectiveColorScheme();
   const backgroundColor = useThemeColor({}, "background");
-  const textColor = useThemeColor({}, "text");
-  const tintColor = useThemeColor({}, "tint");
   const borderColor = useThemeColor({}, "divider");
   const mutedColor = useThemeColor({}, "muted");
   const router = useRouter();
 
-  const stats = useMemo(() => {
+  const stats = (() => {
     const totalCards = results.length;
     const totalMistakes = results.reduce((acc, r) => acc + r.mistakes, 0);
 
@@ -156,7 +154,7 @@ export function PracticeSummary({
       totalMistakes,
       hasStrokeData,
     };
-  }, [results]);
+  })();
 
   const handleItemPress = (item: SessionResultItem) => {
     if (onItemPress) {
@@ -172,12 +170,7 @@ export function PracticeSummary({
   const getNextReviewText = (card: FsrsCard | null): string => {
     if (!card || !card.lastReview) return t("practice.neverReviewed");
 
-    const intervalDays = card.interval;
-    if (intervalDays < 1) {
-      const minutes = Math.round(intervalDays * 24 * 60);
-      return `${minutes}m`;
-    }
-    return formatInterval(intervalDays);
+    return formatInterval(card.interval);
   };
 
   return (
@@ -210,11 +203,14 @@ export function PracticeSummary({
       {/* Results List */}
       <ScrollView style={styles.resultsList} contentContainerStyle={styles.resultsContent}>
         {results.map((item, index) => (
-          <TouchableOpacity
+          <Pressable
             key={`${item.key}-${index}`}
-            style={[styles.resultItem, { borderBottomColor: borderColor }]}
+            style={({ pressed }) => [
+              styles.resultItem,
+              { borderBottomColor: borderColor },
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={() => handleItemPress(item)}
-            activeOpacity={0.7}
           >
             <View style={styles.resultIndex}>
               <ThemedText style={[styles.indexText, { color: mutedColor }]}>
@@ -243,7 +239,7 @@ export function PracticeSummary({
             <View style={styles.chevron}>
               <Text style={{ color: mutedColor, fontSize: 20 }}>›</Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         ))}
       </ScrollView>
 
@@ -336,6 +332,8 @@ const styles = StyleSheet.create({
   },
   characterText: {
     fontSize: 28,
+    // ThemedText's default lineHeight (24) is shorter than the glyph and clips its top on iOS
+    lineHeight: 36,
     fontWeight: "500",
   },
   resultStats: {

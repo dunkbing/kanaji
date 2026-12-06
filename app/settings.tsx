@@ -4,14 +4,14 @@ import {
   ScrollView,
   View,
   Switch,
-  TouchableOpacity,
-  Text,
+  Pressable,
   Linking,
   Platform,
   Alert,
   Modal,
   Share,
 } from "react-native";
+import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -24,7 +24,8 @@ import {
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
 import { Card } from "@/components/ui";
-import { useAppStore, type ThemeMode } from "@/store";
+import { useAppStore, usePurchaseStore, type ThemeMode } from "@/store";
+import type { StrokeStrictness } from "@/lib/strokeEvaluator";
 import {
   changeLanguage,
   supportedLanguages,
@@ -34,16 +35,130 @@ import { exportToFile, importFromFile } from "@/lib/backup";
 import {
   requestNotificationPermissions,
   scheduleDailyReminder,
+  cancelKanjiOfTheDay,
   cancelDailyReminder,
   formatTime,
 } from "@/lib/notifications";
+import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { requestReview } from "@/lib/store-review";
+import { showAdPrivacyOptions } from "@/lib/ads";
+import { HairlineColor } from "@/constants/theme";
+import { BugReportModal } from "@/components/bug-report-modal";
+import { ChangelogModal } from "@/components/changelog-modal";
+
+function SettingRow({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+      disabled={!onPress}
+    >
+      <ThemedText>{label}</ThemedText>
+      {value && <ThemedText style={styles.settingValue}>{value}</ThemedText>}
+    </Pressable>
+  );
+}
+
+function SettingSwitch({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  const tintColor = useThemeColor({}, "tint");
+  return (
+    <View style={styles.settingRow}>
+      <ThemedText>{label}</ThemedText>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: "#767577", true: tintColor }}
+        thumbColor="#FFFFFF"
+      />
+    </View>
+  );
+}
+
+function SocialLinkRow({
+  username,
+  platform,
+  icon,
+  onPress,
+}: {
+  username: string;
+  platform: string;
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  onPress: () => void;
+}) {
+  const tintColor = useThemeColor({}, "tint");
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+    >
+      <View style={styles.linkContent}>
+        <Ionicons
+          name={icon}
+          size={20}
+          color={tintColor}
+          style={styles.linkIcon}
+        />
+        <Text style={[styles.linkText, { color: tintColor }]}>{username}</Text>
+        <ThemedText style={styles.socialPlatform}>· {platform}</ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={16} color={tintColor} />
+    </Pressable>
+  );
+}
+
+function AppLinkRow({
+  name,
+  description,
+  onPress,
+}: {
+  name: string;
+  description: string;
+  onPress: () => void;
+}) {
+  const tintColor = useThemeColor({}, "tint");
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.linkRow, pressed && { opacity: 0.7 }]}
+      onPress={onPress}
+    >
+      <View style={styles.appLinkContent}>
+        <Text style={[styles.linkText, { color: tintColor }]}>{name}</Text>
+        <ThemedText style={styles.appDescription}>{description}</ThemedText>
+      </View>
+      <Ionicons name="open-outline" size={16} color={tintColor} />
+    </Pressable>
+  );
+}
 
 export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false);
+  // Which time the picker is editing: the review reminder or the kanji of the day
+  const [showChangelog, setShowChangelog] = useState(false);
+  const [showBugReport, setShowBugReport] = useState(false);
+  const [timePicker, setTimePicker] = useState<"reminder" | "kanji" | null>(null);
+  const showTimePicker = timePicker !== null;
+  const setShowTimePicker = (show: boolean) => { if (!show) setTimePicker(null); };
   const { t } = useTranslation();
+  const privacyOptionsRequired = usePurchaseStore(
+    (state) => state.privacyOptionsRequired,
+  );
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
   const colorScheme = useEffectiveColorScheme();
@@ -57,8 +172,15 @@ export default function SettingsScreen() {
     notificationsEnabled,
     reminderHour,
     reminderMinute,
+    kanjiNotificationsEnabled,
+    setKanjiNotificationsEnabled,
+    kanjiHour,
+    kanjiMinute,
+    setKanjiTime,
     newCardsPerDay,
     reviewsPerDay,
+    traceNewFirst,
+    strokeStrictness,
     setTheme,
     setLanguage,
     setSoundEnabled,
@@ -67,6 +189,14 @@ export default function SettingsScreen() {
     setReminderTime,
     setNewCardsPerDay,
     setReviewsPerDay,
+    setTraceNewFirst,
+    setStrokeStrictness,
+    pencilOnly,
+    setPencilOnly,
+    kanaOnlyPrompts,
+    setKanaOnlyPrompts,
+    iCloudSyncEnabled,
+    setICloudSyncEnabled,
   } = useAppStore();
 
   // Schedule/cancel notification when settings change
@@ -99,9 +229,8 @@ export default function SettingsScreen() {
       Alert.alert(t("settings.exportData"), t("settings.exportError"), [
         { text: "OK" },
       ]);
-    } finally {
-      setIsExporting(false);
     }
+    setIsExporting(false);
   };
 
   const handleImportData = async () => {
@@ -125,9 +254,8 @@ export default function SettingsScreen() {
             Alert.alert(t("settings.importData"), t("settings.importError"), [
               { text: "OK" },
             ]);
-          } finally {
-            setIsImporting(false);
           }
+          setIsImporting(false);
         },
       },
     ]);
@@ -158,10 +286,34 @@ export default function SettingsScreen() {
     }
   };
 
+  const handleKanjiNotificationsChange = async (enabled: boolean) => {
+    if (!enabled) {
+      setKanjiNotificationsEnabled(false);
+      await cancelKanjiOfTheDay();
+      return;
+    }
+    if (!(await requestNotificationPermissions())) {
+      Alert.alert(
+        t("settings.notifications"),
+        t("settings.notificationPermissionDenied"),
+        [{ text: "OK" }],
+      );
+      return;
+    }
+    setKanjiNotificationsEnabled(true);
+    await syncKanjiOfTheDay();
+  };
+
+  const pickerDate =
+    timePicker === "kanji"
+      ? new Date(2024, 0, 1, kanjiHour, kanjiMinute)
+      : new Date(2024, 0, 1, reminderHour, reminderMinute);
+
   const handleTimeChange = async (
     _event: unknown,
     selectedDate: Date | undefined,
   ) => {
+    const target = timePicker;
     if (Platform.OS === "android") {
       setShowTimePicker(false);
     }
@@ -169,6 +321,12 @@ export default function SettingsScreen() {
     if (selectedDate) {
       const hour = selectedDate.getHours();
       const minute = selectedDate.getMinutes();
+      if (target === "kanji") {
+        setKanjiTime(hour, minute);
+        // Same kanji, rescheduled at the new time (identifiers are per day, so repeats overwrite)
+        await syncKanjiOfTheDay();
+        return;
+      }
       setReminderTime(hour, minute);
 
       if (notificationsEnabled) {
@@ -182,94 +340,12 @@ export default function SettingsScreen() {
     }
   };
 
-  const SettingRow = ({
-    label,
-    value,
-    onPress,
-  }: {
-    label: string;
-    value?: string;
-    onPress?: () => void;
-  }) => (
-    <TouchableOpacity
-      style={styles.settingRow}
-      onPress={onPress}
-      disabled={!onPress}
-    >
-      <ThemedText>{label}</ThemedText>
-      {value && <ThemedText style={styles.settingValue}>{value}</ThemedText>}
-    </TouchableOpacity>
-  );
-
-  const SettingSwitch = ({
-    label,
-    value,
-    onValueChange,
-  }: {
-    label: string;
-    value: boolean;
-    onValueChange: (value: boolean) => void;
-  }) => (
-    <View style={styles.settingRow}>
-      <ThemedText>{label}</ThemedText>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: "#767577", true: tintColor }}
-        thumbColor="#FFFFFF"
-      />
-    </View>
-  );
-
-  const SocialLinkRow = ({
-    username,
-    platform,
-    icon,
-    onPress,
-  }: {
-    username: string;
-    platform: string;
-    icon: React.ComponentProps<typeof Ionicons>["name"];
-    onPress: () => void;
-  }) => (
-    <TouchableOpacity style={styles.linkRow} onPress={onPress}>
-      <View style={styles.linkContent}>
-        <Ionicons
-          name={icon}
-          size={20}
-          color={tintColor}
-          style={styles.linkIcon}
-        />
-        <Text style={[styles.linkText, { color: tintColor }]}>{username}</Text>
-        <ThemedText style={styles.socialPlatform}>· {platform}</ThemedText>
-      </View>
-      <Ionicons name="open-outline" size={16} color={tintColor} />
-    </TouchableOpacity>
-  );
-
-  const AppLinkRow = ({
-    name,
-    description,
-    onPress,
-  }: {
-    name: string;
-    description: string;
-    onPress: () => void;
-  }) => (
-    <TouchableOpacity style={styles.linkRow} onPress={onPress}>
-      <View style={styles.appLinkContent}>
-        <Text style={[styles.linkText, { color: tintColor }]}>{name}</Text>
-        <ThemedText style={styles.appDescription}>{description}</ThemedText>
-      </View>
-      <Ionicons name="open-outline" size={16} color={tintColor} />
-    </TouchableOpacity>
-  );
-
   return (
     <View style={[styles.container, { backgroundColor }]}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
+        contentInsetAdjustmentBehavior="automatic"
       >
         {/* Language Settings */}
         <View style={styles.section}>
@@ -279,11 +355,12 @@ export default function SettingsScreen() {
           <Card variant="outlined">
             {(Object.keys(supportedLanguages) as SupportedLanguage[]).map(
               (lang) => (
-                <TouchableOpacity
+                <Pressable
                   key={lang}
-                  style={[
+                  style={({ pressed }) => [
                     styles.settingRow,
                     language === lang && { backgroundColor: `${tintColor}20` },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => handleLanguageChange(lang)}
                 >
@@ -293,7 +370,7 @@ export default function SettingsScreen() {
                       ✓
                     </Text>
                   )}
-                </TouchableOpacity>
+                </Pressable>
               ),
             )}
           </Card>
@@ -306,13 +383,14 @@ export default function SettingsScreen() {
           </ThemedText>
           <Card variant="outlined">
             {(["system", "light", "dark"] as ThemeMode[]).map((themeOption) => (
-              <TouchableOpacity
+              <Pressable
                 key={themeOption}
-                style={[
+                style={({ pressed }) => [
                   styles.settingRow,
                   theme === themeOption && {
                     backgroundColor: `${tintColor}20`,
                   },
+                  pressed && { opacity: 0.7 },
                 ]}
                 onPress={() => handleThemeChange(themeOption)}
               >
@@ -322,7 +400,7 @@ export default function SettingsScreen() {
                     ✓
                   </Text>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             ))}
           </Card>
         </View>
@@ -338,14 +416,15 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.optionsRow}>
               {[5, 10, 20, 30, 50].map((value) => (
-                <TouchableOpacity
+                <Pressable
                   key={value}
-                  style={[
+                  style={({ pressed }) => [
                     styles.optionButton,
                     { borderColor: tintColor },
                     newCardsPerDay === value && {
                       backgroundColor: tintColor,
                     },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => setNewCardsPerDay(value)}
                 >
@@ -359,7 +438,7 @@ export default function SettingsScreen() {
                   >
                     {value}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </View>
             <View style={styles.settingLabel}>
@@ -367,14 +446,15 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.optionsRow}>
               {[50, 100, 150, 200, 300].map((value) => (
-                <TouchableOpacity
+                <Pressable
                   key={value}
-                  style={[
+                  style={({ pressed }) => [
                     styles.optionButton,
                     { borderColor: tintColor },
                     reviewsPerDay === value && {
                       backgroundColor: tintColor,
                     },
+                    pressed && { opacity: 0.7 },
                   ]}
                   onPress={() => setReviewsPerDay(value)}
                 >
@@ -388,8 +468,97 @@ export default function SettingsScreen() {
                   >
                     {value}
                   </Text>
-                </TouchableOpacity>
+                </Pressable>
               ))}
+            </View>
+          </Card>
+        </View>
+
+        {/* Writing Practice */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.writingPractice")}
+          </ThemedText>
+          <Card variant="outlined">
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.traceNewFirst")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.traceNewFirstDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={traceNewFirst}
+                onValueChange={setTraceNewFirst}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.kanaOnlyPrompts")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.kanaOnlyPromptsDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={kanaOnlyPrompts}
+                onValueChange={setKanaOnlyPrompts}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            {Platform.OS === "ios" && Platform.isPad && (
+              <View style={styles.settingRow}>
+                <View style={styles.settingLabelContainer}>
+                  <ThemedText>{t("settings.pencilOnly")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
+                    {t("settings.pencilOnlyDesc")}
+                  </ThemedText>
+                </View>
+                <Switch
+                  value={pencilOnly}
+                  onValueChange={setPencilOnly}
+                  trackColor={{ false: "#767577", true: tintColor }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            )}
+            <View style={[styles.settingLabel, { paddingTop: 14 }]}>
+              <ThemedText>{t("settings.strokeStrictness")}</ThemedText>
+              <ThemedText style={styles.settingDesc}>
+                {t("settings.strokeStrictnessDesc")}
+              </ThemedText>
+            </View>
+            <View style={styles.optionsRow}>
+              {(["lenient", "normal", "strict"] as StrokeStrictness[]).map(
+                (value) => (
+                  <Pressable
+                    key={value}
+                    style={({ pressed }) => [
+                      styles.optionButton,
+                      { borderColor: tintColor },
+                      strokeStrictness === value && {
+                        backgroundColor: tintColor,
+                      },
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    onPress={() => setStrokeStrictness(value)}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        {
+                          color:
+                            strokeStrictness === value ? "#FFFFFF" : tintColor,
+                        },
+                      ]}
+                    >
+                      {t(`settings.strictness_${value}`)}
+                    </Text>
+                  </Pressable>
+                ),
+              )}
             </View>
           </Card>
         </View>
@@ -415,15 +584,46 @@ export default function SettingsScreen() {
               />
             </View>
             {notificationsEnabled && (
-              <TouchableOpacity
-                style={styles.settingRow}
-                onPress={() => setShowTimePicker(true)}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.settingRow,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => setTimePicker("reminder")}
               >
                 <ThemedText>{t("settings.reminderTime")}</ThemedText>
                 <ThemedText style={[styles.settingValue, { color: tintColor }]}>
                   {formatTime(reminderHour, reminderMinute)}
                 </ThemedText>
-              </TouchableOpacity>
+              </Pressable>
+            )}
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.kanjiOfTheDay")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.kanjiOfTheDayDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={kanjiNotificationsEnabled}
+                onValueChange={handleKanjiNotificationsChange}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            {kanjiNotificationsEnabled && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.settingRow,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => setTimePicker("kanji")}
+              >
+                <ThemedText>{t("settings.kanjiTime")}</ThemedText>
+                <ThemedText style={[styles.settingValue, { color: tintColor }]}>
+                  {formatTime(kanjiHour, kanjiMinute)}
+                </ThemedText>
+              </Pressable>
             )}
           </Card>
         </View>
@@ -431,6 +631,7 @@ export default function SettingsScreen() {
         {/* Time Picker Modal for iOS */}
         {Platform.OS === "ios" && (
           <Modal
+            supportedOrientations={["portrait", "landscape"]}
             visible={showTimePicker}
             transparent
             animationType="slide"
@@ -447,21 +648,23 @@ export default function SettingsScreen() {
                   style={[
                     styles.pickerModalHeader,
                     {
-                      borderBottomColor:
-                        colorScheme === "dark" ? "#3A3A3C" : "#E5E7EB",
+                      borderBottomColor: HairlineColor,
                     },
                   ]}
                 >
-                  <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                  <Pressable
+                    style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+                    onPress={() => setShowTimePicker(false)}
+                  >
                     <Text
                       style={[styles.pickerModalButton, { color: tintColor }]}
                     >
                       {t("common.done")}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
                 <DateTimePicker
-                  value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
+                  value={pickerDate}
                   mode="time"
                   display="spinner"
                   onChange={handleTimeChange}
@@ -476,7 +679,7 @@ export default function SettingsScreen() {
         {/* Time Picker for Android */}
         {Platform.OS === "android" && showTimePicker && (
           <DateTimePicker
-            value={new Date(2024, 0, 1, reminderHour, reminderMinute)}
+            value={pickerDate}
             mode="time"
             display="default"
             onChange={handleTimeChange}
@@ -504,26 +707,16 @@ export default function SettingsScreen() {
             {Platform.OS === "ios" && (
               <View style={styles.settingRow}>
                 <View style={styles.settingLabelContainer}>
-                  <View style={styles.labelWithBadge}>
-                    <ThemedText style={{ opacity: 0.5 }}>
-                      {t("settings.iCloudSync")}
-                    </ThemedText>
-                    <View style={styles.experimentalBadge}>
-                      <Text style={styles.experimentalText}>
-                        {t("settings.comingSoon")}
-                      </Text>
-                    </View>
-                  </View>
-                  <ThemedText style={[styles.settingDesc, { opacity: 0.5 }]}>
+                  <ThemedText>{t("settings.iCloudSync")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
                     {t("settings.iCloudSyncDesc")}
                   </ThemedText>
                 </View>
                 <Switch
-                  value={false}
-                  onValueChange={() => {}}
+                  value={iCloudSyncEnabled}
+                  onValueChange={setICloudSyncEnabled}
                   trackColor={{ false: "#767577", true: tintColor }}
                   thumbColor="#FFFFFF"
-                  disabled={true}
                 />
               </View>
             )}
@@ -536,8 +729,11 @@ export default function SettingsScreen() {
             {t("settings.dataBackup")}
           </ThemedText>
           <Card variant="outlined">
-            <TouchableOpacity
-              style={styles.settingRow}
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingRow,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={handleExportData}
               disabled={isExporting}
             >
@@ -550,9 +746,12 @@ export default function SettingsScreen() {
                 </ThemedText>
               </View>
               <Ionicons name="download-outline" size={22} color={tintColor} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.settingRow}
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.settingRow,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={handleImportData}
               disabled={isImporting}
             >
@@ -565,7 +764,7 @@ export default function SettingsScreen() {
                 </ThemedText>
               </View>
               <Ionicons name="push-outline" size={22} color={tintColor} />
-            </TouchableOpacity>
+            </Pressable>
           </Card>
         </View>
 
@@ -583,6 +782,8 @@ export default function SettingsScreen() {
                   : (Constants.expoConfig?.android?.versionCode ?? "1")
               })`}
             />
+            <SettingRow label={t("settings.changelog")} onPress={() => setShowChangelog(true)} />
+            <SettingRow label={t("bugReport.title")} onPress={() => setShowBugReport(true)} />
             <SettingRow
               label={t("settings.shareApp")}
               onPress={() => {
@@ -596,6 +797,18 @@ export default function SettingsScreen() {
               }}
             />
             <SettingRow label={t("settings.rateApp")} onPress={requestReview} />
+            {privacyOptionsRequired && (
+              <SettingRow
+                label={t("settings.privacyChoices")}
+                onPress={() => void showAdPrivacyOptions()}
+              />
+            )}
+            {/* Stroke order data (also used for draw-to-search) is KanjiVG,
+                CC BY-SA 3.0, by Ulrich Apel */}
+            <SettingRow
+              label={t("settings.strokeDataCredit")}
+              onPress={() => Linking.openURL("https://kanjivg.tagaini.net")}
+            />
           </Card>
         </View>
 
@@ -650,6 +863,8 @@ export default function SettingsScreen() {
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
       </ScrollView>
+      <ChangelogModal visible={showChangelog} onClose={() => setShowChangelog(false)} />
+      <BugReportModal visible={showBugReport} onClose={() => setShowBugReport(false)} />
     </View>
   );
 }
@@ -678,7 +893,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   settingLabel: {
     paddingBottom: 10,
@@ -729,7 +944,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   linkContent: {
     flexDirection: "row",
@@ -775,28 +990,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: HairlineColor,
   },
   pickerModalButton: {
     fontSize: 17,
-    fontWeight: "600",
-  },
-  labelWithBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 8,
-    rowGap: 4,
-  },
-  experimentalBadge: {
-    backgroundColor: "#F59E0B",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  experimentalText: {
-    color: "#FFFFFF",
-    fontSize: 10,
     fontWeight: "600",
   },
 });

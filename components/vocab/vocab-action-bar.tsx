@@ -1,12 +1,12 @@
 import React from "react";
-import { StyleSheet, View, TouchableOpacity, Share } from "react-native";
+import { StyleSheet, View, Pressable, Share } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useThemeColor } from "@/hooks/use-theme-color";
+import { useResponsive } from "@/hooks/use-responsive";
 import type { VocabWord } from "@/db";
-import i18n from "@/i18n";
 
 interface VocabActionBarProps {
   vocab: VocabWord;
@@ -16,6 +16,8 @@ interface VocabActionBarProps {
 export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
   const router = useRouter();
   const iconColor = useThemeColor({}, "text");
+  // Stacked down the right edge of the card on landscape phones
+  const vertical = useResponsive().isLandscapePhone;
 
   const handleSharePress = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -23,8 +25,8 @@ export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
     const expression = vocab.expression || vocab.kanaExpression;
     const reading = vocab.kanaExpression;
     const meanings =
-      i18n.language === "vi" && vocab.meaningsVi.length > 0
-        ? vocab.meaningsVi
+      vocab.meaningsLocal.length > 0
+        ? vocab.meaningsLocal
         : vocab.meanings;
 
     const shareText = [
@@ -55,33 +57,30 @@ export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, vertical && styles.containerVertical]}>
       {/* Practice */}
-      <TouchableOpacity
-        style={styles.button}
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         onPress={handlePracticePress}
-        activeOpacity={0.7}
       >
         <IconSymbol name="pencil.and.outline" size={28} color={iconColor} />
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Share */}
-      <TouchableOpacity
-        style={styles.button}
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         onPress={handleSharePress}
-        activeOpacity={0.7}
       >
         <IconSymbol name="square.and.arrow.up" size={28} color={iconColor} />
-      </TouchableOpacity>
+      </Pressable>
 
       {/* Add to Deck */}
-      <TouchableOpacity
-        style={styles.button}
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         onPress={handleAddToDeckPress}
-        activeOpacity={0.7}
       >
         <IconSymbol name="bookmark" size={28} color={iconColor} />
-      </TouchableOpacity>
+      </Pressable>
     </View>
   );
 }
@@ -92,6 +91,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     alignItems: "center",
     paddingVertical: 12,
+  },
+  containerVertical: {
+    flexDirection: "column",
+    gap: 8,
   },
   button: {
     padding: 12,

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shortcut: hourly refresh, so the new kanji can show up to an hour after midnight; schedule an exact midnight alarm if that matters -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:minWidth="110dp"
+  android:minHeight="110dp"
+  android:targetCellWidth="2"
+  android:targetCellHeight="2"
+  android:updatePeriodMillis="3600000"
+  android:initialLayout="@layout/kanji_widget"
+  android:previewLayout="@layout/kanji_widget"
+  android:description="@string/kanji_widget_name"
+  android:resizeMode="horizontal|vertical"
+  android:widgetCategory="home_screen" />

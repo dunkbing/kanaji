@@ -1,13 +1,13 @@
 import React from 'react';
 import {
-  TouchableOpacity,
-  Text,
+  Pressable,
   StyleSheet,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
   StyleProp,
 } from 'react-native';
+import { Text } from '@/components/app-text';
 import * as Haptics from 'expo-haptics';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useAppStore } from '@/store';
@@ -43,6 +43,8 @@ export function Button({
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
   const tintColor = useThemeColor({}, 'tint');
   const textColor = useThemeColor({}, 'text');
+  const quietColor = useThemeColor({}, 'cardBackground');
+  const errorColor = useThemeColor({}, 'error');
 
   const handlePress = () => {
     if (hapticsEnabled) {
@@ -52,29 +54,28 @@ export function Button({
   };
 
   const getBackgroundColor = () => {
-    if (disabled) return '#9E9E9E';
     switch (variant) {
       case 'primary':
         return tintColor;
       case 'secondary':
-        return '#6B7280';
+        return quietColor;
       case 'outline':
       case 'ghost':
         return 'transparent';
       case 'danger':
-        return '#EF4444';
+        return errorColor;
       default:
         return tintColor;
     }
   };
 
   const getTextColor = () => {
-    if (disabled) return '#FFFFFF';
     switch (variant) {
       case 'primary':
-      case 'secondary':
       case 'danger':
         return '#FFFFFF';
+      case 'secondary':
+        return textColor;
       case 'outline':
         return tintColor;
       case 'ghost':
@@ -86,7 +87,7 @@ export function Button({
 
   const getBorderColor = () => {
     if (variant === 'outline') {
-      return disabled ? '#9E9E9E' : tintColor;
+      return tintColor;
     }
     return 'transparent';
   };
@@ -104,19 +105,23 @@ export function Button({
   };
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={handlePress}
       disabled={disabled || loading}
-      activeOpacity={0.7}
-      style={[
+      style={({ pressed }) => [
         styles.button,
         sizeStyles[size],
         {
           backgroundColor: getBackgroundColor(),
           borderColor: getBorderColor(),
-          borderWidth: variant === 'outline' ? 2 : 0,
+          borderWidth: variant === 'outline' ? 1.5 : 0,
         },
+        // Filled buttons get a darker bottom edge, like the sticker cards
+        (variant === 'primary' || variant === 'danger') && styles.filled,
         style,
+        // Disabled keeps the variant's colors, just faded, so it doesn't look like a different button
+        (disabled || loading) && { opacity: 0.45 },
+        pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
       ]}
     >
       {loading ? (
@@ -138,7 +143,7 @@ export function Button({
           {icon && iconPosition === 'right' && icon}
         </>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -147,9 +152,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: 16,
+  },
+  filled: {
+    boxShadow: '0px 3px 0px rgba(0, 0, 0, 0.22)',
   },
   text: {
-    fontWeight: '600',
+    fontWeight: '800',
   },
 });

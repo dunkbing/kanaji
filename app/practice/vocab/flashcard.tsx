@@ -1,11 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import {
-  StyleSheet,
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-} from "react-native";
+import { useState, useEffect } from "react";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
+import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,7 +9,12 @@ import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
-import { Button, ProgressBar, SrsRatingButtons } from "@/components/ui";
+import {
+  Button,
+  ProgressBar,
+  SpeakButton,
+  SrsRatingButtons,
+} from "@/components/ui";
 import { fsrs } from "@/lib/fsrs";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
@@ -23,10 +23,10 @@ import {
   addReviewHistory,
   getRandomVocab,
   getVocabByJlptLevel,
+  getVocabByIds,
   type VocabWord,
   type FuriganaSegment,
 } from "@/db";
-import i18n from "@/i18n";
 
 // Practice type constant for vocabulary flashcard
 const PRACTICE_TYPE_VOCAB_FLASHCARD = 2;
@@ -54,7 +54,7 @@ function FuriganaDisplay({
   return (
     <View style={styles.furiganaContainer}>
       {segments.map((segment, index) => (
-        <View key={index} style={styles.furiganaSegment}>
+        <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
           {segment.annotation && (
             <Text
               style={[
@@ -98,46 +98,41 @@ export default function VocabFlashcardScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [currentCard, setCurrentCard] = useState<FsrsCard | null>(null);
-  const [itemStartTime, setItemStartTime] = useState<number>(Date.now());
+  const [itemStartTime, setItemStartTime] = useState<number>(() => Date.now());
   const [repeatQueue, setRepeatQueue] = useState<FlashcardItem[]>([]);
 
   const currentItem = practiceData[currentIndex];
 
-  const loadPracticeData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let vocabList: VocabWord[];
-
-      if (vocabIds) {
-        const ids = decodeURIComponent(vocabIds).split(",").map(Number);
-        const { getVocabById } = await import("@/db");
-        const loadedVocab: VocabWord[] = [];
-        for (const id of ids) {
-          const vocab = await getVocabById(id);
-          if (vocab) loadedVocab.push(vocab);
-        }
-        vocabList = loadedVocab;
-      } else if (jlptLevel) {
-        vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
-      } else {
-        vocabList = await getRandomVocab(20);
-      }
-
-      // Shuffle the list
-      vocabList = vocabList.sort(() => Math.random() - 0.5);
-
-      const items: FlashcardItem[] = vocabList.map((vocab) => ({ vocab }));
-      setPracticeData(items);
-    } catch (error) {
-      console.error("Failed to load vocab flashcard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [jlptLevel, vocabIds]);
-
   useEffect(() => {
+    const loadPracticeData = async () => {
+      setLoading(true);
+      const work = async () => {
+        let vocabList: VocabWord[];
+
+        if (vocabIds) {
+          const ids = decodeURIComponent(vocabIds).split(",").map(Number);
+          vocabList = await getVocabByIds(ids);
+        } else if (jlptLevel) {
+          vocabList = await getVocabByJlptLevel(parseInt(jlptLevel, 10), 20);
+        } else {
+          vocabList = await getRandomVocab(20);
+        }
+
+        // Shuffle the list
+        vocabList = vocabList.sort(() => Math.random() - 0.5);
+
+        const items: FlashcardItem[] = vocabList.map((vocab) => ({ vocab }));
+        setPracticeData(items);
+      };
+      await work()
+        .catch((error) => {
+          console.error("Failed to load vocab flashcard data:", error);
+        });
+      setLoading(false);
+    };
+
     loadPracticeData();
-  }, [loadPracticeData]);
+  }, [jlptLevel, vocabIds]);
 
   useEffect(() => {
     const loadCard = async () => {
@@ -164,33 +159,27 @@ export default function VocabFlashcardScreen() {
   const handleRatingSelect = async (rating: FsrsRating, card: FsrsCard) => {
     if (!currentItem) return;
 
-    const params = fsrs.updateParams(card, rating);
-    const interval = fsrs.nextInterval(params);
-
     const updatedCard: FsrsCard = {
+      ...fsrs.schedule(card, rating),
       key: `vocab_${currentItem.vocab.id}`,
       practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
-      status: params.status,
-      stability: params.stability,
-      difficulty: params.difficulty,
-      lapses: rating === "again" ? card.lapses + 1 : card.lapses,
-      repeats: card.repeats + 1,
-      lastReview: Date.now(),
-      interval,
     };
 
-    await upsertFsrsCard(updatedCard);
-
     const duration = Date.now() - itemStartTime;
-    await addReviewHistory({
-      key: `vocab_${currentItem.vocab.id}`,
-      practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
-      timestamp: Date.now(),
-      duration,
-      grade: rating,
-      mistakes: 0,
-      deckId: deckId ? parseInt(deckId, 10) : null,
-    });
+
+    // Save card and review history together (one round trip, not two)
+    await Promise.all([
+      upsertFsrsCard(updatedCard),
+      addReviewHistory({
+        key: `vocab_${currentItem.vocab.id}`,
+        practiceType: PRACTICE_TYPE_VOCAB_FLASHCARD,
+        timestamp: Date.now(),
+        duration,
+        grade: rating,
+        mistakes: 0,
+        deckId: deckId ? parseInt(deckId, 10) : null,
+      }),
+    ]);
 
     if (rating === "again") {
       setRepeatQueue((prev) => [...prev, currentItem]);
@@ -229,8 +218,8 @@ export default function VocabFlashcardScreen() {
 
   const getMeanings = () => {
     if (!currentItem) return [];
-    return i18n.language === "vi" && currentItem.vocab.meaningsVi.length > 0
-      ? currentItem.vocab.meaningsVi
+    return currentItem.vocab.meaningsLocal.length > 0
+      ? currentItem.vocab.meaningsLocal
       : currentItem.vocab.meanings;
   };
 
@@ -340,16 +329,22 @@ export default function VocabFlashcardScreen() {
         {showAnswer && (
           <View style={styles.answerSection}>
             {/* Reading (if different from expression) */}
-            {reading && reading !== expression && (
-              <ThemedText style={styles.readingText}>{reading}</ThemedText>
-            )}
+            <View style={styles.readingRow}>
+              {Boolean(reading) && reading !== expression && (
+                <ThemedText style={styles.readingText}>{reading}</ThemedText>
+              )}
+              <SpeakButton text={reading || expression} />
+            </View>
 
             {/* Meanings */}
             <View
               style={[styles.meaningsContainer, { marginTop: tabletSpacing }]}
             >
               {meanings.slice(0, 5).map((meaning, index) => (
-                <ThemedText key={index} style={styles.meaningText}>
+                <ThemedText
+                  key={`${meaning}-${index}`}
+                  style={styles.meaningText}
+                >
                   {index + 1}. {meaning}
                 </ThemedText>
               ))}
@@ -361,14 +356,17 @@ export default function VocabFlashcardScreen() {
       {/* Bottom Section */}
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
         {!showAnswer ? (
-          <TouchableOpacity
-            style={styles.showAnswerButton}
+          <Pressable
+            style={({ pressed }) => [
+              styles.showAnswerButton,
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={handleShowAnswer}
           >
             <ThemedText style={styles.showAnswerText}>
               {t("practice.iDontKnow")}
             </ThemedText>
-          </TouchableOpacity>
+          </Pressable>
         ) : (
           <View style={styles.srsContainer}>
             <SrsRatingButtons
@@ -449,10 +447,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
   },
+  readingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 16,
+  },
   readingText: {
     fontSize: 20,
     opacity: 0.7,
-    marginBottom: 16,
   },
   meaningsContainer: {
     width: "100%",
@@ -478,7 +481,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
+  // Keep clear of the answer/rating buttons so fast taps don't hit the ad.
   adBanner: {
-    paddingVertical: 4,
+    marginTop: 16,
+    paddingBottom: 4,
   },
 });

@@ -12,6 +12,34 @@ const ERROR_THRESHOLD = 100.0;
 const MIN_SCALE_DIMENSION = 1;
 const MAX_SCALE_RATIO = 10;
 
+// Practice grading thresholds on `error`, at Normal strictness
+const CORRECT_THRESHOLD = 80;
+const ALMOST_CORRECT_THRESHOLD = 120;
+
+export type StrokeStrictness = 'lenient' | 'normal' | 'strict';
+
+// Multiplier applied to the grading thresholds (Normal = unchanged)
+const STRICTNESS_SCALE: Record<StrokeStrictness, number> = {
+  lenient: 1.25,
+  normal: 1,
+  strict: 0.75,
+};
+
+export type StrokeGrade = 'correct' | 'almostCorrect' | 'incorrect';
+
+/**
+ * Grade a stroke's evaluation error for practice at the given strictness
+ */
+export function gradeStroke(
+  error: number,
+  strictness: StrokeStrictness = 'normal'
+): StrokeGrade {
+  const scale = STRICTNESS_SCALE[strictness];
+  if (error < CORRECT_THRESHOLD * scale) return 'correct';
+  if (error < ALMOST_CORRECT_THRESHOLD * scale) return 'almostCorrect';
+  return 'incorrect';
+}
+
 export interface StrokeEvaluationResult {
   isCorrect: boolean;
   error: number;
