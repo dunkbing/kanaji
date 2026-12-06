@@ -41,8 +41,7 @@
           "pt"
         ],
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "googleServicesFile": "./GoogleService-Info.plist"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -52,8 +51,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "kanaji.db99.dev",
-      "googleServicesFile": "./google-services.json"
+      "package": "kanaji.db99.dev"
     },
     "web": {
       "output": "static",
@@ -144,7 +142,7 @@
             "extraProguardRules": "-dontwarn com.google.firebase.ktx.**"
           },
           "ios": {
-            "useFrameworks": "dynamic",
+            "useFrameworks": "static",
             "deploymentTarget": "17.0"
           }
         }
@@ -210,8 +208,7 @@
       "expo-sharing",
       "expo-sqlite",
       "expo-web-browser",
-      "expo-status-bar",
-      "@react-native-firebase/app"
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
