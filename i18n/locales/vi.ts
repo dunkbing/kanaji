@@ -331,6 +331,21 @@ export default {
   vocab: {
     examples: "Câu ví dụ",
   },
+  onboarding: {
+    title: "Bạn biết tiếng Nhật đến đâu?",
+    subtitle: "Kanaji sẽ chọn chỗ bắt đầu. Bạn có thể thêm bộ thẻ bất cứ lúc nào.",
+    new: "Mình mới bắt đầu",
+    newSub: "Bắt đầu với hiragana, bảng chữ cái đầu tiên",
+    kana: "Mình đã biết hiragana và katakana",
+    kanaSub: "Bắt đầu với kanji JLPT N5",
+    jlpt: "Mình đang ôn thi JLPT",
+    jlptSub: "Chọn N4, N3, N2 hoặc N1",
+    skip: "Bỏ qua",
+    reminderTitle: "Ngày mai học tiếp nhé?",
+    reminderBody: "Kanaji sẽ nhắc bạn luyện tập mỗi ngày lúc {{time}}.",
+    reminderYes: "Nhắc mình",
+    reminderNo: "Để sau",
+  },
   summary: {
     timeSpent: "Thời gian",
     cardsReviewed: "Thẻ đã ôn",

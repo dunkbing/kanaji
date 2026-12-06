@@ -334,6 +334,21 @@ export default {
   vocab: {
     examples: "Frases de ejemplo",
   },
+  onboarding: {
+    title: "¿Cuánto japonés sabes?",
+    subtitle: "Elegimos por dónde empezar. Puedes añadir más mazos cuando quieras.",
+    new: "Soy principiante total",
+    newSub: "Empieza con hiragana, el primer silabario",
+    kana: "Ya sé hiragana y katakana",
+    kanaSub: "Empieza con los kanji del JLPT N5",
+    jlpt: "Estudio para un nivel del JLPT",
+    jlptSub: "Elige N4, N3, N2 o N1",
+    skip: "Omitir por ahora",
+    reminderTitle: "¿Seguimos mañana?",
+    reminderBody: "Te recordaremos practicar todos los días a las {{time}}.",
+    reminderYes: "Recuérdamelo",
+    reminderNo: "Ahora no",
+  },
   summary: {
     timeSpent: "Tiempo",
     cardsReviewed: "Tarjetas repasadas",

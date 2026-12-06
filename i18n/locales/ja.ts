@@ -331,6 +331,21 @@ export default {
   vocab: {
     examples: "例文",
   },
+  onboarding: {
+    title: "日本語はどのくらいわかりますか？",
+    subtitle: "始める場所を選びます。デッキはいつでも追加できます。",
+    new: "まったくの初心者",
+    newSub: "ひらがなから始める",
+    kana: "ひらがなとカタカナはわかる",
+    kanaSub: "JLPT N5の漢字から始める",
+    jlpt: "JLPTの勉強をしている",
+    jlptSub: "N4・N3・N2・N1から選ぶ",
+    skip: "スキップ",
+    reminderTitle: "明日も続けますか？",
+    reminderBody: "毎日{{time}}に練習のお知らせをします。",
+    reminderYes: "お知らせする",
+    reminderNo: "今はしない",
+  },
   summary: {
     timeSpent: "所要時間",
     cardsReviewed: "復習したカード",

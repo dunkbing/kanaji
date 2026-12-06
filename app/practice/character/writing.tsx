@@ -36,6 +36,7 @@ import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
 import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
+import { trackPracticeComplete } from "@/lib/analytics";
 import { queueRecallAfterTrace } from "@/lib/trace-ladder";
 import { useAppStore } from "@/store";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
@@ -127,6 +128,7 @@ export default function WritingPracticeScreen() {
     setSessionEndTime(now());
     setShowSummary(true);
     void maybeRequestReview();
+    void trackPracticeComplete("writing", sessionResults.length);
   };
 
   // Track stroke accuracy for summary

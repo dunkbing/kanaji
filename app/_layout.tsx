@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
-import { router, Stack } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { vexo } from "vexo-analytics";
 
 import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
 import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
@@ -16,7 +16,7 @@ import { Colors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
 import { initUserDatabase, initAppDataDatabase } from "@/db/database";
 import { seedDefaultDecks } from "@/db/seed-default-decks";
-import { migrateSQLiteToUserStore } from "@/db/user-store";
+import { migrateSQLiteToUserStore, userStore } from "@/db/user-store";
 import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
@@ -26,10 +26,9 @@ import { prefetchPracticeDecks } from "@/lib/practice-decks";
 import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
+import { initAnalytics, markNewInstall, trackScreen } from "@/lib/analytics";
 
-if (!__DEV__) {
-  vexo(process.env.EXPO_PUBLIC_VEXO_TOKEN ?? "");
-}
+initAnalytics();
 
 SplashScreen.setOptions({
   fade: true,
@@ -78,6 +77,8 @@ const DarkNavigationTheme: Theme = {
 
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const pathname = usePathname();
   const setInitialized = useAppStore((state) => state.setInitialized);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
@@ -106,6 +107,15 @@ export default function RootLayout() {
         await migrateSQLiteToUserStore().catch((error) => {
           console.error("[user-store] SQLite migration failed:", error);
         });
+
+        // Fresh install: nothing seeded and no decks (an iCloud restore has decks)
+        if (
+          (await AsyncStorage.getItem("has_seeded_decks")) !== "true" &&
+          (await userStore.listDecks("letter")).length === 0
+        ) {
+          setNeedsOnboarding(true);
+          void markNewInstall();
+        }
 
         // Seed default decks with characters (after both DBs are ready)
         void seedDefaultDecks();
@@ -139,6 +149,14 @@ export default function RootLayout() {
       SplashScreen.hide();
     }
   }, [isReady]);
+
+  useEffect(() => {
+    if (isReady && needsOnboarding) router.push("/onboarding");
+  }, [isReady, needsOnboarding]);
+
+  useEffect(() => {
+    if (isReady) trackScreen(pathname);
+  }, [isReady, pathname]);
 
   // Refresh the widgets whenever the app is left: the "Today" widget for
   // reviews rated during practice, Android's kanji of the day for a language change.
@@ -191,6 +209,10 @@ export default function RootLayout() {
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="demo" options={{ headerShown: false, animation: "none" }} />
+              <Stack.Screen
+                name="onboarding"
+                options={{ headerShown: false, presentation: "fullScreenModal", gestureEnabled: false }}
+              />
               <Stack.Screen
                 name="kanji/[character]"
                 options={{

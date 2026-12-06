@@ -25,6 +25,7 @@ import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
 import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
+import { trackPracticeComplete } from "@/lib/analytics";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
   getCharacterStrokes,
@@ -100,6 +101,7 @@ export default function VocabWritingPracticeScreen() {
     setSessionEndTime(now());
     setShowSummary(true);
     void maybeRequestReview();
+    void trackPracticeComplete("vocab_writing", sessionResults.length);
   };
 
   // Track stroke accuracy for summary

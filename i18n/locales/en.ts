@@ -333,6 +333,21 @@ export default {
   vocab: {
     examples: "Example Sentences",
   },
+  onboarding: {
+    title: "How much Japanese do you know?",
+    subtitle: "We'll pick where to start. You can add more decks anytime.",
+    new: "I'm brand new",
+    newSub: "Start with hiragana, the first alphabet",
+    kana: "I know hiragana and katakana",
+    kanaSub: "Start with JLPT N5 kanji",
+    jlpt: "I'm studying for a JLPT level",
+    jlptSub: "Pick N4, N3, N2 or N1",
+    skip: "Skip for now",
+    reminderTitle: "Keep it going tomorrow?",
+    reminderBody: "We'll remind you to practice every day at {{time}}.",
+    reminderYes: "Remind me",
+    reminderNo: "Not now",
+  },
   summary: {
     timeSpent: "Time Spent",
     cardsReviewed: "Cards Reviewed",

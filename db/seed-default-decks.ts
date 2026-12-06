@@ -2,11 +2,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { BASIC_HIRAGANA, BASIC_KATAKANA, getAppDataDatabase } from "./database";
 import { userStore } from "./user-store";
+import { getLetterDeckEntries } from "./repositories/deckRepository";
 
 const HAS_SEEDED_DECKS_KEY = "has_seeded_decks";
 
-// Seed default decks with characters (call after both DBs are initialized)
-export const seedDefaultDecks = async (): Promise<void> => {
+// Seed default decks with characters (call after both DBs are initialized).
+// One run per launch, so onboarding can await it without racing a second seed.
+let seeding: Promise<void> | null = null;
+export const seedDefaultDecks = (): Promise<void> => (seeding ??= seed());
+
+const seed = async (): Promise<void> => {
   const hasSeeded = await AsyncStorage.getItem(HAS_SEEDED_DECKS_KEY);
   if (hasSeeded === "true") {
     return;
@@ -83,4 +88,16 @@ const populateDeck = async (
   );
 
   await userStore.addEntries("letter", deckId, characters);
+};
+
+/** The letter deck with this name (Hiragana, Katakana, JLPT Nx), created and filled if missing. */
+export const ensureDeck = async (name: string): Promise<{ id: number; characters: string[] }> => {
+  const existing = (await userStore.listDecks("letter")).find((d) => d.name === name);
+  const id = existing?.id ?? (await userStore.createDeck("letter", name));
+  let entries = await getLetterDeckEntries(id);
+  if (entries.length === 0) {
+    await populateDeck(id, name);
+    entries = await getLetterDeckEntries(id);
+  }
+  return { id, characters: entries.map((e) => e.character) };
 };

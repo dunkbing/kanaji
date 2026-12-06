@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   StyleSheet,
   View,
@@ -19,6 +20,60 @@ import { Colors } from "@/constants/theme";
 import { formatInterval } from "@/lib/fsrs";
 import type { FsrsCard } from "@/types";
 import type { FuriganaSegment } from "@/db";
+import { useAppStore } from "@/store";
+import {
+  formatTime,
+  requestNotificationPermissions,
+  scheduleDailyReminder,
+} from "@/lib/notifications";
+import { track } from "@/lib/analytics";
+
+const REMINDER_PROMPTED_KEY = "reminder_prompted";
+
+/** Offered once, after a finished session, to anyone without the daily reminder. */
+function ReminderPrompt() {
+  const { t } = useTranslation();
+  const [visible, setVisible] = useState(false);
+  const { notificationsEnabled, reminderHour, reminderMinute, setNotificationsEnabled } = useAppStore();
+  const surface = useThemeColor({}, "accentSoft");
+  const muted = useThemeColor({}, "muted");
+
+  useEffect(() => {
+    if (notificationsEnabled) return;
+    void AsyncStorage.getItem(REMINDER_PROMPTED_KEY).then((v) => setVisible(v !== "true"));
+    // Only on mount: turning reminders on below must not re-run this
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!visible) return null;
+
+  const answer = async (yes: boolean) => {
+    setVisible(false);
+    await AsyncStorage.setItem(REMINDER_PROMPTED_KEY, "true");
+    track("reminder_prompt", { answer: yes ? "yes" : "no" });
+    if (!yes || !(await requestNotificationPermissions())) return;
+    setNotificationsEnabled(true);
+    await scheduleDailyReminder(
+      reminderHour,
+      reminderMinute,
+      t("settings.notificationTitle"),
+      t("settings.notificationBody"),
+    );
+  };
+
+  return (
+    <View style={[styles.reminder, { backgroundColor: surface }]}>
+      <ThemedText style={styles.reminderTitle}>{t("onboarding.reminderTitle")}</ThemedText>
+      <ThemedText style={{ color: muted }}>
+        {t("onboarding.reminderBody", { time: formatTime(reminderHour, reminderMinute) })}
+      </ThemedText>
+      <View style={styles.reminderButtons}>
+        <Button title={t("onboarding.reminderNo")} onPress={() => answer(false)} variant="ghost" style={{ flex: 1 }} />
+        <Button title={t("onboarding.reminderYes")} onPress={() => answer(true)} variant="primary" style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+}
 
 export interface SessionResultItem {
   key: string; // character or vocab key
@@ -267,6 +322,7 @@ export function PracticeSummary({
 
       {/* Close Button */}
       <View style={styles.footer}>
+        <ReminderPrompt />
         <Button
           title={t("common.done")}
           onPress={onClose}
@@ -373,6 +429,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
   },
+  reminder: { borderRadius: 16, padding: 16, marginBottom: 12, gap: 4 },
+  reminderTitle: { fontWeight: "700", fontSize: 16 },
+  reminderButtons: { flexDirection: "row", gap: 10, marginTop: 8 },
   closeButton: {
     width: "100%",
   },
