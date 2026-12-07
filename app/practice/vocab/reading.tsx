@@ -226,6 +226,8 @@ export default function VocabReadingPracticeScreen() {
   const typedAnswers = useAppStore((state) => state.typedReadingAnswers);
   const setTypedAnswers = useAppStore((state) => state.setTypedReadingAnswers);
   const dividerColor = useThemeColor({}, "divider");
+  const correctFill = useThemeColor({}, "tint");
+  const correctColor = useThemeColor({}, "tabIconSelected");
   const { tabletTopPadding, tabletSpacing, isLandscapePhone } =
     useResponsive();
 
@@ -419,7 +421,7 @@ export default function VocabReadingPracticeScreen() {
     }
 
     if (option === currentItem.correctAnswer) {
-      return styles.optionCorrect;
+      return [styles.optionCorrect, { backgroundColor: correctFill }];
     }
 
     if (option === selectedAnswer && option !== currentItem.correctAnswer) {
@@ -610,7 +612,7 @@ export default function VocabReadingPracticeScreen() {
                           selectedAnswer,
                           currentItem.correctAnswer,
                         )
-                      ? "#22C55E"
+                      ? correctColor
                       : "#EF4444",
                 },
               ]}
@@ -771,7 +773,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   optionCorrect: {
-    backgroundColor: "#22C55E",
+    // backgroundColor comes from the color scheme (getOptionStyle)
   },
   optionIncorrect: {
     backgroundColor: "#EF4444",

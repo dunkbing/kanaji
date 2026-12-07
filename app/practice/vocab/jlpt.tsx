@@ -91,6 +91,7 @@ export default function VocabJlptDrillScreen() {
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
   const dividerColor = useThemeColor({}, "divider");
+  const correctFill = useThemeColor({}, "tint");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
   const { tabletTopPadding, tabletSpacing } = useResponsive();
 
@@ -228,7 +229,7 @@ export default function VocabJlptDrillScreen() {
   const optionColors = (option: string) => {
     if (!selectedAnswer) return { borderColor: dividerColor };
     if (option === current.answer) {
-      return { borderColor: "#22C55E", backgroundColor: "#22C55E" };
+      return { borderColor: correctFill, backgroundColor: correctFill };
     }
     if (option === selectedAnswer) {
       return { borderColor: "#EF4444", backgroundColor: "#EF4444" };

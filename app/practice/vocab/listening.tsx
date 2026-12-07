@@ -58,7 +58,7 @@ export default function VocabListeningPracticeScreen() {
   const tintColor = useThemeColor({}, "tint");
   const accentSoft = useThemeColor({}, "accentSoft");
   const accentText = useThemeColor({}, "accentText");
-  const correctColor = useThemeColor({}, "srsMastered");
+  const correctColor = useThemeColor({}, "tabIconSelected");
   const wrongColor = useThemeColor({}, "srsDue");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
   const { tabletTopPadding } = useResponsive();
