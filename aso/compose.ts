@@ -1,7 +1,7 @@
 // Frames raw demo captures into store screenshots with localized headlines.
 // Adapted from San Vocab's compose.js (headless Chromium via Playwright).
 //
-//   cd aso && bun compose.ts [target...]      (targets: android-phone
+//   cd aso && bun compose.ts [target...]      (targets:
 //                                                feature-graphic; default: all)
 //
 // Reads  screenshots/raw/<source>/<lang>/<shot>.png
@@ -74,8 +74,6 @@ interface Target {
 }
 
 const TARGETS: Record<string, Target> = {
-  // Google Play phone, 9:16
-  "android-phone": { source: "android-phone", w: 1080, h: 1920, copyTop: 110, title: 76, sub: 38, deviceWidth: 700, bezel: 18, radius: 70, lines: 2 },
 };
 
 // App fonts, embedded so headless Chromium renders them (Klee One for Japanese)

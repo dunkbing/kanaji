@@ -13,9 +13,9 @@ screenshots, feature graphic and preview videos. The plan is `../ASO_PLAN.md`.
 | `metadata.json` | Source of truth for store text (iOS + Play, per locale) |
 | `validate-metadata.ts` | Limits, keyword-field rules, banned competitor names |
 | `capture-ios.sh`, `capture-android.sh` | Raw screenshots from the app's demo mode |
-| `compose-pro.ts` | App Store iPhone screenshots: tilted iPhone + enlarged UI cards (headlines from `compose.ts`) |
+| `compose-pro.ts` | iPhone + Google Play phone screenshots as one connected strip: phones cross shots, enlarged UI cards (headlines from `compose.ts`) |
 | `compose-tablet.ts` | iPad + Google Play tablet: brand shot, keyword pills, frameless screens with pop-out cards |
-| `compose.ts` | Frames raw captures (Android phone) + feature graphic (Playwright) |
+| `compose.ts` | Headlines (COPY), fonts + Play feature graphic (Playwright) |
 | `creative-assets.ts` | App Store product page header (3840x1646) + search results image (3840x2560) per language, key art inside Apple's centre safe area → `creative-assets/` |
 | `video/export-strokes.ts`, `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes) |
 
