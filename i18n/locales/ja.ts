@@ -272,6 +272,8 @@ export default {
     haptics: "触覚フィードバック",
     iCloudSync: "iCloud同期",
     iCloudSyncDesc: "デバイス間で進捗を同期",
+    lastSynced: "最終同期: {{time}}",
+    notSyncedYet: "まだ同期されていません",
     comingSoon: "近日公開",
     dataBackup: "データバックアップ",
     exportData: "データをエクスポート",

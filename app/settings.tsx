@@ -40,6 +40,7 @@ import {
   formatTime,
 } from "@/lib/notifications";
 import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
+import { useLastSync } from "@/db/user-store";
 import { requestReview } from "@/lib/store-review";
 import { showAdPrivacyOptions } from "@/lib/ads";
 import { HairlineColor } from "@/constants/theme";
@@ -155,7 +156,8 @@ export default function SettingsScreen() {
   const [timePicker, setTimePicker] = useState<"reminder" | "kanji" | null>(null);
   const showTimePicker = timePicker !== null;
   const setShowTimePicker = (show: boolean) => { if (!show) setTimePicker(null); };
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lastSync = useLastSync();
   const privacyOptionsRequired = usePurchaseStore(
     (state) => state.privacyOptionsRequired,
   );
@@ -711,6 +713,18 @@ export default function SettingsScreen() {
                   <ThemedText style={styles.settingDesc}>
                     {t("settings.iCloudSyncDesc")}
                   </ThemedText>
+                  {iCloudSyncEnabled && (
+                    <ThemedText style={styles.settingDesc}>
+                      {lastSync
+                        ? t("settings.lastSynced", {
+                            time: new Date(lastSync).toLocaleString(i18n.language, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            }),
+                          })
+                        : t("settings.notSyncedYet")}
+                    </ThemedText>
+                  )}
                 </View>
                 <Switch
                   value={iCloudSyncEnabled}

@@ -275,6 +275,8 @@ export default {
     haptics: "Vibración",
     iCloudSync: "Sincronización con iCloud",
     iCloudSyncDesc: "Sincroniza tu progreso entre dispositivos",
+    lastSynced: "Última sincronización: {{time}}",
+    notSyncedYet: "Aún no sincronizado",
     comingSoon: "Próximamente",
     dataBackup: "Copia de seguridad",
     exportData: "Exportar datos",

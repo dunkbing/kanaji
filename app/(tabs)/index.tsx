@@ -22,6 +22,7 @@ import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
 import { AdBanner } from "@/components/ad-banner";
 import { useAppStore, usePurchaseStore } from "@/store";
+import { useUserDataVersion } from "@/db/user-store";
 import {
   getAllLetterDecks,
   getAllVocabDecks,
@@ -85,6 +86,7 @@ export default function HomeScreen() {
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
   const reviewsPerDay = useAppStore((state) => state.reviewsPerDay);
+  const dataVersion = useUserDataVersion();
 
   const [deckRows, setDeckRows] = useState<
     { deck: LetterDeck; first: string; stats: DeckSrsStats }[]
@@ -304,14 +306,14 @@ export default function HomeScreen() {
       });
   };
 
-  // Only reviewsPerDay should trigger a reload; the effect event reads the
+  // Reload when reviewsPerDay changes or iCloud brings new data; the effect event reads the
   // latest loadData without making it a dependency.
   const reload = useEffectEvent(() => {
     loadData();
   });
   useEffect(() => {
     reload();
-  }, [reviewsPerDay]);
+  }, [reviewsPerDay, dataVersion]);
 
   const onRefresh = async () => {
     setRefreshing(true);

@@ -274,6 +274,8 @@ export default {
     haptics: "Haptic Feedback",
     iCloudSync: "iCloud Sync",
     iCloudSyncDesc: "Sync your progress across devices",
+    lastSynced: "Last synced {{time}}",
+    notSyncedYet: "Not synced yet",
     comingSoon: "Coming Soon",
     dataBackup: "Data Backup",
     exportData: "Export Data",

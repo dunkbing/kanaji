@@ -3,6 +3,7 @@ import ExpoModulesCore
 import SwiftData
 
 private let cloudKitContainer = "iCloud.kanaji.db99.dev.kanajiIOS"
+private let lastSyncKey = "userStore.lastSync"
 
 final class StoreNotConfiguredException: Exception {
   override var reason: String { "UserStore.configure() must be called before using the store" }
@@ -13,7 +14,9 @@ public class UserStoreModule: Module {
   private var store: UserStoreActor?
   private var syncEnabled: Bool?
   private var remoteChangeObserver: NSObjectProtocol?
+  private var cloudKitEventObserver: NSObjectProtocol?
   private var dedupeTask: Task<Void, Never>?
+  private var notifyAfterDedupe = false
 
   private func requireStore() throws -> UserStoreActor {
     guard let store else { throw StoreNotConfiguredException() }
@@ -22,28 +25,57 @@ public class UserStoreModule: Module {
 
   // Changes from other devices can bring duplicates; merge them once sync settles.
   // ponytail: dedupe scans every record, fine for tens of thousands of reviews
-  private func scheduleDedupe() {
+  // `notify`: tell JS to reload once merged (data came in from another device).
+  private func scheduleDedupe(notify: Bool = false) {
+    if notify { notifyAfterDedupe = true }
     dedupeTask?.cancel()
-    dedupeTask = Task { [weak self] in
+    dedupeTask = Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled, let store = self?.store else { return }
+      guard !Task.isCancelled, let self, let store = self.store else { return }
       try? await store.dedupe()
+      if self.notifyAfterDedupe {
+        self.notifyAfterDedupe = false
+        self.sendEvent("onRemoteChange")
+      }
     }
+  }
+
+  // SwiftData's CloudKit mirroring posts these for every setup/import/export.
+  private func handleCloudKitEvent(_ note: Notification) {
+    guard
+      let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+        as? NSPersistentCloudKitContainer.Event,
+      let endDate = event.endDate, event.succeeded, event.type != .setup
+    else { return }
+    let ms = endDate.timeIntervalSince1970 * 1000
+    UserDefaults.standard.set(ms, forKey: lastSyncKey)
+    sendEvent("onSync", ["lastSync": ms])
+    if event.type == .import { scheduleDedupe(notify: true) }
   }
 
   public func definition() -> ModuleDefinition {
     Name("UserStore")
 
+    Events("onSync", "onRemoteChange")
+
     OnCreate {
       self.remoteChangeObserver = NotificationCenter.default.addObserver(
-        forName: .NSPersistentStoreRemoteChange, object: nil, queue: nil
+        forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
       ) { [weak self] _ in self?.scheduleDedupe() }
+      self.cloudKitEventObserver = NotificationCenter.default.addObserver(
+        forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
+      ) { [weak self] note in self?.handleCloudKitEvent(note) }
     }
 
     OnDestroy {
-      if let observer = self.remoteChangeObserver {
+      for observer in [self.remoteChangeObserver, self.cloudKitEventObserver].compactMap({ $0 }) {
         NotificationCenter.default.removeObserver(observer)
       }
+    }
+
+    // Epoch ms of the last successful CloudKit import/export, or nil if never
+    Function("lastSync") { () -> Double? in
+      UserDefaults.standard.object(forKey: lastSyncKey) as? Double
     }
 
     // Opens the store, with or without iCloud sync. Calling it again with a

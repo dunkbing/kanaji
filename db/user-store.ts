@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -14,11 +15,15 @@ import { DEMO_MODE } from "@/lib/demo";
 import nativeUserStore, {
   type UserStoreNative as NativeApi,
 } from "@/modules/user-store";
+import type { EventEmitter } from "expo-modules-core";
 import { useAppStore } from "@/store/appStore";
 
 // User data access. iOS keeps it in SwiftData (synced through CloudKit when
 // iCloud sync is on); Android and demo mode keep it in SQLite.
-export type UserStore = Omit<NativeApi, "configure">;
+export type UserStore = Pick<
+  NativeApi,
+  Exclude<keyof NativeApi, "configure" | "lastSync" | keyof EventEmitter>
+>;
 
 const deckTable = (kind: DeckKind) =>
   kind === "letter" ? "letter_deck" : "vocab_deck";
@@ -418,6 +423,33 @@ export const userStore: UserStore =
   usesNativeStore && nativeUserStore
     ? createNativeStore(nativeUserStore)
     : sqliteStore;
+
+// Sync status for the UI. Only the iOS SwiftData store syncs.
+let lastSync = usesNativeStore ? (nativeUserStore?.lastSync() ?? null) : null;
+let dataVersion = 0;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+if (usesNativeStore && nativeUserStore) {
+  nativeUserStore.addListener("onSync", (event) => {
+    lastSync = event.lastSync;
+    listeners.forEach((listener) => listener());
+  });
+  nativeUserStore.addListener("onRemoteChange", () => {
+    dataVersion += 1;
+    listeners.forEach((listener) => listener());
+  });
+}
+
+/** Epoch ms of the last CloudKit sync; null if never synced. */
+export const useLastSync = () => useSyncExternalStore(subscribe, () => lastSync);
+/** Bumps when another device's changes arrive, so screens can reload. */
+export const useUserDataVersion = () =>
+  useSyncExternalStore(subscribe, () => dataVersion);
 
 const MIGRATED_KEY = "user_store_migrated_from_sqlite";
 

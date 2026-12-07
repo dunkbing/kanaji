@@ -1,4 +1,4 @@
-import { requireOptionalNativeModule } from "expo-modules-core";
+import { requireOptionalNativeModule, type EventEmitter } from "expo-modules-core";
 import type {
   DailyProgress,
   DeckEntryRow,
@@ -11,8 +11,16 @@ import type {
 
 // SwiftData store for user data on iOS 17+, synced through CloudKit when enabled.
 // See ios/UserStoreActor.swift for what each call does.
-export interface UserStoreNative {
+type UserStoreEvents = {
+  // A CloudKit import or export finished (epoch ms)
+  onSync: (event: { lastSync: number }) => void;
+  // Data from another device was merged in
+  onRemoteChange: () => void;
+};
+
+export interface UserStoreNative extends EventEmitter<UserStoreEvents> {
   configure(sync: boolean): Promise<void>;
+  lastSync(): number | null;
 
   listDecks(kind: DeckKind): Promise<DeckRow[]>;
   getDeck(kind: DeckKind, deckId: number): Promise<DeckRow | null>;

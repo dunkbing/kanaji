@@ -13,6 +13,8 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import { useResponsive } from "@/hooks/use-responsive";
 import { getDemoLaunchPath } from "@/lib/demo";
 
+const TOP_TAB_BAR_HEIGHT = 50;
+
 export default function TabLayout() {
   const router = useRouter();
 
@@ -53,7 +55,9 @@ export default function TabLayout() {
   if (Platform.OS === "ios") {
     const nativeTabContentStyle = {
       backgroundColor,
-      paddingTop: insets.top,
+      // iPad (narrow window) and Mac put the tab bar on top, floating over
+      // content; UIKit doesn't count it in the safe area, so leave room for it.
+      paddingTop: insets.top + (Platform.isPad ? TOP_TAB_BAR_HEIGHT : 0),
       // Keep content clear of the notch / Dynamic Island in landscape
       paddingLeft: insets.left,
       paddingRight: insets.right,
