@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
-import { router, Stack } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
@@ -26,7 +26,7 @@ import { prefetchPracticeDecks } from "@/lib/practice-decks";
 import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
-import { initAnalytics, markNewInstall } from "@/lib/analytics";
+import { initAnalytics, markNewInstall, trackScreen } from "@/lib/analytics";
 
 initAnalytics();
 
@@ -78,6 +78,7 @@ const DarkNavigationTheme: Theme = {
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const pathname = usePathname();
   const setInitialized = useAppStore((state) => state.setInitialized);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
@@ -152,6 +153,10 @@ export default function RootLayout() {
   useEffect(() => {
     if (isReady && needsOnboarding) router.push("/onboarding");
   }, [isReady, needsOnboarding]);
+
+  useEffect(() => {
+    if (isReady) trackScreen(pathname);
+  }, [isReady, pathname]);
 
   // Refresh the widgets whenever the app is left: the "Today" widget for
   // reviews rated during practice, Android's kanji of the day for a language change.

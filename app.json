@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kanaji",
     "slug": "kanaji",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
@@ -41,7 +41,8 @@
           "pt"
         ],
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "adaptiveIcon": {
@@ -51,7 +52,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "kanaji.db99.dev"
+      "package": "kanaji.db99.dev",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -142,7 +144,7 @@
             "extraProguardRules": "-dontwarn com.google.firebase.ktx.**"
           },
           "ios": {
-            "useFrameworks": "static",
+            "useFrameworks": "dynamic",
             "deploymentTarget": "17.0"
           }
         }
@@ -208,7 +210,8 @@
       "expo-sharing",
       "expo-sqlite",
       "expo-web-browser",
-      "expo-status-bar"
+      "expo-status-bar",
+      "@react-native-firebase/app"
     ],
     "experiments": {
       "typedRoutes": true,
