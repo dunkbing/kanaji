@@ -20,7 +20,7 @@ METRO_PORT=8082
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 KIND="${1:?usage: $0 <phone|tablet> [serial] [langs...]}"; shift
 SERIAL="${1:-$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')}"; [ $# -gt 0 ] && shift
-LANGS="${*:-en vi ja}"
+LANGS="${*:-en vi ja es pt}"
 ADB=(adb -s "$SERIAL")
 
 SHOTS=(
@@ -29,7 +29,7 @@ SHOTS=(
   "deck|shot=deck|15"
   "home|shot=home|15"
   "kanji|shot=kanji&char=%E6%9B%B8|15"
-  "radical|shot=radical|15"
+  "listening|shot=listening-answered|18"
 )
 
 curl -fs "localhost:$METRO_PORT/status" | grep -q running || {
@@ -80,7 +80,8 @@ for lang in $LANGS; do
       "${ADB[@]}" shell am start -W -a android.intent.action.VIEW \
         -d "'kanaji:///demo?$query&lang=$lang&theme=light'" "$PKG" >/dev/null
       sleep "$wait"
-      "${ADB[@]}" exec-out screencap -p > "$out/$name.png"
+      # adb screencap returns blank frames on these emulators (host GPU); the emulator console grabs the real frame
+      "${ADB[@]}" emu screenrecord screenshot "$out/$name.png" >/dev/null
       has_banner "$out/$name.png" || break
       echo "  reload banner in $name, retrying ($attempt)" >&2
     done

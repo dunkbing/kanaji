@@ -1,8 +1,8 @@
 // Frames raw demo captures into store screenshots with localized headlines.
 // Adapted from San Vocab's compose.js (headless Chromium via Playwright).
 //
-//   cd aso && bun compose.ts [target...]      (targets: ios-ipad android-phone
-//                                                android-tablet feature-graphic; default: all)
+//   cd aso && bun compose.ts [target...]      (targets: android-phone
+//                                                feature-graphic; default: all)
 //
 // Reads  screenshots/raw/<source>/<lang>/<shot>.png
 // Writes screenshots/final/<target>/<lang>/NN-<shot>.png
@@ -74,12 +74,8 @@ interface Target {
 }
 
 const TARGETS: Record<string, Target> = {
-  // App Store iPad 13" (required: supportsTablet)
-  "ios-ipad": { source: "ios-ipad", w: 2064, h: 2752, copyTop: 170, title: 124, sub: 58, deviceWidth: 1500, bezel: 34, radius: 90, lines: 1 },
   // Google Play phone, 9:16
   "android-phone": { source: "android-phone", w: 1080, h: 1920, copyTop: 110, title: 76, sub: 38, deviceWidth: 700, bezel: 18, radius: 70, lines: 2 },
-  // Google Play tablet, 9:16
-  "android-tablet": { source: "android-tablet", w: 1440, h: 2560, copyTop: 150, title: 96, sub: 46, deviceWidth: 1040, bezel: 24, radius: 60, lines: 1 },
 };
 
 // App fonts, embedded so headless Chromium renders them (Klee One for Japanese)
@@ -130,7 +126,7 @@ ${hills(t.w, t.h)}
 
 // Google Play feature graphic (1024x500): icon + wordmark + tagline, centred
 // because some placements crop the edges. No device frame.
-const FEATURE: Record<string, string> = {
+export const FEATURE: Record<string, string> = {
   en: "Write kanji & kana, stroke by stroke",
   vi: "Luyện viết kanji & kana từng nét",
   ja: "漢字とかなを、<br>一画ずつ書いて覚える",

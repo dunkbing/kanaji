@@ -14,7 +14,8 @@ screenshots, feature graphic and preview videos. The plan is `../ASO_PLAN.md`.
 | `validate-metadata.ts` | Limits, keyword-field rules, banned competitor names |
 | `capture-ios.sh`, `capture-android.sh` | Raw screenshots from the app's demo mode |
 | `compose-pro.ts` | App Store iPhone screenshots: tilted iPhone + enlarged UI cards (headlines from `compose.ts`) |
-| `compose.ts` | Frames raw captures (iPad, Android) + feature graphic (Playwright) |
+| `compose-tablet.ts` | iPad + Google Play tablet: brand shot, keyword pills, frameless screens with pop-out cards |
+| `compose.ts` | Frames raw captures (Android phone) + feature graphic (Playwright) |
 | `creative-assets.ts` | App Store product page header (3840x1646) + search results image (3840x2560) per language, key art inside Apple's centre safe area → `creative-assets/` |
 | `video/export-strokes.ts`, `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes) |
 
@@ -54,7 +55,7 @@ EXPO_PUBLIC_DEMO=1 bunx expo start --port 8082
 aso/capture-ios.sh all                     # "Kanaji Capture iPhone" (17 Pro Max) + "Kanaji Capture iPad" (13")
 aso/capture-android.sh phone emulator-5558
 aso/capture-android.sh tablet emulator-5556
-cd aso && bun install && bun compose.ts && bun compose-pro.ts   # -> screenshots/final/*, feature-graphic/*
+cd aso && bun install && bun compose.ts && bun compose-pro.ts && bun compose-tablet.ts   # -> screenshots/final/*, feature-graphic/*
 
 # 2. Videos
 bun aso/video/export-strokes.ts            # stroke data -> app-preview/src/strokes.rs
