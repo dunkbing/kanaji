@@ -68,6 +68,8 @@ export const StrokeEvaluator = forwardRef<
   const textColor = useThemeColor({}, "text");
   const sunkenColor = useThemeColor({}, "cardBackground");
   const errorColor = useThemeColor({}, "srsDue");
+  // Correct strokes use the scheme accent (500 light / 400 dark: reads on both backgrounds)
+  const correctColor = useThemeColor({}, "tabIconSelected");
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
   const strokeStrictness = useAppStore((state) => state.strokeStrictness);
 
@@ -139,7 +141,7 @@ export const StrokeEvaluator = forwardRef<
       if (hapticsEnabled) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
-      canvasRef.current?.addCompletedStroke(referenceStroke, "#4CAF50");
+      canvasRef.current?.addCompletedStroke(referenceStroke, correctColor);
       setCompletedStrokes((prev) => [...prev, true]);
       setConsecutiveMistakes(0);
 

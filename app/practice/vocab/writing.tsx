@@ -62,6 +62,7 @@ export default function VocabWritingPracticeScreen() {
   const backgroundColor = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const tintColor = useThemeColor({}, "tint");
+  const correctColor = useThemeColor({}, "tabIconSelected");
   const borderColor = useThemeColor({}, "divider");
   const mutedColor = useThemeColor({}, "muted");
 
@@ -579,9 +580,9 @@ export default function VocabWritingPracticeScreen() {
                   borderColor: isCurrentChar
                     ? tintColor
                     : isCompleted
-                      ? "#4CAF50"
+                      ? correctColor
                       : borderColor,
-                  backgroundColor: isCompleted ? "#4CAF5020" : "transparent",
+                  backgroundColor: isCompleted ? `${correctColor}20` : "transparent",
                 },
               ]}
             >
@@ -592,7 +593,7 @@ export default function VocabWritingPracticeScreen() {
                     color: isCurrentChar
                       ? tintColor
                       : isCompleted
-                        ? "#4CAF50"
+                        ? correctColor
                         : textColor,
                   },
                 ]}
