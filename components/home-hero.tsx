@@ -5,13 +5,18 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { Card, Button } from "@/components/ui";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { useEffectiveColorScheme, useThemeColor } from "@/hooks/use-theme-color";
+import { useColors, useEffectiveColorScheme, useThemeColor } from "@/hooks/use-theme-color";
+import { FLAVOR_SCALES, type Flavor, type ThemeColors } from "@/constants/theme";
+import { useAppStore } from "@/store";
 import { localDay } from "@/lib/time";
 
-// Hero art: matcha gradient with two hills (mockups/ui-proposal.html, after Heo's home)
-const ART = {
-  light: { top: "#E6F4DA", bottom: "#CBE7B3", hill: "#A9D58A", hill2: "#6FAE4C" },
-  dark: { top: "#1F2B1A", bottom: "#2B3F22", hill: "#2F4A24", hill2: "#3B6D25" },
+// Hero art: accent gradient with two hills (mockups/ui-proposal.html, after Heo's home).
+// Matcha's dark art is hand-tuned; other schemes derive it from their scale.
+const artFor = (flavor: Flavor, scheme: "light" | "dark", colors: ThemeColors) => {
+  const b = FLAVOR_SCALES[flavor];
+  if (scheme === "light") return { top: b[100], bottom: b[200], hill: b[300], hill2: b[400] };
+  if (flavor === "matcha") return { top: "#1F2B1A", bottom: "#2B3F22", hill: "#2F4A24", hill2: "#3B6D25" };
+  return { top: colors.surfaceVariant, bottom: colors.border, hill: b[700], hill2: b[600] };
 };
 
 // Dark text on the mango day circles (white is under 3:1)
@@ -55,7 +60,9 @@ export function HomeHero({
 }) {
   const { t, i18n } = useTranslation();
   const scheme = useEffectiveColorScheme();
-  const art = ART[scheme];
+  const colors = useColors();
+  const flavor = useAppStore((s) => s.flavor);
+  const art = artFor(flavor, scheme, colors);
   const surface = useThemeColor({}, "surface");
   const muted = useThemeColor({}, "muted");
   const learning = useThemeColor({}, "srsLearning");
@@ -101,7 +108,7 @@ export function HomeHero({
         </View>
 
         <View style={[styles.seal, { backgroundColor: surface }]}>
-          <ThemedText style={styles.sealText} lightColor="#47812E" darkColor="#6FAE4C">
+          <ThemedText style={[styles.sealText, { color: scheme === "light" ? colors.accentText : FLAVOR_SCALES[flavor][400] }]}>
             字
           </ThemedText>
         </View>
