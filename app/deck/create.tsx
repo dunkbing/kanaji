@@ -614,7 +614,6 @@ export default function CreateDeckScreen() {
             onChangeText={setDeckName}
             placeholder={t("decks.deckName")}
             placeholderTextColor={placeholderColor}
-            autoFocus
           />
         </View>
 
