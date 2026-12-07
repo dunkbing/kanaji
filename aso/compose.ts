@@ -1,14 +1,14 @@
 // Frames raw demo captures into store screenshots with localized headlines.
 // Adapted from San Vocab's compose.js (headless Chromium via Playwright).
 //
-//   cd store && bun compose.ts [target...]      (targets: ios-iphone ios-ipad android-phone
+//   cd aso && bun compose.ts [target...]      (targets: ios-ipad android-phone
 //                                                android-tablet feature-graphic; default: all)
 //
 // Reads  screenshots/raw/<source>/<lang>/<shot>.png
 // Writes screenshots/final/<target>/<lang>/NN-<shot>.png
 // en-GB reuses the en finals (same English UI).
 
-import { chromium } from "playwright";
+import { chromium, type Browser } from "playwright";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -17,7 +17,7 @@ const ROOT = import.meta.dir;
 type Shot = [shot: string, title: string, sub: string];
 
 // One benefit per frame, in store order; headlines follow aso/keywords.md.
-const COPY: Record<string, Shot[]> = {
+export const COPY: Record<string, Shot[]> = {
   en: [
     ["writing", "Write kanji, stroke by stroke", "Every stroke checked for order, direction and shape"],
     ["home", "Review at the right moment", "FSRS spaced repetition, streaks and daily goals"],
@@ -74,8 +74,6 @@ interface Target {
 }
 
 const TARGETS: Record<string, Target> = {
-  // App Store iPhone 6.9" (required)
-  "ios-iphone": { source: "ios-iphone", w: 1320, h: 2868, copyTop: 190, title: 112, sub: 52, deviceWidth: 1010, bezel: 26, radius: 150, lines: 2 },
   // App Store iPad 13" (required: supportsTablet)
   "ios-ipad": { source: "ios-ipad", w: 2064, h: 2752, copyTop: 170, title: 124, sub: 58, deviceWidth: 1500, bezel: 34, radius: 90, lines: 1 },
   // Google Play phone, 9:16
@@ -89,12 +87,12 @@ const font = (family: string, weight: number, file: string) =>
   `@font-face { font-family: "${family}"; font-weight: ${weight}; src: url(data:font/ttf;base64,${readFileSync(
     join(ROOT, "../node_modules/@expo-google-fonts", file),
   ).toString("base64")}) format("truetype"); }`;
-const FONTS = [
+export const FONTS = [
   font("Nunito", 700, "nunito/700Bold/Nunito_700Bold.ttf"),
   font("Nunito", 800, "nunito/800ExtraBold/Nunito_800ExtraBold.ttf"),
   font("Klee One", 600, "klee-one/600SemiBold/KleeOne_600SemiBold.ttf"),
 ].join("\n");
-const family = (lang: string) =>
+export const family = (lang: string) =>
   lang === "ja" ? `"Klee One", "Hiragino Sans", sans-serif` : `"Nunito", "Hiragino Sans", sans-serif`;
 
 // Matcha look (the app's Home hero): light green sky, two hills, ink text
@@ -158,7 +156,7 @@ ${hills(1024, 500)}
 <div class="text"><h1>Kanaji</h1><p>${tagline}</p></div>
 </body></html>`;
 
-const renderFeatureGraphics = async () => {
+const renderFeatureGraphics = async (browser: Browser) => {
   const icon = readFileSync(join(ROOT, "../assets/images/icon.png")).toString("base64");
   const page = await browser.newPage({ viewport: { width: 1024, height: 500 } });
   for (const [lang, tagline] of Object.entries(FEATURE)) {
@@ -172,13 +170,14 @@ const renderFeatureGraphics = async () => {
   await page.close();
 };
 
+if (import.meta.main) {
 const requested = process.argv.slice(2);
 const targets = requested.length ? requested : [...Object.keys(TARGETS), "feature-graphic"];
 
 const browser = await chromium.launch();
 for (const name of targets) {
   if (name === "feature-graphic") {
-    await renderFeatureGraphics();
+    await renderFeatureGraphics(browser);
     continue;
   }
   const t = TARGETS[name];
@@ -205,3 +204,4 @@ for (const name of targets) {
   await page.close();
 }
 await browser.close();
+}
