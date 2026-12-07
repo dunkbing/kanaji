@@ -1,6 +1,7 @@
 export default {
   common: {
     loading: "Loading...",
+    ad: "Ad",
     error: "Error",
     retry: "Retry",
     cancel: "Cancel",

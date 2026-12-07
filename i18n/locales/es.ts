@@ -2,6 +2,7 @@
 export default {
   common: {
     loading: "Cargando...",
+    ad: "Anuncio",
     error: "Error",
     retry: "Reintentar",
     cancel: "Cancelar",

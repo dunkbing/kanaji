@@ -1,6 +1,7 @@
 export default {
   common: {
     loading: "Đang tải...",
+    ad: "Quảng cáo",
     error: "Lỗi",
     retry: "Thử lại",
     cancel: "Hủy",

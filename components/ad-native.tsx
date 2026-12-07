@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   StyleProp,
   StyleSheet,
@@ -34,6 +35,7 @@ interface AdNativeProps {
 }
 
 export function AdNative({ variant = "default", style }: AdNativeProps) {
+  const { t } = useTranslation();
   const isPremium = usePurchaseStore((state) => state.isPremium);
   const [nativeAd, setNativeAd] = useState<NativeAd | null>(null);
   const [loading, setLoading] = useState(true);
@@ -148,19 +150,24 @@ export function AdNative({ variant = "default", style }: AdNativeProps) {
                 {nativeAd.headline}
               </Text>
             </NativeAsset>
-            {nativeAd.advertiser ? (
-              <NativeAsset assetType={NativeAssetType.ADVERTISER}>
-                <Text style={styles.sponsored} numberOfLines={1}>
-                  {nativeAd.advertiser}
-                </Text>
-              </NativeAsset>
-            ) : (
-              <View style={styles.adLabel} collapsable={false}>
-                <Text style={styles.sponsored} numberOfLines={1}>
-                  Sponsored
+            <View style={styles.adRow} collapsable={false}>
+              {/* AdMob policy: every native ad needs a visible "Ad" badge */}
+              <View
+                style={[styles.adBadge, { borderColor: tintColor }]}
+                collapsable={false}
+              >
+                <Text style={[styles.adBadgeText, { color: tintColor }]}>
+                  {t("common.ad")}
                 </Text>
               </View>
-            )}
+              {nativeAd.advertiser ? (
+                <NativeAsset assetType={NativeAssetType.ADVERTISER}>
+                  <Text style={styles.sponsored} numberOfLines={1}>
+                    {nativeAd.advertiser}
+                  </Text>
+                </NativeAsset>
+              ) : null}
+            </View>
           </View>
         </View>
 
@@ -216,8 +223,20 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
   },
-  adLabel: {
-    alignSelf: "flex-start",
+  adRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  adBadge: {
+    borderWidth: 1,
+    borderRadius: 4,
+    paddingHorizontal: 4,
+  },
+  adBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
   },
   headline: {
     fontSize: 15,
