@@ -13,7 +13,7 @@ export type PurchaseState = "idle" | "loading" | "purchasing";
 export type DeckKind = "character" | "vocab";
 
 /** Custom decks per kind before Pro or a rewarded-ad slot is needed. */
-export const MAXIMUM_FREE_DECK = 3;
+export const MAXIMUM_FREE_DECK = 5;
 
 interface PurchaseStore {
   // State
