@@ -614,6 +614,7 @@ export default function CreateDeckScreen() {
             onChangeText={setDeckName}
             placeholder={t("decks.deckName")}
             placeholderTextColor={placeholderColor}
+            autoFocus
           />
         </View>
 
@@ -915,8 +916,8 @@ export default function CreateDeckScreen() {
             keyExtractor={(item) => String(item.id)}
             renderItem={renderVocabItem}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             contentInsetAdjustmentBehavior="automatic"
-            automaticallyAdjustKeyboardInsets
             ListHeaderComponent={listHeader}
             ItemSeparatorComponent={() => <View style={styles.listGap} />}
             contentContainerStyle={styles.content}
@@ -940,8 +941,8 @@ export default function CreateDeckScreen() {
             renderItem={renderCharacterItem}
             numColumns={5}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             contentInsetAdjustmentBehavior="automatic"
-            automaticallyAdjustKeyboardInsets
             ListHeaderComponent={listHeader}
             contentContainerStyle={styles.content}
             ListEmptyComponent={
