@@ -194,7 +194,7 @@ export default function EditVocabDeckScreen() {
         style={[styles.container, { backgroundColor }]}
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
-        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
         {/* Deck Name */}
