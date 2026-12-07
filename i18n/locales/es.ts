@@ -244,6 +244,8 @@ export default {
     title: "Ajustes",
     language: "Idioma",
     theme: "Tema",
+    colorScheme: "Color",
+    flavors: { matcha: "Matcha", lagoon: "Laguna", pink: "Sakura", sky: "Cielo", mango: "Mango", taro: "Taro" },
     light: "Claro",
     dark: "Oscuro",
     system: "Sistema",

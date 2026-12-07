@@ -243,6 +243,8 @@ export default {
     title: "Settings",
     language: "Language",
     theme: "Theme",
+    colorScheme: "Color",
+    flavors: { matcha: "Matcha", lagoon: "Lagoon", pink: "Sakura", sky: "Sky", mango: "Mango", taro: "Taro" },
     light: "Light",
     dark: "Dark",
     system: "System",

@@ -58,10 +58,10 @@ function CompletionRing({
   stats: DeckSrsStats;
 }) {
   const colorScheme = useEffectiveColorScheme();
-  const tintColor = Colors[colorScheme].tint;
+  const tintColor = useThemeColor({}, "tint");
   const successColor = Colors[colorScheme].success;
   const dueColor = Colors[colorScheme].srsDue;
-  const trackColor = Colors[colorScheme].grid;
+  const trackColor = useThemeColor({}, "grid");
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;

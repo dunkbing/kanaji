@@ -1,8 +1,9 @@
 /**
- * Theme color hook that respects user's theme preference from app store
+ * Theme color hooks that respect the user's theme (light/dark/system) and
+ * color scheme (flavor) from the app store.
  */
 
-import { Colors } from "@/constants/theme";
+import { FLAVOR_COLORS, type ThemeColors } from "@/constants/theme";
 import { useColorScheme } from "react-native";
 import { useAppStore } from "@/store";
 
@@ -23,19 +24,21 @@ export function useEffectiveColorScheme(): ColorScheme {
   return themePreference;
 }
 
+/** All colors for the current theme and color scheme. */
+export function useColors(): ThemeColors {
+  const theme = useEffectiveColorScheme();
+  const flavor = useAppStore((state) => state.flavor);
+  return (FLAVOR_COLORS[flavor] ?? FLAVOR_COLORS.matcha)[theme];
+}
+
 /**
  * Get a theme color based on the current effective theme
  */
 export function useThemeColor(
   props: { light?: string; dark?: string },
-  colorName: keyof typeof Colors.light & keyof typeof Colors.dark,
+  colorName: keyof ThemeColors,
 ) {
   const theme = useEffectiveColorScheme();
-  const colorFromProps = props[theme];
-
-  if (colorFromProps) {
-    return colorFromProps;
-  } else {
-    return Colors[theme][colorName];
-  }
+  const colors = useColors();
+  return props[theme] ?? colors[colorName];
 }

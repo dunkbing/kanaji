@@ -241,6 +241,8 @@ export default {
     title: "設定",
     language: "言語",
     theme: "テーマ",
+    colorScheme: "カラー",
+    flavors: { matcha: "抹茶", lagoon: "ラグーン", pink: "さくら", sky: "そら", mango: "マンゴー", taro: "タロイモ" },
     light: "ライト",
     dark: "ダーク",
     system: "システム",

@@ -241,6 +241,8 @@ export default {
     title: "Cài đặt",
     language: "Ngôn ngữ",
     theme: "Giao diện",
+    colorScheme: "Màu sắc",
+    flavors: { matcha: "Matcha", lagoon: "Đầm phá", pink: "Hoa anh đào", sky: "Bầu trời", mango: "Xoài", taro: "Khoai môn" },
     light: "Sáng",
     dark: "Tối",
     system: "Hệ thống",

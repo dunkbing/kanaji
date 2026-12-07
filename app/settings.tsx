@@ -43,7 +43,7 @@ import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { useLastSync } from "@/db/user-store";
 import { requestReview } from "@/lib/store-review";
 import { showAdPrivacyOptions } from "@/lib/ads";
-import { HairlineColor } from "@/constants/theme";
+import { FLAVOR_COLORS, FLAVOR_EMOJI, FLAVORS, HairlineColor } from "@/constants/theme";
 import { BugReportModal } from "@/components/bug-report-modal";
 import { ChangelogModal } from "@/components/changelog-modal";
 
@@ -165,6 +165,9 @@ export default function SettingsScreen() {
   const tintColor = useThemeColor({}, "tint");
   const colorScheme = useEffectiveColorScheme();
   const cardBgColor = useThemeColor({}, "sheetBackground");
+
+  const flavor = useAppStore((s) => s.flavor);
+  const setFlavor = useAppStore((s) => s.setFlavor);
 
   const {
     theme,
@@ -404,6 +407,48 @@ export default function SettingsScreen() {
                 )}
               </Pressable>
             ))}
+          </Card>
+        </View>
+
+        {/* Color scheme */}
+        <View style={styles.section}>
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            {t("settings.colorScheme")}
+          </ThemedText>
+          <Card variant="outlined">
+            <View style={styles.flavorRow}>
+              {FLAVORS.map((f) => {
+                const accent = FLAVOR_COLORS[f][colorScheme].tint;
+                const selected = flavor === f;
+                return (
+                  <Pressable
+                    key={f}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={t(`settings.flavors.${f}`)}
+                    style={({ pressed }) => [styles.flavorItem, pressed && { opacity: 0.7 }]}
+                    onPress={() => setFlavor(f)}
+                  >
+                    <View
+                      style={[
+                        styles.flavorRing,
+                        { borderColor: selected ? accent : "transparent" },
+                      ]}
+                    >
+                      <View style={[styles.flavorSwatch, { backgroundColor: accent }]}>
+                        <Text style={styles.flavorEmoji}>{FLAVOR_EMOJI[f]}</Text>
+                      </View>
+                    </View>
+                    <ThemedText
+                      style={[styles.flavorName, selected && { color: accent, fontWeight: "700" }]}
+                      numberOfLines={1}
+                    >
+                      {t(`settings.flavors.${f}`)}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
           </Card>
         </View>
 
@@ -924,6 +969,37 @@ const styles = StyleSheet.create({
   checkmark: {
     fontSize: 18,
     fontWeight: "bold",
+  },
+  flavorRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-around",
+    rowGap: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 14,
+  },
+  flavorItem: {
+    width: 64,
+    alignItems: "center",
+    gap: 6,
+  },
+  flavorRing: {
+    padding: 3,
+    borderRadius: 30,
+    borderWidth: 2,
+  },
+  flavorSwatch: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flavorEmoji: {
+    fontSize: 20,
+  },
+  flavorName: {
+    fontSize: 12,
   },
   optionsRow: {
     flexDirection: "row",

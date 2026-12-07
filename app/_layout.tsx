@@ -10,9 +10,9 @@ import "react-native-reanimated";
 import { I18nextProvider } from "react-i18next";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { useEffectiveColorScheme } from "@/hooks/use-theme-color";
+import { useColors, useEffectiveColorScheme } from "@/hooks/use-theme-color";
 import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
-import { Colors } from "@/constants/theme";
+import type { ThemeColors } from "@/constants/theme";
 import i18n, { initI18n } from "@/i18n";
 import { initUserDatabase, initAppDataDatabase } from "@/db/database";
 import { seedDefaultDecks } from "@/db/seed-default-decks";
@@ -39,15 +39,15 @@ export const unstable_settings = {
   anchor: "(tabs)",
 };
 
-const LightNavigationTheme: Theme = {
-  dark: false,
+const navigationThemeFor = (colors: ThemeColors, dark: boolean): Theme => ({
+  dark,
   colors: {
-    primary: Colors.light.primary,
-    background: Colors.light.background,
-    card: Colors.light.card,
-    text: Colors.light.text,
-    border: Colors.light.border,
-    notification: Colors.light.error,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.card,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.error,
   },
   fonts: {
     regular: { fontFamily: "System", fontWeight: "400" },
@@ -55,25 +55,7 @@ const LightNavigationTheme: Theme = {
     bold: { fontFamily: "System", fontWeight: "700" },
     heavy: { fontFamily: "System", fontWeight: "900" },
   },
-};
-
-const DarkNavigationTheme: Theme = {
-  dark: true,
-  colors: {
-    primary: Colors.dark.primary,
-    background: Colors.dark.background,
-    card: Colors.dark.card,
-    text: Colors.dark.text,
-    border: Colors.dark.border,
-    notification: Colors.dark.error,
-  },
-  fonts: {
-    regular: { fontFamily: "System", fontWeight: "400" },
-    medium: { fontFamily: "System", fontWeight: "500" },
-    bold: { fontFamily: "System", fontWeight: "700" },
-    heavy: { fontFamily: "System", fontWeight: "900" },
-  },
-};
+});
 
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
@@ -82,6 +64,7 @@ export default function RootLayout() {
   const setInitialized = useAppStore((state) => state.setInitialized);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
   const colorScheme = useEffectiveColorScheme();
+  const colors = useColors();
   const { body: appFont } = useAppFont();
 
   useEffect(() => {
@@ -188,8 +171,7 @@ export default function RootLayout() {
     return null;
   }
 
-  const baseTheme =
-    colorScheme === "dark" ? DarkNavigationTheme : LightNavigationTheme;
+  const baseTheme = navigationThemeFor(colors, colorScheme === "dark");
   // Klee One (Japanese UI) only has 400 and 600
   const strong = appFont === KANJI_FONT ? "600" : "800";
   const navigationTheme: Theme = {

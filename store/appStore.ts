@@ -3,12 +3,14 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupportedLanguage } from '@/i18n';
 import type { StrokeStrictness } from '@/lib/strokeEvaluator';
+import { DEFAULT_FLAVOR, type Flavor } from '@/constants/theme';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 interface AppState {
   // Settings
   theme: ThemeMode;
+  flavor: Flavor;
   language: SupportedLanguage;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
@@ -43,6 +45,7 @@ interface AppState {
 
   // Actions
   setTheme: (theme: ThemeMode) => void;
+  setFlavor: (flavor: Flavor) => void;
   setLanguage: (language: SupportedLanguage) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
@@ -67,6 +70,7 @@ export const useAppStore = create<AppState>()(
     (set) => ({
       // Default settings
       theme: 'system',
+      flavor: DEFAULT_FLAVOR,
       language: 'en',
       soundEnabled: true,
       hapticsEnabled: true,
@@ -89,6 +93,7 @@ export const useAppStore = create<AppState>()(
 
       // Actions
       setTheme: (theme) => set({ theme }),
+      setFlavor: (flavor) => set({ flavor }),
       setLanguage: (language) => set({ language }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
@@ -112,6 +117,7 @@ export const useAppStore = create<AppState>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         theme: state.theme,
+        flavor: state.flavor,
         language: state.language,
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
