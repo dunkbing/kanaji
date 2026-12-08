@@ -37,7 +37,8 @@ const versions = JSON.parse(asc(["versions", "list", "--app", APP_ID, "--platfor
 const version = versions.data.find((v) => v.attributes.versionString === versionString);
 if (!version) throw new Error(`No ${platform} version ${versionString}`);
 const state = version.attributes.appStoreState ?? version.attributes.appVersionState;
-if (state !== "PREPARE_FOR_SUBMISSION") throw new Error(`Version ${versionString} is ${state}, not editable`);
+const EDITABLE = ["PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED", "DEVELOPER_REJECTED"];
+if (!EDITABLE.includes(state ?? "")) throw new Error(`Version ${versionString} is ${state}, not editable`);
 // A first version (nothing live yet on this platform) can't have "what's new"
 const firstVersion = versions.data.every(
   (v) => v.id === version.id || (v.attributes.appStoreState ?? v.attributes.appVersionState) !== "READY_FOR_SALE",
@@ -45,7 +46,7 @@ const firstVersion = versions.data.every(
 
 const infos = JSON.parse(asc(["apps", "info", "list", "--app", APP_ID])) as Json;
 const appInfo = infos.data.find(
-  (i) => (i.attributes.appStoreState ?? i.attributes.state) === "PREPARE_FOR_SUBMISSION",
+  (i) => EDITABLE.includes((i.attributes.appStoreState ?? i.attributes.state) as string),
 );
 if (!appInfo && !mac) throw new Error("No editable app info record");
 
