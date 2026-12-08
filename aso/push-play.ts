@@ -24,6 +24,9 @@ const LANG: Record<string, string> = {
   "es-ES": "es",
   "es-419": "es",
   "pt-BR": "pt",
+  "zh-CN": "zh-Hans",
+  "zh-TW": "zh-Hant",
+  "zh-HK": "zh-Hant",
 };
 
 const gplay = (args: string[]): string => {

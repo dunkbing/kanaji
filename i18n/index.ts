@@ -5,7 +5,7 @@ import i18n, {
 import { initReactI18next } from "react-i18next";
 import * as Localization from "expo-localization";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { en, es, ja, pt, vi } from "./locales";
+import { en, es, ja, pt, vi, zhHans, zhHant } from "./locales";
 
 const LANGUAGE_KEY = "@kanaji/language";
 
@@ -15,6 +15,8 @@ export const supportedLanguages = {
   vi: { name: "Vietnamese", nativeName: "Tiếng Việt" },
   es: { name: "Spanish", nativeName: "Español" },
   pt: { name: "Portuguese", nativeName: "Português" },
+  "zh-Hans": { name: "Chinese (Simplified)", nativeName: "简体中文" },
+  "zh-Hant": { name: "Chinese (Traditional)", nativeName: "繁體中文" },
 } as const;
 
 export type SupportedLanguage = keyof typeof supportedLanguages;
@@ -25,10 +27,19 @@ const resources = {
   vi: { translation: vi },
   es: { translation: es },
   pt: { translation: pt },
+  "zh-Hans": { translation: zhHans },
+  "zh-Hant": { translation: zhHant },
 };
 
 const getDeviceLanguage = (): SupportedLanguage => {
-  const deviceLocale = Localization.getLocales()[0]?.languageCode;
+  const locale = Localization.getLocales()[0];
+  const deviceLocale = locale?.languageCode;
+  // Chinese: Traditional for the Hant script or Taiwan/Hong Kong/Macau, else Simplified
+  if (deviceLocale === "zh") {
+    const traditional =
+      locale?.languageScriptCode === "Hant" || ["TW", "HK", "MO"].includes(locale?.regionCode ?? "");
+    return traditional ? "zh-Hant" : "zh-Hans";
+  }
   if (deviceLocale && deviceLocale in supportedLanguages) {
     return deviceLocale as SupportedLanguage;
   }

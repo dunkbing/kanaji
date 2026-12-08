@@ -38,7 +38,9 @@
           "ja",
           "vi",
           "es",
-          "pt"
+          "pt",
+          "zh-Hans",
+          "zh-Hant"
         ],
         "ITSAppUsesNonExemptEncryption": false
       },

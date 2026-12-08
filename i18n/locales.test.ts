@@ -5,6 +5,8 @@ import es from "./locales/es";
 import ja from "./locales/ja";
 import pt from "./locales/pt";
 import vi from "./locales/vi";
+import zhHans from "./locales/zh-Hans";
+import zhHant from "./locales/zh-Hant";
 
 type Tree = { [k: string]: string | Tree };
 const flat = (t: Tree, prefix = ""): Record<string, string> =>
@@ -15,7 +17,7 @@ const flat = (t: Tree, prefix = ""): Record<string, string> =>
 const placeholders = (s: string) => (s.match(/\{\{?\w+\}?\}/g) ?? []).sort();
 
 const base = flat(en);
-for (const [name, locale] of Object.entries({ es, ja, pt, vi })) {
+for (const [name, locale] of Object.entries({ es, ja, pt, vi, zhHans, zhHant })) {
   test(`${name} has every English key with the same placeholders`, () => {
     const f = flat(locale);
     expect(Object.keys(f).sort()).toEqual(Object.keys(base).sort());

@@ -22,6 +22,7 @@ const L = LANGS[lang];
 const limitArg = process.argv.indexOf("--limit");
 const LIMIT = limitArg > 0 ? Number(process.argv[limitArg + 1]) : Infinity;
 const WRITE = process.argv.includes("--write");
+if (lang === "zh-Hant" && !WRITE) throw new Error("zh-Hant comes from zh-Hans: run scripts/convert-l10n-hant.ts, then --write");
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
 const CONCURRENCY = 3; // the key also serves another app's live traffic
 const DB = join(import.meta.dir, "../assets/kanaji_data.db");

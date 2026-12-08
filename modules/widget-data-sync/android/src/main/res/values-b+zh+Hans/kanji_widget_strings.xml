@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="kanji_widget_name">每日一字</string>
+  <string name="kanji_widget_open_app">打开 Kanaji 开始学习</string>
+</resources>

@@ -17,7 +17,7 @@ const dir = process.argv[2];
 if (!dir) throw new Error("usage: bun scripts/import-l10n-meanings.ts <download-dir>");
 mkdirSync(dir, { recursive: true });
 const DB = join(import.meta.dir, "../assets/kanaji_data.db");
-const LANGS = Object.entries(L10N_LANGUAGES).map(([lang, l]) => ({ lang, tatoeba: l.tatoeba }));
+const LANGS = Object.entries(L10N_LANGUAGES).flatMap(([lang, l]) => (l.tatoeba ? [{ lang, tatoeba: l.tatoeba }] : []));
 
 const sh = (cmd: string[]) => {
   const p = Bun.spawnSync(cmd, { stderr: "pipe", maxBuffer: 1 << 30 });

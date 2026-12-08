@@ -10,19 +10,36 @@ import {
   type TextInputInstance,
 } from "react-native";
 
+import i18n from "@/i18n";
 import { KANJI_FONT, useAppFont } from "@/hooks/use-app-font";
 
 // Kana, kanji and half-width katakana
 const JAPANESE = /[぀-ヿ㐀-鿿豈-﫿ｦ-ﾟ]/;
 
-const hasJapanese = (children: ReactNode): boolean =>
-  typeof children === "string"
-    ? JAPANESE.test(children)
-    : Array.isArray(children) && children.some((c) => typeof c === "string" && JAPANESE.test(c));
+// Hiragana, katakana and half-width katakana
+const KANA = /[぀-ヿｦ-ﾟ]/;
+// A lone kanji is what the learner studies; longer Han-only text is a Chinese label (a missing glyph would mix fonts)
+const STUDY_KANJI = /^[㐀-鿿豈-﫿々〆ヶ]$/;
 
-/** The UI font, or Klee One when the text contains Japanese. */
-export const fontFor = (family: string | undefined, children: ReactNode) =>
-  family && hasJapanese(children) ? KANJI_FONT : family;
+const textOf = (children: ReactNode): string =>
+  typeof children === "string"
+    ? children
+    : Array.isArray(children)
+      ? children.filter((c): c is string => typeof c === "string").join("")
+      : "";
+
+/**
+ * The UI font, or Klee One when the text contains Japanese. With a Chinese UI,
+ * Han-only sentences are Chinese labels: they get the system font (PingFang),
+ * since Klee One lacks most Simplified characters. Kana or a lone kanji/word
+ * keeps Klee One, so kanji show their Japanese shapes.
+ */
+export const fontFor = (family: string | undefined, children: ReactNode) => {
+  const text = textOf(children);
+  if (!family || !JAPANESE.test(text)) return family;
+  if (i18n.language?.startsWith("zh") && !KANA.test(text) && !STUDY_KANJI.test(text.trim())) return undefined;
+  return KANJI_FONT;
+};
 
 // Only weights that are embedded exist: Klee One 400/600, Nunito 400/600/700/800.
 // Any other weight makes iOS fall back to the system font, so snap to one that does.

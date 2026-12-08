@@ -2,7 +2,13 @@
   "$comment": "Source of truth for store listings. Validate with: bun aso/validate-metadata.ts. Push only from this file (Phase 6). Approved at checkpoint 1 (2026-09-29): locales en-US, en-GB, vi, ja; name/subtitle set A.",
   "pendingLocales": {
     "$comment": "Listings drafted but not live yet: the push scripts skip them until the app release that ships the language. Remove a locale from here when that release goes out.",
-    "locales": []
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "zh-CN",
+      "zh-TW",
+      "zh-HK"
+    ]
   },
   "links": {
     "privacy": "https://dunkbing.dev/policies/kanaji",
@@ -66,6 +72,22 @@
       "promotionalText": "Vai fazer o JLPT? Crie um baralho do seu nível e pratique a escrita de cada kanji, traço a traço, com correção na hora em cada traço.",
       "whatsNew": "• 6 temas de cores: Matcha, Lagoa, Sakura, Céu, Manga e Taro (Ajustes > Cor)\n• Novo widget \"Kanji do dia\" para a Tela de Início e a Tela Bloqueada\n• Versão gratuita: 5 baralhos personalizados de cada tipo (antes 3)\n• Começando agora? Escolha seu nível e escreva seus primeiros caracteres na hora\n• Lembrete diário opcional após a primeira prática\n• Sincronização com o iCloud: veja quando seus aparelhos sincronizaram; as telas se atualizam assim que o progresso chega\n• iPad e Mac: a barra de abas no topo não cobre mais a tela",
       "description": "Escreva japonês do jeito certo desde o primeiro dia. O Kanaji confere cada traço que você desenha na tela, para você aprender a ordem correta dos traços de hiragana, katakana e kanji em vez de só olhar para eles.\n\nESCREVA COM CORREÇÃO DE VERDADE\n• Desenhe cada caractere com o dedo ou com o Apple Pencil\n• Cada traço é conferido: direção, posição e forma\n• Traços quase certos são corrigidos para você; nos errados você vê exatamente o que deu errado\n• Depois de alguns erros aparecem dicas, e uma animação mostra a ordem dos traços\n\nCOMECE DO ZERO OU VÁ ATÉ O N1\n• Todos os hiragana e katakana\n• Baralhos de kanji do JLPT N5 ao N1: 2.211 kanji organizados por nível\n• Kanji escolares japoneses (1º ao 6º ano)\n• Junte caracteres nos seus próprios baralhos\n\nLEMBRE O QUE VOCÊ APRENDE\n• A repetição espaçada FSRS agenda cada revisão logo antes de você esquecer\n• Escrita e leitura são acompanhadas separadamente, para você dominar as duas\n• Limites diários de cartões novos e revisões, e um lembrete diário\n• Sequências, precisão e estatísticas de atividade para manter o ritmo\n\nUM DICIONÁRIO INCLUÍDO\n• Mais de 6.000 caracteres com traços, leituras (on'yomi e kun'yomi) e significados\n• 225 radicais e a decomposição de como cada kanji é formado\n• Mais de 38.000 palavras e 17.000 frases de exemplo\n• Prática de vocabulário: escrita, teste de leitura, flashcards e escuta\n• Busque por caractere, leitura ou significado\n\nO app está em português, com significados em português para todos os kanji e palavras, e frases de exemplo traduzidas. Faça backup do seu progresso em um arquivo ou sincronize com o iCloud.\n\nKANAJI PRO\nO Kanaji é grátis com anúncios. O Kanaji Pro é uma compra única que remove os anúncios e libera baralhos ilimitados. Sem assinatura.\n\nPolítica de privacidade: https://dunkbing.dev/policies/kanaji\nTermos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+    },
+    "zh-Hans": {
+      "name": "Kanaji：日语五十音与汉字书写",
+      "subtitle": "笔顺练习 · JLPT 日语能力考试",
+      "keywords": "日语学习,平假名,片假名,假名,日文,日本语,背单词,单词,词汇,N1,N2,N3,N4,N5,手写,记忆,发音,入门,自学,标日,练字,词典,大家的日语,日语能力考试,常用汉字,读音,口语,考级",
+      "promotionalText": "准备 12 月的 JLPT？按你的等级建一个卡组，一笔一画地练习每个汉字，每一笔都能即时得到反馈。",
+      "whatsNew": "• 全新简体中文和繁体中文界面，词义也有中文\n• 6 种颜色主题：抹茶、泻湖、樱花、天空、芒果、芋头（设置 > 颜色）\n• 新的「每日一字」小组件，支持主屏幕和锁定屏幕\n• 免费版：每种类型可建 5 个自定义卡组（原为 3 个）",
+      "description": "从第一天起就用正确的方法写日语。Kanaji 会检查你在屏幕上写的每一笔，让你真正学会平假名、片假名和日语汉字的正确笔顺，而不只是看一看。\n\n真实的书写反馈\n• 用手指或 Apple Pencil 书写每个字\n• 每一笔都会检查方向、位置和形状\n• 接近正确的笔画会自动修正；写错时清楚告诉你错在哪里\n• 多次出错后会出现提示，还有笔顺动画示范\n\n从零基础到 N1\n• 全部平假名和片假名（五十音）\n• JLPT N5 到 N1 汉字卡组：按等级排列的 2,211 个汉字\n• 日本小学各年级汉字（一至六年级）\n• 自由组合，建立你自己的卡组\n\n记住学过的内容\n• FSRS 间隔重复算法，在你快要忘记之前安排复习\n• 书写和读音分开记录，两者都真正掌握\n• 可设置每天的新卡片数和复习数，并接收每日提醒\n• 连续天数、正确率和学习统计让你坚持下去\n\n内置词典\n• 6,000 多个字，含笔画数据、音读和训读、中文释义\n• 225 个部首，以及每个汉字的字形拆分\n• 38,000 多个日语词汇和 17,000 多个例句，均有中文翻译\n• 词汇练习：书写、读音测验、闪卡和听力\n• 可按字、读音或意思搜索\n\n懂中文的你学日语汉字有天然优势：很多字形相同，但日文写法、读音和意思常常不一样。Kanaji 用日文字形教你，帮你避开中文习惯带来的错误。\n\n界面支持简体中文、繁体中文、英语、日语、越南语、西班牙语和葡萄牙语。可以把进度备份到文件，或通过 iCloud 同步。\n\nKANAJI PRO\nKanaji 免费使用，含广告。Kanaji Pro 为一次性购买，去除广告并解锁无限自定义卡组。无需订阅。\n\n隐私政策：https://dunkbing.dev/policies/kanaji\n使用条款：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+    },
+    "zh-Hant": {
+      "name": "Kanaji：日文五十音與漢字書寫",
+      "subtitle": "筆順練習 · JLPT 日本語能力試驗",
+      "keywords": "日文學習,平假名,片假名,假名,日語,日本語,背單字,單字,詞彙,N1,N2,N3,N4,N5,手寫,記憶,發音,入門,自學,檢定,練字,字典,大家的日本語,日檢,常用漢字,讀音,口說,考試,背誦",
+      "promotionalText": "準備 12 月的 JLPT？依你的程度建立牌組，一筆一畫練習每個漢字，每一筆都能立即得到回饋。",
+      "whatsNew": "• 全新繁體中文與簡體中文介面，字義也有中文\n• 6 種顏色主題：抹茶、潟湖、櫻花、天空、芒果、芋頭（設定 > 顏色）\n• 新的「每日一字」小工具，支援主畫面和鎖定畫面\n• 免費版：每種類型可建立 5 個自訂牌組（原為 3 個）",
+      "description": "從第一天起就用正確的方法寫日文。Kanaji 會檢查你在螢幕上寫的每一筆，讓你真正學會平假名、片假名和日文漢字的正確筆順，而不只是看一看。\n\n真實的書寫回饋\n• 用手指或 Apple Pencil 書寫每個字\n• 每一筆都會檢查方向、位置和形狀\n• 接近正確的筆畫會自動修正；寫錯時清楚告訴你錯在哪裡\n• 多次出錯後會出現提示，還有筆順動畫示範\n\n從零基礎到 N1\n• 全部平假名和片假名（五十音）\n• JLPT N5 到 N1 漢字牌組：依等級排列的 2,211 個漢字\n• 日本小學各年級漢字（一至六年級）\n• 自由組合，建立你自己的牌組\n\n記住學過的內容\n• FSRS 間隔重複演算法，在你快要忘記之前安排複習\n• 書寫和讀音分開記錄，兩者都真正掌握\n• 可設定每天的新卡片數和複習數，並接收每日提醒\n• 連續天數、正確率和學習統計讓你持續下去\n\n內建字典\n• 6,000 多個字，含筆畫資料、音讀和訓讀、中文字義\n• 225 個部首，以及每個漢字的字形拆解\n• 38,000 多個日文單字和 17,000 多個例句，皆有中文翻譯\n• 單字練習：書寫、讀音測驗、字卡和聽力\n• 可依字、讀音或意思搜尋\n\n懂中文的你學日文漢字有天生優勢：很多字形相近，但日文寫法、讀音和意思常常不同。Kanaji 用日文字形教你，幫你避開中文習慣造成的錯誤。\n\n介面支援繁體中文、簡體中文、英文、日文、越南文、西班牙文和葡萄牙文。可以將進度備份成檔案，或透過 iCloud 同步。\n\nKANAJI PRO\nKanaji 免費使用，含廣告。Kanaji Pro 為一次性購買，移除廣告並解鎖無限自訂牌組。無需訂閱。\n\n隱私權政策：https://dunkbing.dev/policies/kanaji\n使用條款：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
     }
   },
   "play": {
@@ -104,6 +126,24 @@
       "shortDescription": "Escreva kanji, hiragana e katakana com correção dos traços. JLPT N5–N1 + SRS.",
       "fullDescription": "Escreva japonês do jeito certo desde o primeiro dia. O Kanaji confere cada traço que você desenha na tela, para você aprender a ordem correta dos traços de hiragana, katakana e kanji em vez de só olhar para eles.\n\nESCREVA COM CORREÇÃO DE VERDADE\n• Desenhe cada caractere com o dedo ou com uma caneta stylus\n• Cada traço é conferido: direção, posição e forma\n• Traços quase certos são corrigidos para você; nos errados você vê exatamente o que deu errado\n• Depois de alguns erros aparecem dicas, e uma animação mostra a ordem dos traços\n\nCOMECE DO ZERO OU VÁ ATÉ O N1\n• Todos os hiragana e katakana\n• Baralhos de kanji do JLPT N5 ao N1: 2.211 kanji organizados por nível\n• Kanji escolares japoneses (1º ao 6º ano)\n• Junte caracteres nos seus próprios baralhos\n\nLEMBRE O QUE VOCÊ APRENDE\n• A repetição espaçada FSRS agenda cada revisão logo antes de você esquecer\n• Escrita e leitura são acompanhadas separadamente, para você dominar as duas\n• Limites diários de cartões novos e revisões, e um lembrete diário\n• Sequências, precisão e estatísticas de atividade para manter o ritmo\n\nUM DICIONÁRIO INCLUÍDO\n• Mais de 6.000 caracteres com traços, leituras (on'yomi e kun'yomi) e significados\n• 225 radicais e a decomposição de como cada kanji é formado\n• Mais de 38.000 palavras e 17.000 frases de exemplo\n• Prática de vocabulário: escrita, teste de leitura, flashcards e escuta\n• Busque por caractere, leitura ou significado\n\nO app está em português, com significados em português para todos os kanji e palavras, e frases de exemplo traduzidas. Faça backup do seu progresso em um arquivo quando quiser.\n\nO Kanaji é grátis com anúncios. O Kanaji Pro é uma compra única que remove os anúncios e libera baralhos ilimitados. Sem assinatura.\n\nPolítica de privacidade: https://dunkbing.dev/policies/kanaji",
       "releaseNotes": "• Versão gratuita: 5 baralhos personalizados de cada tipo (antes 3)\n• Os anúncios agora têm uma etiqueta \"Anúncio\" clara"
+    },
+    "zh-CN": {
+      "title": "Kanaji：日语五十音与汉字书写",
+      "shortDescription": "一笔一画练习日语汉字、平假名和片假名，笔顺即时反馈。JLPT N5–N1 + 间隔重复。",
+      "fullDescription": "从第一天起就用正确的方法写日语。Kanaji 会检查你在屏幕上写的每一笔，让你真正学会平假名、片假名和日语汉字的正确笔顺，而不只是看一看。\n\n真实的书写反馈\n• 用手指或触控笔书写每个字\n• 每一笔都会检查方向、位置和形状\n• 接近正确的笔画会自动修正；写错时清楚告诉你错在哪里\n• 多次出错后会出现提示，还有笔顺动画示范\n\n从零基础到 N1\n• 全部平假名和片假名（五十音）\n• JLPT N5 到 N1 汉字卡组：按等级排列的 2,211 个汉字\n• 日本小学各年级汉字（一至六年级）\n• 自由组合，建立你自己的卡组\n\n记住学过的内容\n• FSRS 间隔重复算法，在你快要忘记之前安排复习\n• 书写和读音分开记录，两者都真正掌握\n• 可设置每天的新卡片数和复习数，并接收每日提醒\n• 连续天数、正确率和学习统计让你坚持下去\n\n内置词典\n• 6,000 多个字，含笔画数据、音读和训读、中文释义\n• 225 个部首，以及每个汉字的字形拆分\n• 38,000 多个日语词汇和 17,000 多个例句，均有中文翻译\n• 词汇练习：书写、读音测验、闪卡和听力\n• 可按字、读音或意思搜索\n\n懂中文的你学日语汉字有天然优势：很多字形相同，但日文写法、读音和意思常常不一样。Kanaji 用日文字形教你，帮你避开中文习惯带来的错误。\n\n界面支持简体中文、繁体中文、英语、日语、越南语、西班牙语和葡萄牙语。可以随时把进度备份到文件。\n\nKANAJI PRO\nKanaji 免费使用，含广告。Kanaji Pro 为一次性购买，去除广告并解锁无限自定义卡组。无需订阅。\n\n隐私政策：https://dunkbing.dev/policies/kanaji",
+      "releaseNotes": "• 全新简体中文和繁体中文界面，词义也有中文"
+    },
+    "zh-TW": {
+      "title": "Kanaji：日文五十音與漢字書寫",
+      "shortDescription": "一筆一畫練習日文漢字、平假名和片假名，筆順即時回饋。JLPT N5–N1 + 間隔重複。",
+      "fullDescription": "從第一天起就用正確的方法寫日文。Kanaji 會檢查你在螢幕上寫的每一筆，讓你真正學會平假名、片假名和日文漢字的正確筆順，而不只是看一看。\n\n真實的書寫回饋\n• 用手指或觸控筆書寫每個字\n• 每一筆都會檢查方向、位置和形狀\n• 接近正確的筆畫會自動修正；寫錯時清楚告訴你錯在哪裡\n• 多次出錯後會出現提示，還有筆順動畫示範\n\n從零基礎到 N1\n• 全部平假名和片假名（五十音）\n• JLPT N5 到 N1 漢字牌組：依等級排列的 2,211 個漢字\n• 日本小學各年級漢字（一至六年級）\n• 自由組合，建立你自己的牌組\n\n記住學過的內容\n• FSRS 間隔重複演算法，在你快要忘記之前安排複習\n• 書寫和讀音分開記錄，兩者都真正掌握\n• 可設定每天的新卡片數和複習數，並接收每日提醒\n• 連續天數、正確率和學習統計讓你持續下去\n\n內建字典\n• 6,000 多個字，含筆畫資料、音讀和訓讀、中文字義\n• 225 個部首，以及每個漢字的字形拆解\n• 38,000 多個日文單字和 17,000 多個例句，皆有中文翻譯\n• 單字練習：書寫、讀音測驗、字卡和聽力\n• 可依字、讀音或意思搜尋\n\n懂中文的你學日文漢字有天生優勢：很多字形相近，但日文寫法、讀音和意思常常不同。Kanaji 用日文字形教你，幫你避開中文習慣造成的錯誤。\n\n介面支援繁體中文、簡體中文、英文、日文、越南文、西班牙文和葡萄牙文。可以隨時將進度備份成檔案。\n\nKANAJI PRO\nKanaji 免費使用，含廣告。Kanaji Pro 為一次性購買，移除廣告並解鎖無限自訂牌組。無需訂閱。\n\n隱私權政策：https://dunkbing.dev/policies/kanaji",
+      "releaseNotes": "• 全新繁體中文與簡體中文介面，字義也有中文"
+    },
+    "zh-HK": {
+      "title": "Kanaji：日文五十音與漢字書寫",
+      "shortDescription": "一筆一畫練習日文漢字、平假名和片假名，筆順即時回饋。JLPT N5–N1 + 間隔重複。",
+      "fullDescription": "從第一天起就用正確的方法寫日文。Kanaji 會檢查你在螢幕上寫的每一筆，讓你真正學會平假名、片假名和日文漢字的正確筆順，而不只是看一看。\n\n真實的書寫回饋\n• 用手指或觸控筆書寫每個字\n• 每一筆都會檢查方向、位置和形狀\n• 接近正確的筆畫會自動修正；寫錯時清楚告訴你錯在哪裡\n• 多次出錯後會出現提示，還有筆順動畫示範\n\n從零基礎到 N1\n• 全部平假名和片假名（五十音）\n• JLPT N5 到 N1 漢字牌組：依等級排列的 2,211 個漢字\n• 日本小學各年級漢字（一至六年級）\n• 自由組合，建立你自己的牌組\n\n記住學過的內容\n• FSRS 間隔重複演算法，在你快要忘記之前安排複習\n• 書寫和讀音分開記錄，兩者都真正掌握\n• 可設定每天的新卡片數和複習數，並接收每日提醒\n• 連續天數、正確率和學習統計讓你持續下去\n\n內建字典\n• 6,000 多個字，含筆畫資料、音讀和訓讀、中文字義\n• 225 個部首，以及每個漢字的字形拆解\n• 38,000 多個日文單字和 17,000 多個例句，皆有中文翻譯\n• 單字練習：書寫、讀音測驗、字卡和聽力\n• 可依字、讀音或意思搜尋\n\n懂中文的你學日文漢字有天生優勢：很多字形相近，但日文寫法、讀音和意思常常不同。Kanaji 用日文字形教你，幫你避開中文習慣造成的錯誤。\n\n介面支援繁體中文、簡體中文、英文、日文、越南文、西班牙文和葡萄牙文。可以隨時將進度備份成檔案。\n\nKANAJI PRO\nKanaji 免費使用，含廣告。Kanaji Pro 為一次性購買，移除廣告並解鎖無限自訂牌組。無需訂閱。\n\n隱私權政策：https://dunkbing.dev/policies/kanaji",
+      "releaseNotes": "• 全新繁體中文與簡體中文介面，字義也有中文"
     }
   },
   "mac": {
@@ -115,7 +155,9 @@
       "vi": "• Viết bằng chuột hoặc bàn di chuột",
       "es-ES": "• Dibuja cada carácter con el ratón o el trackpad",
       "es-MX": "• Dibuja cada carácter con el mouse o el trackpad",
-      "pt-BR": "• Desenhe cada caractere com o mouse ou o trackpad"
+      "pt-BR": "• Desenhe cada caractere com o mouse ou o trackpad",
+      "zh-Hans": "• 用鼠标或触控板书写每个字",
+      "zh-Hant": "• 用滑鼠或觸控式軌跡板書寫每個字"
     }
   }
 }
