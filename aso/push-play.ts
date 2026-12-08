@@ -6,7 +6,7 @@
 //
 // Play edits expire after inactivity, so each run creates a fresh edit.
 
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import metadata from "./metadata.json";
 
@@ -59,6 +59,11 @@ for (const [locale, f] of Object.entries(metadata.play)) {
     "--full-description", f.fullDescription,
   ]);
 
+  // No graphics for this language yet: Play shows the default (en-US) ones
+  if (!existsSync(join(ROOT, "feature-graphic", `${lang}.png`))) {
+    console.log(`${locale}: listing text (no graphics, uses en-US)`);
+    continue;
+  }
   const images: [type: string, files: string[]][] = [
     ["phoneScreenshots", pngs(join(ROOT, "screenshots/final/android-phone", lang))],
     ["sevenInchScreenshots", pngs(join(ROOT, "screenshots/final/android-tablet", lang))],
