@@ -34,6 +34,26 @@ type Sentence = { id: number; ja: string; en: string };
 
 const db = new Database(DB, { readonly: !WRITE });
 
+// The JMdict key (sense_id, gloss_text) silently dropped a gloss spelled like one in another
+// language (pt "animal" = es "animal", zh-Hant 人 = zh-Hans 人): key it by language too.
+// WITHOUT ROWID stores the table as its key index instead of both (-13 MB); English is "eng",
+// not NULL; ord keeps the dictionary order of glosses (was rowid; the key sorts by text).
+const glossSql = db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE name = 'vocab_sense_gloss'").get()?.sql ?? "";
+const migrate = WRITE && glossSql.includes("PRIMARY KEY(sense_id, gloss_text)");
+const GLOSS_ORDER = migrate || glossSql.includes(" ord ") ? "g.ord" : "g.rowid";
+if (migrate) {
+  db.transaction(() => {
+    db.run(`CREATE TABLE vocab_sense_gloss_new (
+      sense_id INTEGER NOT NULL, gloss_text TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'eng', type TEXT DEFAULT NULL, ord INTEGER NOT NULL,
+      PRIMARY KEY(sense_id, language, gloss_text),
+      FOREIGN KEY (sense_id) REFERENCES vocab_sense(id) ON DELETE CASCADE) WITHOUT ROWID`);
+    db.run("INSERT INTO vocab_sense_gloss_new SELECT sense_id, gloss_text, COALESCE(language, 'eng'), type, rowid FROM vocab_sense_gloss");
+    db.run("DROP TABLE vocab_sense_gloss");
+    db.run("ALTER TABLE vocab_sense_gloss_new RENAME TO vocab_sense_gloss");
+  })();
+  console.log("vocab_sense_gloss: keyed by language, WITHOUT ROWID, ord column");
+}
+
 // --- what to translate, most common first ---------------------------------
 const kanji: Kanji[] = (() => {
   const rows = db
@@ -62,7 +82,7 @@ const entries: Entry[] = (() => {
     .query<{ e: number; s: number; g: string }, []>(
       `SELECT vs.entry_id e, vs.id s, g.gloss_text g FROM vocab_sense vs
        JOIN vocab_sense_gloss g ON g.sense_id = vs.id
-       WHERE g.language IS NULL OR g.language = 'eng' ORDER BY vs.entry_id, vs.id, g.rowid`,
+       WHERE g.language IS NULL OR g.language = 'eng' ORDER BY vs.entry_id, vs.id, ${GLOSS_ORDER}`,
     )
     .all()) {
     const list = senses.get(r.e) ?? [];
@@ -232,8 +252,8 @@ if (!WRITE) {
     const insK = db.prepare("INSERT OR IGNORE INTO kanji_meaning_l10n VALUES (?, ?, ?, ?)");
     for (const r of k.values()) [...new Set(r.t.map((x) => x.trim()).filter(Boolean))].forEach((m, i) => insK.run(r.key, lang, m, i));
     db.run("DELETE FROM vocab_sense_gloss WHERE language = ?", [L.gloss]);
-    const insG = db.prepare("INSERT OR IGNORE INTO vocab_sense_gloss (sense_id, gloss_text, language) VALUES (?, ?, ?)");
-    for (const r of e.values()) for (const sense of r.senses) for (const g of sense.t) if (g.trim()) insG.run(sense.id, g.trim(), L.gloss);
+    const insG = db.prepare("INSERT OR IGNORE INTO vocab_sense_gloss (sense_id, gloss_text, language, ord) VALUES (?, ?, ?, ?)");
+    for (const r of e.values()) for (const sense of r.senses) sense.t.forEach((g, i) => g.trim() && insG.run(sense.id, g.trim(), L.gloss, i));
     // human Tatoeba translations stay; Gemini fills the rest
     const insS = db.prepare("INSERT OR IGNORE INTO sentence_l10n VALUES (?, ?, ?)");
     for (const r of s.values()) insS.run(r.key, lang, r.t);

@@ -102,13 +102,13 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
     `WITH
        Senses AS (SELECT id FROM vocab_sense WHERE entry_id = ?),
        GlossesEn AS (
-         SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
+         SELECT sense_id, GROUP_CONCAT(gloss_text, '|' ORDER BY ord) as glosses
          FROM vocab_sense_gloss
          WHERE sense_id IN Senses AND (language IS NULL OR language = 'eng')
          GROUP BY sense_id
        ),
        GlossesLocal AS (
-         SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
+         SELECT sense_id, GROUP_CONCAT(gloss_text, '|' ORDER BY ord) as glosses
          FROM vocab_sense_gloss
          WHERE sense_id IN Senses AND language = ?
          GROUP BY sense_id
@@ -492,13 +492,13 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
        Senses AS (SELECT id, entry_id FROM vocab_sense WHERE entry_id IN ids),
        SenseIds AS (SELECT id FROM Senses),
        GlossesEn AS (
-         SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
+         SELECT sense_id, GROUP_CONCAT(gloss_text, '|' ORDER BY ord) as glosses
          FROM vocab_sense_gloss
          WHERE sense_id IN SenseIds AND (language IS NULL OR language = 'eng')
          GROUP BY sense_id
        ),
        GlossesLocal AS (
-         SELECT sense_id, GROUP_CONCAT(gloss_text, '|') as glosses
+         SELECT sense_id, GROUP_CONCAT(gloss_text, '|' ORDER BY ord) as glosses
          FROM vocab_sense_gloss
          WHERE sense_id IN SenseIds AND language = ?
          GROUP BY sense_id

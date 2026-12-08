@@ -65,7 +65,7 @@ export const getLocalExpressionMeanings = async (
       `SELECT vs.entry_id AS key, g.gloss_text AS meaning
        FROM vocab_sense vs JOIN vocab_sense_gloss g ON g.sense_id = vs.id
        WHERE g.language = ? AND vs.entry_id IN (${ids.map(() => "?").join(",")})
-       ORDER BY vs.entry_id, vs.id, g.rowid`,
+       ORDER BY vs.entry_id, vs.id, g.ord`,
       [gloss, ...ids],
     ),
   );
