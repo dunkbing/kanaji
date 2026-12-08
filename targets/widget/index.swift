@@ -7,6 +7,7 @@ struct exportWidgets: WidgetBundle {
         // Export widgets here
         widget()
         KanajiTodayWidget()
+        KanajiKanjiOfTheDayWidget()
         widgetControl()
         WidgetLiveActivity()
     }

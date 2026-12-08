@@ -58,11 +58,11 @@ export function getAppGroupPath(): string | null {
 }
 
 /**
- * Store the Android "Kanji of the day" data (JSON, see lib/widget-snapshot.ts)
- * and redraw that widget.
+ * Store the "Kanji of the day" data (JSON, see lib/widget-snapshot.ts) and
+ * redraw that widget: App Group on iOS, SharedPreferences on Android.
  */
 export function setKanjiOfTheDay(json: string): void {
-  if (Platform.OS !== "android") {
+  if (Platform.OS === "web") {
     return;
   }
   WidgetDataSyncModule.setKanjiOfTheDay(json);

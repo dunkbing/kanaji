@@ -26,6 +26,12 @@ public class WidgetDataSyncModule: Module {
             WidgetCenter.shared.reloadTimelines(ofKind: "KanajiTodayWidget")
         }
 
+        // Store the "Kanji of the day" days (JSON) and reload that widget
+        Function("setKanjiOfTheDay") { (json: String) in
+            UserDefaults(suiteName: self.appGroupId)?.set(json, forKey: "kanjiOfTheDay")
+            WidgetCenter.shared.reloadTimelines(ofKind: "KanajiKanjiOfTheDayWidget")
+        }
+
         // Check if the database exists in the App Group
         Function("isDatabaseSynced") { () -> Bool in
             return self.isDatabaseInAppGroup()

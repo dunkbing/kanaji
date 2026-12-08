@@ -7,13 +7,13 @@ import { setKanjiOfTheDay } from "@/modules/widget-data-sync";
 import { useAppStore } from "@/store/appStore";
 
 /**
- * Write the coming days' kanji to the Android widget and, when turned on, the
+ * Write the coming days' kanji to the home-screen widget and, when turned on, the
  * morning notifications. Called on launch and when the app is left, which
  * also picks up a language change.
  */
 export const syncKanjiOfTheDay = async (): Promise<void> => {
   const { kanjiNotificationsEnabled: notify, kanjiHour, kanjiMinute } = useAppStore.getState();
-  if (Platform.OS !== "android" && !notify) return;
+  if (Platform.OS === "web") return;
   try {
     const now = new Date();
     const data = await buildKanjiOfTheDay(now, i18n.t("widget.kanjiOfTheDay"));
