@@ -4,6 +4,7 @@ import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { isKana, toRomaji } from "wanakana";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -104,6 +105,9 @@ export default function ReadingPracticeScreen() {
               kunReadings: kanji.kunReadings || [],
               words,
             });
+          } else if (isKana(char)) {
+            // Kana aren't in kanji_data: the answer is the romaji
+            items.push({ character: char, meanings: [toRomaji(char)], meaningsLocal: [], onReadings: [], kunReadings: [], words });
           }
         }
 
