@@ -55,6 +55,8 @@ const PILL: Record<string, Record<string, string>> = {
   ja: { writing: "書き順", home: "復習", listening: "耳", deck: "JLPT", kanji: "漢字", kana: "ひらがな" },
   es: { writing: "trazo a trazo", home: "momento justo", listening: "oído", deck: "JLPT", kanji: "cada kanji", kana: "kana" },
   pt: { writing: "traço a traço", home: "hora certa", listening: "ouvido", deck: "JLPT", kanji: "cada kanji", kana: "kana" },
+  "zh-Hans": { writing: "一笔一画", home: "复习", listening: "听力", deck: "JLPT", kanji: "汉字", kana: "五十音" },
+  "zh-Hant": { writing: "一筆一畫", home: "複習", listening: "聽力", deck: "JLPT", kanji: "漢字", kana: "五十音" },
 };
 const BADGE: Record<string, [glyph: string, bg: string, fg: string]> = {
   writing: ["書", "#DDEFCF", "#3F7A22"],
@@ -72,6 +74,8 @@ const CHIPS: Record<string, string[]> = {
   ja: ["書き順", "JLPT N5〜N1", "ひらがな", "カタカナ", "FSRS復習", "リスニング", "部首", "漢字辞典", "iCloud同期"],
   es: ["Orden de trazos", "JLPT N5–N1", "Hiragana", "Katakana", "Repaso FSRS", "Escucha", "Radicales", "Diccionario", "iCloud"],
   pt: ["Ordem dos traços", "JLPT N5–N1", "Hiragana", "Katakana", "Revisão FSRS", "Audição", "Radicais", "Dicionário", "iCloud"],
+  "zh-Hans": ["笔顺", "JLPT N5–N1", "平假名", "片假名", "FSRS 复习", "听力", "部首", "汉字词典", "iCloud 同步"],
+  "zh-Hant": ["筆順", "JLPT N5–N1", "平假名", "片假名", "FSRS 複習", "聽力", "部首", "漢字辭典", "iCloud 同步"],
 };
 const CHIP_SPOTS: [x: number, y: number, deg: number, badge: string][] = [
   [0.08, 0.47, -8, "writing"], [0.55, 0.46, 6, "deck"], [0.2, 0.555, 5, "kana"],

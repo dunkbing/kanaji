@@ -58,6 +58,22 @@ export const COPY: Record<string, Shot[]> = {
     ["kanji", "Tudo sobre cada kanji", "Leituras, significados em português, radicais e traços"],
     ["kana", "Aprenda kana do zero", "Hiragana e katakana com correção na hora"],
   ],
+  "zh-Hans": [
+    ["writing", "一笔一画，练写汉字", "逐笔检查笔顺、方向和字形"],
+    ["home", "快忘记时，及时复习", "FSRS 间隔重复、连续打卡和每日目标"],
+    ["listening", "练好听力", "听一个单词，选出你听到的那个。可重播或放慢"],
+    ["deck", "JLPT N5 到 N1 卡组", "按级别分的 2,211 个汉字，外加日本小学汉字"],
+    ["kanji", "每个汉字的完整信息", "音读训读、中文释义、部首和笔顺动画"],
+    ["kana", "从零学五十音", "平假名和片假名，写完立即判定"],
+  ],
+  "zh-Hant": [
+    ["writing", "一筆一畫，練寫漢字", "逐筆檢查筆順、方向和字形"],
+    ["home", "快忘記時，及時複習", "FSRS 間隔重複、連續打卡和每日目標"],
+    ["listening", "練好聽力", "聽一個單字，選出你聽到的那個。可重播或放慢"],
+    ["deck", "JLPT N5 到 N1 牌組", "依級別分類的 2,211 個漢字，外加日本小學漢字"],
+    ["kanji", "每個漢字的完整資訊", "音讀訓讀、中文釋義、部首和筆順動畫"],
+    ["kana", "從零學五十音", "平假名和片假名，寫完立即判定"],
+  ],
 };
 
 interface Target {
@@ -87,7 +103,10 @@ export const FONTS = [
   font("Klee One", 600, "klee-one/600SemiBold/KleeOne_600SemiBold.ttf"),
 ].join("\n");
 export const family = (lang: string) =>
-  lang === "ja" ? `"Klee One", "Hiragino Sans", sans-serif` : `"Nunito", "Hiragino Sans", sans-serif`;
+  lang === "ja" ? `"Klee One", "Hiragino Sans", sans-serif`
+  : lang === "zh-Hans" ? `"Nunito", "PingFang SC", sans-serif`
+  : lang === "zh-Hant" ? `"Nunito", "PingFang TC", sans-serif`
+  : `"Nunito", "Hiragino Sans", sans-serif`;
 
 // Matcha look (the app's Home hero): light green sky, two hills, ink text
 const INK = "#2E3328";
@@ -130,6 +149,8 @@ export const FEATURE: Record<string, string> = {
   ja: "漢字とかなを、<br>一画ずつ書いて覚える",
   es: "Escribe kanji y kana, trazo a trazo",
   pt: "Escreva kanji e kana, traço a traço",
+  "zh-Hans": "一笔一画，练写汉字和假名",
+  "zh-Hant": "一筆一畫，練寫漢字和假名",
 };
 
 const featureHtml = (lang: string, icon: string, tagline: string) => `<!doctype html>
