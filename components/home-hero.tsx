@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
+import { BugReportModal } from "@/components/bug-report-modal";
 import { ThemedText } from "@/components/themed-text";
 import { Card, Button } from "@/components/ui";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -59,6 +61,7 @@ export function HomeHero({
   onSettings: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const [showBugReport, setShowBugReport] = useState(false);
   const scheme = useEffectiveColorScheme();
   const colors = useColors();
   const flavor = useAppStore((s) => s.flavor);
@@ -97,14 +100,24 @@ export function HomeHero({
             </ThemedText>
             <ThemedText style={styles.greeting}>{greeting(now.getHours())}</ThemedText>
           </View>
-          <Pressable
-            onPress={onSettings}
-            accessibilityRole="button"
-            accessibilityLabel={t("settings.title")}
-            style={({ pressed }) => [styles.iconButton, { backgroundColor: chipBg }, pressed && { opacity: 0.7 }]}
-          >
-            <IconSymbol name="gearshape.fill" size={20} color={muted} />
-          </Pressable>
+          <View style={styles.iconRow}>
+            <Pressable
+              onPress={() => setShowBugReport(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("bugReport.title")}
+              style={({ pressed }) => [styles.iconButton, { backgroundColor: chipBg }, pressed && { opacity: 0.7 }]}
+            >
+              <IconSymbol name="ladybug.fill" size={20} color={muted} />
+            </Pressable>
+            <Pressable
+              onPress={onSettings}
+              accessibilityRole="button"
+              accessibilityLabel={t("settings.title")}
+              style={({ pressed }) => [styles.iconButton, { backgroundColor: chipBg }, pressed && { opacity: 0.7 }]}
+            >
+              <IconSymbol name="gearshape.fill" size={20} color={muted} />
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.seal, { backgroundColor: surface }]}>
@@ -171,6 +184,7 @@ export function HomeHero({
           <ThemedText style={[styles.allDone, { color: muted }]}>{t("home.allDone")}</ThemedText>
         )}
       </Card>
+      <BugReportModal visible={showBugReport} onClose={() => setShowBugReport(false)} />
     </View>
   );
 }
@@ -186,6 +200,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   date: { fontSize: 14, fontWeight: "700" },
   greeting: { fontSize: 28, lineHeight: 36, fontWeight: "600" },
+  iconRow: { flexDirection: "row", gap: 8 },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   seal: {
     position: "absolute",
