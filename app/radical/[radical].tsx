@@ -53,17 +53,6 @@ export default function RadicalDetailScreen() {
 
   const radicalMeaning = radicalData?.meaningLocal ?? radicalData?.meaning;
 
-  // The most common kanji with this radical; a whole list (氵 has 500+) is too long a session
-  const practice = (mode: "writing" | "reading") =>
-    router.push(
-      `/practice/character/${mode}?characters=${encodeURIComponent(
-        kanjiList
-          .slice(0, PRACTICE_LIMIT)
-          .map((k) => k.kanji)
-          .join(","),
-      )}`,
-    );
-
   const handleKanjiPress = (kanji: string) => {
     router.push(`/kanji/${encodeURIComponent(kanji)}`);
   };
@@ -117,21 +106,17 @@ export default function RadicalDetailScreen() {
         </View>
       )}
 
-      {!loading && kanjiList.length > 0 && (
-        <View style={styles.practiceRow}>
-          <Button
-            title={t("practice.writing")}
-            onPress={() => practice("writing")}
-            style={styles.flex}
-          />
-          <Button
-            title={t("practice.reading")}
-            onPress={() => practice("reading")}
-            variant="secondary"
-            style={styles.flex}
-          />
-        </View>
-      )}
+      {/* Write the radical itself (every radical has stroke data) */}
+      <Button
+        title={t("kanji.practiceThis")}
+        onPress={() =>
+          router.push(
+            `/practice/character/writing?character=${encodeURIComponent(decodedRadical)}`,
+          )
+        }
+        size="large"
+        style={styles.practiceButton}
+      />
 
       {/* Section Title */}
       {!loading && kanjiList.length > 0 && (
@@ -177,11 +162,8 @@ export default function RadicalDetailScreen() {
   );
 }
 
-const PRACTICE_LIMIT = 20;
-
 const styles = StyleSheet.create({
-  practiceRow: { flexDirection: "row", gap: 12, marginBottom: 24 },
-  flex: { flex: 1 },
+  practiceButton: { marginBottom: 24 },
   container: {
     flex: 1,
   },
