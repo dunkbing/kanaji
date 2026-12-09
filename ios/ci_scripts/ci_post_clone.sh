@@ -41,3 +41,5 @@ jq --arg b "$CI_BUILD_NUMBER" '.expo.ios.buildNumber = $b' app.json > "$tmp" && 
 
 NODE_ENV=production bunx expo prebuild --platform ios --clean --no-install
 cd ios && pod install
+# Xcode Cloud won't resolve Swift packages itself; it needs Package.resolved to exist.
+xcodebuild -resolvePackageDependencies -workspace Kanaji.xcworkspace -scheme Kanaji
