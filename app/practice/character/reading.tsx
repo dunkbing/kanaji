@@ -107,16 +107,22 @@ export default function ReadingPracticeScreen() {
             });
           } else if (isKana(char)) {
             // Kana aren't in kanji_data: the answer is the romaji
-            items.push({ character: char, meanings: [toRomaji(char)], meaningsLocal: [], onReadings: [], kunReadings: [], words });
+            items.push({
+              character: char,
+              meanings: [toRomaji(char)],
+              meaningsLocal: [],
+              onReadings: [],
+              kunReadings: [],
+              words,
+            });
           }
         }
 
         setPracticeData(items);
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load reading practice data:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load reading practice data:", error);
+      });
       setLoading(false);
     };
 
@@ -382,9 +388,7 @@ export default function ReadingPracticeScreen() {
                     </View>
                     {showAnswer && (
                       <ThemedText style={styles.wordMeaningBelow}>
-                        {word.meaningLocal
-                          ? word.meaningLocal
-                          : word.meaning}
+                        {word.meaningLocal ? word.meaningLocal : word.meaning}
                       </ThemedText>
                     )}
                   </View>
@@ -500,9 +504,7 @@ export default function ReadingPracticeScreen() {
                 </View>
                 {showAnswer && (
                   <ThemedText style={styles.sheetWordMeaning}>
-                    {word.meaningLocal
-                      ? word.meaningLocal
-                      : word.meaning}
+                    {word.meaningLocal ? word.meaningLocal : word.meaning}
                   </ThemedText>
                 )}
               </View>

@@ -45,7 +45,9 @@ export function BugReportModal({
   const cardBgColor = useThemeColor({}, "cardBackground");
 
   const translationTitle =
-    translation !== undefined ? `Translation (${i18n.language}): ${translation}` : "";
+    translation !== undefined
+      ? `Translation (${i18n.language}): ${translation}`
+      : "";
   const [title, setTitle] = useState(translationTitle);
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -97,7 +99,10 @@ export function BugReportModal({
           body: JSON.stringify({
             title,
             body: description + deviceInfo,
-            labels: [translation !== undefined ? "translation" : "bug", "user-reported"],
+            labels: [
+              translation !== undefined ? "translation" : "bug",
+              "user-reported",
+            ],
           }),
         },
       );
@@ -144,7 +149,11 @@ export function BugReportModal({
               {t("common.cancel")}
             </ThemedText>
           </Pressable>
-          <ThemedText type="subtitle">{translation !== undefined ? t("bugReport.translationTitle") : t("bugReport.title")}</ThemedText>
+          <ThemedText type="subtitle">
+            {translation !== undefined
+              ? t("bugReport.translationTitle")
+              : t("bugReport.title")}
+          </ThemedText>
           <View style={styles.headerSpacer} />
         </View>
 
@@ -237,7 +246,11 @@ export function BugReportModal({
                   { backgroundColor: "#24292F" },
                   pressed && { opacity: 0.7 },
                 ]}
-                onPress={() => Linking.openURL(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`)}
+                onPress={() =>
+                  Linking.openURL(
+                    `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`,
+                  )
+                }
               >
                 <Ionicons name="logo-github" size={20} color="#FFFFFF" />
                 <ThemedText style={styles.snsButtonText}>GitHub</ThemedText>
