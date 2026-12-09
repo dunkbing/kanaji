@@ -1,12 +1,13 @@
 // App Store "creative assets" (iOS 27 product page): the product page header
 // (3840x1646, 21:9) and the search results image (3840x2560, 3:2), per language.
 //
-//   cd aso && bun creative-assets.ts            -> creative-assets/<placement>-<lang>.jpg
+//   cd aso && bun creative-assets.ts            -> creative-assets/header-<lang>.png, search-<lang>.jpg
 //
 // Apple crops both to fit each device, so everything that matters stays in the
 // centre "art-safe" area from Apple's templates (header 1646x661, search
 // 2168x1030, as read by third-party guides; check with Preview in App Store
-// Connect). Edges only carry decoration. JPEG because assets can't have alpha.
+// Connect). Edges only carry decoration. Apple takes headers only as PNG (JPEG fails with
+// IMAGE_INCORRECT_DIMENSIONS); search results accept JPEG. Neither may have alpha.
 
 import { Database } from "bun:sqlite";
 import { chromium } from "playwright";
@@ -276,8 +277,13 @@ for (const [placement, w, h, make] of [
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   for (const lang of Object.keys(COPY)) {
     await page.setContent(make(lang), { waitUntil: "load" });
-    const file = join(OUT, `${placement}-${lang}.jpg`);
-    await page.screenshot({ path: file, type: "jpeg", quality: 92 });
+    const png = placement === "header";
+    const file = join(OUT, `${placement}-${lang}.${png ? "png" : "jpg"}`);
+    await page.screenshot(
+      png
+        ? { path: file, type: "png", omitBackground: false }
+        : { path: file, type: "jpeg", quality: 92 },
+    );
     console.log(relative(ROOT, file));
   }
   await page.close();
