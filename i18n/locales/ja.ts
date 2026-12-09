@@ -46,8 +46,10 @@ export default {
     startPlan: "始める：復習 {{due}} ＋ 確認 {{review}}",
     learnNew: "新しい漢字を学ぶ",
     leechTitle: "覚えにくい文字",
-    leechDescription: "覚えた後に何度も忘れている文字です。タップして見直すか、まとめて練習しましょう。",
-    leechDescriptionStory: "覚えた後に何度も忘れている文字です。タップして覚え方ストーリーを作るか、まとめて練習しましょう。",
+    leechDescription:
+      "覚えた後に何度も忘れている文字です。タップして見直すか、まとめて練習しましょう。",
+    leechDescriptionStory:
+      "覚えた後に何度も忘れている文字です。タップして覚え方ストーリーを作るか、まとめて練習しましょう。",
     leechPractice: "まとめて練習",
     quickCramTitle: "クイック詰め込み",
     quickCramDescription: "学習済み項目の短時間セッション。",
@@ -74,8 +76,10 @@ export default {
     listeningPrompt: "聞こえた言葉はどれ？",
     playSlow: "ゆっくり",
     jlptReadingPrompt: "下線の言葉の読み方として正しいものを選んでください。",
-    jlptSpellingPrompt: "下線の言葉を漢字で書くとき、正しいものを選んでください。",
-    jlptNoQuestions: "この言葉では問題を作れません（漢字のある言葉が必要です）。",
+    jlptSpellingPrompt:
+      "下線の言葉を漢字で書くとき、正しいものを選んでください。",
+    jlptNoQuestions:
+      "この言葉では問題を作れません（漢字のある言葉が必要です）。",
     quickPractice: "クイック練習",
     groups: "グループ",
     group: "グループ",
@@ -150,10 +154,14 @@ export default {
       "WaniKaniでGuru以上になった漢字をインポートします。トークンはWaniKaniの Settings → API Tokens で発行できます（読み取り専用で十分です）。トークンは保存されません。",
     wanikaniImport: "インポート",
     wanikaniImporting: "インポート中…",
-    wanikaniErrorUnauthorized: "トークンが無効です。確認して、もう一度お試しください。",
-    wanikaniErrorNetwork: "WaniKaniに接続できません。ネット接続を確認してください。",
-    wanikaniErrorServer: "WaniKaniでエラーが発生しました。しばらくしてからもう一度お試しください。",
-    wanikaniErrorEmpty: "Guru以上の漢字がまだありません。WaniKaniで学習を続けましょう！",
+    wanikaniErrorUnauthorized:
+      "トークンが無効です。確認して、もう一度お試しください。",
+    wanikaniErrorNetwork:
+      "WaniKaniに接続できません。ネット接続を確認してください。",
+    wanikaniErrorServer:
+      "WaniKaniでエラーが発生しました。しばらくしてからもう一度お試しください。",
+    wanikaniErrorEmpty:
+      "Guru以上の漢字がまだありません。WaniKaniで学習を続けましょう！",
     wanikaniImported: "{{count}}字をインポートしました。",
     wanikaniSkipped: "筆順データがない{{count}}字は除外しました。",
     sectionMinna: "みんなの日本語",
@@ -206,8 +214,10 @@ export default {
     lookAlikesPractice: "一緒に練習",
     memoryStory: "覚え方ストーリー",
     memoryStoryCreate: "Apple Intelligenceで作成",
-    memoryStoryNote: "Apple Intelligenceが作成しました。誤りを含む場合があります。",
-    memoryStoryError: "ストーリーを作成できませんでした。もう一度お試しください。",
+    memoryStoryNote:
+      "Apple Intelligenceが作成しました。誤りを含む場合があります。",
+    memoryStoryError:
+      "ストーリーを作成できませんでした。もう一度お試しください。",
     strokeCount: "画数",
     strokes: "画",
     jlptLevel: "JLPTレベル",
@@ -242,7 +252,14 @@ export default {
     language: "言語",
     theme: "テーマ",
     colorScheme: "カラー",
-    flavors: { matcha: "抹茶", lagoon: "ラグーン", pink: "さくら", sky: "そら", mango: "マンゴー", taro: "タロイモ" },
+    flavors: {
+      matcha: "抹茶",
+      lagoon: "ラグーン",
+      pink: "さくら",
+      sky: "そら",
+      mango: "マンゴー",
+      taro: "タロイモ",
+    },
     light: "ライト",
     dark: "ダーク",
     system: "システム",
@@ -251,9 +268,11 @@ export default {
     reviewsPerDay: "1日の復習数",
     writingPractice: "書き取り練習",
     traceNewFirst: "新しい文字はなぞり書きから",
-    traceNewFirstDesc: "新しい文字は一度お手本をなぞってから、お手本なしで書きます",
+    traceNewFirstDesc:
+      "新しい文字は一度お手本をなぞってから、お手本なしで書きます",
     kanaOnlyPrompts: "読みだけで出題",
-    kanaOnlyPromptsDesc: "書いている間は意味を隠し、読みから書きます。書き終わると表示されます",
+    kanaOnlyPromptsDesc:
+      "書いている間は意味を隠し、読みから書きます。書き終わると表示されます",
     pencilOnly: "Apple Pencilでのみ書く",
     pencilOnlyDesc: "指や画面に置いた手では書き取り欄に描かれません",
     strokeStrictness: "判定の厳しさ",
@@ -331,7 +350,8 @@ export default {
     deckLimitReached: "無料デッキ{{count}}個をすべて使っています。",
     watchAdForDeck: "広告を見て＋1デッキ",
     adLoading: "広告を読み込み中...",
-    adUnavailable: "現在表示できる広告がありません。後でもう一度お試しください。",
+    adUnavailable:
+      "現在表示できる広告がありません。後でもう一度お試しください。",
   },
   vocab: {
     examples: "例文",

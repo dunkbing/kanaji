@@ -143,7 +143,10 @@ export const usePurchaseStore = create<PurchaseStore>()(
       clearError: () => set({ error: null }),
 
       setShowPaywall: (show, deckKind) =>
-        set({ showPaywall: show, paywallDeckKind: show ? (deckKind ?? null) : null }),
+        set({
+          showPaywall: show,
+          paywallDeckKind: show ? (deckKind ?? null) : null,
+        }),
 
       addBonusDeckSlot: (kind) =>
         set((state) => ({

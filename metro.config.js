@@ -10,7 +10,9 @@ config.resolver.assetExts.push("db");
 // watching it makes Metro reload the app mid-capture.
 config.resolver.blockList = [
   ...[config.resolver.blockList].flat().filter(Boolean),
-  new RegExp(`^${path.resolve(__dirname, "aso").replace(/[/\\]/g, "[/\\\\]")}[/\\\\].*`),
+  new RegExp(
+    `^${path.resolve(__dirname, "aso").replace(/[/\\]/g, "[/\\\\]")}[/\\\\].*`,
+  ),
 ];
 
 module.exports = config;

@@ -130,7 +130,8 @@ export const getKanji = async (character: string): Promise<Kanji | null> => {
   return {
     character: kanjiData.kanji,
     meanings: meanings.map((m) => m.meaning),
-    meaningsLocal: (await getLocalKanjiMeanings(db, [character])).get(character) ?? [],
+    meaningsLocal:
+      (await getLocalKanjiMeanings(db, [character])).get(character) ?? [],
     onReadings,
     kunReadings,
     hanviet: kanjiData.hanviet ?? undefined,
@@ -369,7 +370,14 @@ export const searchCharacters = async (
      UNION
      SELECT kanji FROM kanji_meaning_l10n WHERE lang = ? AND meaning LIKE ?
      LIMIT ?`,
-    [`%${query}%`, meaningLanguage(), `%${query}%`, meaningLanguage(), `%${query}%`, limit],
+    [
+      `%${query}%`,
+      meaningLanguage(),
+      `%${query}%`,
+      meaningLanguage(),
+      `%${query}%`,
+      limit,
+    ],
   );
 
   // Search in kanji readings

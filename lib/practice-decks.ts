@@ -22,10 +22,14 @@ export interface VocabDeckWithStats extends VocabDeck {
 const letterCache = new Map<number, DeckWithStats[]>();
 const vocabCache = new Map<number, VocabDeckWithStats[]>();
 
-export const cachedLetterDecks = (practiceType: number) => letterCache.get(practiceType);
-export const cachedVocabDecks = (practiceType: number) => vocabCache.get(practiceType);
+export const cachedLetterDecks = (practiceType: number) =>
+  letterCache.get(practiceType);
+export const cachedVocabDecks = (practiceType: number) =>
+  vocabCache.get(practiceType);
 
-export const loadLetterDecks = async (practiceType: number): Promise<DeckWithStats[]> => {
+export const loadLetterDecks = async (
+  practiceType: number,
+): Promise<DeckWithStats[]> => {
   const decks = await getAllLetterDecks();
   const result = await Promise.all(
     decks.map(async (deck) => {
@@ -37,7 +41,9 @@ export const loadLetterDecks = async (practiceType: number): Promise<DeckWithSta
   return result;
 };
 
-export const loadVocabDecks = async (practiceType: number): Promise<VocabDeckWithStats[]> => {
+export const loadVocabDecks = async (
+  practiceType: number,
+): Promise<VocabDeckWithStats[]> => {
   const decks = await getAllVocabDecks();
   const result = await Promise.all(
     decks.map(async (deck) => {

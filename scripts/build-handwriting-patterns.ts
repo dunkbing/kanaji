@@ -9,10 +9,16 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 
 import { interpolatePath, parseSvgPath } from "../lib/svgPath";
-import { encodePattern, toFeatures, type Pattern } from "../lib/handwriting/recognizer";
+import {
+  encodePattern,
+  toFeatures,
+  type Pattern,
+} from "../lib/handwriting/recognizer";
 
 const root = join(import.meta.dir, "..");
-const db = new Database(join(root, "assets/kanaji_data.db"), { readonly: true });
+const db = new Database(join(root, "assets/kanaji_data.db"), {
+  readonly: true,
+});
 const rows = db
   .query<{ character: string; stroke_path: string }, []>(
     "SELECT character, stroke_path FROM character_stroke ORDER BY character, stroke_number",
@@ -36,4 +42,6 @@ for (const [character, paths] of byChar) {
 
 const out = join(root, "assets/handwriting-patterns.json");
 await Bun.write(out, JSON.stringify(entries));
-console.log(`${entries.length} characters -> ${out} (${(Bun.file(out).size / 1024).toFixed(0)} KB)`);
+console.log(
+  `${entries.length} characters -> ${out} (${(Bun.file(out).size / 1024).toFixed(0)} KB)`,
+);

@@ -63,10 +63,9 @@ export function VocabPager<T>({
 
   // Sync with external index changes
   useEffect(() => {
-    translateY.set(withSpring(
-      -currentIndex * cardHeightShared.get(),
-      SPRING_CONFIG,
-    ));
+    translateY.set(
+      withSpring(-currentIndex * cardHeightShared.get(), SPRING_CONFIG),
+    );
     activeIndex.set(currentIndex);
   }, [currentIndex, translateY, activeIndex, cardHeightShared]);
 

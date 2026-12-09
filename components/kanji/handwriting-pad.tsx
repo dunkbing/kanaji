@@ -39,7 +39,8 @@ function toPath(stroke: DrawnStroke): string {
     d += `L${stroke[i].toFixed(1)} ${stroke[i + 1].toFixed(1)}`;
   }
   // A tap (single point) still shows as a dot.
-  if (stroke.length === 2) d += `L${stroke[0].toFixed(1)} ${stroke[1].toFixed(1)}`;
+  if (stroke.length === 2)
+    d += `L${stroke[0].toFixed(1)} ${stroke[1].toFixed(1)}`;
   return d;
 }
 
@@ -210,7 +211,12 @@ export function HandwritingPad({
         <View
           style={[
             styles.pad,
-            { width: size, height: size, backgroundColor, borderColor: gridColor },
+            {
+              width: size,
+              height: size,
+              backgroundColor,
+              borderColor: gridColor,
+            },
           ]}
           accessibilityLabel={t("search.handwritingPad")}
         >

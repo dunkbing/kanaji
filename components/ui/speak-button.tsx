@@ -13,7 +13,12 @@ interface SpeakButtonProps {
 }
 
 // Small speaker button: tap to hear `text` in Japanese, tap again to stop
-export function SpeakButton({ text, size = 22, color, style }: SpeakButtonProps) {
+export function SpeakButton({
+  text,
+  size = 22,
+  color,
+  style,
+}: SpeakButtonProps) {
   const { t } = useTranslation();
   const tintColor = useThemeColor({}, "tint");
   const { speaking, toggle } = useSpeech();
@@ -24,7 +29,11 @@ export function SpeakButton({ text, size = 22, color, style }: SpeakButtonProps)
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={speaking ? t("common.stop") : t("common.listen")}
-      style={({ pressed }) => [{ padding: 4 }, pressed && { opacity: 0.7 }, style]}
+      style={({ pressed }) => [
+        { padding: 4 },
+        pressed && { opacity: 0.7 },
+        style,
+      ]}
     >
       <IconSymbol
         name={speaking ? "stop.circle" : "speaker.wave.2"}

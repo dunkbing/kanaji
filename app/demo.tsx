@@ -11,14 +11,27 @@
 
 import { useEffect } from "react";
 import { View } from "react-native";
-import { type Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  type Href,
+  Redirect,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router";
 
 import { getAllLetterDecks, getAllVocabDecks } from "@/db";
 import { changeLanguage, type SupportedLanguage } from "@/i18n";
 import { DEMO_MODE, demoState } from "@/lib/demo";
 import { useAppStore, type ThemeMode } from "@/store";
 
-const LANGS: SupportedLanguage[] = ["en", "ja", "vi", "es", "pt", "zh-Hans", "zh-Hant"];
+const LANGS: SupportedLanguage[] = [
+  "en",
+  "ja",
+  "vi",
+  "es",
+  "pt",
+  "zh-Hans",
+  "zh-Hant",
+];
 const THEMES: ThemeMode[] = ["light", "dark"];
 const DEMO_VOCAB_ID = 1512670; // 勉強
 
@@ -47,7 +60,9 @@ const resolveHref = async (p: DemoParams): Promise<Href> => {
     case "kanji-anim":
       return `/kanji/${encodeURIComponent(char)}` as Href;
     case "deck":
-      return n5Deck ? (`/deck/character/${n5Deck.id}?practiceType=writing` as Href) : "/practice";
+      return n5Deck
+        ? (`/deck/character/${n5Deck.id}?practiceType=writing` as Href)
+        : "/practice";
     case "search":
     case "search-draw":
       return "/search";
@@ -97,9 +112,11 @@ export default function DemoScreen() {
       demoState.alwaysHint = params.shot === "writing-hint";
       demoState.autoPlayStrokeOrder =
         params.shot === "kanji-anim" || params.shot === "search-draw";
-      demoState.searchDraw = params.shot === "search-draw" ? (params.char ?? "学") : null;
+      demoState.searchDraw =
+        params.shot === "search-draw" ? (params.char ?? "学") : null;
       // Also answers the listening question
-      demoState.jlptAutoAnswer = params.shot === "jlpt" || params.shot === "listening-answered";
+      demoState.jlptAutoAnswer =
+        params.shot === "jlpt" || params.shot === "listening-answered";
 
       const href = await resolveHref(params);
       router.replace(href);

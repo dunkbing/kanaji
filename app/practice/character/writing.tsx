@@ -17,10 +17,7 @@ import {
   useThemeColor,
   useEffectiveColorScheme,
 } from "@/hooks/use-theme-color";
-import {
-  PRACTICE_CHROME_HEIGHT,
-  useResponsive,
-} from "@/hooks/use-responsive";
+import { PRACTICE_CHROME_HEIGHT, useResponsive } from "@/hooks/use-responsive";
 import {
   Button,
   DeckPickerBottomSheet,
@@ -252,7 +249,8 @@ export default function WritingPracticeScreen() {
   // screens (iPhone SE) skip the row rather than push the buttons off screen.
   const roomForContextRow =
     isLandscapePhone ||
-    screenHeight - adHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >= 200;
+    screenHeight - adHeight - PRACTICE_CHROME_HEIGHT - CONTEXT_ROW_HEIGHT >=
+      200;
   // Kana-only prompts: the meaning stays hidden until the character is written
   const hideMeaning = kanaOnlyPrompts && !isCharacterComplete;
   const contextWord =
@@ -300,7 +298,10 @@ export default function WritingPracticeScreen() {
     if (!/\p{Script=Han}/u.test(sheetCharacter)) return;
     let cancelled = false;
     searchSentences(sheetCharacter, 3)
-      .then((rows) => !cancelled && setSheetSentences({ character: sheetCharacter, rows }))
+      .then(
+        (rows) =>
+          !cancelled && setSheetSentences({ character: sheetCharacter, rows }),
+      )
       .catch((error) => console.error("Failed to load sentences:", error));
     return () => {
       cancelled = true;
@@ -757,13 +758,24 @@ export default function WritingPracticeScreen() {
       {/* Session Stats */}
       <View style={styles.statsBar}>
         <View style={styles.statItem}>
-          <ThemedText style={[styles.statIcon, { color: Colors[colorScheme].srsMastered }]}>✓</ThemedText>
+          <ThemedText
+            style={[
+              styles.statIcon,
+              { color: Colors[colorScheme].srsMastered },
+            ]}
+          >
+            ✓
+          </ThemedText>
           <ThemedText style={styles.statValue}>
             {sessionStats.correct}
           </ThemedText>
         </View>
         <View style={styles.statItem}>
-          <ThemedText style={[styles.statIcon, { color: Colors[colorScheme].srsDue }]}>✗</ThemedText>
+          <ThemedText
+            style={[styles.statIcon, { color: Colors[colorScheme].srsDue }]}
+          >
+            ✗
+          </ThemedText>
           <ThemedText style={styles.statValue}>
             {sessionStats.incorrect}
           </ThemedText>
@@ -786,7 +798,10 @@ export default function WritingPracticeScreen() {
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={t("common.close")}
-          style={({ pressed }) => [styles.closeButton, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [
+            styles.closeButton,
+            pressed && { opacity: 0.6 },
+          ]}
         >
           <Ionicons name="close" size={24} color={mutedColor} />
         </Pressable>
@@ -796,8 +811,18 @@ export default function WritingPracticeScreen() {
           accessible
           accessibilityLabel={`${srsStatusCounts.mastered} / ${srsStatusCounts.learning} / ${srsStatusCounts.new}`}
         >
-          <View style={{ flex: srsStatusCounts.mastered, backgroundColor: Colors[colorScheme].srsMastered }} />
-          <View style={{ flex: srsStatusCounts.learning, backgroundColor: Colors[colorScheme].srsLearning }} />
+          <View
+            style={{
+              flex: srsStatusCounts.mastered,
+              backgroundColor: Colors[colorScheme].srsMastered,
+            }}
+          />
+          <View
+            style={{
+              flex: srsStatusCounts.learning,
+              backgroundColor: Colors[colorScheme].srsLearning,
+            }}
+          />
           <View style={{ flex: srsStatusCounts.new }} />
         </View>
         <ThemedText style={styles.progressText}>
@@ -862,9 +887,7 @@ export default function WritingPracticeScreen() {
                     }
                   />
                   <ThemedText style={styles.wordMeaning}>
-                    {word.meaningLocal
-                      ? word.meaningLocal
-                      : word.meaning}
+                    {word.meaningLocal ? word.meaningLocal : word.meaning}
                   </ThemedText>
                 </View>
                 <Pressable
@@ -884,15 +907,15 @@ export default function WritingPracticeScreen() {
           {isCharacterComplete &&
             sheetSentences?.character === currentItem.character &&
             sheetSentences.rows.length > 0 && (
-            <>
-              <ThemedText type="subtitle" style={styles.sheetSectionTitle}>
-                {t("vocab.examples")}
-              </ThemedText>
-              {sheetSentences.rows.map((sentence) => (
-                <SentenceCard key={sentence.japanese} sentence={sentence} />
-              ))}
-            </>
-          )}
+              <>
+                <ThemedText type="subtitle" style={styles.sheetSectionTitle}>
+                  {t("vocab.examples")}
+                </ThemedText>
+                {sheetSentences.rows.map((sentence) => (
+                  <SentenceCard key={sentence.japanese} sentence={sentence} />
+                ))}
+              </>
+            )}
         </ScrollView>
       </ThemedBottomSheet>
 
@@ -996,8 +1019,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textDecorationLine: "underline",
   },
-  closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  sessionBar: { flex: 1, flexDirection: "row", height: 6, borderRadius: 3, overflow: "hidden", marginHorizontal: 12 },
+  closeButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sessionBar: {
+    flex: 1,
+    flexDirection: "row",
+    height: 6,
+    borderRadius: 3,
+    overflow: "hidden",
+    marginHorizontal: 12,
+  },
   srsContainer: {
     width: "100%",
     alignItems: "center",

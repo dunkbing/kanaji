@@ -46,7 +46,10 @@ export interface StrokeCanvasRef {
     color: string,
   ) => void;
   /** Demo mode: draw a stroke as if by finger, through the normal gesture handlers. */
-  simulateStroke: (referenceStroke: string, durationMs: number) => Promise<void>;
+  simulateStroke: (
+    referenceStroke: string,
+    durationMs: number,
+  ) => Promise<void>;
 }
 
 interface StrokeCanvasProps {
@@ -74,7 +77,10 @@ function toKanjiCoord(v: number, size: number): string {
 
 /** Clear the live stroke only if it is still the stroke the JS side knows about
  * (a new stroke may already have started on the UI thread). */
-function clearLivePathIfMatches(livePath: SharedValue<string>, expected: string) {
+function clearLivePathIfMatches(
+  livePath: SharedValue<string>,
+  expected: string,
+) {
   "worklet";
   if (livePath.get() === expected) livePath.set("");
 }

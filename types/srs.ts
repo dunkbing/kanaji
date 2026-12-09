@@ -1,8 +1,8 @@
 // Spaced Repetition System (FSRS) types ported from kanaji-kt
 
-export type FsrsCardStatus = 'new' | 'learning' | 'review' | 'relearning';
+export type FsrsCardStatus = "new" | "learning" | "review" | "relearning";
 
-export type FsrsRating = 'again' | 'hard' | 'good' | 'easy';
+export type FsrsRating = "again" | "hard" | "good" | "easy";
 
 export interface FsrsCard {
   key: string; // Character or expression ID

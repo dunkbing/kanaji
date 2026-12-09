@@ -4,11 +4,16 @@ import { join } from "node:path";
 
 // Run the real repository queries against the bundled DB, with bun:sqlite
 // standing in for expo-sqlite and a settable UI language.
-const sqlite = new Database(join(import.meta.dir, "../../assets/kanaji_data.db"), { readonly: true });
+const sqlite = new Database(
+  join(import.meta.dir, "../../assets/kanaji_data.db"),
+  { readonly: true },
+);
 type Params = (string | number | null)[];
 const db = {
-  getAllAsync: async <T>(sql: string, params: Params = []) => sqlite.query(sql).all(...params) as T[],
-  getFirstAsync: async <T>(sql: string, params: Params = []) => (sqlite.query(sql).get(...params) as T) ?? null,
+  getAllAsync: async <T>(sql: string, params: Params = []) =>
+    sqlite.query(sql).all(...params) as T[],
+  getFirstAsync: async <T>(sql: string, params: Params = []) =>
+    (sqlite.query(sql).get(...params) as T) ?? null,
 };
 const i18n = { language: "en" };
 mock.module("@/i18n", () => ({ default: i18n }));
@@ -40,7 +45,8 @@ test("kanji meanings follow the UI language, English has no local list", async (
 });
 
 test("search matches Spanish meanings only in the Spanish UI", async () => {
-  const find = (language: string) => repo.searchKanji({ query: "sueño", language });
+  const find = (language: string) =>
+    repo.searchKanji({ query: "sueño", language });
   expect((await find("es")).map((r) => r.kanji)).toContain("夢");
   expect(await find("en")).toEqual([]);
   i18n.language = "es";
@@ -54,24 +60,46 @@ test("words containing a kanji are cached per language", async () => {
   i18n.language = "vi";
   const vi = await repo.getExpressionsContainingCharacter("夢", 5);
   expect(es.map((w) => w.id)).toEqual(vi.map((w) => w.id));
-  expect(es.find((w) => w.expression === "夢中")?.meaningLocal).toContain("absorto");
+  expect(es.find((w) => w.expression === "夢中")?.meaningLocal).toContain(
+    "absorto",
+  );
   expect(vi[0].meaningLocal).not.toBe(es[0].meaningLocal);
 });
 
 test("vocab meanings and sentences fall back to English", async () => {
-  const id = (await sqlite.query("SELECT expression_id AS id FROM expression_reading WHERE expression = '学生'").get()) as { id: number };
+  const id = (await sqlite
+    .query(
+      "SELECT expression_id AS id FROM expression_reading WHERE expression = '学生'",
+    )
+    .get()) as { id: number };
   i18n.language = "es";
-  expect((await vocab.getVocabById(id.id))?.meaningsLocal[0]).toContain("estudiante");
-  expect((await vocab.getVocabById(id.id))?.senses[0].meaningsLocal[0]).toContain("estudiante");
+  expect((await vocab.getVocabById(id.id))?.meaningsLocal[0]).toContain(
+    "estudiante",
+  );
+  expect(
+    (await vocab.getVocabById(id.id))?.senses[0].meaningsLocal[0],
+  ).toContain("estudiante");
   i18n.language = "pt";
-  expect((await vocab.getVocabById(id.id))?.meaningsLocal[0]).toContain("estudante");
+  expect((await vocab.getVocabById(id.id))?.meaningsLocal[0]).toContain(
+    "estudante",
+  );
   i18n.language = "en";
-  expect((await vocab.getVocabById(id.id))?.senses[0].meaningsLocal).toEqual([]);
+  expect((await vocab.getVocabById(id.id))?.senses[0].meaningsLocal).toEqual(
+    [],
+  );
   i18n.language = "vi";
-  expect((await vocab.getVocabById(id.id))?.meaningsLocal.length).toBeGreaterThan(0);
+  expect(
+    (await vocab.getVocabById(id.id))?.meaningsLocal.length,
+  ).toBeGreaterThan(0);
 
-  const translated = (await sqlite.query("SELECT tatoeba_id AS id FROM sentence_l10n WHERE lang = 'es' LIMIT 1").get()) as { id: number };
-  const ja = (await sqlite.query("SELECT sentence, translation FROM sentence WHERE tatoeba_id = ?").get(translated.id)) as { sentence: string; translation: string };
+  const translated = (await sqlite
+    .query(
+      "SELECT tatoeba_id AS id FROM sentence_l10n WHERE lang = 'es' LIMIT 1",
+    )
+    .get()) as { id: number };
+  const ja = (await sqlite
+    .query("SELECT sentence, translation FROM sentence WHERE tatoeba_id = ?")
+    .get(translated.id)) as { sentence: string; translation: string };
   i18n.language = "es";
   const [es] = await vocab.searchSentences(ja.sentence, 1);
   expect(es.translation).not.toBe(ja.translation);
@@ -100,14 +128,20 @@ test("word search matches English and the UI language only", async () => {
 });
 
 test("JLPT drill sentences are translated into the UI language", async () => {
-  const id = (await sqlite.query("SELECT expression_id AS id FROM expression_reading WHERE expression = '学生'").get()) as { id: number };
+  const id = (await sqlite
+    .query(
+      "SELECT expression_id AS id FROM expression_reading WHERE expression = '学生'",
+    )
+    .get()) as { id: number };
   i18n.language = "en";
   const [en] = await vocab.getJlptDrillWords([id.id]);
   i18n.language = "pt";
   const [pt] = await vocab.getJlptDrillWords([id.id]);
   expect(pt.sentences.length).toBe(en.sentences.length);
   expect(pt.sentences.length).toBeGreaterThan(0);
-  expect(pt.sentences.map((s) => s.translation)).not.toEqual(en.sentences.map((s) => s.translation));
+  expect(pt.sentences.map((s) => s.translation)).not.toEqual(
+    en.sentences.map((s) => s.translation),
+  );
 });
 
 test("Vietnamese meanings and Hán Việt readings match only in the Vietnamese UI", async () => {
@@ -116,10 +150,11 @@ test("Vietnamese meanings and Hán Việt readings match only in the Vietnamese 
   // "nước" is the Vietnamese meaning of 水, "thuỷ" its Hán Việt reading
   for (const query of ["nước", "thuỷ"]) {
     expect(await find(query, "vi")).toContain("水");
-    for (const language of ["en", "ja", "es", "pt"]) expect(await find(query, language)).not.toContain("水");
+    for (const language of ["en", "ja", "es", "pt"])
+      expect(await find(query, language)).not.toContain("水");
   }
-  expect((await find("water", "en"))).toContain("水");
-  expect((await find("agua", "es"))).toContain("水");
+  expect(await find("water", "en")).toContain("水");
+  expect(await find("agua", "es")).toContain("水");
   i18n.language = "vi";
   expect(await repo.searchCharacters("nước")).toContain("水");
   i18n.language = "es";

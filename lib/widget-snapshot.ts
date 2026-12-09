@@ -1,7 +1,10 @@
 import { Platform } from "react-native";
 
 import i18n from "@/i18n";
-import { getKanji, getKanjiCharactersByJlptLevel } from "@/db/repositories/kanjiRepository";
+import {
+  getKanji,
+  getKanjiCharactersByJlptLevel,
+} from "@/db/repositories/kanjiRepository";
 import { cardDueAt } from "@/db/repositories/srsRepository";
 import type { FsrsCardRow } from "@/db/schema";
 import { userStore } from "@/db/user-store";
@@ -32,7 +35,12 @@ export interface TodaySnapshot {
   lastReviewDay: string | null;
   /** Labels in the app's language; `{due}` / `{streak}` are filled in by the widget */
   labels: Record<
-    "title" | "due" | "reviewedToday" | "dayStreak" | "dueCount" | "streakCount",
+    | "title"
+    | "due"
+    | "reviewedToday"
+    | "dayStreak"
+    | "dueCount"
+    | "streakCount",
     string
   >;
 }
@@ -81,14 +89,19 @@ export const syncTodayWidget = async (): Promise<void> => {
       Promise.all(PRACTICE_TYPES.map((p) => userStore.getCards(p, null))),
       userStore.reviewDayCounts(0, Number.MAX_SAFE_INTEGER),
     ]);
-    const snapshot = buildTodaySnapshot(cardLists.flat(), reviewDayCounts, now, {
-      title: i18n.t("widget.title"),
-      due: i18n.t("widget.due"),
-      reviewedToday: i18n.t("widget.reviewedToday"),
-      dayStreak: i18n.t("widget.dayStreak"),
-      dueCount: i18n.t("widget.dueCount"),
-      streakCount: i18n.t("widget.streakCount"),
-    });
+    const snapshot = buildTodaySnapshot(
+      cardLists.flat(),
+      reviewDayCounts,
+      now,
+      {
+        title: i18n.t("widget.title"),
+        due: i18n.t("widget.due"),
+        reviewedToday: i18n.t("widget.reviewedToday"),
+        dayStreak: i18n.t("widget.dayStreak"),
+        dueCount: i18n.t("widget.dueCount"),
+        streakCount: i18n.t("widget.streakCount"),
+      },
+    );
     setTodaySnapshot(JSON.stringify(snapshot));
   } catch (error) {
     console.error("[widget] Failed to sync today snapshot:", error);
@@ -102,13 +115,27 @@ const KANJI_DAYS = 14;
 /** Read by the Android widget (modules/widget-data-sync/android, KanjiWidgetProvider). */
 export interface KanjiOfTheDay {
   label: string;
-  days: { day: string; kanji: string; reading: string; meaning: string; level: string }[];
+  days: {
+    day: string;
+    kanji: string;
+    reading: string;
+    meaning: string;
+    level: string;
+  }[];
 }
 
 /** The same kanji for a given local day, whatever day the app wrote it on. */
-export const pickDailyKanji = (pool: string[], start: Date, count: number): { day: string; kanji: string }[] =>
+export const pickDailyKanji = (
+  pool: string[],
+  start: Date,
+  count: number,
+): { day: string; kanji: string }[] =>
   Array.from({ length: count }, (_, i) => {
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const date = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate() + i,
+    );
     const day = localDay(date);
     // FNV-1a, so neighbouring days land far apart in the pool
     let hash = 2166136261;
@@ -119,13 +146,23 @@ export const pickDailyKanji = (pool: string[], start: Date, count: number): { da
 type DailyKanji = KanjiOfTheDay["days"][number];
 
 const kanjiPool = async (): Promise<string[]> => {
-  const levels = await Promise.all([5, 4, 3, 2, 1].map(getKanjiCharactersByJlptLevel));
+  const levels = await Promise.all(
+    [5, 4, 3, 2, 1].map(getKanjiCharactersByJlptLevel),
+  );
   return [...new Set(levels.flat())].sort();
 };
 
-const describeDay = async ({ day, kanji }: { day: string; kanji: string }): Promise<DailyKanji> => {
+const describeDay = async ({
+  day,
+  kanji,
+}: {
+  day: string;
+  kanji: string;
+}): Promise<DailyKanji> => {
   const k = await getKanji(kanji);
-  const meanings = k?.meaningsLocal?.length ? k.meaningsLocal : (k?.meanings ?? []);
+  const meanings = k?.meaningsLocal?.length
+    ? k.meaningsLocal
+    : (k?.meanings ?? []);
   return {
     day,
     kanji,
@@ -135,9 +172,14 @@ const describeDay = async ({ day, kanji }: { day: string; kanji: string }): Prom
   };
 };
 
-export const buildKanjiOfTheDay = async (now: Date, label: string): Promise<KanjiOfTheDay> => {
+export const buildKanjiOfTheDay = async (
+  now: Date,
+  label: string,
+): Promise<KanjiOfTheDay> => {
   const pool = await kanjiPool();
-  const days = await Promise.all(pickDailyKanji(pool, now, KANJI_DAYS).map(describeDay));
+  const days = await Promise.all(
+    pickDailyKanji(pool, now, KANJI_DAYS).map(describeDay),
+  );
   return { label, days };
 };
 

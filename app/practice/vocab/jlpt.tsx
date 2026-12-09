@@ -121,10 +121,9 @@ export default function VocabJlptDrillScreen() {
             : built.slice(0, LEVEL_SESSION_SIZE),
         );
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load JLPT drill:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load JLPT drill:", error);
+      });
       setLoading(false);
     };
     load();
@@ -155,7 +154,8 @@ export default function VocabJlptDrillScreen() {
   // Demo mode (store video): pick the right answer after a beat.
   const demoAnswer = useEffectEvent((answer: string) => handleSelect(answer));
   useEffect(() => {
-    if (!DEMO_MODE || !demoState.jlptAutoAnswer || !current || selectedAnswer) return;
+    if (!DEMO_MODE || !demoState.jlptAutoAnswer || !current || selectedAnswer)
+      return;
     const timer = setTimeout(() => demoAnswer(current.answer), 1800);
     return () => clearTimeout(timer);
   }, [current, selectedAnswer]);

@@ -5,7 +5,12 @@ import { countStreak } from "./time";
 const today = new Date(2026, 8, 29, 10, 0); // local time
 
 test("streak counts consecutive local days ending today", () => {
-  expect(countStreak(["2026-09-29", "2026-09-28", "2026-09-27", "2026-09-25"], today)).toBe(3);
+  expect(
+    countStreak(
+      ["2026-09-29", "2026-09-28", "2026-09-27", "2026-09-25"],
+      today,
+    ),
+  ).toBe(3);
 });
 
 test("streak survives when today has no reviews yet", () => {

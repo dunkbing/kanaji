@@ -14,9 +14,13 @@ mock.module("@react-native-async-storage/async-storage", () => ({
 mock.module("@/lib/demo", () => ({ DEMO_MODE: false }));
 mock.module("@/modules/user-store", () => ({ default: null }));
 mock.module("@/store/appStore", () => ({ useAppStore: {} }));
-mock.module("@/modules/widget-data-sync", () => ({ setTodaySnapshot: () => {}, setKanjiOfTheDay: () => {} }));
+mock.module("@/modules/widget-data-sync", () => ({
+  setTodaySnapshot: () => {},
+  setKanjiOfTheDay: () => {},
+}));
 
-const { buildTodaySnapshot, buildKanjiOfTheDay, pickDailyKanji } = await import("./widget-snapshot");
+const { buildTodaySnapshot, buildKanjiOfTheDay, pickDailyKanji } =
+  await import("./widget-snapshot");
 
 const DAY = 86400000;
 const now = new Date(2026, 9, 7, 10, 0); // local time
@@ -29,7 +33,11 @@ const labels = {
   streakCount: "",
 };
 
-const card = (status: number, lastReview: number | null, interval: number): FsrsCardRow => ({
+const card = (
+  status: number,
+  lastReview: number | null,
+  interval: number,
+): FsrsCardRow => ({
   key: "学",
   practice_type: 0,
   status,
@@ -74,7 +82,11 @@ test("today's reviews, streak and last review day", () => {
 test("kanji of the day is fixed per local day and covers the coming days", async () => {
   const pool = ["一", "二", "三", "四", "五", "六", "七"];
   const fromToday = pickDailyKanji(pool, new Date(2026, 11, 31, 23, 0), 3);
-  expect(fromToday.map((d) => d.day)).toEqual(["2026-12-31", "2027-01-01", "2027-01-02"]);
+  expect(fromToday.map((d) => d.day)).toEqual([
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+  ]);
   const fromTomorrow = pickDailyKanji(pool, new Date(2027, 0, 1, 8, 0), 2);
   expect(fromTomorrow).toEqual(fromToday.slice(1));
 

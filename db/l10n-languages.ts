@@ -11,8 +11,15 @@ export type L10nLanguage = {
 };
 
 export const L10N_LANGUAGES: Record<string, L10nLanguage> = {
-  es: { name: "Spanish (neutral, understood in Spain and Latin America)", gloss: "spa", tatoeba: "spa" },
+  es: {
+    name: "Spanish (neutral, understood in Spain and Latin America)",
+    gloss: "spa",
+    tatoeba: "spa",
+  },
   pt: { name: "Brazilian Portuguese", gloss: "por", tatoeba: "por" },
-  "zh-Hans": { name: "Simplified Chinese (as used in mainland China)", gloss: "zhs" },
+  "zh-Hans": {
+    name: "Simplified Chinese (as used in mainland China)",
+    gloss: "zhs",
+  },
   "zh-Hant": { name: "Traditional Chinese (as used in Taiwan)", gloss: "zht" },
 };

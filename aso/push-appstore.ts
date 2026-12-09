@@ -18,35 +18,61 @@ const args = process.argv.slice(2);
 const mac = args[0] === "--mac";
 const [versionString, ...onlyLocales] = mac ? args.slice(1) : args;
 if (!versionString) {
-  console.error("usage: bun aso/push-appstore.ts [--mac] <version-string> [locale...]");
+  console.error(
+    "usage: bun aso/push-appstore.ts [--mac] <version-string> [locale...]",
+  );
   process.exit(1);
 }
 
-type Json = { data: { id: string; attributes: Record<string, string | null> }[] };
+type Json = {
+  data: { id: string; attributes: Record<string, string | null> }[];
+};
 
 const asc = (args: string[]): string => {
-  const r = Bun.spawnSync(["asc", ...args, "--output", "json"], { stderr: "pipe" });
+  const r = Bun.spawnSync(["asc", ...args, "--output", "json"], {
+    stderr: "pipe",
+  });
   if (r.exitCode !== 0) {
-    throw new Error(`asc ${args.slice(0, 3).join(" ")} failed: ${r.stderr.toString()}`);
+    throw new Error(
+      `asc ${args.slice(0, 3).join(" ")} failed: ${r.stderr.toString()}`,
+    );
   }
   return r.stdout.toString();
 };
 
 const platform = mac ? "MAC_OS" : "IOS";
-const versions = JSON.parse(asc(["versions", "list", "--app", APP_ID, "--platform", platform])) as Json;
-const version = versions.data.find((v) => v.attributes.versionString === versionString);
+const versions = JSON.parse(
+  asc(["versions", "list", "--app", APP_ID, "--platform", platform]),
+) as Json;
+const version = versions.data.find(
+  (v) => v.attributes.versionString === versionString,
+);
 if (!version) throw new Error(`No ${platform} version ${versionString}`);
-const state = version.attributes.appStoreState ?? version.attributes.appVersionState;
-const EDITABLE = ["PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED", "DEVELOPER_REJECTED"];
-if (!EDITABLE.includes(state ?? "")) throw new Error(`Version ${versionString} is ${state}, not editable`);
+const state =
+  version.attributes.appStoreState ?? version.attributes.appVersionState;
+const EDITABLE = [
+  "PREPARE_FOR_SUBMISSION",
+  "REJECTED",
+  "METADATA_REJECTED",
+  "DEVELOPER_REJECTED",
+];
+if (!EDITABLE.includes(state ?? ""))
+  throw new Error(`Version ${versionString} is ${state}, not editable`);
 // A first version (nothing live yet on this platform) can't have "what's new"
 const firstVersion = versions.data.every(
-  (v) => v.id === version.id || (v.attributes.appStoreState ?? v.attributes.appVersionState) !== "READY_FOR_SALE",
+  (v) =>
+    v.id === version.id ||
+    (v.attributes.appStoreState ?? v.attributes.appVersionState) !==
+      "READY_FOR_SALE",
 );
 
-const infos = JSON.parse(asc(["apps", "info", "list", "--app", APP_ID])) as Json;
-const appInfo = infos.data.find(
-  (i) => EDITABLE.includes((i.attributes.appStoreState ?? i.attributes.state) as string),
+const infos = JSON.parse(
+  asc(["apps", "info", "list", "--app", APP_ID]),
+) as Json;
+const appInfo = infos.data.find((i) =>
+  EDITABLE.includes(
+    (i.attributes.appStoreState ?? i.attributes.state) as string,
+  ),
 );
 if (!appInfo && !mac) throw new Error("No editable app info record");
 
@@ -64,26 +90,52 @@ for (const [locale, f] of Object.entries(metadata.ios)) {
   if (mac) {
     const lines = description.split("\n");
     const i = lines.findIndex((l) => l.includes("Apple Pencil"));
-    if (i < 0 || !drawLines[locale]) throw new Error(`${locale}: no Apple Pencil line or mac.drawLine`);
+    if (i < 0 || !drawLines[locale])
+      throw new Error(`${locale}: no Apple Pencil line or mac.drawLine`);
     lines[i] = drawLines[locale];
     description = lines.join("\n");
   }
   asc([
-    "localizations", "create", "--version", version.id, "--locale", locale, "--if-exists", "update",
-    "--description", description,
-    "--keywords", f.keywords,
-    "--promotional-text", f.promotionalText,
+    "localizations",
+    "create",
+    "--version",
+    version.id,
+    "--locale",
+    locale,
+    "--if-exists",
+    "update",
+    "--description",
+    description,
+    "--keywords",
+    f.keywords,
+    "--promotional-text",
+    f.promotionalText,
     ...(firstVersion ? [] : ["--whats-new", f.whatsNew]),
-    "--support-url", links.support,
-    "--marketing-url", links.marketing,
+    "--support-url",
+    links.support,
+    "--marketing-url",
+    links.marketing,
   ]);
   if (appInfo) {
     asc([
-      "app-setup", "info", "set", "--app", APP_ID, "--app-info", appInfo.id, "--locale", locale,
-      "--name", f.name,
-      "--subtitle", f.subtitle,
-      "--privacy-policy-url", links.privacy,
+      "app-setup",
+      "info",
+      "set",
+      "--app",
+      APP_ID,
+      "--app-info",
+      appInfo.id,
+      "--locale",
+      locale,
+      "--name",
+      f.name,
+      "--subtitle",
+      f.subtitle,
+      "--privacy-policy-url",
+      links.privacy,
     ]);
   }
-  console.log(`${locale}: version${appInfo ? " + app-info" : ""} localizations updated`);
+  console.log(
+    `${locale}: version${appInfo ? " + app-info" : ""} localizations updated`,
+  );
 }

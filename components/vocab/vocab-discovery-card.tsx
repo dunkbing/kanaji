@@ -32,9 +32,7 @@ export function VocabDiscoveryCard({
   const reading = vocab.kanaExpression;
 
   const meanings =
-    vocab.meaningsLocal.length > 0
-      ? vocab.meaningsLocal
-      : vocab.meanings;
+    vocab.meaningsLocal.length > 0 ? vocab.meaningsLocal : vocab.meanings;
 
   const posDisplay = vocab.partsOfSpeech.slice(0, 2);
 
@@ -98,11 +96,18 @@ export function VocabDiscoveryCard({
             {sentence.furigana.length > 0 ? (
               <View style={styles.sentenceFurigana}>
                 {sentence.furigana.map((segment, index) => (
-                  <View key={`${segment.text}-${index}`} style={styles.furiganaSegment}>
+                  <View
+                    key={`${segment.text}-${index}`}
+                    style={styles.furiganaSegment}
+                  >
                     <Text
                       style={[
                         styles.annotation,
-                        { color: segment.annotation ? mutedColor : "transparent" },
+                        {
+                          color: segment.annotation
+                            ? mutedColor
+                            : "transparent",
+                        },
                       ]}
                     >
                       {segment.annotation || " "}
@@ -118,9 +123,7 @@ export function VocabDiscoveryCard({
                 {sentence.japanese}
               </ThemedText>
             )}
-            <ThemedText
-              style={[styles.translationText, { color: mutedColor }]}
-            >
+            <ThemedText style={[styles.translationText, { color: mutedColor }]}>
               {sentence.translation}
             </ThemedText>
           </View>
@@ -156,9 +159,7 @@ export function VocabDiscoveryCard({
       {/* Action Bar */}
       <View
         style={
-          isLandscapePhone
-            ? styles.actionBarSide
-            : styles.actionBarContainer
+          isLandscapePhone ? styles.actionBarSide : styles.actionBarContainer
         }
       >
         {actionBar}

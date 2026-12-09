@@ -43,7 +43,12 @@ import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { useLastSync } from "@/db/user-store";
 import { requestReview } from "@/lib/store-review";
 import { showAdPrivacyOptions } from "@/lib/ads";
-import { FLAVOR_COLORS, FLAVOR_EMOJI, FLAVORS, HairlineColor } from "@/constants/theme";
+import {
+  FLAVOR_COLORS,
+  FLAVOR_EMOJI,
+  FLAVORS,
+  HairlineColor,
+} from "@/constants/theme";
 import { BugReportModal } from "@/components/bug-report-modal";
 import { ChangelogModal } from "@/components/changelog-modal";
 
@@ -153,9 +158,13 @@ export default function SettingsScreen() {
   // Which time the picker is editing: the review reminder or the kanji of the day
   const [showChangelog, setShowChangelog] = useState(false);
   const [showBugReport, setShowBugReport] = useState(false);
-  const [timePicker, setTimePicker] = useState<"reminder" | "kanji" | null>(null);
+  const [timePicker, setTimePicker] = useState<"reminder" | "kanji" | null>(
+    null,
+  );
   const showTimePicker = timePicker !== null;
-  const setShowTimePicker = (show: boolean) => { if (!show) setTimePicker(null); };
+  const setShowTimePicker = (show: boolean) => {
+    if (!show) setTimePicker(null);
+  };
   const { t, i18n } = useTranslation();
   const lastSync = useLastSync();
   const privacyOptionsRequired = usePurchaseStore(
@@ -426,7 +435,10 @@ export default function SettingsScreen() {
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
                     accessibilityLabel={t(`settings.flavors.${f}`)}
-                    style={({ pressed }) => [styles.flavorItem, pressed && { opacity: 0.7 }]}
+                    style={({ pressed }) => [
+                      styles.flavorItem,
+                      pressed && { opacity: 0.7 },
+                    ]}
                     onPress={() => setFlavor(f)}
                   >
                     <View
@@ -435,12 +447,22 @@ export default function SettingsScreen() {
                         { borderColor: selected ? accent : "transparent" },
                       ]}
                     >
-                      <View style={[styles.flavorSwatch, { backgroundColor: accent }]}>
-                        <Text style={styles.flavorEmoji}>{FLAVOR_EMOJI[f]}</Text>
+                      <View
+                        style={[
+                          styles.flavorSwatch,
+                          { backgroundColor: accent },
+                        ]}
+                      >
+                        <Text style={styles.flavorEmoji}>
+                          {FLAVOR_EMOJI[f]}
+                        </Text>
                       </View>
                     </View>
                     <ThemedText
-                      style={[styles.flavorName, selected && { color: accent, fontWeight: "700" }]}
+                      style={[
+                        styles.flavorName,
+                        selected && { color: accent, fontWeight: "700" },
+                      ]}
                       numberOfLines={1}
                     >
                       {t(`settings.flavors.${f}`)}
@@ -762,10 +784,13 @@ export default function SettingsScreen() {
                     <ThemedText style={styles.settingDesc}>
                       {lastSync
                         ? t("settings.lastSynced", {
-                            time: new Date(lastSync).toLocaleString(i18n.language, {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            }),
+                            time: new Date(lastSync).toLocaleString(
+                              i18n.language,
+                              {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              },
+                            ),
                           })
                         : t("settings.notSyncedYet")}
                     </ThemedText>
@@ -841,8 +866,14 @@ export default function SettingsScreen() {
                   : (Constants.expoConfig?.android?.versionCode ?? "1")
               })`}
             />
-            <SettingRow label={t("settings.changelog")} onPress={() => setShowChangelog(true)} />
-            <SettingRow label={t("bugReport.title")} onPress={() => setShowBugReport(true)} />
+            <SettingRow
+              label={t("settings.changelog")}
+              onPress={() => setShowChangelog(true)}
+            />
+            <SettingRow
+              label={t("bugReport.title")}
+              onPress={() => setShowBugReport(true)}
+            />
             <SettingRow
               label={t("settings.shareApp")}
               onPress={() => {
@@ -922,8 +953,14 @@ export default function SettingsScreen() {
         {/* Banner Ad */}
         <AdBanner style={styles.adBanner} />
       </ScrollView>
-      <ChangelogModal visible={showChangelog} onClose={() => setShowChangelog(false)} />
-      <BugReportModal visible={showBugReport} onClose={() => setShowBugReport(false)} />
+      <ChangelogModal
+        visible={showChangelog}
+        onClose={() => setShowChangelog(false)}
+      />
+      <BugReportModal
+        visible={showBugReport}
+        onClose={() => setShowBugReport(false)}
+      />
     </View>
   );
 }

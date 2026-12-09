@@ -66,4 +66,3 @@ test("typed answers handle ん, small kana and katakana words", () => {
   expect(isCorrectReading("pan", "パン")).toBe(true);
   expect(normalizeTypedReading("Gaku")).toBe("がく");
 });
-

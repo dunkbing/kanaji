@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import type { FsrsCard, FsrsRating, PracticeType, LetterDeck } from '@/types';
+import { create } from "zustand";
+import type { FsrsCard, FsrsRating, PracticeType, LetterDeck } from "@/types";
 
 export interface PracticeItem {
   key: string;
@@ -29,7 +29,11 @@ interface PracticeState {
   startTime: number | null;
 
   // Actions
-  startSession: (deck: LetterDeck, practiceType: PracticeType, items: PracticeItem[]) => void;
+  startSession: (
+    deck: LetterDeck,
+    practiceType: PracticeType,
+    items: PracticeItem[],
+  ) => void;
   endSession: () => void;
   setCurrentCard: (card: FsrsCard | null) => void;
   setShowAnswer: (show: boolean) => void;
@@ -43,7 +47,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   // Initial state
   isActive: false,
   currentDeck: null,
-  practiceType: 'writing',
+  practiceType: "writing",
   queue: [],
   currentIndex: 0,
   correctCount: 0,
@@ -95,7 +99,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 
   recordAnswer: (rating) => {
     const { correctCount, incorrectCount, totalReviewed } = get();
-    const isCorrect = rating === 'good' || rating === 'easy';
+    const isCorrect = rating === "good" || rating === "easy";
 
     set({
       correctCount: isCorrect ? correctCount + 1 : correctCount,
@@ -124,7 +128,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     set({
       isActive: false,
       currentDeck: null,
-      practiceType: 'writing',
+      practiceType: "writing",
       queue: [],
       currentIndex: 0,
       correctCount: 0,

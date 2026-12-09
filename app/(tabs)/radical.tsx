@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  StyleSheet,
-  FlatList,
-  View,
-  Pressable,
-} from "react-native";
+import { StyleSheet, FlatList, View, Pressable } from "react-native";
 import { Text } from "@/components/app-text";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -52,42 +47,42 @@ export default function RadicalsScreen() {
   };
 
   const renderItem = ({ item }: { item: StrokeGroup }) => (
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-            {item.strokeCount} {t("kanji.strokes")}
-          </ThemedText>
-          <ThemedText style={styles.sectionCount}>
-            ({item.radicals.length})
-          </ThemedText>
-        </View>
-        <View style={styles.radicalsGrid}>
-          {item.radicals.map((radical) => (
-            <Pressable
-              key={radical.radical}
-              style={({ pressed }) => [
-                styles.radicalCard,
-                {
-                  backgroundColor: cardBgColor,
-                  width: radicalGridItemSize,
-                  height: radicalGridItemSize,
-                },
-                pressed && { opacity: 0.7 },
-              ]}
-              onPress={() => handleRadicalPress(radical.radical)}
-            >
-              <Text
-                style={[
-                  styles.radicalText,
-                  { color: textColor, fontSize: radicalGridItemSize / 2 },
-                ]}
-              >
-                {radical.radical}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
+          {item.strokeCount} {t("kanji.strokes")}
+        </ThemedText>
+        <ThemedText style={styles.sectionCount}>
+          ({item.radicals.length})
+        </ThemedText>
       </View>
+      <View style={styles.radicalsGrid}>
+        {item.radicals.map((radical) => (
+          <Pressable
+            key={radical.radical}
+            style={({ pressed }) => [
+              styles.radicalCard,
+              {
+                backgroundColor: cardBgColor,
+                width: radicalGridItemSize,
+                height: radicalGridItemSize,
+              },
+              pressed && { opacity: 0.7 },
+            ]}
+            onPress={() => handleRadicalPress(radical.radical)}
+          >
+            <Text
+              style={[
+                styles.radicalText,
+                { color: textColor, fontSize: radicalGridItemSize / 2 },
+              ]}
+            >
+              {radical.radical}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 
   if (loading) {

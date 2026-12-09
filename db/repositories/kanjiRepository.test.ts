@@ -130,4 +130,3 @@ describe("look-alike kanji", () => {
     expect(await getLookAlikeKanji("土")).toEqual(["士"]);
   });
 });
-

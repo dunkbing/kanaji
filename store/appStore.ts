@@ -1,11 +1,11 @@
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { SupportedLanguage } from '@/i18n';
-import type { StrokeStrictness } from '@/lib/strokeEvaluator';
-import { DEFAULT_FLAVOR, type Flavor } from '@/constants/theme';
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { SupportedLanguage } from "@/i18n";
+import type { StrokeStrictness } from "@/lib/strokeEvaluator";
+import { DEFAULT_FLAVOR, type Flavor } from "@/constants/theme";
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = "light" | "dark" | "system";
 
 interface AppState {
   // Settings
@@ -69,15 +69,15 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       // Default settings
-      theme: 'system',
+      theme: "system",
       flavor: DEFAULT_FLAVOR,
-      language: 'en',
+      language: "en",
       soundEnabled: true,
       hapticsEnabled: true,
       iCloudSyncEnabled: false,
       typedReadingAnswers: false,
       traceNewFirst: true,
-      strokeStrictness: 'normal',
+      strokeStrictness: "normal",
       pencilOnly: false,
       kanaOnlyPrompts: false,
       notificationsEnabled: false,
@@ -98,14 +98,18 @@ export const useAppStore = create<AppState>()(
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
-      setTypedReadingAnswers: (typedReadingAnswers) => set({ typedReadingAnswers }),
+      setTypedReadingAnswers: (typedReadingAnswers) =>
+        set({ typedReadingAnswers }),
       setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
       setPencilOnly: (pencilOnly) => set({ pencilOnly }),
       setKanaOnlyPrompts: (kanaOnlyPrompts) => set({ kanaOnlyPrompts }),
       setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
-      setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
-      setReminderTime: (reminderHour, reminderMinute) => set({ reminderHour, reminderMinute }),
-      setKanjiNotificationsEnabled: (kanjiNotificationsEnabled) => set({ kanjiNotificationsEnabled }),
+      setNotificationsEnabled: (notificationsEnabled) =>
+        set({ notificationsEnabled }),
+      setReminderTime: (reminderHour, reminderMinute) =>
+        set({ reminderHour, reminderMinute }),
+      setKanjiNotificationsEnabled: (kanjiNotificationsEnabled) =>
+        set({ kanjiNotificationsEnabled }),
       setKanjiTime: (kanjiHour, kanjiMinute) => set({ kanjiHour, kanjiMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
       setReviewsPerDay: (reviewsPerDay) => set({ reviewsPerDay }),
@@ -113,7 +117,7 @@ export const useAppStore = create<AppState>()(
       setLoading: (isLoading) => set({ isLoading }),
     }),
     {
-      name: 'kanaji-app-store',
+      name: "kanaji-app-store",
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         theme: state.theme,
@@ -136,6 +140,6 @@ export const useAppStore = create<AppState>()(
         newCardsPerDay: state.newCardsPerDay,
         reviewsPerDay: state.reviewsPerDay,
       }),
-    }
-  )
+    },
+  ),
 );

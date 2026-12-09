@@ -1,11 +1,6 @@
 import React, { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import {
-  StyleSheet,
-  View,
-  Pressable,
-  ScrollView,
-} from "react-native";
+import { StyleSheet, View, Pressable, ScrollView } from "react-native";
 import { Text } from "@/components/app-text";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,7 +10,10 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { Button } from "@/components/ui";
-import { useThemeColor, useEffectiveColorScheme } from "@/hooks/use-theme-color";
+import {
+  useThemeColor,
+  useEffectiveColorScheme,
+} from "@/hooks/use-theme-color";
 import { Colors } from "@/constants/theme";
 import { formatInterval } from "@/lib/fsrs";
 import type { FsrsCard } from "@/types";
@@ -34,13 +32,20 @@ const REMINDER_PROMPTED_KEY = "reminder_prompted";
 function ReminderPrompt() {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
-  const { notificationsEnabled, reminderHour, reminderMinute, setNotificationsEnabled } = useAppStore();
+  const {
+    notificationsEnabled,
+    reminderHour,
+    reminderMinute,
+    setNotificationsEnabled,
+  } = useAppStore();
   const surface = useThemeColor({}, "accentSoft");
   const muted = useThemeColor({}, "muted");
 
   useEffect(() => {
     if (notificationsEnabled) return;
-    void AsyncStorage.getItem(REMINDER_PROMPTED_KEY).then((v) => setVisible(v !== "true"));
+    void AsyncStorage.getItem(REMINDER_PROMPTED_KEY).then((v) =>
+      setVisible(v !== "true"),
+    );
     // Only on mount: turning reminders on below must not re-run this
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -63,13 +68,27 @@ function ReminderPrompt() {
 
   return (
     <View style={[styles.reminder, { backgroundColor: surface }]}>
-      <ThemedText style={styles.reminderTitle}>{t("onboarding.reminderTitle")}</ThemedText>
+      <ThemedText style={styles.reminderTitle}>
+        {t("onboarding.reminderTitle")}
+      </ThemedText>
       <ThemedText style={{ color: muted }}>
-        {t("onboarding.reminderBody", { time: formatTime(reminderHour, reminderMinute) })}
+        {t("onboarding.reminderBody", {
+          time: formatTime(reminderHour, reminderMinute),
+        })}
       </ThemedText>
       <View style={styles.reminderButtons}>
-        <Button title={t("onboarding.reminderNo")} onPress={() => answer(false)} variant="ghost" style={{ flex: 1 }} />
-        <Button title={t("onboarding.reminderYes")} onPress={() => answer(true)} variant="primary" style={{ flex: 1 }} />
+        <Button
+          title={t("onboarding.reminderNo")}
+          onPress={() => answer(false)}
+          variant="ghost"
+          style={{ flex: 1 }}
+        />
+        <Button
+          title={t("onboarding.reminderYes")}
+          onPress={() => answer(true)}
+          variant="primary"
+          style={{ flex: 1 }}
+        />
       </View>
     </View>
   );
@@ -111,7 +130,13 @@ function getGradeLabel(accuracy: number): string {
   return "F";
 }
 
-function GradeCircle({ accuracy, size = 48 }: { accuracy: number; size?: number }) {
+function GradeCircle({
+  accuracy,
+  size = 48,
+}: {
+  accuracy: number;
+  size?: number;
+}) {
   const colorScheme = useEffectiveColorScheme();
   const strokeWidth = 4;
   const radius = (size - strokeWidth) / 2;
@@ -119,14 +144,22 @@ function GradeCircle({ accuracy, size = 48 }: { accuracy: number; size?: number 
   const progress = accuracy / 100;
   const strokeDashoffset = circumference * (1 - progress);
 
-  const gradeColor = accuracy >= 70
-    ? Colors[colorScheme].success
-    : accuracy >= 50
-      ? Colors[colorScheme].srsDue
-      : Colors[colorScheme].error;
+  const gradeColor =
+    accuracy >= 70
+      ? Colors[colorScheme].success
+      : accuracy >= 50
+        ? Colors[colorScheme].srsDue
+        : Colors[colorScheme].error;
 
   return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <Svg width={size} height={size} style={{ position: "absolute" }}>
         <Circle
           cx={size / 2}
@@ -189,18 +222,27 @@ export function PracticeSummary({
     const totalMistakes = results.reduce((acc, r) => acc + r.mistakes, 0);
 
     // Check if we have stroke data (writing practice)
-    const hasStrokeData = results.some((r) => r.totalStrokes !== undefined && r.totalStrokes > 0);
+    const hasStrokeData = results.some(
+      (r) => r.totalStrokes !== undefined && r.totalStrokes > 0,
+    );
 
     let accuracy: number;
     if (hasStrokeData) {
       // Stroke-based accuracy: (totalStrokes - totalMistakes) / totalStrokes
-      const totalStrokes = results.reduce((acc, r) => acc + (r.totalStrokes || 0), 0);
+      const totalStrokes = results.reduce(
+        (acc, r) => acc + (r.totalStrokes || 0),
+        0,
+      );
       const correctStrokes = Math.max(0, totalStrokes - totalMistakes);
-      accuracy = totalStrokes > 0 ? Math.round((correctStrokes / totalStrokes) * 100) : 0;
+      accuracy =
+        totalStrokes > 0
+          ? Math.round((correctStrokes / totalStrokes) * 100)
+          : 0;
     } else {
       // Card-based accuracy: cards with no mistakes / total cards
       const correctCards = results.filter((r) => r.mistakes === 0).length;
-      accuracy = totalCards > 0 ? Math.round((correctCards / totalCards) * 100) : 0;
+      accuracy =
+        totalCards > 0 ? Math.round((correctCards / totalCards) * 100) : 0;
     }
 
     return {
@@ -256,7 +298,10 @@ export function PracticeSummary({
       </View>
 
       {/* Results List */}
-      <ScrollView style={styles.resultsList} contentContainerStyle={styles.resultsContent}>
+      <ScrollView
+        style={styles.resultsList}
+        contentContainerStyle={styles.resultsContent}
+      >
         {results.map((item, index) => (
           <Pressable
             key={`${item.key}-${index}`}
@@ -287,7 +332,8 @@ export function PracticeSummary({
               <View style={styles.resultStats}>
                 <ChartIcon color={mutedColor} />
                 <ThemedText style={[styles.reviewText, { color: mutedColor }]}>
-                  {t("summary.totalReviews")} {item.card?.repeats || 1} · {t("summary.nextReview")} {getNextReviewText(item.card)}
+                  {t("summary.totalReviews")} {item.card?.repeats || 1} ·{" "}
+                  {t("summary.nextReview")} {getNextReviewText(item.card)}
                 </ThemedText>
               </View>
             </View>
@@ -301,21 +347,42 @@ export function PracticeSummary({
       {/* SRS Status Legend */}
       <View style={[styles.legendContainer, { borderTopColor: borderColor }]}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: Colors[colorScheme].srsNew }]} />
+          <View
+            style={[
+              styles.legendDot,
+              { backgroundColor: Colors[colorScheme].srsNew },
+            ]}
+          />
           <ThemedText style={[styles.legendText, { color: mutedColor }]}>
-            {results.filter(r => !r.card || r.card.status === "new").length}
+            {results.filter((r) => !r.card || r.card.status === "new").length}
           </ThemedText>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: Colors[colorScheme].srsLearning }]} />
+          <View
+            style={[
+              styles.legendDot,
+              { backgroundColor: Colors[colorScheme].srsLearning },
+            ]}
+          />
           <ThemedText style={[styles.legendText, { color: mutedColor }]}>
-            {results.filter(r => r.card?.status === "learning" || r.card?.status === "relearning").length}
+            {
+              results.filter(
+                (r) =>
+                  r.card?.status === "learning" ||
+                  r.card?.status === "relearning",
+              ).length
+            }
           </ThemedText>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: Colors[colorScheme].srsMastered }]} />
+          <View
+            style={[
+              styles.legendDot,
+              { backgroundColor: Colors[colorScheme].srsMastered },
+            ]}
+          />
           <ThemedText style={[styles.legendText, { color: mutedColor }]}>
-            {results.filter(r => r.card?.status === "review").length}
+            {results.filter((r) => r.card?.status === "review").length}
           </ThemedText>
         </View>
       </View>

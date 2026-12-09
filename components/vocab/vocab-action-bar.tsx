@@ -25,9 +25,7 @@ export function VocabActionBar({ vocab, onAddToDeck }: VocabActionBarProps) {
     const expression = vocab.expression || vocab.kanaExpression;
     const reading = vocab.kanaExpression;
     const meanings =
-      vocab.meaningsLocal.length > 0
-        ? vocab.meaningsLocal
-        : vocab.meanings;
+      vocab.meaningsLocal.length > 0 ? vocab.meaningsLocal : vocab.meanings;
 
     const shareText = [
       expression,

@@ -19,44 +19,144 @@ type Shot = [shot: string, title: string, sub: string];
 // One benefit per frame, in store order; headlines follow aso/keywords.md.
 export const COPY: Record<string, Shot[]> = {
   en: [
-    ["writing", "Write kanji, stroke by stroke", "Every stroke checked for order, direction and shape"],
-    ["home", "Review at the right moment", "FSRS spaced repetition, streaks and daily goals"],
-    ["listening", "Train your ear", "Hear a word, pick the one you heard. Replay or slow it down"],
-    ["deck", "JLPT N5 to N1 decks", "2,211 kanji by level, plus school-grade kanji"],
-    ["kanji", "Everything about every kanji", "Readings, meanings, radicals and stroke animation"],
-    ["kana", "Learn kana from zero", "Hiragana & katakana with instant feedback"],
+    [
+      "writing",
+      "Write kanji, stroke by stroke",
+      "Every stroke checked for order, direction and shape",
+    ],
+    [
+      "home",
+      "Review at the right moment",
+      "FSRS spaced repetition, streaks and daily goals",
+    ],
+    [
+      "listening",
+      "Train your ear",
+      "Hear a word, pick the one you heard. Replay or slow it down",
+    ],
+    [
+      "deck",
+      "JLPT N5 to N1 decks",
+      "2,211 kanji by level, plus school-grade kanji",
+    ],
+    [
+      "kanji",
+      "Everything about every kanji",
+      "Readings, meanings, radicals and stroke animation",
+    ],
+    [
+      "kana",
+      "Learn kana from zero",
+      "Hiragana & katakana with instant feedback",
+    ],
   ],
   vi: [
-    ["writing", "Luyện viết kanji từng nét", "Chấm thứ tự nét, hướng viết và hình dạng"],
-    ["home", "Ôn đúng lúc sắp quên", "Lặp lại ngắt quãng FSRS, chuỗi ngày học và mục tiêu"],
-    ["listening", "Luyện nghe từ vựng", "Nghe một từ, chọn đúng từ đã nghe. Nghe lại hoặc nghe chậm"],
+    [
+      "writing",
+      "Luyện viết kanji từng nét",
+      "Chấm thứ tự nét, hướng viết và hình dạng",
+    ],
+    [
+      "home",
+      "Ôn đúng lúc sắp quên",
+      "Lặp lại ngắt quãng FSRS, chuỗi ngày học và mục tiêu",
+    ],
+    [
+      "listening",
+      "Luyện nghe từ vựng",
+      "Nghe một từ, chọn đúng từ đã nghe. Nghe lại hoặc nghe chậm",
+    ],
     ["deck", "Bộ kanji JLPT N5 đến N1", "2.211 hán tự theo cấp độ và theo lớp"],
-    ["kanji", "Tra cứu hán tự đầy đủ", "Âm Hán Việt, nghĩa tiếng Việt, on/kun và thứ tự nét"],
-    ["kana", "Kana cho người mới bắt đầu", "Hiragana & katakana, chấm ngay từng nét"],
+    [
+      "kanji",
+      "Tra cứu hán tự đầy đủ",
+      "Âm Hán Việt, nghĩa tiếng Việt, on/kun và thứ tự nét",
+    ],
+    [
+      "kana",
+      "Kana cho người mới bắt đầu",
+      "Hiragana & katakana, chấm ngay từng nét",
+    ],
   ],
   ja: [
     ["writing", "一画ずつ、書き順を判定", "向き・位置・形を画ごとにチェック"],
-    ["home", "忘れる前に、ちょうどよく復習", "間隔反復FSRS・連続学習日数・1日の目標"],
-    ["listening", "耳で聞いて覚える", "音声を聞いて正しい言葉を選ぶ。ゆっくり再生も"],
+    [
+      "home",
+      "忘れる前に、ちょうどよく復習",
+      "間隔反復FSRS・連続学習日数・1日の目標",
+    ],
+    [
+      "listening",
+      "耳で聞いて覚える",
+      "音声を聞いて正しい言葉を選ぶ。ゆっくり再生も",
+    ],
     ["deck", "JLPT N5〜N1に対応", "レベル別の漢字2,211字と教育漢字"],
     ["kanji", "漢字の情報をひと目で", "音訓・意味・部首・書き順アニメーション"],
     ["kana", "ひらがな・カタカナから", "書いてすぐ判定、覚え具合を記録"],
   ],
   es: [
-    ["writing", "Escribe kanji trazo a trazo", "Cada trazo se revisa: orden, dirección y forma"],
-    ["home", "Repasa en el momento justo", "Repetición espaciada FSRS, rachas y metas diarias"],
-    ["listening", "Entrena el oído", "Escucha una palabra y elige la que oíste. Repite o más lento"],
-    ["deck", "Mazos del JLPT N5 al N1", "2.211 kanji por nivel, más los kanji escolares"],
-    ["kanji", "Todo sobre cada kanji", "Lecturas, significados en español, radicales y trazos"],
-    ["kana", "Aprende kana desde cero", "Hiragana y katakana con corrección al instante"],
+    [
+      "writing",
+      "Escribe kanji trazo a trazo",
+      "Cada trazo se revisa: orden, dirección y forma",
+    ],
+    [
+      "home",
+      "Repasa en el momento justo",
+      "Repetición espaciada FSRS, rachas y metas diarias",
+    ],
+    [
+      "listening",
+      "Entrena el oído",
+      "Escucha una palabra y elige la que oíste. Repite o más lento",
+    ],
+    [
+      "deck",
+      "Mazos del JLPT N5 al N1",
+      "2.211 kanji por nivel, más los kanji escolares",
+    ],
+    [
+      "kanji",
+      "Todo sobre cada kanji",
+      "Lecturas, significados en español, radicales y trazos",
+    ],
+    [
+      "kana",
+      "Aprende kana desde cero",
+      "Hiragana y katakana con corrección al instante",
+    ],
   ],
   pt: [
-    ["writing", "Escreva kanji traço a traço", "Cada traço é corrigido: ordem, direção e forma"],
-    ["home", "Revise na hora certa", "Repetição espaçada FSRS, sequências e metas diárias"],
-    ["listening", "Treine o ouvido", "Ouça uma palavra e escolha a que ouviu. Repita ou mais devagar"],
-    ["deck", "Baralhos do JLPT N5 ao N1", "2.211 kanji por nível, mais os kanji escolares"],
-    ["kanji", "Tudo sobre cada kanji", "Leituras, significados em português, radicais e traços"],
-    ["kana", "Aprenda kana do zero", "Hiragana e katakana com correção na hora"],
+    [
+      "writing",
+      "Escreva kanji traço a traço",
+      "Cada traço é corrigido: ordem, direção e forma",
+    ],
+    [
+      "home",
+      "Revise na hora certa",
+      "Repetição espaçada FSRS, sequências e metas diárias",
+    ],
+    [
+      "listening",
+      "Treine o ouvido",
+      "Ouça uma palavra e escolha a que ouviu. Repita ou mais devagar",
+    ],
+    [
+      "deck",
+      "Baralhos do JLPT N5 ao N1",
+      "2.211 kanji por nível, mais os kanji escolares",
+    ],
+    [
+      "kanji",
+      "Tudo sobre cada kanji",
+      "Leituras, significados em português, radicais e traços",
+    ],
+    [
+      "kana",
+      "Aprenda kana do zero",
+      "Hiragana e katakana com correção na hora",
+    ],
   ],
   "zh-Hans": [
     ["writing", "一笔一画，练写汉字", "逐笔检查笔顺、方向和字形"],
@@ -70,7 +170,11 @@ export const COPY: Record<string, Shot[]> = {
     ["writing", "一筆一畫，練寫漢字", "逐筆檢查筆順、方向和字形"],
     ["home", "快忘記時，及時複習", "FSRS 間隔重複、連續打卡和每日目標"],
     ["listening", "練好聽力", "聽一個單字，選出你聽到的那個。可重播或放慢"],
-    ["deck", "JLPT N5 到 N1 牌組", "依級別分類的 2,211 個漢字，外加日本小學漢字"],
+    [
+      "deck",
+      "JLPT N5 到 N1 牌組",
+      "依級別分類的 2,211 個漢字，外加日本小學漢字",
+    ],
     ["kanji", "每個漢字的完整資訊", "音讀訓讀、中文釋義、部首和筆順動畫"],
     ["kana", "從零學五十音", "平假名和片假名，寫完立即判定"],
   ],
@@ -89,8 +193,7 @@ interface Target {
   lines: number; // title and subtitle lines reserved, so every phone sits at the same height
 }
 
-const TARGETS: Record<string, Target> = {
-};
+const TARGETS: Record<string, Target> = {};
 
 // App fonts, embedded so headless Chromium renders them (Klee One for Japanese)
 const font = (family: string, weight: number, file: string) =>
@@ -103,20 +206,33 @@ export const FONTS = [
   font("Klee One", 600, "klee-one/600SemiBold/KleeOne_600SemiBold.ttf"),
 ].join("\n");
 export const family = (lang: string) =>
-  lang === "ja" ? `"Klee One", "Hiragino Sans", sans-serif`
-  : lang === "zh-Hans" ? `"Nunito", "PingFang SC", sans-serif`
-  : lang === "zh-Hant" ? `"Nunito", "PingFang TC", sans-serif`
-  : `"Nunito", "Hiragino Sans", sans-serif`;
+  lang === "ja"
+    ? `"Klee One", "Hiragino Sans", sans-serif`
+    : lang === "zh-Hans"
+      ? `"Nunito", "PingFang SC", sans-serif`
+      : lang === "zh-Hant"
+        ? `"Nunito", "PingFang TC", sans-serif`
+        : `"Nunito", "Hiragino Sans", sans-serif`;
 
 // Matcha look (the app's Home hero): light green sky, two hills, ink text
 export const INK = "#2E3328";
-export const SKY = "linear-gradient(170deg, #F3F9EC 0%, #E6F4DA 40%, #CBE7B3 100%)";
-export const hills = (w: number, h: number) => `<svg class="hills" viewBox="0 0 350 300" preserveAspectRatio="none"
+export const SKY =
+  "linear-gradient(170deg, #F3F9EC 0%, #E6F4DA 40%, #CBE7B3 100%)";
+export const hills = (
+  w: number,
+  h: number,
+) => `<svg class="hills" viewBox="0 0 350 300" preserveAspectRatio="none"
   style="position:absolute; left:0; bottom:0; width:${w}px; height:${Math.round(h * 0.42)}px">
   <path d="M0 120 Q90 60 180 100 T350 80 V300 H0z" fill="#A9D58A"/>
   <path d="M0 175 Q110 125 210 165 T350 150 V300 H0z" fill="#6FAE4C" opacity=".75"/></svg>`;
 
-const html = (t: Target, lang: string, img: string, title: string, sub: string) => `<!doctype html>
+const html = (
+  t: Target,
+  lang: string,
+  img: string,
+  title: string,
+  sub: string,
+) => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><style>
 ${FONTS}
 * { margin: 0; box-sizing: border-box; }
@@ -153,7 +269,11 @@ export const FEATURE: Record<string, string> = {
   "zh-Hant": "一筆一畫，練寫漢字和假名",
 };
 
-const featureHtml = (lang: string, icon: string, tagline: string) => `<!doctype html>
+const featureHtml = (
+  lang: string,
+  icon: string,
+  tagline: string,
+) => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><style>
 ${FONTS}
 * { margin: 0; box-sizing: border-box; }
@@ -172,12 +292,18 @@ ${hills(1024, 500)}
 </body></html>`;
 
 const renderFeatureGraphics = async (browser: Browser) => {
-  const icon = readFileSync(join(ROOT, "../assets/images/icon.png")).toString("base64");
-  const page = await browser.newPage({ viewport: { width: 1024, height: 500 } });
+  const icon = readFileSync(join(ROOT, "../assets/images/icon.png")).toString(
+    "base64",
+  );
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 500 },
+  });
   for (const [lang, tagline] of Object.entries(FEATURE)) {
     const out = join(ROOT, "feature-graphic");
     mkdirSync(out, { recursive: true });
-    await page.setContent(featureHtml(lang, icon, tagline), { waitUntil: "load" });
+    await page.setContent(featureHtml(lang, icon, tagline), {
+      waitUntil: "load",
+    });
     const file = join(out, `${lang}.png`);
     await page.screenshot({ path: file });
     console.log(relative(ROOT, file));
@@ -186,37 +312,43 @@ const renderFeatureGraphics = async (browser: Browser) => {
 };
 
 if (import.meta.main) {
-const requested = process.argv.slice(2);
-const targets = requested.length ? requested : [...Object.keys(TARGETS), "feature-graphic"];
+  const requested = process.argv.slice(2);
+  const targets = requested.length
+    ? requested
+    : [...Object.keys(TARGETS), "feature-graphic"];
 
-const browser = await chromium.launch();
-for (const name of targets) {
-  if (name === "feature-graphic") {
-    await renderFeatureGraphics(browser);
-    continue;
-  }
-  const t = TARGETS[name];
-  if (!t) throw new Error(`Unknown target "${name}"`);
-  const page = await browser.newPage({ viewport: { width: t.w, height: t.h } });
-  for (const [lang, shots] of Object.entries(COPY)) {
-    const rawDir = join(ROOT, "screenshots/raw", t.source, lang);
-    if (!existsSync(rawDir)) continue;
-    const out = join(ROOT, "screenshots/final", name, lang);
-    mkdirSync(out, { recursive: true });
-    for (const [i, [shot, title, sub]] of shots.entries()) {
-      const src = join(rawDir, `${shot}.png`);
-      if (!existsSync(src)) {
-        console.warn(`missing ${relative(ROOT, src)}`);
-        continue;
-      }
-      const img = readFileSync(src).toString("base64");
-      await page.setContent(html(t, lang, img, title, sub), { waitUntil: "load" });
-      const file = join(out, `${String(i + 1).padStart(2, "0")}-${shot}.png`);
-      await page.screenshot({ path: file });
-      console.log(relative(ROOT, file));
+  const browser = await chromium.launch();
+  for (const name of targets) {
+    if (name === "feature-graphic") {
+      await renderFeatureGraphics(browser);
+      continue;
     }
+    const t = TARGETS[name];
+    if (!t) throw new Error(`Unknown target "${name}"`);
+    const page = await browser.newPage({
+      viewport: { width: t.w, height: t.h },
+    });
+    for (const [lang, shots] of Object.entries(COPY)) {
+      const rawDir = join(ROOT, "screenshots/raw", t.source, lang);
+      if (!existsSync(rawDir)) continue;
+      const out = join(ROOT, "screenshots/final", name, lang);
+      mkdirSync(out, { recursive: true });
+      for (const [i, [shot, title, sub]] of shots.entries()) {
+        const src = join(rawDir, `${shot}.png`);
+        if (!existsSync(src)) {
+          console.warn(`missing ${relative(ROOT, src)}`);
+          continue;
+        }
+        const img = readFileSync(src).toString("base64");
+        await page.setContent(html(t, lang, img, title, sub), {
+          waitUntil: "load",
+        });
+        const file = join(out, `${String(i + 1).padStart(2, "0")}-${shot}.png`);
+        await page.screenshot({ path: file });
+        console.log(relative(ROOT, file));
+      }
+    }
+    await page.close();
   }
-  await page.close();
-}
-await browser.close();
+  await browser.close();
 }

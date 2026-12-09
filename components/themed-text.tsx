@@ -19,7 +19,10 @@ export function ThemedText({
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, "text");
   const { body, heading } = useAppFont();
-  const fontFamily = fontFor(type === "title" || type === "subtitle" ? heading : body, rest.children);
+  const fontFamily = fontFor(
+    type === "title" || type === "subtitle" ? heading : body,
+    rest.children,
+  );
 
   return (
     <Text

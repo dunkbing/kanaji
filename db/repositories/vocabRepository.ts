@@ -146,7 +146,9 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
     id: row.sense_id,
     partsOfSpeech: row.pos ? row.pos.split("|").filter(Boolean) : [],
     meanings: row.gloss_en ? row.gloss_en.split("|").filter(Boolean) : [],
-    meaningsLocal: row.gloss_local ? row.gloss_local.split("|").filter(Boolean) : [],
+    meaningsLocal: row.gloss_local
+      ? row.gloss_local.split("|").filter(Boolean)
+      : [],
     info: row.info || undefined,
   }));
 
@@ -539,7 +541,9 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
         id: row.sense_id,
         partsOfSpeech: row.pos ? row.pos.split("|").filter(Boolean) : [],
         meanings: row.gloss_en ? row.gloss_en.split("|").filter(Boolean) : [],
-        meaningsLocal: row.gloss_local ? row.gloss_local.split("|").filter(Boolean) : [],
+        meaningsLocal: row.gloss_local
+          ? row.gloss_local.split("|").filter(Boolean)
+          : [],
         info: row.info || undefined,
       });
       sensesByEntry.set(row.entry_id, senses);

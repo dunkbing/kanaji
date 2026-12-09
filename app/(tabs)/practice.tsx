@@ -43,8 +43,6 @@ import {
   type VocabDeckWithStats,
 } from "@/lib/practice-decks";
 
-
-
 // Completion ring component
 function CompletionRing({
   completion,
@@ -198,8 +196,12 @@ export default function PracticeScreen() {
   const { isPremium, setShowPaywall, bonusDeckSlots } = usePurchaseStore();
 
   // Start from the last loaded lists (warmed at app start), then refresh on focus
-  const [decks, setDecks] = useState<DeckWithStats[]>(() => cachedLetterDecks(0) ?? []);
-  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>(() => cachedVocabDecks(0) ?? []);
+  const [decks, setDecks] = useState<DeckWithStats[]>(
+    () => cachedLetterDecks(0) ?? [],
+  );
+  const [vocabDecks, setVocabDecks] = useState<VocabDeckWithStats[]>(
+    () => cachedVocabDecks(0) ?? [],
+  );
   const [expandedDeckId, setExpandedDeckId] = useState<number | null>(null);
   const [expandedVocabDeckId, setExpandedVocabDeckId] = useState<number | null>(
     null,
@@ -269,10 +271,9 @@ export default function PracticeScreen() {
     const work = async () => {
       await Promise.all([loadDecks(), loadVocabDecks(), loadAllowances()]);
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to refresh:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to refresh:", error);
+    });
     setRefreshing(false);
   };
 
@@ -330,10 +331,9 @@ export default function PracticeScreen() {
         )}`,
       );
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to start practice:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to start practice:", error);
+    });
   };
 
   const handleVocabPracticeByStatus = async (
@@ -358,10 +358,9 @@ export default function PracticeScreen() {
         )}` as Href,
       );
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to start vocab practice:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to start vocab practice:", error);
+    });
   };
 
   return (
@@ -737,7 +736,8 @@ export default function PracticeScreen() {
                 onPress={() => {
                   if (
                     !isPremium &&
-                    vocabDecks.length >= MAXIMUM_FREE_DECK + bonusDeckSlots.vocab
+                    vocabDecks.length >=
+                      MAXIMUM_FREE_DECK + bonusDeckSlots.vocab
                   ) {
                     setShowPaywall(true, "vocab");
                   } else {

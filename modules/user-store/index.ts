@@ -1,4 +1,7 @@
-import { requireOptionalNativeModule, type EventEmitter } from "expo-modules-core";
+import {
+  requireOptionalNativeModule,
+  type EventEmitter,
+} from "expo-modules-core";
 import type {
   DailyProgress,
   DeckEntryRow,

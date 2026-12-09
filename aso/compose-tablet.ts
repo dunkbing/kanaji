@@ -9,7 +9,13 @@
 // Writes screenshots/final/<target>/<lang>/01-kanaji.png, 02-<shot>.png ...
 
 import { chromium } from "playwright";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { join, relative } from "node:path";
 import { COPY, FEATURE, FONTS, family } from "./compose";
 
@@ -31,15 +37,27 @@ interface Target {
 
 const TARGETS: Record<string, Target> = {
   "ios-ipad": {
-    w: 2064, h: 2752, rawW: 2064, rawH: 2752,
+    w: 2064,
+    h: 2752,
+    rawW: 2064,
+    rawH: 2752,
     pops: () => ({
-      home: { box: [606, 96, 1410, 849], width: 0.74, x: 0.18, y: 0.56, deg: -3 },
+      home: {
+        box: [606, 96, 1410, 849],
+        width: 0.74,
+        x: 0.18,
+        y: 0.56,
+        deg: -3,
+      },
       kanji: { box: [36, 204, 330, 336], width: 0.3, x: 0.62, y: 0.3, deg: 4 },
     }),
     views: { writing: [372, 110, 1320], kana: [372, 110, 1320] },
   },
   "android-tablet": {
-    w: 1440, h: 2560, rawW: 1600, rawH: 2560,
+    w: 1440,
+    h: 2560,
+    rawW: 1600,
+    rawH: 2560,
     pops: () => ({
       home: { box: [608, 96, 944, 520], width: 0.72, x: 0.2, y: 0.6, deg: -3 },
       kanji: { box: [34, 210, 332, 330], width: 0.3, x: 0.62, y: 0.32, deg: 4 },
@@ -50,13 +68,62 @@ const TARGETS: Record<string, Target> = {
 
 // Keyword of each headline that goes in the pill (must appear in compose.ts COPY), and the pill's kanji badge
 const PILL: Record<string, Record<string, string>> = {
-  en: { writing: "stroke by stroke", home: "right moment", listening: "ear", deck: "JLPT", kanji: "every kanji", kana: "kana" },
-  vi: { writing: "từng nét", home: "sắp quên", listening: "Luyện nghe", deck: "JLPT", kanji: "hán tự", kana: "Kana" },
-  ja: { writing: "書き順", home: "復習", listening: "耳", deck: "JLPT", kanji: "漢字", kana: "ひらがな" },
-  es: { writing: "trazo a trazo", home: "momento justo", listening: "oído", deck: "JLPT", kanji: "cada kanji", kana: "kana" },
-  pt: { writing: "traço a traço", home: "hora certa", listening: "ouvido", deck: "JLPT", kanji: "cada kanji", kana: "kana" },
-  "zh-Hans": { writing: "一笔一画", home: "复习", listening: "听力", deck: "JLPT", kanji: "汉字", kana: "五十音" },
-  "zh-Hant": { writing: "一筆一畫", home: "複習", listening: "聽力", deck: "JLPT", kanji: "漢字", kana: "五十音" },
+  en: {
+    writing: "stroke by stroke",
+    home: "right moment",
+    listening: "ear",
+    deck: "JLPT",
+    kanji: "every kanji",
+    kana: "kana",
+  },
+  vi: {
+    writing: "từng nét",
+    home: "sắp quên",
+    listening: "Luyện nghe",
+    deck: "JLPT",
+    kanji: "hán tự",
+    kana: "Kana",
+  },
+  ja: {
+    writing: "書き順",
+    home: "復習",
+    listening: "耳",
+    deck: "JLPT",
+    kanji: "漢字",
+    kana: "ひらがな",
+  },
+  es: {
+    writing: "trazo a trazo",
+    home: "momento justo",
+    listening: "oído",
+    deck: "JLPT",
+    kanji: "cada kanji",
+    kana: "kana",
+  },
+  pt: {
+    writing: "traço a traço",
+    home: "hora certa",
+    listening: "ouvido",
+    deck: "JLPT",
+    kanji: "cada kanji",
+    kana: "kana",
+  },
+  "zh-Hans": {
+    writing: "一笔一画",
+    home: "复习",
+    listening: "听力",
+    deck: "JLPT",
+    kanji: "汉字",
+    kana: "五十音",
+  },
+  "zh-Hant": {
+    writing: "一筆一畫",
+    home: "複習",
+    listening: "聽力",
+    deck: "JLPT",
+    kanji: "漢字",
+    kana: "五十音",
+  },
 };
 const BADGE: Record<string, [glyph: string, bg: string, fg: string]> = {
   writing: ["書", "#DDEFCF", "#3F7A22"],
@@ -69,18 +136,94 @@ const BADGE: Record<string, [glyph: string, bg: string, fg: string]> = {
 
 // Opening shot: feature pills scattered under the tagline
 const CHIPS: Record<string, string[]> = {
-  en: ["Stroke order", "JLPT N5–N1", "Hiragana", "Katakana", "FSRS reviews", "Listening", "Radicals", "Kanji dictionary", "iCloud sync"],
-  vi: ["Thứ tự nét", "JLPT N5–N1", "Hiragana", "Katakana", "Ôn tập FSRS", "Luyện nghe", "Bộ thủ", "Âm Hán Việt", "Từ điển kanji"],
-  ja: ["書き順", "JLPT N5〜N1", "ひらがな", "カタカナ", "FSRS復習", "リスニング", "部首", "漢字辞典", "iCloud同期"],
-  es: ["Orden de trazos", "JLPT N5–N1", "Hiragana", "Katakana", "Repaso FSRS", "Escucha", "Radicales", "Diccionario", "iCloud"],
-  pt: ["Ordem dos traços", "JLPT N5–N1", "Hiragana", "Katakana", "Revisão FSRS", "Audição", "Radicais", "Dicionário", "iCloud"],
-  "zh-Hans": ["笔顺", "JLPT N5–N1", "平假名", "片假名", "FSRS 复习", "听力", "部首", "汉字词典", "iCloud 同步"],
-  "zh-Hant": ["筆順", "JLPT N5–N1", "平假名", "片假名", "FSRS 複習", "聽力", "部首", "漢字辭典", "iCloud 同步"],
+  en: [
+    "Stroke order",
+    "JLPT N5–N1",
+    "Hiragana",
+    "Katakana",
+    "FSRS reviews",
+    "Listening",
+    "Radicals",
+    "Kanji dictionary",
+    "iCloud sync",
+  ],
+  vi: [
+    "Thứ tự nét",
+    "JLPT N5–N1",
+    "Hiragana",
+    "Katakana",
+    "Ôn tập FSRS",
+    "Luyện nghe",
+    "Bộ thủ",
+    "Âm Hán Việt",
+    "Từ điển kanji",
+  ],
+  ja: [
+    "書き順",
+    "JLPT N5〜N1",
+    "ひらがな",
+    "カタカナ",
+    "FSRS復習",
+    "リスニング",
+    "部首",
+    "漢字辞典",
+    "iCloud同期",
+  ],
+  es: [
+    "Orden de trazos",
+    "JLPT N5–N1",
+    "Hiragana",
+    "Katakana",
+    "Repaso FSRS",
+    "Escucha",
+    "Radicales",
+    "Diccionario",
+    "iCloud",
+  ],
+  pt: [
+    "Ordem dos traços",
+    "JLPT N5–N1",
+    "Hiragana",
+    "Katakana",
+    "Revisão FSRS",
+    "Audição",
+    "Radicais",
+    "Dicionário",
+    "iCloud",
+  ],
+  "zh-Hans": [
+    "笔顺",
+    "JLPT N5–N1",
+    "平假名",
+    "片假名",
+    "FSRS 复习",
+    "听力",
+    "部首",
+    "汉字词典",
+    "iCloud 同步",
+  ],
+  "zh-Hant": [
+    "筆順",
+    "JLPT N5–N1",
+    "平假名",
+    "片假名",
+    "FSRS 複習",
+    "聽力",
+    "部首",
+    "漢字辭典",
+    "iCloud 同步",
+  ],
 };
 const CHIP_SPOTS: [x: number, y: number, deg: number, badge: string][] = [
-  [0.08, 0.47, -8, "writing"], [0.55, 0.46, 6, "deck"], [0.2, 0.555, 5, "kana"],
-  [0.6, 0.56, -5, "kana"], [0.05, 0.65, -4, "home"], [0.48, 0.66, 7, "listening"],
-  [0.16, 0.75, 6, "kanji"], [0.56, 0.77, -6, "kanji"], [0.26, 0.87, -3, "home"],
+  [0.08, 0.47, -8, "writing"],
+  [0.55, 0.46, 6, "deck"],
+  [0.2, 0.555, 5, "kana"],
+  [0.6, 0.56, -5, "kana"],
+  [0.05, 0.65, -4, "home"],
+  [0.48, 0.66, 7, "listening"],
+  [0.16, 0.75, 6, "kanji"],
+  [0.56, 0.77, -6, "kanji"],
+  [0.26, 0.87, -3, "home"],
 ];
 
 const pill = (text: string, shot: string, size: number) => {
@@ -119,7 +262,12 @@ h1 .pill { font-size: 1em; }
 .chip { position: absolute; font-weight: ${lang === "ja" ? 600 : 800}; box-shadow: 0 ${t.w * 0.006}px ${t.w * 0.02}px rgba(40,60,25,.12); }
 `;
 
-const brandShot = (t: Target, lang: string, icon: string, android: boolean) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+const brandShot = (
+  t: Target,
+  lang: string,
+  icon: string,
+  android: boolean,
+) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <style>${css(t, lang)}</style></head><body>
 <div class="brand"><img src="${icon}"><h2>Kanaji</h2><p>${FEATURE[lang]}</p></div>
 ${CHIPS[lang]
@@ -131,9 +279,17 @@ ${CHIPS[lang]
   .join("")}
 </body></html>`;
 
-const featureShot = (t: Target, lang: string, shot: string, title: string, sub: string, img: string) => {
+const featureShot = (
+  t: Target,
+  lang: string,
+  shot: string,
+  title: string,
+  sub: string,
+  img: string,
+) => {
   const key = PILL[lang][shot];
-  if (!title.includes(key)) throw new Error(`pill "${key}" not in ${lang} ${shot} title`);
+  if (!title.includes(key))
+    throw new Error(`pill "${key}" not in ${lang} ${shot} title`);
   const pop = t.pops(lang)[shot];
   let popHtml = "";
   if (pop) {
@@ -156,7 +312,8 @@ const screenView = (t: Target, shot: string) => {
   return `background-size:${t.rawW * s}px auto;background-position:${-x * s}px ${-y * s}px`;
 };
 
-const dataUrl = (file: string) => `data:image/png;base64,${readFileSync(file).toString("base64")}`;
+const dataUrl = (file: string) =>
+  `data:image/png;base64,${readFileSync(file).toString("base64")}`;
 const icon = dataUrl(join(ROOT, "../assets/images/icon.png"));
 const requested = process.argv.slice(2);
 const browser = await chromium.launch();
@@ -167,8 +324,11 @@ for (const name of requested.length ? requested : Object.keys(TARGETS)) {
   for (const [lang, shots] of Object.entries(COPY)) {
     const out = join(ROOT, "screenshots/final", name, lang);
     mkdirSync(out, { recursive: true });
-    for (const f of readdirSync(out)) if (f.endsWith(".png")) rmSync(join(out, f)); // numbering changed
-    const pages: [string, string][] = [["kanaji", brandShot(t, lang, icon, name.startsWith("android"))]];
+    for (const f of readdirSync(out))
+      if (f.endsWith(".png")) rmSync(join(out, f)); // numbering changed
+    const pages: [string, string][] = [
+      ["kanaji", brandShot(t, lang, icon, name.startsWith("android"))],
+    ];
     for (const [shot, title, sub] of shots) {
       const src = join(ROOT, "screenshots/raw", name, lang, `${shot}.png`);
       if (!existsSync(src)) throw new Error(`missing ${relative(ROOT, src)}`);

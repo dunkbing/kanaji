@@ -24,7 +24,15 @@ type Img = Record<string, string>; // shot -> data URL
 /** Drawing helpers bound to a capture size and phone frame. */
 const kit = (cw: number, ch: number, android: boolean) => ({
   /** A piece of a capture as a floating card at strip position (x, y), `scale`x its capture size. */
-  card: (img: string, [bx, by, w, h]: Box, scale: number, x: number, y: number, deg: number, radius = 44) =>
+  card: (
+    img: string,
+    [bx, by, w, h]: Box,
+    scale: number,
+    x: number,
+    y: number,
+    deg: number,
+    radius = 44,
+  ) =>
     `<div class="card" style="left:${x}px;top:${y}px;width:${w * scale}px;height:${h * scale}px;
       border-radius:${radius}px;transform:rotate(${deg}deg);background-image:url(${img});
       background-size:${cw * scale}px auto;background-position:${-bx * scale}px ${-by * scale}px"></div>`,
@@ -61,8 +69,24 @@ const IPHONE: Record<string, Shot> = {
     return (
       card(im, [49, 234, 1222, 746], 0.88, o + 170, 880, 3) +
       card(im, [73, 985, 1173, 529 + d], 0.88, o + 200, 1580, -2) +
-      card(im, [49, 1700 + d, 1222, 262], 0.88, o + 150, 2140 + d * 0.88, 2, 36) +
-      card(im, [49, 2150 + d, 1222, 245], 0.88, o + 190, 2470 + d * 0.88, -1, 36) // first deck row
+      card(
+        im,
+        [49, 1700 + d, 1222, 262],
+        0.88,
+        o + 150,
+        2140 + d * 0.88,
+        2,
+        36,
+      ) +
+      card(
+        im,
+        [49, 2150 + d, 1222, 245],
+        0.88,
+        o + 190,
+        2470 + d * 0.88,
+        -1,
+        36,
+      ) // first deck row
     );
   },
   listening: ({ card, phone }, { listening: im }, o) =>
@@ -82,8 +106,22 @@ const IPHONE: Record<string, Shot> = {
     return (
       phone(im, o + 600, 940, 6) + // runs into "kana"
       card(im, [50, 395, 501, 512], 1.15, o + 70, 860, -5) +
-      card(im, [50, 948, 1221, vi ? 600 : 412], 0.82, o + 50, vi ? 1470 : 1530, 2) +
-      card(im, [50, vi ? 1592 : 1405, 1221, 700], 0.78, o + 80, vi ? 2010 : 1960, -2)
+      card(
+        im,
+        [50, 948, 1221, vi ? 600 : 412],
+        0.82,
+        o + 50,
+        vi ? 1470 : 1530,
+        2,
+      ) +
+      card(
+        im,
+        [50, vi ? 1592 : 1405, 1221, 700],
+        0.78,
+        o + 80,
+        vi ? 2010 : 1960,
+        -2,
+      )
     );
   },
   kana: ({ card }, { kana: im }, o) =>
@@ -153,11 +191,36 @@ interface Target {
   shots: Record<string, Shot>;
 }
 const TARGETS: Record<string, Target> = {
-  "ios-iphone": { cw: 1320, ch: 2868, h: 2868, out: 1320, headTop: 230, title: 128, sub: 54, android: false, shots: IPHONE },
-  "android-phone": { cw: 1080, ch: 2400, h: (W * 16) / 9, out: 1080, headTop: 150, title: 116, sub: 50, android: true, shots: ANDROID },
+  "ios-iphone": {
+    cw: 1320,
+    ch: 2868,
+    h: 2868,
+    out: 1320,
+    headTop: 230,
+    title: 128,
+    sub: 54,
+    android: false,
+    shots: IPHONE,
+  },
+  "android-phone": {
+    cw: 1080,
+    ch: 2400,
+    h: (W * 16) / 9,
+    out: 1080,
+    headTop: 150,
+    title: 116,
+    sub: 50,
+    android: true,
+    shots: ANDROID,
+  },
 };
 
-const strip = (t: Target, lang: string, heads: [string, string][], body: string) => `<!doctype html>
+const strip = (
+  t: Target,
+  lang: string,
+  heads: [string, string][],
+  body: string,
+) => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><style>
 ${FONTS}
 * { margin: 0; box-sizing: border-box; }
@@ -193,21 +256,38 @@ for (const name of requested.length ? requested : Object.keys(TARGETS)) {
   if (!t) throw new Error(`Unknown target "${name}"`);
   const k = kit(t.cw, t.ch, t.android);
   const scale = t.out / W;
-  const tab = await browser.newPage({ viewport: { width: W * 6, height: Math.round(t.h) }, deviceScaleFactor: scale });
+  const tab = await browser.newPage({
+    viewport: { width: W * 6, height: Math.round(t.h) },
+    deviceScaleFactor: scale,
+  });
   for (const [lang, shots] of Object.entries(COPY)) {
     const img: Img = {};
     for (const [shot] of shots) {
       const src = join(ROOT, "screenshots/raw", name, lang, `${shot}.png`);
       if (!existsSync(src)) throw new Error(`missing ${relative(ROOT, src)}`);
-      img[shot] = `data:image/png;base64,${readFileSync(src).toString("base64")}`;
+      img[shot] =
+        `data:image/png;base64,${readFileSync(src).toString("base64")}`;
     }
-    const body = shots.map(([shot], i) => t.shots[shot](k, img, i * W, lang)).join("");
-    await tab.setContent(strip(t, lang, shots.map(([, title, sub]) => [title, sub]), body), { waitUntil: "load" });
+    const body = shots
+      .map(([shot], i) => t.shots[shot](k, img, i * W, lang))
+      .join("");
+    await tab.setContent(
+      strip(
+        t,
+        lang,
+        shots.map(([, title, sub]) => [title, sub]),
+        body,
+      ),
+      { waitUntil: "load" },
+    );
     const out = join(ROOT, "screenshots/final", name, lang);
     mkdirSync(out, { recursive: true });
     for (const [i, [shot]] of shots.entries()) {
       const file = join(out, `${String(i + 1).padStart(2, "0")}-${shot}.png`);
-      await tab.screenshot({ path: file, clip: { x: i * W, y: 0, width: W, height: Math.round(t.h) } });
+      await tab.screenshot({
+        path: file,
+        clip: { x: i * W, y: 0, width: W, height: Math.round(t.h) },
+      });
       console.log(relative(ROOT, file));
     }
   }

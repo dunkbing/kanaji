@@ -54,7 +54,9 @@ test("fuzz keeps intervals near the original and leaves short ones alone", () =>
     expect(fuzzInterval(ivl, () => 0)).toBeGreaterThanOrEqual(2);
     expect(fuzzInterval(ivl, () => 0)).toBeLessThanOrEqual(ivl);
     expect(fuzzInterval(ivl, () => 0.999)).toBeGreaterThanOrEqual(ivl);
-    expect(fuzzInterval(ivl, () => 0.999)).toBeLessThanOrEqual(Math.round(ivl * 1.15 + 1));
+    expect(fuzzInterval(ivl, () => 0.999)).toBeLessThanOrEqual(
+      Math.round(ivl * 1.15 + 1),
+    );
   }
 });
 

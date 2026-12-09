@@ -46,8 +46,10 @@ export default {
     startPlan: "Start: {{due}} due + {{review}} review",
     learnNew: "Learn new kanji",
     leechTitle: "Hard to remember",
-    leechDescription: "You keep forgetting these after learning them. Tap one to study it again, or practice them all.",
-    leechDescriptionStory: "You keep forgetting these after learning them. Tap one to get a memory story, or practice them all.",
+    leechDescription:
+      "You keep forgetting these after learning them. Tap one to study it again, or practice them all.",
+    leechDescriptionStory:
+      "You keep forgetting these after learning them. Tap one to get a memory story, or practice them all.",
     leechPractice: "Practice these",
     quickCramTitle: "Quick cram",
     quickCramDescription: "Bite-sized sessions from your learned items.",
@@ -152,10 +154,12 @@ export default {
       "Imports kanji you've reached Guru or above. Get a token at WaniKani → Settings → API Tokens (read-only is enough). It isn't saved.",
     wanikaniImport: "Import",
     wanikaniImporting: "Importing…",
-    wanikaniErrorUnauthorized: "That token was rejected. Check it and try again.",
+    wanikaniErrorUnauthorized:
+      "That token was rejected. Check it and try again.",
     wanikaniErrorNetwork: "Couldn't reach WaniKani. Check your connection.",
     wanikaniErrorServer: "WaniKani returned an error. Please try again later.",
-    wanikaniErrorEmpty: "No kanji at Guru or above yet. Keep going on WaniKani!",
+    wanikaniErrorEmpty:
+      "No kanji at Guru or above yet. Keep going on WaniKani!",
     wanikaniImported: "Imported {{count}} kanji.",
     wanikaniSkipped: "{{count}} without stroke data were skipped.",
     sectionMinna: "Minna no Nihongo",
@@ -163,7 +167,8 @@ export default {
     sectionGenki: "Genki",
     sectionGenkiDesc: "Kanji from Genki I & II (3rd edition) lessons 3-23",
     sectionMarugoto: "Marugoto",
-    sectionMarugotoDesc: "Kanji from Marugoto coursebooks, Starter A1 to Intermediate B1",
+    sectionMarugotoDesc:
+      "Kanji from Marugoto coursebooks, Starter A1 to Intermediate B1",
     lesson: "Lesson {{n}}",
     sectionTopics: "Topics",
     sectionTopicsDesc: "Vocabulary organized by topic",
@@ -244,7 +249,14 @@ export default {
     language: "Language",
     theme: "Theme",
     colorScheme: "Color",
-    flavors: { matcha: "Matcha", lagoon: "Lagoon", pink: "Sakura", sky: "Sky", mango: "Mango", taro: "Taro" },
+    flavors: {
+      matcha: "Matcha",
+      lagoon: "Lagoon",
+      pink: "Sakura",
+      sky: "Sky",
+      mango: "Mango",
+      taro: "Taro",
+    },
     light: "Light",
     dark: "Dark",
     system: "System",
@@ -253,13 +265,17 @@ export default {
     reviewsPerDay: "Reviews per Day",
     writingPractice: "Writing Practice",
     traceNewFirst: "Trace new characters first",
-    traceNewFirstDesc: "Trace a new character over its outline once, then write it from memory",
+    traceNewFirstDesc:
+      "Trace a new character over its outline once, then write it from memory",
     kanaOnlyPrompts: "Kana-only prompts",
-    kanaOnlyPromptsDesc: "Hide the meaning while writing, so you write from the reading. It shows once you finish",
+    kanaOnlyPromptsDesc:
+      "Hide the meaning while writing, so you write from the reading. It shows once you finish",
     pencilOnly: "Draw with Apple Pencil only",
-    pencilOnlyDesc: "Fingers and a resting hand don't draw on the writing canvas",
+    pencilOnlyDesc:
+      "Fingers and a resting hand don't draw on the writing canvas",
     strokeStrictness: "Stroke Strictness",
-    strokeStrictnessDesc: "How closely your strokes must match the model to count as correct",
+    strokeStrictnessDesc:
+      "How closely your strokes must match the model to count as correct",
     strictness_lenient: "Lenient",
     strictness_normal: "Normal",
     strictness_strict: "Strict",

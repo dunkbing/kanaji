@@ -1,10 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  StyleSheet,
-  ScrollView,
-  View,
-  ActivityIndicator,
-} from "react-native";
+import { StyleSheet, ScrollView, View, ActivityIndicator } from "react-native";
 import { Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -71,7 +66,7 @@ export default function VocabDetailScreen() {
     };
 
     loadVocabData();
-  // language: reload meanings and translations after a language switch
+    // language: reload meanings and translations after a language switch
   }, [id, i18n.language]);
 
   // Open deck picker
@@ -158,10 +153,10 @@ export default function VocabDetailScreen() {
           <View style={styles.kanaRow}>
             {Boolean(vocab.expression) &&
               vocab.kanaExpression !== vocab.expression && (
-              <ThemedText style={styles.kanaReading}>
-                {vocab.kanaExpression}
-              </ThemedText>
-            )}
+                <ThemedText style={styles.kanaReading}>
+                  {vocab.kanaExpression}
+                </ThemedText>
+              )}
             <SpeakButton text={vocab.kanaExpression || displayExpression} />
           </View>
 
@@ -208,7 +203,10 @@ export default function VocabDetailScreen() {
                     )}
                   <View style={styles.meaningsList}>
                     {meanings.map((meaning, index) => (
-                      <View key={`${meaning}-${index}`} style={styles.meaningItem}>
+                      <View
+                        key={`${meaning}-${index}`}
+                        style={styles.meaningItem}
+                      >
                         <ThemedText style={styles.meaningNumber}>
                           {senseIndex * 10 + index + 1}.
                         </ThemedText>

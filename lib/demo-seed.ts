@@ -99,7 +99,11 @@ export const seedDemoData = async (): Promise<void> => {
     const groups: { keys: string[]; deckId: number; progress: number }[] = [
       { keys: BASIC_HIRAGANA, deckId: deckIds[1], progress: 1.25 },
       { keys: n5, deckId: deckIds[0], progress: 0.85 },
-      { keys: n4Vocab.map((id) => `vocab_${id}`), deckId: vocabDeckId, progress: 0.5 },
+      {
+        keys: n4Vocab.map((id) => `vocab_${id}`),
+        deckId: vocabDeckId,
+        progress: 0.5,
+      },
     ];
 
     for (const { keys, deckId, progress } of groups) {
@@ -112,7 +116,9 @@ export const seedDemoData = async (): Promise<void> => {
           // below comes from the history loop instead).
           // Random time of day so rows never share a timestamp (unique key).
           const firstReview =
-            now - (21 - Math.floor(rng() * 18)) * DAY - Math.floor(rng() * 8 * 3600000);
+            now -
+            (21 - Math.floor(rng() * 18)) * DAY -
+            Math.floor(rng() * 8 * 3600000);
           const reviews = plan === "mastered" ? 3 + Math.floor(rng() * 3) : 2;
           let t = firstReview;
           for (let r = 0; r < reviews; r++) {
@@ -120,13 +126,25 @@ export const seedDemoData = async (): Promise<void> => {
             await db.runAsync(
               `INSERT OR IGNORE INTO review_history (key, practice_type, timestamp, duration, grade, mistakes, deck_id)
                VALUES (?, ?, ?, ?, ?, ?, ?)`,
-              [key, practiceType, t, 4000 + Math.floor(rng() * 9000), grade, grade === 1 ? 2 : 0, deckId],
+              [
+                key,
+                practiceType,
+                t,
+                4000 + Math.floor(rng() * 9000),
+                grade,
+                grade === 1 ? 2 : 0,
+                deckId,
+              ],
             );
             t = Math.min(t + (1 + r * 2) * DAY, now - DAY / 2);
           }
 
           const interval =
-            plan === "mastered" ? 6 + Math.floor(rng() * 20) : plan === "due" ? 3 : 0.01;
+            plan === "mastered"
+              ? 6 + Math.floor(rng() * 20)
+              : plan === "due"
+                ? 3
+                : 0.01;
           // Mastered: due in the future. Due: overdue by 1–3 days.
           const lastReview =
             plan === "mastered"
@@ -162,7 +180,15 @@ export const seedDemoData = async (): Promise<void> => {
         await db.runAsync(
           `INSERT OR IGNORE INTO review_history (key, practice_type, timestamp, duration, grade, mistakes, deck_id)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [key, 1, day - j * 60000 - 17000, 3000, rng() < 0.9 ? 3 : 1, 0, deckIds[1]],
+          [
+            key,
+            1,
+            day - j * 60000 - 17000,
+            3000,
+            rng() < 0.9 ? 3 : 1,
+            0,
+            deckIds[1],
+          ],
         );
       }
     }

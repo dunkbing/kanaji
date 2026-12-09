@@ -75,10 +75,7 @@ export default function TabLayout() {
         blurEffect="systemDefault"
         disableTransparentOnScrollEdge
       >
-        <NativeTabs.Trigger
-          name="index"
-          contentStyle={nativeTabContentStyle}
-        >
+        <NativeTabs.Trigger name="index" contentStyle={nativeTabContentStyle}>
           <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
             sf={{ default: "house", selected: "house.fill" }}
@@ -93,24 +90,19 @@ export default function TabLayout() {
           </NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="pencil.and.outline" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="random"
-          contentStyle={nativeTabContentStyle}
-        >
-          <NativeTabs.Trigger.Label>{t("tabs.random")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger name="random" contentStyle={nativeTabContentStyle}>
+          <NativeTabs.Trigger.Label>
+            {t("tabs.random")}
+          </NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="sparkles" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="search"
-          contentStyle={nativeTabContentStyle}
-        >
-          <NativeTabs.Trigger.Label>{t("tabs.search")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger name="search" contentStyle={nativeTabContentStyle}>
+          <NativeTabs.Trigger.Label>
+            {t("tabs.search")}
+          </NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="magnifyingglass" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="radical"
-          contentStyle={nativeTabContentStyle}
-        >
+        <NativeTabs.Trigger name="radical" contentStyle={nativeTabContentStyle}>
           <NativeTabs.Trigger.Label>
             {t("kanji.radicals")}
           </NativeTabs.Trigger.Label>
@@ -130,10 +122,17 @@ export default function TabLayout() {
         headerTintColor: textColor,
         headerShadowVisible: false,
         tabBarButton: HapticTab,
-        tabBarLabelStyle: { fontFamily: appFont, fontWeight: appFont === KANJI_FONT ? "600" : "700" },
+        tabBarLabelStyle: {
+          fontFamily: appFont,
+          fontWeight: appFont === KANJI_FONT ? "600" : "700",
+        },
         // Selected tab gets the accent pill, like the iOS glass tab bar
         tabBarActiveBackgroundColor: accentSoft,
-        tabBarItemStyle: { borderRadius: 18, marginHorizontal: 4, marginVertical: 4 },
+        tabBarItemStyle: {
+          borderRadius: 18,
+          marginHorizontal: 4,
+          marginVertical: 4,
+        },
         tabBarStyle: {
           backgroundColor: surface,
           borderTopColor: divider,

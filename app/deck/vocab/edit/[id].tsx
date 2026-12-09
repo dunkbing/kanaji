@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  StyleSheet,
-  ScrollView,
-  View,
-  Pressable,
-} from "react-native";
+import { StyleSheet, ScrollView, View, Pressable } from "react-native";
 import { TextInput, Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -67,14 +62,16 @@ export default function EditVocabDeckScreen() {
           ),
         );
         const entriesWithData: VocabEntryWithData[] = entriesData.map(
-          (entry) => ({ ...entry, vocab: byId.get(entry.expressionId) ?? null }),
+          (entry) => ({
+            ...entry,
+            vocab: byId.get(entry.expressionId) ?? null,
+          }),
         );
         setEntries(entriesWithData);
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load deck:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load deck:", error);
+      });
       setLoading(false);
     };
 
@@ -95,10 +92,9 @@ export default function EditVocabDeckScreen() {
         );
         setSearchResults(filtered);
       };
-      await work()
-        .catch((error) => {
-          console.error("Search failed:", error);
-        });
+      await work().catch((error) => {
+        console.error("Search failed:", error);
+      });
     };
     handleSearch();
   }, [entries, searchQuery]);
@@ -111,10 +107,9 @@ export default function EditVocabDeckScreen() {
       await updateVocabDeck(deck.id, deckName.trim());
       router.back();
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to save deck:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to save deck:", error);
+    });
     setSaving(false);
   };
 
@@ -135,10 +130,9 @@ export default function EditVocabDeckScreen() {
       // Remove from search results
       setSearchResults(searchResults.filter((v) => v.id !== vocab.id));
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to add vocab to deck:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to add vocab to deck:", error);
+    });
   };
 
   const handleRemoveVocab = async (expressionId: number) => {
@@ -148,10 +142,9 @@ export default function EditVocabDeckScreen() {
       await removeVocabDeckEntry(deck.id, expressionId);
       setEntries(entries.filter((e) => e.expressionId !== expressionId));
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to remove vocab from deck:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to remove vocab from deck:", error);
+    });
   };
 
   if (loading) {

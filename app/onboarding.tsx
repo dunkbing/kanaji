@@ -1,7 +1,13 @@
 // First launch only (app/_layout.tsx): one question picks the starting deck,
 // then the first writing session starts right away.
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -51,12 +57,31 @@ export default function OnboardingScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText style={styles.hello}>ようこそ</ThemedText>
-        <ThemedText type="title" style={styles.title}>{t("onboarding.title")}</ThemedText>
-        <ThemedText style={[styles.subtitle, { color: muted }]}>{t("onboarding.subtitle")}</ThemedText>
+        <ThemedText type="title" style={styles.title}>
+          {t("onboarding.title")}
+        </ThemedText>
+        <ThemedText style={[styles.subtitle, { color: muted }]}>
+          {t("onboarding.subtitle")}
+        </ThemedText>
 
-        <Option disabled={busy} title={t("onboarding.new")} sub={t("onboarding.newSub")} onPress={() => start("new", "Hiragana")} />
-        <Option disabled={busy} title={t("onboarding.kana")} sub={t("onboarding.kanaSub")} onPress={() => start("kana", "JLPT N5")} />
-        <Option disabled={busy} title={t("onboarding.jlpt")} sub={t("onboarding.jlptSub")} onPress={() => setShowLevels(true)} />
+        <Option
+          disabled={busy}
+          title={t("onboarding.new")}
+          sub={t("onboarding.newSub")}
+          onPress={() => start("new", "Hiragana")}
+        />
+        <Option
+          disabled={busy}
+          title={t("onboarding.kana")}
+          sub={t("onboarding.kanaSub")}
+          onPress={() => start("kana", "JLPT N5")}
+        />
+        <Option
+          disabled={busy}
+          title={t("onboarding.jlpt")}
+          sub={t("onboarding.jlptSub")}
+          onPress={() => setShowLevels(true)}
+        />
         {showLevels && (
           <View style={styles.levels}>
             {LEVELS.map((level) => (
@@ -65,9 +90,15 @@ export default function OnboardingScreen() {
                 accessibilityRole="button"
                 disabled={busy}
                 onPress={() => start(level.toLowerCase(), `JLPT ${level}`)}
-                style={({ pressed }) => [styles.level, { borderColor: primary }, pressed && { backgroundColor: accentSoft }]}
+                style={({ pressed }) => [
+                  styles.level,
+                  { borderColor: primary },
+                  pressed && { backgroundColor: accentSoft },
+                ]}
               >
-                <ThemedText style={[styles.levelText, { color: primary }]}>{level}</ThemedText>
+                <ThemedText style={[styles.levelText, { color: primary }]}>
+                  {level}
+                </ThemedText>
               </Pressable>
             ))}
           </View>
@@ -76,8 +107,15 @@ export default function OnboardingScreen() {
         {busy ? (
           <ActivityIndicator style={styles.footer} color={primary} />
         ) : (
-          <Pressable accessibilityRole="button" onPress={skip} style={styles.footer} hitSlop={12}>
-            <ThemedText style={{ color: muted }}>{t("onboarding.skip")}</ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={skip}
+            style={styles.footer}
+            hitSlop={12}
+          >
+            <ThemedText style={{ color: muted }}>
+              {t("onboarding.skip")}
+            </ThemedText>
           </Pressable>
         )}
       </ScrollView>
@@ -87,7 +125,14 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 24, paddingTop: 48, gap: 12, width: "100%", maxWidth: 560, alignSelf: "center" },
+  content: {
+    padding: 24,
+    paddingTop: 48,
+    gap: 12,
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+  },
   hello: { fontSize: 18, lineHeight: 26, textAlign: "center" },
   title: { textAlign: "center" },
   subtitle: { textAlign: "center", marginBottom: 16 },
@@ -95,12 +140,28 @@ const styles = StyleSheet.create({
   optionTitle: { fontSize: 18, fontWeight: "700" },
   optionSub: { fontSize: 14, marginTop: 2 },
   levels: { flexDirection: "row", gap: 10 },
-  level: { flex: 1, borderWidth: 1.5, borderRadius: 14, paddingVertical: 12, alignItems: "center" },
+  level: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
   levelText: { fontSize: 17, fontWeight: "800" },
   footer: { alignSelf: "center", marginTop: 20 },
 });
 
-function Option({ title, sub, disabled, onPress }: { title: string; sub: string; disabled: boolean; onPress: () => void }) {
+function Option({
+  title,
+  sub,
+  disabled,
+  onPress,
+}: {
+  title: string;
+  sub: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
   const surface = useThemeColor({}, "surface");
   const border = useThemeColor({}, "border");
   const muted = useThemeColor({}, "muted");
@@ -117,7 +178,9 @@ function Option({ title, sub, disabled, onPress }: { title: string; sub: string;
       ]}
     >
       <ThemedText style={styles.optionTitle}>{title}</ThemedText>
-      <ThemedText style={[styles.optionSub, { color: muted }]}>{sub}</ThemedText>
+      <ThemedText style={[styles.optionSub, { color: muted }]}>
+        {sub}
+      </ThemedText>
     </Pressable>
   );
 }

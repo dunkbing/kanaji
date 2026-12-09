@@ -17,10 +17,7 @@
         "com.apple.developer.icloud-container-identifiers": [
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
-        "com.apple.developer.icloud-services": [
-          "CloudDocuments",
-          "CloudKit"
-        ],
+        "com.apple.developer.icloud-services": ["CloudDocuments", "CloudKit"],
         "com.apple.developer.ubiquity-container-identifiers": [
           "iCloud.kanaji.db99.dev.kanajiIOS"
         ],
@@ -30,9 +27,7 @@
         ]
       },
       "infoPlist": {
-        "UIBackgroundModes": [
-          "remote-notification"
-        ],
+        "UIBackgroundModes": ["remote-notification"],
         "CFBundleLocalizations": [
           "en",
           "ja",

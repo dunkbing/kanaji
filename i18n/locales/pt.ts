@@ -47,8 +47,10 @@ export default {
     startPlan: "Começar: {{due}} pendentes + {{review}} de revisão",
     learnNew: "Aprender kanji novos",
     leechTitle: "Difíceis de lembrar",
-    leechDescription: "Você esquece estes de novo e de novo depois de aprender. Toque em um para estudá-lo outra vez, ou pratique todos.",
-    leechDescriptionStory: "Você esquece estes de novo e de novo depois de aprender. Toque em um para ver uma história para memorizar, ou pratique todos.",
+    leechDescription:
+      "Você esquece estes de novo e de novo depois de aprender. Toque em um para estudá-lo outra vez, ou pratique todos.",
+    leechDescriptionStory:
+      "Você esquece estes de novo e de novo depois de aprender. Toque em um para ver uma história para memorizar, ou pratique todos.",
     leechPractice: "Praticar estes",
     quickCramTitle: "Revisão rápida",
     quickCramDescription: "Sessões curtas com o que você já aprendeu.",
@@ -76,7 +78,8 @@ export default {
     playSlow: "Mais devagar",
     jlptReadingPrompt: "Escolha a leitura da palavra sublinhada.",
     jlptSpellingPrompt: "Escolha o kanji da palavra sublinhada.",
-    jlptNoQuestions: "Não há perguntas JLPT para estas palavras (elas precisam de kanji).",
+    jlptNoQuestions:
+      "Não há perguntas JLPT para estas palavras (elas precisam de kanji).",
     quickPractice: "Prática rápida",
     groups: "Grupos",
     group: "Grupo",
@@ -153,10 +156,13 @@ export default {
       "Importa os kanji que você levou a Guru ou acima. Gere um token em WaniKani → Settings → API Tokens (somente leitura basta). Ele não é salvo.",
     wanikaniImport: "Importar",
     wanikaniImporting: "Importando…",
-    wanikaniErrorUnauthorized: "Esse token foi recusado. Confira e tente de novo.",
-    wanikaniErrorNetwork: "Não foi possível conectar ao WaniKani. Verifique sua conexão.",
+    wanikaniErrorUnauthorized:
+      "Esse token foi recusado. Confira e tente de novo.",
+    wanikaniErrorNetwork:
+      "Não foi possível conectar ao WaniKani. Verifique sua conexão.",
     wanikaniErrorServer: "O WaniKani retornou um erro. Tente mais tarde.",
-    wanikaniErrorEmpty: "Ainda não há kanji em Guru ou acima. Continue no WaniKani!",
+    wanikaniErrorEmpty:
+      "Ainda não há kanji em Guru ou acima. Continue no WaniKani!",
     wanikaniImported: "{{count}} kanji importados.",
     wanikaniSkipped: "{{count}} sem dados de traços foram ignorados.",
     sectionMinna: "Minna no Nihongo",
@@ -164,7 +170,8 @@ export default {
     sectionGenki: "Genki",
     sectionGenkiDesc: "Kanji das lições 3-23 de Genki I e II (3ª edição)",
     sectionMarugoto: "Marugoto",
-    sectionMarugotoDesc: "Kanji dos livros Marugoto, do Inicial A1 ao Intermediário B1",
+    sectionMarugotoDesc:
+      "Kanji dos livros Marugoto, do Inicial A1 ao Intermediário B1",
     lesson: "Lição {{n}}",
     sectionTopics: "Temas",
     sectionTopicsDesc: "Vocabulário organizado por tema",
@@ -245,7 +252,14 @@ export default {
     language: "Idioma",
     theme: "Tema",
     colorScheme: "Cor",
-    flavors: { matcha: "Matcha", lagoon: "Lagoa", pink: "Sakura", sky: "Céu", mango: "Manga", taro: "Taro" },
+    flavors: {
+      matcha: "Matcha",
+      lagoon: "Lagoa",
+      pink: "Sakura",
+      sky: "Céu",
+      mango: "Manga",
+      taro: "Taro",
+    },
     light: "Claro",
     dark: "Escuro",
     system: "Sistema",
@@ -254,13 +268,16 @@ export default {
     reviewsPerDay: "Revisões por dia",
     writingPractice: "Prática de escrita",
     traceNewFirst: "Decalcar primeiro os caracteres novos",
-    traceNewFirstDesc: "Decalque uma vez o contorno de um caractere novo e depois escreva de memória",
+    traceNewFirstDesc:
+      "Decalque uma vez o contorno de um caractere novo e depois escreva de memória",
     kanaOnlyPrompts: "Só kana nas perguntas",
-    kanaOnlyPromptsDesc: "Esconde o significado enquanto você escreve, para escrever a partir da leitura. Ele aparece quando você termina",
+    kanaOnlyPromptsDesc:
+      "Esconde o significado enquanto você escreve, para escrever a partir da leitura. Ele aparece quando você termina",
     pencilOnly: "Desenhar só com Apple Pencil",
     pencilOnlyDesc: "Dedos e a mão apoiada não desenham na área de escrita",
     strokeStrictness: "Rigor dos traços",
-    strokeStrictnessDesc: "O quanto seus traços precisam se parecer com o modelo para contar como corretos",
+    strokeStrictnessDesc:
+      "O quanto seus traços precisam se parecer com o modelo para contar como corretos",
     strictness_lenient: "Flexível",
     strictness_normal: "Normal",
     strictness_strict: "Rigoroso",
@@ -271,7 +288,8 @@ export default {
     kanjiTime: "Horário do kanji",
     reminderTime: "Horário do lembrete",
     notificationTitle: "Hora de praticar!",
-    notificationBody: "Não perca sua sequência. Reserve alguns minutos para revisar.",
+    notificationBody:
+      "Não perca sua sequência. Reserve alguns minutos para revisar.",
     notificationPermissionDenied:
       "Ative as notificações nos Ajustes para receber lembretes.",
     sound: "Efeitos sonoros",
@@ -292,7 +310,8 @@ export default {
     importWarning:
       "Isto vai juntar o backup ao seu progresso atual. Continuar?",
     importSuccess: "Dados importados com sucesso!",
-    importError: "Não foi possível importar os dados. O arquivo pode ser inválido.",
+    importError:
+      "Não foi possível importar os dados. O arquivo pode ser inválido.",
     about: "Sobre",
     changelog: "Novidades",
     version: "Versão",
@@ -341,7 +360,8 @@ export default {
   },
   onboarding: {
     title: "Quanto japonês você sabe?",
-    subtitle: "Escolhemos por onde começar. Você pode adicionar mais baralhos quando quiser.",
+    subtitle:
+      "Escolhemos por onde começar. Você pode adicionar mais baralhos quando quiser.",
     new: "Sou iniciante total",
     newSub: "Comece pelo hiragana, o primeiro silabário",
     kana: "Já sei hiragana e katakana",
@@ -374,8 +394,7 @@ export default {
       "Descreva o erro em detalhes. O que aconteceu? O que você esperava que acontecesse?",
     titleRequired: "Digite um título para o relatório.",
     success: "Obrigado!",
-    successMessage:
-      "Seu relatório foi enviado. Agradecemos seu feedback!",
+    successMessage: "Seu relatório foi enviado. Agradecemos seu feedback!",
     failedMessage: "Não foi possível enviar o relatório. Tente mais tarde.",
     chatWithMe: "Ou fale comigo diretamente",
   },

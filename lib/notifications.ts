@@ -64,7 +64,9 @@ export async function scheduleDailyReminder(
 
 export async function cancelDailyReminder(): Promise<void> {
   try {
-    await Notifications.cancelScheduledNotificationAsync(REMINDER_NOTIFICATION_ID);
+    await Notifications.cancelScheduledNotificationAsync(
+      REMINDER_NOTIFICATION_ID,
+    );
   } catch {
     // Notification might not exist, ignore error
   }
@@ -114,4 +116,3 @@ export function formatTime(hour: number, minute: number): string {
   const displayMinute = minute.toString().padStart(2, "0");
   return `${displayHour}:${displayMinute} ${period}`;
 }
-

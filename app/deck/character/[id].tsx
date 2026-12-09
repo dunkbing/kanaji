@@ -7,11 +7,7 @@ import {
   Pressable,
   Alert,
 } from "react-native";
-import {
-  useLocalSearchParams,
-  useRouter,
-  Stack,
-} from "expo-router";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -22,13 +18,13 @@ import {
 } from "@/hooks/use-theme-color";
 import { useOnFocus } from "@/hooks/use-on-focus";
 import { useResponsive } from "@/hooks/use-responsive";
-import {
-  Card,
-  Button,
-  type PracticeType,
-} from "@/components/ui";
+import { Card, Button, type PracticeType } from "@/components/ui";
 import { IconSymbol } from "@/components/ui/icon-symbol";
-import { PracticeGroupCard, fillGrid, GridFiller } from "@/components/practice-group-card";
+import {
+  PracticeGroupCard,
+  fillGrid,
+  GridFiller,
+} from "@/components/practice-group-card";
 import {
   getLetterDeck,
   getLetterDeckEntries,
@@ -106,10 +102,9 @@ export default function DeckPracticeScreen() {
           ),
         );
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load deck:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load deck:", error);
+      });
       setLoading(false);
     })();
   }, [id, practiceType]);
@@ -176,15 +171,21 @@ export default function DeckPracticeScreen() {
   ] as const;
 
   const renderGroup = ({ item }: ListRenderItemInfo<CharacterGroup | null>) =>
-    !item ? <GridFiller /> : (
-    <PracticeGroupCard
-      groupIndex={item.index}
-      label={item.label}
-      items={item.characters.map((char) => ({ id: char, displayText: char, statusColor: getSrsColor(char) }))}
-      onPractice={() => startPractice(item)}
-      onItemPress={(it) => handleCharacterPress(String(it.id))}
-    />
-  );
+    !item ? (
+      <GridFiller />
+    ) : (
+      <PracticeGroupCard
+        groupIndex={item.index}
+        label={item.label}
+        items={item.characters.map((char) => ({
+          id: char,
+          displayText: char,
+          statusColor: getSrsColor(char),
+        }))}
+        onPractice={() => startPractice(item)}
+        onItemPress={(it) => handleCharacterPress(String(it.id))}
+      />
+    );
 
   const header = (
     <View style={styles.header}>
@@ -194,9 +195,20 @@ export default function DeckPracticeScreen() {
           <Pressable
             key={type}
             onPress={() => setPracticeType(type)}
-            style={[styles.segmentItem, practiceType === type && [styles.segmentOn, { backgroundColor: surface }]]}
+            style={[
+              styles.segmentItem,
+              practiceType === type && [
+                styles.segmentOn,
+                { backgroundColor: surface },
+              ],
+            ]}
           >
-            <ThemedText style={[styles.segmentText, practiceType !== type && { color: mutedColor }]}>
+            <ThemedText
+              style={[
+                styles.segmentText,
+                practiceType !== type && { color: mutedColor },
+              ]}
+            >
               {t(type === 0 ? "practice.writing" : "practice.reading")}
             </ThemedText>
           </Pressable>
@@ -208,16 +220,29 @@ export default function DeckPracticeScreen() {
         <Card style={styles.summary}>
           <View style={[styles.summaryBar, { backgroundColor: sunken }]}>
             {legend.map(({ key }) => (
-              <View key={key} style={{ flex: counts[key], backgroundColor: srsColors[key] }} />
+              <View
+                key={key}
+                style={{ flex: counts[key], backgroundColor: srsColors[key] }}
+              />
             ))}
           </View>
           <View style={styles.legendRow}>
             {legend.map(({ key, label }) => (
               <View key={key} style={styles.legendItem}>
-                <ThemedText style={styles.legendCount}>{counts[key]}</ThemedText>
+                <ThemedText style={styles.legendCount}>
+                  {counts[key]}
+                </ThemedText>
                 <View style={styles.legendLabelRow}>
-                  <View style={[styles.legendDot, { backgroundColor: srsColors[key] }]} />
-                  <ThemedText style={[styles.legendText, { color: mutedColor }]} numberOfLines={1}>
+                  <View
+                    style={[
+                      styles.legendDot,
+                      { backgroundColor: srsColors[key] },
+                    ]}
+                  />
+                  <ThemedText
+                    style={[styles.legendText, { color: mutedColor }]}
+                    numberOfLines={1}
+                  >
                     {label}
                   </ThemedText>
                 </View>
@@ -236,8 +261,15 @@ export default function DeckPracticeScreen() {
   // Edit and Delete live in the "…" menu
   const showMenu = () => {
     Alert.alert(deck?.name ?? "", undefined, [
-      { text: t("common.edit"), onPress: () => router.push(`/deck/character/edit/${id}`) },
-      { text: t("common.delete"), style: "destructive", onPress: handleDeleteDeck },
+      {
+        text: t("common.edit"),
+        onPress: () => router.push(`/deck/character/edit/${id}`),
+      },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: handleDeleteDeck,
+      },
       { text: t("common.cancel"), style: "cancel" },
     ]);
   };
@@ -254,10 +286,9 @@ export default function DeckPracticeScreen() {
             await deleteLetterDeck(parseInt(id, 10));
             router.back();
           };
-          await work()
-            .catch((error) => {
-              console.error("Failed to delete deck:", error);
-            });
+          await work().catch((error) => {
+            console.error("Failed to delete deck:", error);
+          });
         },
       },
     ]);
@@ -306,7 +337,9 @@ export default function DeckPracticeScreen() {
           contentInsetAdjustmentBehavior="automatic"
           key={`deck-list-${deckGridColumns}`}
           data={fillGrid(groups, deckGridColumns)}
-          keyExtractor={(item, i) => (item ? String(item.index) : `filler-${i}`)}
+          keyExtractor={(item, i) =>
+            item ? String(item.index) : `filler-${i}`
+          }
           renderItem={renderGroup}
           numColumns={deckGridColumns}
           ListHeaderComponent={header}
@@ -317,13 +350,21 @@ export default function DeckPracticeScreen() {
               </ThemedText>
             </Card>
           }
-          contentContainerStyle={[styles.content, { paddingVertical: contentPadding, paddingHorizontal: contentPadding - 5 }]}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingVertical: contentPadding,
+              paddingHorizontal: contentPadding - 5,
+            },
+          ]}
           removeClippedSubviews
           initialNumToRender={10}
           windowSize={7}
         />
         {entries.length > 0 && (
-          <View style={[styles.bottomBar, { paddingHorizontal: contentPadding }]}>
+          <View
+            style={[styles.bottomBar, { paddingHorizontal: contentPadding }]}
+          >
             <Button
               title={`${t("practice.practiceAll")} · ${entries.length}`}
               onPress={startAllPractice}
@@ -343,19 +384,41 @@ const styles = StyleSheet.create({
   // Cards have 5px side margins; match them
   header: { marginHorizontal: 5 },
   sectionTitle: { marginTop: 20, marginBottom: 10 },
-  segment: { flexDirection: "row", borderRadius: 14, padding: 3, marginBottom: 14 },
-  segmentItem: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 11 },
+  segment: {
+    flexDirection: "row",
+    borderRadius: 14,
+    padding: 3,
+    marginBottom: 14,
+  },
+  segmentItem: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 8,
+    borderRadius: 11,
+  },
   segmentOn: { boxShadow: "0px 1px 3px rgba(0, 0, 0, 0.08)" },
   segmentText: { fontSize: 15, fontWeight: "700" },
   summary: { gap: 12 },
-  summaryBar: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden" },
+  summaryBar: {
+    flexDirection: "row",
+    height: 10,
+    borderRadius: 5,
+    overflow: "hidden",
+  },
   legendRow: { flexDirection: "row" },
   legendItem: { flex: 1 },
   legendCount: { fontSize: 20, lineHeight: 26, fontWeight: "800" },
   legendLabelRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendText: { fontSize: 12, flexShrink: 1 },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: 24 },
+  bottomBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
   emptyCard: { alignItems: "center", paddingVertical: 32 },
   emptyText: { opacity: 0.7 },
 });

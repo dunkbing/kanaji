@@ -44,12 +44,17 @@ export interface ResponsiveConfig {
 const bannerHeight = (width: number) =>
   Math.min(90, Math.max(50, Math.round((width * 50) / 320))) + 16;
 
-function calculateConfig(dimensions: ScaledSize, showsAds: boolean): ResponsiveConfig {
+function calculateConfig(
+  dimensions: ScaledSize,
+  showsAds: boolean,
+): ResponsiveConfig {
   const { width } = dimensions;
-  const adHeight = showsAds && dimensions.width <= dimensions.height ? bannerHeight(width) : 0;
+  const adHeight =
+    showsAds && dimensions.width <= dimensions.height ? bannerHeight(width) : 0;
   // The canvas has to fit above the banner
   const height = dimensions.height - adHeight;
-  const isTablet = width >= TABLET_BREAKPOINT && dimensions.height >= TABLET_MIN_HEIGHT;
+  const isTablet =
+    width >= TABLET_BREAKPOINT && dimensions.height >= TABLET_MIN_HEIGHT;
   const isLandscapePhone = !isTablet && width > height;
 
   const contentWidth = isTablet ? width - SIDEBAR_WIDTH : width;
@@ -92,12 +97,17 @@ function calculateConfig(dimensions: ScaledSize, showsAds: boolean): ResponsiveC
 
 export function useResponsive(): ResponsiveConfig {
   const showsAds = usePurchaseStore((s) => !s.isPremium && s.adsReady);
-  const [window, setWindow] = useState<ScaledSize>(() => Dimensions.get("window"));
+  const [window, setWindow] = useState<ScaledSize>(() =>
+    Dimensions.get("window"),
+  );
 
   useEffect(() => {
-    const subscription = Dimensions.addEventListener("change", ({ window }: { window: ScaledSize }) => {
-      setWindow(window);
-    });
+    const subscription = Dimensions.addEventListener(
+      "change",
+      ({ window }: { window: ScaledSize }) => {
+        setWindow(window);
+      },
+    );
 
     return () => subscription.remove();
   }, []);

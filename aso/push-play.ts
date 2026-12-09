@@ -30,9 +30,13 @@ const LANG: Record<string, string> = {
 };
 
 const gplay = (args: string[]): string => {
-  const r = Bun.spawnSync(["gplay", ...args, "--package", PKG], { stderr: "pipe" });
+  const r = Bun.spawnSync(["gplay", ...args, "--package", PKG], {
+    stderr: "pipe",
+  });
   if (r.exitCode !== 0) {
-    throw new Error(`gplay ${args.slice(0, 2).join(" ")} failed: ${r.stderr.toString().slice(0, 400)}`);
+    throw new Error(
+      `gplay ${args.slice(0, 2).join(" ")} failed: ${r.stderr.toString().slice(0, 400)}`,
+    );
   }
   return r.stdout.toString();
 };
@@ -53,10 +57,18 @@ for (const [locale, f] of Object.entries(metadata.play)) {
   }
   const lang = LANG[locale];
   gplay([
-    "listings", "update", "--edit", edit, "--locale", locale,
-    "--title", f.title,
-    "--short-description", f.shortDescription,
-    "--full-description", f.fullDescription,
+    "listings",
+    "update",
+    "--edit",
+    edit,
+    "--locale",
+    locale,
+    "--title",
+    f.title,
+    "--short-description",
+    f.shortDescription,
+    "--full-description",
+    f.fullDescription,
   ]);
 
   // No graphics for this language yet: Play shows the default (en-US) ones
@@ -65,18 +77,50 @@ for (const [locale, f] of Object.entries(metadata.play)) {
     continue;
   }
   const images: [type: string, files: string[]][] = [
-    ["phoneScreenshots", pngs(join(ROOT, "screenshots/final/android-phone", lang))],
-    ["sevenInchScreenshots", pngs(join(ROOT, "screenshots/final/android-tablet", lang))],
-    ["tenInchScreenshots", pngs(join(ROOT, "screenshots/final/android-tablet", lang))],
+    [
+      "phoneScreenshots",
+      pngs(join(ROOT, "screenshots/final/android-phone", lang)),
+    ],
+    [
+      "sevenInchScreenshots",
+      pngs(join(ROOT, "screenshots/final/android-tablet", lang)),
+    ],
+    [
+      "tenInchScreenshots",
+      pngs(join(ROOT, "screenshots/final/android-tablet", lang)),
+    ],
     ["featureGraphic", [join(ROOT, "feature-graphic", `${lang}.png`)]],
   ];
   for (const [type, files] of images) {
-    gplay(["images", "delete-all", "--edit", edit, "--locale", locale, "--type", type, "--confirm"]);
+    gplay([
+      "images",
+      "delete-all",
+      "--edit",
+      edit,
+      "--locale",
+      locale,
+      "--type",
+      type,
+      "--confirm",
+    ]);
     for (const file of files) {
-      gplay(["images", "upload", "--edit", edit, "--locale", locale, "--type", type, "--file", file]);
+      gplay([
+        "images",
+        "upload",
+        "--edit",
+        edit,
+        "--locale",
+        locale,
+        "--type",
+        type,
+        "--file",
+        file,
+      ]);
     }
   }
-  console.log(`${locale}: listing text + ${images.map(([t, fs]) => `${fs.length} ${t}`).join(", ")}`);
+  console.log(
+    `${locale}: listing text + ${images.map(([t, fs]) => `${fs.length} ${t}`).join(", ")}`,
+  );
 }
 
 gplay(["edits", "validate", "--edit", edit]);
@@ -86,5 +130,7 @@ if (commit) {
   gplay(["edits", "commit", "--edit", edit]);
   console.log("committed: live after Google's review");
 } else {
-  console.log(`not committed; run with --commit (or: gplay edits commit --package ${PKG} --edit ${edit})`);
+  console.log(
+    `not committed; run with --commit (or: gplay edits commit --package ${PKG} --edit ${edit})`,
+  );
 }

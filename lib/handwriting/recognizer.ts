@@ -90,7 +90,8 @@ export function resampleStroke(stroke: Stroke, step: number): Stroke {
   }
   const lx = stroke[stroke.length - 2];
   const ly = stroke[stroke.length - 1];
-  if (out[out.length - 2] !== lx || out[out.length - 1] !== ly) out.push(lx, ly);
+  if (out[out.length - 2] !== lx || out[out.length - 1] !== ly)
+    out.push(lx, ly);
   return out;
 }
 
@@ -161,7 +162,10 @@ export function momentNormalize(pattern: Pattern): Pattern {
 }
 
 /** Keep points roughly every `interval` units along each stroke. */
-export function extractFeatures(pattern: Pattern, interval = FEATURE_INTERVAL): Pattern {
+export function extractFeatures(
+  pattern: Pattern,
+  interval = FEATURE_INTERVAL,
+): Pattern {
   return pattern.map((s) => {
     const n = s.length / 2;
     if (n === 0) return [];
@@ -205,7 +209,12 @@ export function toFeatures(raw: Pattern): Pattern {
   const scale = FEATURE_SIZE / maxSide;
   const scaled = raw
     .filter((s) => s.length >= 2)
-    .map((s) => resampleStroke(s.map((v) => v * scale), RESAMPLE_STEP));
+    .map((s) =>
+      resampleStroke(
+        s.map((v) => v * scale),
+        RESAMPLE_STEP,
+      ),
+    );
   return extractFeatures(momentNormalize(scaled));
 }
 
@@ -249,7 +258,9 @@ function wholeWholeDistance(a: Stroke, b: Stroke): number {
   let dist = 0;
   for (let i = 0; i < m; i++) {
     const j = m === 1 ? 0 : Math.round((i * (n - 1)) / (m - 1));
-    dist += Math.abs(long[2 * j] - short[2 * i]) + Math.abs(long[2 * j + 1] - short[2 * i + 1]);
+    dist +=
+      Math.abs(long[2 * j] - short[2 * i]) +
+      Math.abs(long[2 * j + 1] - short[2 * i + 1]);
   }
   return dist / m;
 }
@@ -383,7 +394,11 @@ function bySize(p1: Pattern, p2: Pattern): [Pattern, Pattern] {
   return p1.length < p2.length ? [p2, p1] : [p1, p2];
 }
 
-function pairMatrix(k1: Pattern, k2: Pattern, metric: (a: Stroke, b: Stroke) => number): Float64Array {
+function pairMatrix(
+  k1: Pattern,
+  k2: Pattern,
+  metric: (a: Stroke, b: Stroke) => number,
+): Float64Array {
   const m = k2.length;
   const d = new Float64Array(k1.length * m);
   for (let j = 0; j < k1.length; j++) {
@@ -407,7 +422,10 @@ function coarseDistance(p1: Pattern, p2: Pattern): number {
       Math.abs(z[z.length - 1] - b[b.length - 1])
     );
   };
-  const map = completeMap(getMap(k1.length, k2.length, pairMatrix(k1, k2, endPointDistance)), group);
+  const map = completeMap(
+    getMap(k1.length, k2.length, pairMatrix(k1, k2, endPointDistance)),
+    group,
+  );
   return sumGroups(map, group);
 }
 
@@ -416,7 +434,10 @@ function fineDistance(p1: Pattern, p2: Pattern): number {
   const [k1, k2] = bySize(p1, p2);
   const join: GroupMetric = (from, to, target) =>
     wholeWholeDistance(concatRange(k1, from, to), k2[target] ?? []);
-  const map = completeMap(getMap(k1.length, k2.length, pairMatrix(k1, k2, initialDistance)), join);
+  const map = completeMap(
+    getMap(k1.length, k2.length, pairMatrix(k1, k2, initialDistance)),
+    join,
+  );
   return sumGroups(map, (from, to, target) => {
     const joined = concatRange(k1, from, to);
     const t = k2[target] ?? [];
@@ -470,12 +491,14 @@ export function recognize(
   for (let c = 0; c < Math.min(coarse.length, COARSE_KEEP); c++) {
     const ref = references[coarse[c].index];
     const dist = fineDistance(ref.strokes, input);
-    fine.push({ character: ref.character, score: dist / Math.min(n, ref.strokes.length) });
+    fine.push({
+      character: ref.character,
+      score: dist / Math.min(n, ref.strokes.length),
+    });
   }
   fine.sort((a, b) => a.score - b.score);
   return fine.slice(0, limit);
 }
-
 
 // ---------------------------------------------------------------------------
 // Compact serialization of reference patterns
@@ -486,7 +509,8 @@ export function recognize(
  * 64-symbol alphabet each; strokes are separated by spaces and the entry
  * starts with the character itself: "字<x><y><x><y> <x><y>...".
  */
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const ALPHABET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const QUANT = 5;
 /** Features may overshoot the square a little; shift so -32..283 fits. */
 const OFFSET = 32;
@@ -497,7 +521,10 @@ const DECODE: Record<string, number> = Object.fromEntries(
 export function encodePattern(ref: ReferencePattern): string {
   const strokes = ref.strokes.map((s) =>
     s
-      .map((v) => ALPHABET[Math.max(0, Math.min(63, Math.round((v + OFFSET) / QUANT)))])
+      .map(
+        (v) =>
+          ALPHABET[Math.max(0, Math.min(63, Math.round((v + OFFSET) / QUANT)))],
+      )
       .join(""),
   );
   return `${ref.character}${strokes.join(" ")}`;

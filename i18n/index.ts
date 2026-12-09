@@ -37,7 +37,8 @@ const getDeviceLanguage = (): SupportedLanguage => {
   // Chinese: Traditional for the Hant script or Taiwan/Hong Kong/Macau, else Simplified
   if (deviceLocale === "zh") {
     const traditional =
-      locale?.languageScriptCode === "Hant" || ["TW", "HK", "MO"].includes(locale?.regionCode ?? "");
+      locale?.languageScriptCode === "Hant" ||
+      ["TW", "HK", "MO"].includes(locale?.regionCode ?? "");
     return traditional ? "zh-Hant" : "zh-Hans";
   }
   if (deviceLocale && deviceLocale in supportedLanguages) {

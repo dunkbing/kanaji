@@ -59,7 +59,10 @@ const TODAY_PLAN_PRACTICE_TYPE = 0;
 
 // "#RRGGBB" plus an opacity
 const alpha = (hex: string, opacity: number) =>
-  hex + Math.round(opacity * 255).toString(16).padStart(2, "0");
+  hex +
+  Math.round(opacity * 255)
+    .toString(16)
+    .padStart(2, "0");
 
 const pickRandomItems = <T,>(items: T[], limit: number): T[] => {
   const shuffled = [...items].sort(() => Math.random() - 0.5);
@@ -277,11 +280,17 @@ export default function HomeScreen() {
               getLetterDeckEntries(deck.id),
               getDeckSrsStats(deck.id, TODAY_PLAN_PRACTICE_TYPE),
             ]);
-            return { deck, first: entries[0]?.character ?? "", stats: deckStats };
+            return {
+              deck,
+              first: entries[0]?.character ?? "",
+              stats: deckStats,
+            };
           }),
         ),
       );
-      setKanjiOfTheDay(await getKanjiOfTheDay(new Date()).catch(() => undefined));
+      setKanjiOfTheDay(
+        await getKanjiOfTheDay(new Date()).catch(() => undefined),
+      );
       setStats({
         totalReviews: total,
         todayReviews: today,
@@ -300,10 +309,9 @@ export default function HomeScreen() {
       const planData = await buildTodayPlan(deckList, reviewsPerDay);
       setTodayPlan(planData);
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to load home data:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to load home data:", error);
+    });
   };
 
   // Reload when reviewsPerDay changes or iCloud brings new data; the effect event reads the
@@ -480,7 +488,9 @@ export default function HomeScreen() {
           reviewCount={todayPlan.masteredCount}
           onStart={handleStartTodayPlan}
           onLearnNew={
-            newDeck ? () => router.push(`/deck/character/${newDeck.deck.id}`) : undefined
+            newDeck
+              ? () => router.push(`/deck/character/${newDeck.deck.id}`)
+              : undefined
           }
           onSettings={() => router.push("/settings")}
         />
@@ -531,7 +541,10 @@ export default function HomeScreen() {
               </View>
               {kanjiOfTheDay.level ? (
                 <ThemedText
-                  style={[styles.levelBadge, { borderColor, color: mutedColor }]}
+                  style={[
+                    styles.levelBadge,
+                    { borderColor, color: mutedColor },
+                  ]}
                 >
                   {kanjiOfTheDay.level}
                 </ThemedText>
@@ -547,7 +560,9 @@ export default function HomeScreen() {
               {t("home.leechTitle")}
             </ThemedText>
             <Card style={styles.planCard}>
-              <ThemedText style={[styles.planDescription, { color: mutedColor }]}>
+              <ThemedText
+                style={[styles.planDescription, { color: mutedColor }]}
+              >
                 {canExplainKanji(i18n.language)
                   ? t("home.leechDescriptionStory")
                   : t("home.leechDescription")}
@@ -614,11 +629,16 @@ export default function HomeScreen() {
                   onPress={() => router.push(`/deck/character/${deck.id}`)}
                   style={({ pressed }) => [
                     styles.deckRow,
-                    index > 0 && { borderTopWidth: 1, borderTopColor: borderColor },
+                    index > 0 && {
+                      borderTopWidth: 1,
+                      borderTopColor: borderColor,
+                    },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <View style={[styles.deckTile, { backgroundColor: cardBgColor }]}>
+                  <View
+                    style={[styles.deckTile, { backgroundColor: cardBgColor }]}
+                  >
                     <ThemedText style={styles.deckTileText}>{first}</ThemedText>
                   </View>
                   <View style={styles.flex}>
@@ -626,17 +646,30 @@ export default function HomeScreen() {
                       {deck.name}
                     </ThemedText>
                     <ThemedText style={[styles.deckSub, { color: mutedColor }]}>
-                      {deckStats.total} · {deckStats.mastered} {t("stats.masteredKanji")}
+                      {deckStats.total} · {deckStats.mastered}{" "}
+                      {t("stats.masteredKanji")}
                     </ThemedText>
-                    <View style={[styles.deckBar, { backgroundColor: cardBgColor }]}>
-                      <View style={{ flex: deckStats.mastered, backgroundColor: srsMastered }} />
-                      <View style={{ flex: deckStats.due, backgroundColor: srsDue }} />
+                    <View
+                      style={[styles.deckBar, { backgroundColor: cardBgColor }]}
+                    >
+                      <View
+                        style={{
+                          flex: deckStats.mastered,
+                          backgroundColor: srsMastered,
+                        }}
+                      />
+                      <View
+                        style={{ flex: deckStats.due, backgroundColor: srsDue }}
+                      />
                       <View style={{ flex: deckStats.newCount }} />
                     </View>
                   </View>
                   {deckStats.due > 0 && (
                     <ThemedText
-                      style={[styles.duePill, { color: srsDue, backgroundColor: `${srsDue}22` }]}
+                      style={[
+                        styles.duePill,
+                        { color: srsDue, backgroundColor: `${srsDue}22` },
+                      ]}
                     >
                       {deckStats.due}
                     </ThemedText>
@@ -654,25 +687,45 @@ export default function HomeScreen() {
           </ThemedText>
           <View style={styles.quickRow}>
             <Card
-              style={[styles.quickTile, quickCram.characters.length === 0 && styles.disabled]}
-              onPress={quickCram.characters.length > 0 ? handleQuickCramCharacters : undefined}
+              style={[
+                styles.quickTile,
+                quickCram.characters.length === 0 && styles.disabled,
+              ]}
+              onPress={
+                quickCram.characters.length > 0
+                  ? handleQuickCramCharacters
+                  : undefined
+              }
             >
               <View style={[styles.quickIcon, { backgroundColor: accentSoft }]}>
                 <IconSymbol name="sparkles" size={18} color={accentText} />
               </View>
-              <ThemedText style={styles.quickTitle}>{t("home.cramCharacters")}</ThemedText>
+              <ThemedText style={styles.quickTitle}>
+                {t("home.cramCharacters")}
+              </ThemedText>
               <ThemedText style={[styles.quickSub, { color: mutedColor }]}>
                 {quickCram.characterCount} {t("home.learnedCharacters")}
               </ThemedText>
             </Card>
             <Card
-              style={[styles.quickTile, quickCram.vocabIds.length === 0 && styles.disabled]}
-              onPress={quickCram.vocabIds.length > 0 ? handleQuickCramVocab : undefined}
+              style={[
+                styles.quickTile,
+                quickCram.vocabIds.length === 0 && styles.disabled,
+              ]}
+              onPress={
+                quickCram.vocabIds.length > 0 ? handleQuickCramVocab : undefined
+              }
             >
               <View style={[styles.quickIcon, { backgroundColor: accentSoft }]}>
-                <IconSymbol name="rectangle.fill.on.rectangle.fill" size={18} color={accentText} />
+                <IconSymbol
+                  name="rectangle.fill.on.rectangle.fill"
+                  size={18}
+                  color={accentText}
+                />
               </View>
-              <ThemedText style={styles.quickTitle}>{t("home.cramWords")}</ThemedText>
+              <ThemedText style={styles.quickTitle}>
+                {t("home.cramWords")}
+              </ThemedText>
               <ThemedText style={[styles.quickSub, { color: mutedColor }]}>
                 {quickCram.vocabCount} {t("home.learnedWords")}
               </ThemedText>
@@ -785,7 +838,10 @@ export default function HomeScreen() {
                     key={dayNum}
                     style={[
                       styles.calendarDay,
-                      isToday && [styles.calendarDayToday, { borderColor: tintColor }],
+                      isToday && [
+                        styles.calendarDayToday,
+                        { borderColor: tintColor },
+                      ],
                     ]}
                   >
                     <ThemedText
@@ -822,7 +878,10 @@ export default function HomeScreen() {
               {/* Week day labels on the left */}
               <View style={styles.weekDayLabels}>
                 {weekDayLabels.map((label, index) => (
-                  <ThemedText key={`${label}-${index}`} style={styles.weekDayLabel}>
+                  <ThemedText
+                    key={`${label}-${index}`}
+                    style={styles.weekDayLabel}
+                  >
                     {label}
                   </ThemedText>
                 ))}
@@ -861,7 +920,10 @@ export default function HomeScreen() {
                   {/* Activity grid */}
                   <View style={styles.yearGrid}>
                     {yearlyGridData.weeks.map((week, weekIndex) => (
-                      <View key={week[0]?.date ?? `w-${weekIndex}`} style={styles.yearWeekColumn}>
+                      <View
+                        key={week[0]?.date ?? `w-${weekIndex}`}
+                        style={styles.yearWeekColumn}
+                      >
                         {week.map((day, dayIndex) => {
                           const intensity =
                             day.count > 0 ? Math.min(day.count / 10, 1) : 0;
@@ -1031,7 +1093,6 @@ export default function HomeScreen() {
         {/* Banner Ad */}
         <AdBanner style={{ marginTop: 8 }} />
       </ScrollView>
-
     </View>
   );
 }
@@ -1040,23 +1101,72 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   disabled: { opacity: 0.5 },
   sectionLink: { fontSize: 14, fontWeight: "700" },
-  kotdCard: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
-  kotdTile: { width: 60, height: 60, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  kotdCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 12,
+  },
+  kotdTile: {
+    width: 60,
+    height: 60,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   kotdKanji: { fontSize: 36, lineHeight: 44, fontWeight: "600" },
   kotdMeaning: { fontSize: 16, fontWeight: "700" },
   kotdReading: { fontSize: 14, marginTop: 2 },
-  levelBadge: { fontSize: 12, fontWeight: "800", borderWidth: 1, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  levelBadge: {
+    fontSize: 12,
+    fontWeight: "800",
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
   deckList: { paddingVertical: 4, paddingHorizontal: 0 },
-  deckRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  deckTile: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  deckRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  deckTile: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   deckTileText: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
   deckName: { fontSize: 15, fontWeight: "700" },
   deckSub: { fontSize: 13, lineHeight: 18 },
-  deckBar: { flexDirection: "row", height: 5, borderRadius: 3, overflow: "hidden", marginTop: 6 },
-  duePill: { fontSize: 13, fontWeight: "800", borderRadius: 10, overflow: "hidden", paddingHorizontal: 9, paddingVertical: 3 },
+  deckBar: {
+    flexDirection: "row",
+    height: 5,
+    borderRadius: 3,
+    overflow: "hidden",
+    marginTop: 6,
+  },
+  duePill: {
+    fontSize: 13,
+    fontWeight: "800",
+    borderRadius: 10,
+    overflow: "hidden",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
   quickRow: { flexDirection: "row", gap: 10 },
   quickTile: { flex: 1, gap: 6 },
-  quickIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  quickIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   quickTitle: { fontSize: 15, fontWeight: "700" },
   quickSub: { fontSize: 12, lineHeight: 16 },
   container: {

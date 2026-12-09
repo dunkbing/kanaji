@@ -149,7 +149,10 @@ export function ChangelogModal({ visible, onClose }: ChangelogModalProps) {
               </View>
               <View style={styles.changesList}>
                 {entry.changes.map((change, changeIndex) => (
-                  <View key={`${entry.version}-${changeIndex}`} style={styles.changeItem}>
+                  <View
+                    key={`${entry.version}-${changeIndex}`}
+                    style={styles.changeItem}
+                  >
                     <ThemedText style={[styles.bullet, { color: tintColor }]}>
                       •
                     </ThemedText>

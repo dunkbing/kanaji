@@ -1,17 +1,17 @@
-import React from 'react';
+import React from "react";
 import {
   View,
   StyleSheet,
   ViewStyle,
   Pressable,
   StyleProp,
-} from 'react-native';
+} from "react-native";
 import {
   GlassView,
   GlassStyle,
   isLiquidGlassAvailable,
-} from 'expo-glass-effect';
-import { useThemeColor } from '@/hooks/use-theme-color';
+} from "expo-glass-effect";
+import { useThemeColor } from "@/hooks/use-theme-color";
 
 interface GlassCardProps {
   children: React.ReactNode;
@@ -41,11 +41,11 @@ export function GlassCard({
   children,
   style,
   onPress,
-  glassEffectStyle = 'regular',
+  glassEffectStyle = "regular",
   tintColor,
   isInteractive = false,
 }: GlassCardProps) {
-  const backgroundColor = useThemeColor({}, 'card');
+  const backgroundColor = useThemeColor({}, "card");
 
   // Fallback to a regular themed card when liquid glass isn't available.
   if (!isLiquidGlassAvailable()) {
@@ -97,6 +97,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 12,
     padding: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
 });

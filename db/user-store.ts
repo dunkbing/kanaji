@@ -446,7 +446,8 @@ if (usesNativeStore && nativeUserStore) {
 }
 
 /** Epoch ms of the last CloudKit sync; null if never synced. */
-export const useLastSync = () => useSyncExternalStore(subscribe, () => lastSync);
+export const useLastSync = () =>
+  useSyncExternalStore(subscribe, () => lastSync);
 /** Bumps when another device's changes arrive, so screens can reload. */
 export const useUserDataVersion = () =>
   useSyncExternalStore(subscribe, () => dataVersion);

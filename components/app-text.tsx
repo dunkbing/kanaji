@@ -37,7 +37,12 @@ const textOf = (children: ReactNode): string =>
 export const fontFor = (family: string | undefined, children: ReactNode) => {
   const text = textOf(children);
   if (!family || !JAPANESE.test(text)) return family;
-  if (i18n.language?.startsWith("zh") && !KANA.test(text) && !STUDY_KANJI.test(text.trim())) return undefined;
+  if (
+    i18n.language?.startsWith("zh") &&
+    !KANA.test(text) &&
+    !STUDY_KANJI.test(text.trim())
+  )
+    return undefined;
   return KANJI_FONT;
 };
 
@@ -52,15 +57,28 @@ export function withAppFont(
   const n = w === "bold" ? 700 : Number(w) || 400;
   const fontWeight =
     family === KANJI_FONT
-      ? n >= 600 ? "600" : "400"
-      : n >= 800 ? "800" : n >= 700 ? "700" : n >= 600 ? "600" : "400";
+      ? n >= 600
+        ? "600"
+        : "400"
+      : n >= 800
+        ? "800"
+        : n >= 700
+          ? "700"
+          : n >= 600
+            ? "600"
+            : "400";
   return [style, { fontFamily: family, fontWeight }];
 }
 
 // Drop-in Text/TextInput that use the app font. RN has no global default font.
 export function Text({ style, ...rest }: TextProps) {
   const { body } = useAppFont();
-  return <RNText style={withAppFont(fontFor(body, rest.children), style)} {...rest} />;
+  return (
+    <RNText
+      style={withAppFont(fontFor(body, rest.children), style)}
+      {...rest}
+    />
+  );
 }
 
 export function TextInput({
@@ -68,5 +86,10 @@ export function TextInput({
   ...rest
 }: TextInputProps & { ref?: Ref<TextInputInstance> }) {
   const { body } = useAppFont();
-  return <RNTextInput style={withAppFont(fontFor(body, rest.value), style)} {...rest} />;
+  return (
+    <RNTextInput
+      style={withAppFont(fontFor(body, rest.value), style)}
+      {...rest}
+    />
+  );
 }

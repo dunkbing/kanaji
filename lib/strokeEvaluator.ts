@@ -5,7 +5,14 @@
  * Compares user-drawn strokes with reference strokes
  */
 
-import { Point, parseSvgPath, interpolatePath, pathLength, boundingBox, resamplePoints } from './svgPath';
+import {
+  Point,
+  parseSvgPath,
+  interpolatePath,
+  pathLength,
+  boundingBox,
+  resamplePoints,
+} from "./svgPath";
 
 const INTERPOLATION_POINTS = 22;
 const ERROR_THRESHOLD = 100.0;
@@ -16,7 +23,7 @@ const MAX_SCALE_RATIO = 10;
 const CORRECT_THRESHOLD = 80;
 const ALMOST_CORRECT_THRESHOLD = 120;
 
-export type StrokeStrictness = 'lenient' | 'normal' | 'strict';
+export type StrokeStrictness = "lenient" | "normal" | "strict";
 
 // Multiplier applied to the grading thresholds (Normal = unchanged)
 const STRICTNESS_SCALE: Record<StrokeStrictness, number> = {
@@ -25,19 +32,19 @@ const STRICTNESS_SCALE: Record<StrokeStrictness, number> = {
   strict: 0.75,
 };
 
-export type StrokeGrade = 'correct' | 'almostCorrect' | 'incorrect';
+export type StrokeGrade = "correct" | "almostCorrect" | "incorrect";
 
 /**
  * Grade a stroke's evaluation error for practice at the given strictness
  */
 export function gradeStroke(
   error: number,
-  strictness: StrokeStrictness = 'normal'
+  strictness: StrokeStrictness = "normal",
 ): StrokeGrade {
   const scale = STRICTNESS_SCALE[strictness];
-  if (error < CORRECT_THRESHOLD * scale) return 'correct';
-  if (error < ALMOST_CORRECT_THRESHOLD * scale) return 'almostCorrect';
-  return 'incorrect';
+  if (error < CORRECT_THRESHOLD * scale) return "correct";
+  if (error < ALMOST_CORRECT_THRESHOLD * scale) return "almostCorrect";
+  return "incorrect";
 }
 
 export interface StrokeEvaluationResult {
@@ -55,17 +62,23 @@ export interface StrokeEvaluationResult {
 export function evaluateStroke(
   userPoints: Point[],
   referencePathString: string,
-  canvasSize: number = 109 // Default kanji canvas size
+  canvasSize: number = 109, // Default kanji canvas size
 ): StrokeEvaluationResult {
   const refSegments = parseSvgPath(referencePathString);
   const refPoints = interpolatePath(refSegments, INTERPOLATION_POINTS);
 
   if (refPoints.length === 0) {
-    console.warn('[strokeEvaluator] Failed to parse reference stroke:', referencePathString?.substring(0, 100));
-    console.warn('[strokeEvaluator] Parsed segments:', refSegments.length);
+    console.warn(
+      "[strokeEvaluator] Failed to parse reference stroke:",
+      referencePathString?.substring(0, 100),
+    );
+    console.warn("[strokeEvaluator] Parsed segments:", refSegments.length);
   }
 
-  const userInterpolated = interpolateUserPoints(userPoints, INTERPOLATION_POINTS);
+  const userInterpolated = interpolateUserPoints(
+    userPoints,
+    INTERPOLATION_POINTS,
+  );
 
   if (refPoints.length < 2 || userInterpolated.length < 2) {
     return {
@@ -80,10 +93,15 @@ export function evaluateStroke(
 
   const lengthError = getLengthError(userInterpolated, refPoints, canvasSize);
   const positionError = getCenterError(userInterpolated, refPoints);
-  const { scaleError, pointError } = getShapeErrors(userInterpolated, refPoints);
+  const { scaleError, pointError } = getShapeErrors(
+    userInterpolated,
+    refPoints,
+  );
 
   const totalError = lengthError + positionError + scaleError + pointError;
-  const safeTotalError = isFinite(totalError) ? totalError : ERROR_THRESHOLD + 1;
+  const safeTotalError = isFinite(totalError)
+    ? totalError
+    : ERROR_THRESHOLD + 1;
 
   return {
     isCorrect: safeTotalError < ERROR_THRESHOLD,
@@ -110,7 +128,7 @@ export function checkStrokeDirection(
   userPoints: Point[],
   referencePathString: string,
   tolerance: number = 30,
-  canvasSize: number = 109
+  canvasSize: number = 109,
 ): boolean {
   if (userPoints.length < 2) return false;
 
@@ -119,23 +137,32 @@ export function checkStrokeDirection(
 
   if (refPoints.length < 2) {
     // If we can't parse the reference, assume direction is correct to avoid false negatives
-    console.warn('[strokeEvaluator] Could not parse reference for direction check');
+    console.warn(
+      "[strokeEvaluator] Could not parse reference for direction check",
+    );
     return true;
   }
 
-  const userInterpolated = interpolateUserPoints(userPoints, INTERPOLATION_POINTS);
+  const userInterpolated = interpolateUserPoints(
+    userPoints,
+    INTERPOLATION_POINTS,
+  );
   if (userInterpolated.length < 2) return false;
 
-  const { scaledUser, centeredRef, safeRefScale } = normalizeStrokes(userInterpolated, refPoints);
+  const { scaledUser, centeredRef, safeRefScale } = normalizeStrokes(
+    userInterpolated,
+    refPoints,
+  );
 
   const startDist = distance(scaledUser[0], centeredRef[0]);
   const endDist = distance(
     scaledUser[scaledUser.length - 1],
-    centeredRef[centeredRef.length - 1]
+    centeredRef[centeredRef.length - 1],
   );
 
   const normalizedTolerance =
-    (tolerance / canvasSize) * Math.max(safeRefScale.width, safeRefScale.height);
+    (tolerance / canvasSize) *
+    Math.max(safeRefScale.width, safeRefScale.height);
 
   return startDist < normalizedTolerance && endDist < normalizedTolerance;
 }
@@ -146,7 +173,7 @@ export function checkStrokeDirection(
 export function findBestMatchingStroke(
   userPoints: Point[],
   candidateStrokes: string[],
-  canvasSize: number = 109
+  canvasSize: number = 109,
 ): { index: number; result: StrokeEvaluationResult } | null {
   let bestIndex = -1;
   let bestResult: StrokeEvaluationResult | null = null;
@@ -166,7 +193,11 @@ export function findBestMatchingStroke(
   return null;
 }
 
-function getLengthError(userPoints: Point[], refPoints: Point[], canvasSize: number): number {
+function getLengthError(
+  userPoints: Point[],
+  refPoints: Point[],
+  canvasSize: number,
+): number {
   const userLength = pathLength(userPoints);
   const refLength = pathLength(refPoints);
   const lengthDiff = Math.abs(userLength - refLength);
@@ -179,14 +210,15 @@ function getCenterError(userPoints: Point[], refPoints: Point[]): number {
   return 2 * distance(userCenter, refCenter);
 }
 
-function getShapeErrors(userPoints: Point[], refPoints: Point[]): {
+function getShapeErrors(
+  userPoints: Point[],
+  refPoints: Point[],
+): {
   scaleError: number;
   pointError: number;
 } {
-  const { scaledUser, centeredRef, safeUserScale, safeRefScale } = normalizeStrokes(
-    userPoints,
-    refPoints
-  );
+  const { scaledUser, centeredRef, safeUserScale, safeRefScale } =
+    normalizeStrokes(userPoints, refPoints);
 
   const widthScaleDiff = ratio(safeUserScale.width, safeRefScale.width);
   const heightScaleDiff = ratio(safeUserScale.height, safeRefScale.height);
@@ -233,7 +265,7 @@ function centerPoint(points: Point[]): Point {
   if (points.length === 0) return { x: 0, y: 0 };
   const total = points.reduce(
     (acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }),
-    { x: 0, y: 0 }
+    { x: 0, y: 0 },
   );
   return {
     x: total.x / points.length,

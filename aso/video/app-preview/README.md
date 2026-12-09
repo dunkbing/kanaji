@@ -3,11 +3,11 @@
 A 1080x1920 @ 30 fps video made with [fframes](https://github.com/dmtrKovalenko/fframes),
 rendered with the Skia (Metal) backend.
 
-| file | what |
-| --- | --- |
-| `src/lib.rs` | the video: scenes, animation, audio map |
-| `src/main.rs` | the command line (`fframes::cli`) |
-| `media/` | fonts, images and audio embedded into the binary |
+| file              | what                                                    |
+| ----------------- | ------------------------------------------------------- |
+| `src/lib.rs`      | the video: scenes, animation, audio map                 |
+| `src/main.rs`     | the command line (`fframes::cli`)                       |
+| `media/`          | fonts, images and audio embedded into the binary        |
 | `tests/frames.rs` | frame snapshots and a check of every frame for problems |
 
 ## Work on it

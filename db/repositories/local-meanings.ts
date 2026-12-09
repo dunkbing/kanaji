@@ -10,13 +10,17 @@ import { L10N_LANGUAGES } from "../l10n-languages";
 // They come from scripts/import-l10n-meanings.ts and translate-l10n-gemini.ts.
 const GLOSS_LANGUAGES: Record<string, string> = {
   vi: "vie",
-  ...Object.fromEntries(Object.entries(L10N_LANGUAGES).map(([code, l]) => [code, l.gloss])),
+  ...Object.fromEntries(
+    Object.entries(L10N_LANGUAGES).map(([code, l]) => [code, l.gloss]),
+  ),
 };
 
 export const meaningLanguage = (): string => i18n.language;
-export const hasL10nTables = (lang: string) => Object.hasOwn(L10N_LANGUAGES, lang);
+export const hasL10nTables = (lang: string) =>
+  Object.hasOwn(L10N_LANGUAGES, lang);
 // vocab_sense_gloss.language for the UI language; "" matches no rows
-export const localGlossLanguage = (lang = meaningLanguage()) => GLOSS_LANGUAGES[lang] ?? "";
+export const localGlossLanguage = (lang = meaningLanguage()) =>
+  GLOSS_LANGUAGES[lang] ?? "";
 
 const group = <K, R extends { key: K; meaning: string }>(rows: R[]) => {
   const map = new Map<K, string[]>();

@@ -7,11 +7,7 @@ import {
   Pressable,
   Alert,
 } from "react-native";
-import {
-  useLocalSearchParams,
-  useRouter,
-  Stack,
-} from "expo-router";
+import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -24,7 +20,11 @@ import { useOnFocus } from "@/hooks/use-on-focus";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Card, Button, type PracticeType } from "@/components/ui";
 import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
-import { PracticeGroupCard, fillGrid, GridFiller } from "@/components/practice-group-card";
+import {
+  PracticeGroupCard,
+  fillGrid,
+  GridFiller,
+} from "@/components/practice-group-card";
 import {
   getVocabDeck,
   getVocabDeckEntries,
@@ -39,10 +39,18 @@ import type { VocabWord } from "@/db/repositories/vocabRepository";
 
 const GROUP_SIZE = 6;
 
-const PRACTICE_TYPES: { type: PracticeType; labelKey: string; icon: IconSymbolName }[] = [
+const PRACTICE_TYPES: {
+  type: PracticeType;
+  labelKey: string;
+  icon: IconSymbolName;
+}[] = [
   { type: 0, labelKey: "practice.writing", icon: "pencil.and.outline" },
   { type: 1, labelKey: "practice.reading", icon: "book.fill" },
-  { type: 2, labelKey: "practice.vocabFlashcard", icon: "rectangle.fill.on.rectangle.fill" },
+  {
+    type: 2,
+    labelKey: "practice.vocabFlashcard",
+    icon: "rectangle.fill.on.rectangle.fill",
+  },
   { type: 3, labelKey: "practice.jlptDrill", icon: "doc.text.fill" },
   { type: 4, labelKey: "practice.listening", icon: "headphones" },
 ];
@@ -134,10 +142,9 @@ export default function VocabDeckDetailScreen() {
         // Statuses for this practice type (focus alone can run before the entries load)
         setSrsStatusMap(await getVocabSrsStatus(expressionIds, practiceType));
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load deck:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load deck:", error);
+      });
       setLoading(false);
     })();
   }, [id, practiceType]);
@@ -200,20 +207,23 @@ export default function VocabDeckDetailScreen() {
   ] as const;
 
   const renderGroup = ({ item }: ListRenderItemInfo<VocabGroup | null>) =>
-    !item ? <GridFiller /> : (
-    <PracticeGroupCard
-      variant="vocab"
-      groupIndex={item.index}
-      label={item.label}
-      items={item.entries.map((entry) => ({
-        id: entry.expressionId,
-        displayText: entry.vocab?.expression || entry.vocab?.kanaExpression || "",
-        statusColor: getSrsColor(entry.expressionId),
-      }))}
-      onPractice={() => startPractice(item)}
-      onItemPress={(it) => handleVocabPress(Number(it.id))}
-    />
-  );
+    !item ? (
+      <GridFiller />
+    ) : (
+      <PracticeGroupCard
+        variant="vocab"
+        groupIndex={item.index}
+        label={item.label}
+        items={item.entries.map((entry) => ({
+          id: entry.expressionId,
+          displayText:
+            entry.vocab?.expression || entry.vocab?.kanaExpression || "",
+          statusColor: getSrsColor(entry.expressionId),
+        }))}
+        onPractice={() => startPractice(item)}
+        onItemPress={(it) => handleVocabPress(Number(it.id))}
+      />
+    );
 
   const header = (
     <View style={styles.header}>
@@ -227,10 +237,23 @@ export default function VocabDeckDetailScreen() {
               onPress={() => setPracticeType(type)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              style={[styles.type, { backgroundColor: on ? accentSoft : sunken }]}
+              style={[
+                styles.type,
+                { backgroundColor: on ? accentSoft : sunken },
+              ]}
             >
-              <IconSymbol name={icon} size={15} color={on ? accentText : mutedColor} />
-              <ThemedText style={[styles.typeText, { color: on ? accentText : mutedColor }]} numberOfLines={1}>
+              <IconSymbol
+                name={icon}
+                size={15}
+                color={on ? accentText : mutedColor}
+              />
+              <ThemedText
+                style={[
+                  styles.typeText,
+                  { color: on ? accentText : mutedColor },
+                ]}
+                numberOfLines={1}
+              >
                 {t(labelKey)}
               </ThemedText>
             </Pressable>
@@ -243,16 +266,29 @@ export default function VocabDeckDetailScreen() {
         <Card style={styles.summary}>
           <View style={[styles.summaryBar, { backgroundColor: sunken }]}>
             {legend.map(({ key }) => (
-              <View key={key} style={{ flex: counts[key], backgroundColor: srsColors[key] }} />
+              <View
+                key={key}
+                style={{ flex: counts[key], backgroundColor: srsColors[key] }}
+              />
             ))}
           </View>
           <View style={styles.legendRow}>
             {legend.map(({ key, label }) => (
               <View key={key} style={styles.legendItem}>
-                <ThemedText style={styles.legendCount}>{counts[key]}</ThemedText>
+                <ThemedText style={styles.legendCount}>
+                  {counts[key]}
+                </ThemedText>
                 <View style={styles.legendLabelRow}>
-                  <View style={[styles.legendDot, { backgroundColor: srsColors[key] }]} />
-                  <ThemedText style={[styles.legendText, { color: mutedColor }]} numberOfLines={1}>
+                  <View
+                    style={[
+                      styles.legendDot,
+                      { backgroundColor: srsColors[key] },
+                    ]}
+                  />
+                  <ThemedText
+                    style={[styles.legendText, { color: mutedColor }]}
+                    numberOfLines={1}
+                  >
                     {label}
                   </ThemedText>
                 </View>
@@ -271,8 +307,15 @@ export default function VocabDeckDetailScreen() {
   // Edit and Delete live in the "…" menu
   const showMenu = () => {
     Alert.alert(deck?.name ?? "", undefined, [
-      { text: t("common.edit"), onPress: () => router.push(`/deck/vocab/edit/${id}`) },
-      { text: t("common.delete"), style: "destructive", onPress: handleDeleteDeck },
+      {
+        text: t("common.edit"),
+        onPress: () => router.push(`/deck/vocab/edit/${id}`),
+      },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: handleDeleteDeck,
+      },
       { text: t("common.cancel"), style: "cancel" },
     ]);
   };
@@ -289,10 +332,9 @@ export default function VocabDeckDetailScreen() {
             await deleteVocabDeck(parseInt(id, 10));
             router.back();
           };
-          await work()
-            .catch((error) => {
-              console.error("Failed to delete deck:", error);
-            });
+          await work().catch((error) => {
+            console.error("Failed to delete deck:", error);
+          });
         },
       },
     ]);
@@ -341,7 +383,9 @@ export default function VocabDeckDetailScreen() {
           contentInsetAdjustmentBehavior="automatic"
           key={`vocab-list-${columns}`}
           data={fillGrid(groups, columns)}
-          keyExtractor={(item, i) => (item ? String(item.index) : `filler-${i}`)}
+          keyExtractor={(item, i) =>
+            item ? String(item.index) : `filler-${i}`
+          }
           renderItem={renderGroup}
           numColumns={columns}
           ListHeaderComponent={header}
@@ -352,13 +396,21 @@ export default function VocabDeckDetailScreen() {
               </ThemedText>
             </Card>
           }
-          contentContainerStyle={[styles.content, { paddingVertical: contentPadding, paddingHorizontal: contentPadding - 5 }]}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingVertical: contentPadding,
+              paddingHorizontal: contentPadding - 5,
+            },
+          ]}
           removeClippedSubviews
           initialNumToRender={10}
           windowSize={7}
         />
         {entries.length > 0 && (
-          <View style={[styles.bottomBar, { paddingHorizontal: contentPadding }]}>
+          <View
+            style={[styles.bottomBar, { paddingHorizontal: contentPadding }]}
+          >
             <Button
               title={`${t("practice.practiceAll")} · ${entries.length}`}
               onPress={startAllPractice}
@@ -379,17 +431,38 @@ const styles = StyleSheet.create({
   header: { marginHorizontal: 5 },
   sectionTitle: { marginTop: 20, marginBottom: 10 },
   types: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
-  type: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, flexGrow: 1, flexBasis: "45%" },
+  type: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    flexGrow: 1,
+    flexBasis: "45%",
+  },
   typeText: { fontSize: 14, fontWeight: "700", flexShrink: 1 },
   summary: { gap: 12 },
-  summaryBar: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden" },
+  summaryBar: {
+    flexDirection: "row",
+    height: 10,
+    borderRadius: 5,
+    overflow: "hidden",
+  },
   legendRow: { flexDirection: "row" },
   legendItem: { flex: 1 },
   legendCount: { fontSize: 20, lineHeight: 26, fontWeight: "800" },
   legendLabelRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendText: { fontSize: 12, flexShrink: 1 },
-  bottomBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: 24 },
+  bottomBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
   emptyCard: { alignItems: "center", paddingVertical: 32 },
   emptyText: { opacity: 0.7 },
 });

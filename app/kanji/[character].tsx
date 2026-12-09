@@ -18,7 +18,10 @@ import { FuriganaText } from "@/components/furigana-text";
 import { SentenceCard } from "@/components/sentence-card";
 import { AdBanner } from "@/components/ad-banner";
 import { ReportTranslationLink } from "@/components/report-translation-link";
-import { useEffectiveColorScheme, useThemeColor } from "@/hooks/use-theme-color";
+import {
+  useEffectiveColorScheme,
+  useThemeColor,
+} from "@/hooks/use-theme-color";
 import {
   Card,
   Button,
@@ -51,8 +54,16 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { DEMO_MODE, demoState } from "@/lib/demo";
 
 const TAG_COLORS = {
-  light: { on: ["#E5ECF6", "#3F6AA3"], kun: ["#E7F0E9", "#4D7A5A"], hanviet: ["#FDEEDC", "#A8651A"] },
-  dark: { on: ["#1F2A38", "#8FB2E0"], kun: ["#1F2D23", "#8FC19B"], hanviet: ["#352818", "#E6B77A"] },
+  light: {
+    on: ["#E5ECF6", "#3F6AA3"],
+    kun: ["#E7F0E9", "#4D7A5A"],
+    hanviet: ["#FDEEDC", "#A8651A"],
+  },
+  dark: {
+    on: ["#1F2A38", "#8FB2E0"],
+    kun: ["#1F2D23", "#8FC19B"],
+    hanviet: ["#352818", "#E6B77A"],
+  },
 } as const;
 
 /** A reading row: 音 / 訓 tag, label, values and a speak button. */
@@ -78,7 +89,9 @@ function ReadingRow({
         <Text style={[styles.tagText, { color: fg }]}>{tag}</Text>
       </View>
       <View style={styles.flex}>
-        <ThemedText style={[styles.readingLabel, { color: muted }]}>{label}</ThemedText>
+        <ThemedText style={[styles.readingLabel, { color: muted }]}>
+          {label}
+        </ThemedText>
         {children}
       </View>
       {speak ? <SpeakButton text={speak} size={18} /> : null}
@@ -96,7 +109,10 @@ function Readings({ readings, dim }: { readings: string[]; dim: string }) {
       {readings.map((reading, i) => {
         const [stem, okurigana = ""] = reading.split(".");
         const prefix = stem.startsWith("-") ? "-" : "";
-        const suffix = okurigana.endsWith("-") || (!okurigana && stem.endsWith("-")) ? "-" : "";
+        const suffix =
+          okurigana.endsWith("-") || (!okurigana && stem.endsWith("-"))
+            ? "-"
+            : "";
         const core = stem.replace(/^-|-$/g, "");
         return (
           <Text key={reading}>
@@ -193,16 +209,15 @@ export default function KanjiDetailScreen() {
           setKanjiData(null);
         }
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load kanji data:", error);
-          setKanjiData(null);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load kanji data:", error);
+        setKanjiData(null);
+      });
       setLoading(false);
     };
 
     loadKanjiData();
-  // language: reload meanings and translations after a language switch
+    // language: reload meanings and translations after a language switch
   }, [decodedCharacter, i18n.language]);
 
   // Open deck picker for character
@@ -318,16 +333,29 @@ export default function KanjiDetailScreen() {
             )}
             <View style={styles.facts}>
               {Boolean(kanjiData.jlptLevel) && (
-                <ThemedText style={[styles.fact, { backgroundColor: accentSoft, color: accentText }]}>
+                <ThemedText
+                  style={[
+                    styles.fact,
+                    { backgroundColor: accentSoft, color: accentText },
+                  ]}
+                >
                   N{kanjiData.jlptLevel}
                 </ThemedText>
               )}
-              <ThemedText style={[styles.fact, { backgroundColor: cardBgColor, color: mutedColor }]}>
+              <ThemedText
+                style={[
+                  styles.fact,
+                  { backgroundColor: cardBgColor, color: mutedColor },
+                ]}
+              >
                 {kanjiData.strokeCount} {t("kanji.strokes")}
               </ThemedText>
               {kanjiData.frequency && (
                 <ThemedText
-                  style={[styles.fact, { backgroundColor: cardBgColor, color: mutedColor }]}
+                  style={[
+                    styles.fact,
+                    { backgroundColor: cardBgColor, color: mutedColor },
+                  ]}
                   accessibilityLabel={`${t("kanji.frequency")} ${kanjiData.frequency}`}
                 >
                   #{kanjiData.frequency}
@@ -342,7 +370,9 @@ export default function KanjiDetailScreen() {
           <Card style={[styles.card, styles.readingsCard]}>
             {i18n.language === "vi" && kanjiData.hanviet && (
               <ReadingRow tag="漢" label={t("kanji.hanviet")} tone="hanviet">
-                <ThemedText style={styles.readingValue}>{kanjiData.hanviet}</ThemedText>
+                <ThemedText style={styles.readingValue}>
+                  {kanjiData.hanviet}
+                </ThemedText>
               </ReadingRow>
             )}
             {kanjiData.onReadings.length > 0 && (
@@ -419,9 +449,7 @@ export default function KanjiDetailScreen() {
                   </Pressable>
                 </View>
                 <ThemedText style={styles.wordMeaning}>
-                  {word.meaningLocal
-                    ? word.meaningLocal
-                    : word.meaning}
+                  {word.meaningLocal ? word.meaningLocal : word.meaning}
                 </ThemedText>
               </View>
             ))}
@@ -470,12 +498,21 @@ export default function KanjiDetailScreen() {
       </ScrollView>
 
       {/* Actions: add to deck (icon) and practice */}
-      <View style={[styles.actionBar, { backgroundColor: surface, borderTopColor: dividerColor }]}>
+      <View
+        style={[
+          styles.actionBar,
+          { backgroundColor: surface, borderTopColor: dividerColor },
+        ]}
+      >
         <Pressable
           onPress={handleAddToDeck}
           accessibilityRole="button"
           accessibilityLabel={t("kanji.addToDeck")}
-          style={({ pressed }) => [styles.addButton, { backgroundColor: cardBgColor }, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [
+            styles.addButton,
+            { backgroundColor: cardBgColor },
+            pressed && { opacity: 0.7 },
+          ]}
         >
           <Ionicons name="add" size={26} color={textColor} />
         </Pressable>
@@ -512,21 +549,70 @@ export default function KanjiDetailScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   cardTitle: { marginBottom: 10 },
-  hero: { flexDirection: "row", gap: 16, alignItems: "center", marginBottom: 16 },
+  hero: {
+    flexDirection: "row",
+    gap: 16,
+    alignItems: "center",
+    marginBottom: 16,
+  },
   kanjiCard: { padding: 8, alignItems: "center", justifyContent: "center" },
-  replay: { position: "absolute", right: 8, bottom: 8, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  replay: {
+    position: "absolute",
+    right: 8,
+    bottom: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   heroSide: { flex: 1, gap: 10 },
   meaning: { fontSize: 24, lineHeight: 30, fontWeight: "800" },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  fact: { fontSize: 12, fontWeight: "800", borderRadius: 8, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 3 },
+  fact: {
+    fontSize: 12,
+    fontWeight: "800",
+    borderRadius: 8,
+    overflow: "hidden",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
   readingsCard: { paddingVertical: 4 },
-  readingRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
-  tag: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  readingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+  },
+  tag: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   tagText: { fontSize: 16, fontWeight: "600" },
   readingLabel: { fontSize: 11, lineHeight: 14 },
   readingValue: { fontSize: 19, lineHeight: 28 },
-  actionBar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 30, borderTopWidth: StyleSheet.hairlineWidth },
-  addButton: { width: 54, height: 54, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  actionBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 30,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  addButton: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   container: {
     flex: 1,
   },

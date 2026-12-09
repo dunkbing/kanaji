@@ -19,52 +19,85 @@ const ROOT = import.meta.dir;
 const OUT = join(ROOT, "creative-assets");
 
 type Badge = [text: string, kind: keyof typeof BADGE];
-const COPY: Record<string, { header: string; title: string; sub: string; badges: Badge[] }> = {
+const COPY: Record<
+  string,
+  { header: string; title: string; sub: string; badges: Badge[] }
+> = {
   en: {
     header: "Write it.<br><em>Get it checked.</em>",
     title: "Write kanji the right way",
     sub: "Every stroke checked for order, direction and shape",
-    badges: [["Hiragana & katakana", "kana"], ["JLPT N5–N1", "deck"], ["FSRS reviews", "home"]],
+    badges: [
+      ["Hiragana & katakana", "kana"],
+      ["JLPT N5–N1", "deck"],
+      ["FSRS reviews", "home"],
+    ],
   },
   vi: {
     header: "Viết là<br><em>được chấm ngay</em>",
     title: "Luyện viết kanji đúng cách",
     sub: "Chấm thứ tự nét, hướng viết và hình dạng",
-    badges: [["Hiragana & katakana", "kana"], ["JLPT N5–N1", "deck"], ["Âm Hán Việt", "kanji"]],
+    badges: [
+      ["Hiragana & katakana", "kana"],
+      ["JLPT N5–N1", "deck"],
+      ["Âm Hán Việt", "kanji"],
+    ],
   },
   ja: {
     header: "書いたら、<br><em>すぐ判定</em>",
     title: "漢字を正しく<br>書いて覚える",
     sub: "向き・位置・形を画ごとにチェック",
-    badges: [["ひらがな・カタカナ", "kana"], ["JLPT N5〜N1", "deck"], ["間隔反復FSRS", "home"]],
+    badges: [
+      ["ひらがな・カタカナ", "kana"],
+      ["JLPT N5〜N1", "deck"],
+      ["間隔反復FSRS", "home"],
+    ],
   },
   es: {
     header: "Escríbelo.<br><em>Corrección al instante.</em>",
     title: "Escribe kanji como se debe",
     sub: "Cada trazo se revisa: orden, dirección y forma",
-    badges: [["Hiragana y katakana", "kana"], ["JLPT N5–N1", "deck"], ["Repaso FSRS", "home"]],
+    badges: [
+      ["Hiragana y katakana", "kana"],
+      ["JLPT N5–N1", "deck"],
+      ["Repaso FSRS", "home"],
+    ],
   },
   pt: {
     header: "Escreva.<br><em>Correção na hora.</em>",
     title: "Escreva kanji do jeito certo",
     sub: "Cada traço é corrigido: ordem, direção e forma",
-    badges: [["Hiragana e katakana", "kana"], ["JLPT N5–N1", "deck"], ["Revisão FSRS", "home"]],
+    badges: [
+      ["Hiragana e katakana", "kana"],
+      ["JLPT N5–N1", "deck"],
+      ["Revisão FSRS", "home"],
+    ],
   },
   "zh-Hans": {
     header: "写完一笔，<br><em>立即判定</em>",
     title: "一笔一画，<br>正确书写汉字",
     sub: "逐笔检查笔顺、方向和字形",
-    badges: [["平假名和片假名", "kana"], ["JLPT N5–N1", "deck"], ["FSRS 复习", "home"]],
+    badges: [
+      ["平假名和片假名", "kana"],
+      ["JLPT N5–N1", "deck"],
+      ["FSRS 复习", "home"],
+    ],
   },
   "zh-Hant": {
     header: "寫完一筆，<br><em>立即判定</em>",
     title: "一筆一畫，<br>正確書寫漢字",
     sub: "逐筆檢查筆順、方向和字形",
-    badges: [["平假名和片假名", "kana"], ["JLPT N5–N1", "deck"], ["FSRS 複習", "home"]],
+    badges: [
+      ["平假名和片假名", "kana"],
+      ["JLPT N5–N1", "deck"],
+      ["FSRS 複習", "home"],
+    ],
   },
 };
 
-const db = new Database(join(ROOT, "../assets/kanaji_data.db"), { readonly: true });
+const db = new Database(join(ROOT, "../assets/kanaji_data.db"), {
+  readonly: true,
+});
 const strokesOf = (ch: string) =>
   db
     .query<{ p: string }, [string]>(
@@ -115,7 +148,13 @@ const pill = ([text, kind]: Badge, size: number) => {
     <span class="badge" style="background:${fg}">${glyph}</span>${text}</span>`;
 };
 
-const base = (w: number, h: number, lang: string, body: string, extraCss = "") => `<!doctype html>
+const base = (
+  w: number,
+  h: number,
+  lang: string,
+  body: string,
+  extraCss = "",
+) => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><style>
 ${FONTS}
 * { margin: 0; box-sizing: border-box; }
@@ -148,12 +187,18 @@ function headerHtml(lang: string): string {
   const sx = (W - safe.w) / 2;
   // [char, size, x centre (fraction of W), y centre (fraction of H), tilt, opacity]
   const floats: [string, number, number, number, number, number][] = [
-    ["あ", 420, 0.235, 0.36, -7, 1], ["字", 340, 0.12, 0.68, 5, 0.9], ["漢", 300, 0.03, 0.3, -4, 0.75],
-    ["学", 420, 0.765, 0.64, 6, 1], ["ア", 340, 0.88, 0.32, -5, 0.9], ["語", 300, 0.975, 0.7, 4, 0.75],
+    ["あ", 420, 0.235, 0.36, -7, 1],
+    ["字", 340, 0.12, 0.68, 5, 0.9],
+    ["漢", 300, 0.03, 0.3, -4, 0.75],
+    ["学", 420, 0.765, 0.64, 6, 1],
+    ["ア", 340, 0.88, 0.32, -5, 0.9],
+    ["語", 300, 0.975, 0.7, 4, 0.75],
   ];
   const tiles = floats
-    .map(([ch, size, x, y, deg, o]) =>
-      `<div class="float" style="left:${x * W - size / 2}px; top:${y * H - size / 2}px; transform:rotate(${deg}deg); opacity:${o}">${tile(ch, size, strokesOf(ch).length)}</div>`)
+    .map(
+      ([ch, size, x, y, deg, o]) =>
+        `<div class="float" style="left:${x * W - size / 2}px; top:${y * H - size / 2}px; transform:rotate(${deg}deg); opacity:${o}">${tile(ch, size, strokesOf(ch).length)}</div>`,
+    )
     .join("");
   return base(
     W,
@@ -187,7 +232,15 @@ function searchHtml(lang: string): string {
   const phoneX = sx + safe.w - phoneW - 10;
   const phoneY = sy + safe.h / 2 - bezel - (canvasY + 450) * k; // canvas centre on the band's centre
   const cardScale = 0.78;
-  const card = (bx: number, by: number, bw: number, bh: number, x: number, y: number, deg: number) =>
+  const card = (
+    bx: number,
+    by: number,
+    bw: number,
+    bh: number,
+    x: number,
+    y: number,
+    deg: number,
+  ) =>
     `<div class="card" style="left:${x}px; top:${y}px; width:${bw * cardScale}px; height:${bh * cardScale}px; transform:rotate(${deg}deg);
       background-image:url(${img}); background-size:${cw * cardScale}px auto; background-position:${-bx * cardScale}px ${-by * cardScale}px"></div>`;
   const c = COPY[lang];

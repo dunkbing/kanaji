@@ -47,8 +47,10 @@ export default {
     startPlan: "Empezar: {{due}} pendientes + {{review}} de repaso",
     learnNew: "Aprender kanji nuevos",
     leechTitle: "Difíciles de recordar",
-    leechDescription: "Los olvidas una y otra vez después de aprenderlos. Toca uno para estudiarlo de nuevo, o practícalos todos.",
-    leechDescriptionStory: "Los olvidas una y otra vez después de aprenderlos. Toca uno para obtener una historia para recordarlo, o practícalos todos.",
+    leechDescription:
+      "Los olvidas una y otra vez después de aprenderlos. Toca uno para estudiarlo de nuevo, o practícalos todos.",
+    leechDescriptionStory:
+      "Los olvidas una y otra vez después de aprenderlos. Toca uno para obtener una historia para recordarlo, o practícalos todos.",
     leechPractice: "Practicar estos",
     quickCramTitle: "Repaso rápido",
     quickCramDescription: "Sesiones cortas con lo que ya has aprendido.",
@@ -76,7 +78,8 @@ export default {
     playSlow: "Más lento",
     jlptReadingPrompt: "Elige la lectura de la palabra subrayada.",
     jlptSpellingPrompt: "Elige el kanji de la palabra subrayada.",
-    jlptNoQuestions: "No hay preguntas JLPT para estas palabras (necesitan kanji).",
+    jlptNoQuestions:
+      "No hay preguntas JLPT para estas palabras (necesitan kanji).",
     quickPractice: "Práctica rápida",
     groups: "Grupos",
     group: "Grupo",
@@ -143,7 +146,8 @@ export default {
     sectionJlptDesc:
       "Niveles del Examen de Aptitud en Idioma Japonés (N5 el más fácil → N1 el más difícil)",
     sectionGrade: "Jōyō (por grado)",
-    sectionGradeDesc: "Kanji que se enseñan en las escuelas japonesas, por grado",
+    sectionGradeDesc:
+      "Kanji que se enseñan en las escuelas japonesas, por grado",
     sectionWanikani: "WaniKani",
     sectionWanikaniDesc:
       "Kanji en el orden del sistema de WaniKani, basado en radicales",
@@ -153,18 +157,23 @@ export default {
       "Importa los kanji que hayas llevado a Guru o más. Consigue un token en WaniKani → Settings → API Tokens (basta con solo lectura). No se guarda.",
     wanikaniImport: "Importar",
     wanikaniImporting: "Importando…",
-    wanikaniErrorUnauthorized: "Ese token fue rechazado. Revísalo e inténtalo de nuevo.",
-    wanikaniErrorNetwork: "No se pudo conectar con WaniKani. Revisa tu conexión.",
+    wanikaniErrorUnauthorized:
+      "Ese token fue rechazado. Revísalo e inténtalo de nuevo.",
+    wanikaniErrorNetwork:
+      "No se pudo conectar con WaniKani. Revisa tu conexión.",
     wanikaniErrorServer: "WaniKani devolvió un error. Inténtalo más tarde.",
-    wanikaniErrorEmpty: "Aún no tienes kanji en Guru o más. ¡Sigue con WaniKani!",
+    wanikaniErrorEmpty:
+      "Aún no tienes kanji en Guru o más. ¡Sigue con WaniKani!",
     wanikaniImported: "Se importaron {{count}} kanji.",
     wanikaniSkipped: "Se omitieron {{count}} sin datos de trazos.",
     sectionMinna: "Minna no Nihongo",
     sectionMinnaDesc: "Kanji de las lecciones 1-50 del libro Minna no Nihongo",
     sectionGenki: "Genki",
-    sectionGenkiDesc: "Kanji de las lecciones 3-23 de Genki I y II (3.ª edición)",
+    sectionGenkiDesc:
+      "Kanji de las lecciones 3-23 de Genki I y II (3.ª edición)",
     sectionMarugoto: "Marugoto",
-    sectionMarugotoDesc: "Kanji de los libros Marugoto, de Inicial A1 a Intermedio B1",
+    sectionMarugotoDesc:
+      "Kanji de los libros Marugoto, de Inicial A1 a Intermedio B1",
     lesson: "Lección {{n}}",
     sectionTopics: "Temas",
     sectionTopicsDesc: "Vocabulario organizado por tema",
@@ -245,7 +254,14 @@ export default {
     language: "Idioma",
     theme: "Tema",
     colorScheme: "Color",
-    flavors: { matcha: "Matcha", lagoon: "Laguna", pink: "Sakura", sky: "Cielo", mango: "Mango", taro: "Taro" },
+    flavors: {
+      matcha: "Matcha",
+      lagoon: "Laguna",
+      pink: "Sakura",
+      sky: "Cielo",
+      mango: "Mango",
+      taro: "Taro",
+    },
     light: "Claro",
     dark: "Oscuro",
     system: "Sistema",
@@ -254,13 +270,17 @@ export default {
     reviewsPerDay: "Repasos al día",
     writingPractice: "Práctica de escritura",
     traceNewFirst: "Calcar primero los caracteres nuevos",
-    traceNewFirstDesc: "Calca una vez el contorno de un carácter nuevo y luego escríbelo de memoria",
+    traceNewFirstDesc:
+      "Calca una vez el contorno de un carácter nuevo y luego escríbelo de memoria",
     kanaOnlyPrompts: "Solo kana en las preguntas",
-    kanaOnlyPromptsDesc: "Oculta el significado mientras escribes, para escribir a partir de la lectura. Se muestra al terminar",
+    kanaOnlyPromptsDesc:
+      "Oculta el significado mientras escribes, para escribir a partir de la lectura. Se muestra al terminar",
     pencilOnly: "Dibujar solo con Apple Pencil",
-    pencilOnlyDesc: "Los dedos y la mano apoyada no dibujan en el lienzo de escritura",
+    pencilOnlyDesc:
+      "Los dedos y la mano apoyada no dibujan en el lienzo de escritura",
     strokeStrictness: "Exigencia de los trazos",
-    strokeStrictnessDesc: "Cuánto deben parecerse tus trazos al modelo para contar como correctos",
+    strokeStrictnessDesc:
+      "Cuánto deben parecerse tus trazos al modelo para contar como correctos",
     strictness_lenient: "Flexible",
     strictness_normal: "Normal",
     strictness_strict: "Estricta",
@@ -292,7 +312,8 @@ export default {
     importWarning:
       "Esto combinará la copia de seguridad con tu progreso actual. ¿Continuar?",
     importSuccess: "¡Datos importados correctamente!",
-    importError: "No se pudieron importar los datos. Puede que el archivo no sea válido.",
+    importError:
+      "No se pudieron importar los datos. Puede que el archivo no sea válido.",
     about: "Acerca de",
     changelog: "Novedades",
     version: "Versión",
@@ -341,7 +362,8 @@ export default {
   },
   onboarding: {
     title: "¿Cuánto japonés sabes?",
-    subtitle: "Elegimos por dónde empezar. Puedes añadir más mazos cuando quieras.",
+    subtitle:
+      "Elegimos por dónde empezar. Puedes añadir más mazos cuando quieras.",
     new: "Soy principiante total",
     newSub: "Empieza con hiragana, el primer silabario",
     kana: "Ya sé hiragana y katakana",
@@ -374,8 +396,7 @@ export default {
       "Describe el error con detalle. ¿Qué pasó? ¿Qué esperabas que pasara?",
     titleRequired: "Escribe un título para el informe.",
     success: "¡Gracias!",
-    successMessage:
-      "Tu informe se ha enviado. ¡Gracias por tus comentarios!",
+    successMessage: "Tu informe se ha enviado. ¡Gracias por tus comentarios!",
     failedMessage: "No se pudo enviar el informe. Inténtalo más tarde.",
     chatWithMe: "O escríbeme directamente",
   },

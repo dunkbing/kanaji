@@ -28,8 +28,14 @@ export function loadReferencePatterns(): ReferencePattern[] {
  * return the best candidates. Yields to the event loop first so the stroke
  * that triggered it is painted before the matching runs.
  */
-export function recognizeHandwriting(drawn: Pattern, limit = 10): Promise<Candidate[]> {
+export function recognizeHandwriting(
+  drawn: Pattern,
+  limit = 10,
+): Promise<Candidate[]> {
   return new Promise((resolve) => {
-    setTimeout(() => resolve(recognize(drawn, loadReferencePatterns(), limit)), 0);
+    setTimeout(
+      () => resolve(recognize(drawn, loadReferencePatterns(), limit)),
+      0,
+    );
   });
 }

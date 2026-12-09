@@ -151,7 +151,8 @@ export function PaywallModal() {
                 <ThemedText style={styles.subtitle}>
                   {paywallDeckKind
                     ? t("paywall.deckLimitReached", {
-                        count: MAXIMUM_FREE_DECK + bonusDeckSlots[paywallDeckKind],
+                        count:
+                          MAXIMUM_FREE_DECK + bonusDeckSlots[paywallDeckKind],
                       })
                     : t("paywall.subtitle")}
                 </ThemedText>

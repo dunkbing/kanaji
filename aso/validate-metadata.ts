@@ -21,7 +21,15 @@ const PLAY_LIMITS: Record<string, number> = {
 };
 // Third-party / competitor names must never appear in metadata.
 // ponytail: hand-kept list; extend when keyword research names new competitors.
-const BANNED = ["wanikani", "duolingo", "anki", "renshuu", "lingodeer", "busuu", "memrise"];
+const BANNED = [
+  "wanikani",
+  "duolingo",
+  "anki",
+  "renshuu",
+  "lingodeer",
+  "busuu",
+  "memrise",
+];
 const APP_NAME = "kanaji";
 
 const errors: string[] = [];
@@ -36,7 +44,11 @@ const words = (s: string) =>
     .split(/[\s,:：・&\-–/()（）、。]+/u)
     .filter(Boolean);
 
-const checkCommon = (where: string, fields: Fields, limits: Record<string, number>) => {
+const checkCommon = (
+  where: string,
+  fields: Fields,
+  limits: Record<string, number>,
+) => {
   for (const [field, limit] of Object.entries(limits)) {
     const value = fields[field];
     if (value === undefined) {
@@ -48,20 +60,31 @@ const checkCommon = (where: string, fields: Fields, limits: Record<string, numbe
     if (n === 0) errors.push(`${where}.${field}: empty`);
     const lower = value.toLowerCase();
     for (const name of BANNED) {
-      if (lower.includes(name)) errors.push(`${where}.${field}: mentions "${name}"`);
+      if (lower.includes(name))
+        errors.push(`${where}.${field}: mentions "${name}"`);
     }
   }
 };
 
-for (const [locale, fields] of Object.entries(metadata.ios) as [string, Fields][]) {
+for (const [locale, fields] of Object.entries(metadata.ios) as [
+  string,
+  Fields,
+][]) {
   const where = `ios.${locale}`;
   checkCommon(where, fields, IOS_LIMITS);
 
   const keywords = fields.keywords ?? "";
-  if (/\s/.test(keywords)) errors.push(`${where}.keywords: contains whitespace (wasted chars)`);
-  const kw = keywords.toLowerCase().split(",").map((k) => k.trim()).filter(Boolean);
-  if (kw.includes(APP_NAME)) errors.push(`${where}.keywords: repeats the app name`);
-  if (kw.includes("app")) warnings.push(`${where}.keywords: "app" is indexed for free`);
+  if (/\s/.test(keywords))
+    errors.push(`${where}.keywords: contains whitespace (wasted chars)`);
+  const kw = keywords
+    .toLowerCase()
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
+  if (kw.includes(APP_NAME))
+    errors.push(`${where}.keywords: repeats the app name`);
+  if (kw.includes("app"))
+    warnings.push(`${where}.keywords: "app" is indexed for free`);
 
   const seen = new Set<string>();
   for (const k of kw) {
@@ -69,21 +92,33 @@ for (const [locale, fields] of Object.entries(metadata.ios) as [string, Fields][
     seen.add(k);
   }
   // Apple indexes name + subtitle + keywords together; repeats waste space.
-  const titleWords = new Set([...words(fields.name ?? ""), ...words(fields.subtitle ?? "")]);
+  const titleWords = new Set([
+    ...words(fields.name ?? ""),
+    ...words(fields.subtitle ?? ""),
+  ]);
   for (const k of kw) {
-    if (titleWords.has(k)) errors.push(`${where}.keywords: "${k}" already in name/subtitle`);
+    if (titleWords.has(k))
+      errors.push(`${where}.keywords: "${k}" already in name/subtitle`);
   }
   const nameWords = words(fields.name ?? "");
   for (const w of words(fields.subtitle ?? "")) {
-    if (nameWords.includes(w)) warnings.push(`${where}.subtitle: "${w}" repeats a name word`);
+    if (nameWords.includes(w))
+      warnings.push(`${where}.subtitle: "${w}" repeats a name word`);
   }
 }
 
-for (const [locale, fields] of Object.entries(metadata.play) as [string, Fields][]) {
+for (const [locale, fields] of Object.entries(metadata.play) as [
+  string,
+  Fields,
+][]) {
   checkCommon(`play.${locale}`, fields, PLAY_LIMITS);
 }
 
-const report = (label: string, fields: Record<string, Fields>, limits: Record<string, number>) => {
+const report = (
+  label: string,
+  fields: Record<string, Fields>,
+  limits: Record<string, number>,
+) => {
   for (const [locale, f] of Object.entries(fields)) {
     const counts = Object.keys(limits)
       .map((k) => `${k} ${len(f[k] ?? "")}/${limits[k]}`)

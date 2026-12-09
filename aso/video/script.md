@@ -13,14 +13,14 @@ only showed writing and review. This cut keeps writing as the hook and adds the
 
 ## Scenes
 
-| # | Shot | Caption (en) |
-|---|---|---|
-| 1 | 書: first stroke drawn backwards, rejected as in the app (canvas dims, "Wrong direction!", orange guide), then 書 written in full, green, "✓ Perfect!" | **Wrong stroke? You'll know.** / Every stroke checked for order, direction and shape |
-| 2 | Search: 学 handwritten on the draw pad, candidates appear, 学 tapped | **Don't know a kanji? Draw it.** / Handwriting search, recognized on your phone |
-| 3 | The 学 page plays its stroke order (same recording as 2) | **See how it's written** / Stroke-order animation for 6,000+ characters |
-| 4 | JLPT drill, N5 漢字読み: 勉強 in a sentence, right reading picked | **JLPT drills, N5 to N1** / Kanji reading and spelling in example sentences |
-| 5 | Home: today's progress, streak, plan | **Review right before you forget** / FSRS spaced repetition and daily streaks |
-| 6 | Logo | **Kanaji** / Kanji & Kana Writing · JLPT N5–N1 · FSRS |
+| #   | Shot                                                                                                                                                   | Caption (en)                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 1   | 書: first stroke drawn backwards, rejected as in the app (canvas dims, "Wrong direction!", orange guide), then 書 written in full, green, "✓ Perfect!" | **Wrong stroke? You'll know.** / Every stroke checked for order, direction and shape |
+| 2   | Search: 学 handwritten on the draw pad, candidates appear, 学 tapped                                                                                   | **Don't know a kanji? Draw it.** / Handwriting search, recognized on your phone      |
+| 3   | The 学 page plays its stroke order (same recording as 2)                                                                                               | **See how it's written** / Stroke-order animation for 6,000+ characters              |
+| 4   | JLPT drill, N5 漢字読み: 勉強 in a sentence, right reading picked                                                                                      | **JLPT drills, N5 to N1** / Kanji reading and spelling in example sentences          |
+| 5   | Home: today's progress, streak, plan                                                                                                                   | **Review right before you forget** / FSRS spaced repetition and daily streaks        |
+| 6   | Logo                                                                                                                                                   | **Kanaji** / Kanji & Kana Writing · JLPT N5–N1 · FSRS                                |
 
 ## Choices
 

@@ -5,19 +5,19 @@ screenshots, feature graphic and preview videos. The plan is `../ASO_PLAN.md`.
 
 > This folder is `aso/`, not `store/`: `store/` is the app's Zustand state.
 
-| File | What |
-|---|---|
-| `audit.md` | Phase 0: current listings, media, reviews, gaps (read-only audit) |
-| `keywords.md` | Phase 1: keyword research, competitor patterns, locale choice |
-| `app-facts.md` | The only facts/numbers copy may claim (verified from the DB) |
-| `metadata.json` | Source of truth for store text (iOS + Play, per locale) |
-| `validate-metadata.ts` | Limits, keyword-field rules, banned competitor names |
-| `capture-ios.sh`, `capture-android.sh` | Raw screenshots from the app's demo mode |
-| `compose-pro.ts` | iPhone + Google Play phone screenshots as one connected strip: phones cross shots, enlarged UI cards (headlines from `compose.ts`) |
-| `compose-tablet.ts` | iPad + Google Play tablet: brand shot, keyword pills, frameless screens with pop-out cards |
-| `compose.ts` | Headlines (COPY), fonts + Play feature graphic (Playwright) |
-| `creative-assets.ts` | App Store product page header (3840x1646) + search results image (3840x2560) per language, key art inside Apple's centre safe area → `creative-assets/` |
-| `video/export-strokes.ts`, `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes) |
+| File                                                                                         | What                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audit.md`                                                                                   | Phase 0: current listings, media, reviews, gaps (read-only audit)                                                                                       |
+| `keywords.md`                                                                                | Phase 1: keyword research, competitor patterns, locale choice                                                                                           |
+| `app-facts.md`                                                                               | The only facts/numbers copy may claim (verified from the DB)                                                                                            |
+| `metadata.json`                                                                              | Source of truth for store text (iOS + Play, per locale)                                                                                                 |
+| `validate-metadata.ts`                                                                       | Limits, keyword-field rules, banned competitor names                                                                                                    |
+| `capture-ios.sh`, `capture-android.sh`                                                       | Raw screenshots from the app's demo mode                                                                                                                |
+| `compose-pro.ts`                                                                             | iPhone + Google Play phone screenshots as one connected strip: phones cross shots, enlarged UI cards (headlines from `compose.ts`)                      |
+| `compose-tablet.ts`                                                                          | iPad + Google Play tablet: brand shot, keyword pills, frameless screens with pop-out cards                                                              |
+| `compose.ts`                                                                                 | Headlines (COPY), fonts + Play feature graphic (Playwright)                                                                                             |
+| `creative-assets.ts`                                                                         | App Store product page header (3840x1646) + search results image (3840x2560) per language, key art inside Apple's centre safe area → `creative-assets/` |
+| `video/export-strokes.ts`, `video/record-ios.sh` → `video/prep-clips.sh` → `video/render.sh` | Preview videos (fframes)                                                                                                                                |
 
 Generated, gitignored: `screenshots/raw/`, `video/rec*/`, `video/out/`,
 `video/app-preview/target/`. Committed finals: `screenshots/final/`,
@@ -30,14 +30,14 @@ separate `kanaji_demo.db` seeded with a 3-week learner (`lib/demo-seed.ts`),
 is premium (no ads or paywall), skips RevenueCat/iCloud/ads, and silences LogBox.
 Screens open from a link: `kanaji://demo?shot=<shot>&lang=<en|vi|ja>&theme=light`
 
-| shot | screen |
-|---|---|
-| `home`, `practice`, `deck`, `search`, `radical`, `vocab` | as named |
-| `writing` (`&char=書`) | writing practice; the canvas auto-draws every stroke with real evaluation |
-| `writing-hint` (`&strokes=7`) | auto-draw stops after N strokes, next-stroke guide visible |
-| `kanji`, `kanji-anim` | kanji detail; `-anim` opens the stroke-order animation |
-| `search-draw` (`&char=学`) | search draw pad: draws the character, taps it, its page plays the stroke order |
-| `jlpt` | JLPT drill, one N5 漢字読み question (勉強), answered after ~1.5 s |
+| shot                                                     | screen                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `home`, `practice`, `deck`, `search`, `radical`, `vocab` | as named                                                                       |
+| `writing` (`&char=書`)                                   | writing practice; the canvas auto-draws every stroke with real evaluation      |
+| `writing-hint` (`&strokes=7`)                            | auto-draw stops after N strokes, next-stroke guide visible                     |
+| `kanji`, `kanji-anim`                                    | kanji detail; `-anim` opens the stroke-order animation                         |
+| `search-draw` (`&char=学`)                               | search draw pad: draws the character, taps it, its page plays the stroke order |
+| `jlpt`                                                   | JLPT drill, one N5 漢字読み question (勉強), answered after ~1.5 s             |
 
 - iOS: pass it as a launch argument, `simctl launch <udid> <bundle> -demoURL "kanaji://demo?…"`
   (`simctl openurl` shows an "Open in Kanaji?" prompt).

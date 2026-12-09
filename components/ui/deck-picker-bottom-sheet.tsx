@@ -81,10 +81,9 @@ export const DeckPickerBottomSheet = forwardRef<
       setIsPresented(false);
       onAdded?.();
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to add to deck:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to add to deck:", error);
+    });
   };
 
   const handleCreateDeck = () => {
@@ -106,7 +105,9 @@ export const DeckPickerBottomSheet = forwardRef<
       onDismiss={() => setIsPresented(false)}
     >
       <View style={styles.sheetHeader}>
-        <ThemedText style={styles.sheetTitle}>{t("kanji.addToDeck")}</ThemedText>
+        <ThemedText style={styles.sheetTitle}>
+          {t("kanji.addToDeck")}
+        </ThemedText>
       </View>
       <ScrollView
         style={styles.sheetScroll}
@@ -114,7 +115,9 @@ export const DeckPickerBottomSheet = forwardRef<
       >
         {decks.length === 0 ? (
           <View style={styles.emptyDecks}>
-            <ThemedText style={styles.emptyDecksText}>{emptyMessage}</ThemedText>
+            <ThemedText style={styles.emptyDecksText}>
+              {emptyMessage}
+            </ThemedText>
             <Button
               title={t("decks.createDeck")}
               onPress={handleCreateDeck}

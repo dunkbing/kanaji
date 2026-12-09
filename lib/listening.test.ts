@@ -26,7 +26,8 @@ test("target plus three words that neither sound nor look like it", () => {
     const options = pickListeningOptions(target, pool);
     expect(options).toHaveLength(4);
     expect(options.filter((o) => o.id === 1)).toHaveLength(1);
-    for (const id of [2, 3, 4]) expect(options.some((o) => o.id === id)).toBe(false);
+    for (const id of [2, 3, 4])
+      expect(options.some((o) => o.id === id)).toBe(false);
     expect(new Set(options.map((o) => o.id)).size).toBe(4);
   }
 });
@@ -37,5 +38,11 @@ test("prefers readings of the same length", () => {
 });
 
 test("small pool gives fewer options instead of duplicates", () => {
-  expect(pickListeningOptions(target, [target, w(2, "箸", "はし"), w(5, "山", "やま")])).toHaveLength(2);
+  expect(
+    pickListeningOptions(target, [
+      target,
+      w(2, "箸", "はし"),
+      w(5, "山", "やま"),
+    ]),
+  ).toHaveLength(2);
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   Pressable,
   StyleSheet,
@@ -6,14 +6,14 @@ import {
   ViewStyle,
   TextStyle,
   StyleProp,
-} from 'react-native';
-import { Text } from '@/components/app-text';
-import * as Haptics from 'expo-haptics';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { useAppStore } from '@/store';
+} from "react-native";
+import { Text } from "@/components/app-text";
+import * as Haptics from "expo-haptics";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { useAppStore } from "@/store";
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-type ButtonSize = 'small' | 'medium' | 'large';
+type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+type ButtonSize = "small" | "medium" | "large";
 
 interface ButtonProps {
   title: string;
@@ -25,26 +25,26 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   icon?: React.ReactNode;
-  iconPosition?: 'left' | 'right';
+  iconPosition?: "left" | "right";
 }
 
 export function Button({
   title,
   onPress,
-  variant = 'primary',
-  size = 'medium',
+  variant = "primary",
+  size = "medium",
   disabled = false,
   loading = false,
   style,
   textStyle,
   icon,
-  iconPosition = 'left',
+  iconPosition = "left",
 }: ButtonProps) {
   const hapticsEnabled = useAppStore((state) => state.hapticsEnabled);
-  const tintColor = useThemeColor({}, 'tint');
-  const textColor = useThemeColor({}, 'text');
-  const quietColor = useThemeColor({}, 'cardBackground');
-  const errorColor = useThemeColor({}, 'error');
+  const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
+  const quietColor = useThemeColor({}, "cardBackground");
+  const errorColor = useThemeColor({}, "error");
 
   const handlePress = () => {
     if (hapticsEnabled) {
@@ -55,14 +55,14 @@ export function Button({
 
   const getBackgroundColor = () => {
     switch (variant) {
-      case 'primary':
+      case "primary":
         return tintColor;
-      case 'secondary':
+      case "secondary":
         return quietColor;
-      case 'outline':
-      case 'ghost':
-        return 'transparent';
-      case 'danger':
+      case "outline":
+      case "ghost":
+        return "transparent";
+      case "danger":
         return errorColor;
       default:
         return tintColor;
@@ -71,25 +71,25 @@ export function Button({
 
   const getTextColor = () => {
     switch (variant) {
-      case 'primary':
-      case 'danger':
-        return '#FFFFFF';
-      case 'secondary':
+      case "primary":
+      case "danger":
+        return "#FFFFFF";
+      case "secondary":
         return textColor;
-      case 'outline':
+      case "outline":
         return tintColor;
-      case 'ghost':
+      case "ghost":
         return textColor;
       default:
-        return '#FFFFFF';
+        return "#FFFFFF";
     }
   };
 
   const getBorderColor = () => {
-    if (variant === 'outline') {
+    if (variant === "outline") {
       return tintColor;
     }
-    return 'transparent';
+    return "transparent";
   };
 
   const sizeStyles = {
@@ -114,10 +114,10 @@ export function Button({
         {
           backgroundColor: getBackgroundColor(),
           borderColor: getBorderColor(),
-          borderWidth: variant === 'outline' ? 1.5 : 0,
+          borderWidth: variant === "outline" ? 1.5 : 0,
         },
         // Filled buttons get a darker bottom edge, like the sticker cards
-        (variant === 'primary' || variant === 'danger') && styles.filled,
+        (variant === "primary" || variant === "danger") && styles.filled,
         style,
         // Disabled keeps the variant's colors, just faded, so it doesn't look like a different button
         (disabled || loading) && { opacity: 0.45 },
@@ -128,19 +128,19 @@ export function Button({
         <ActivityIndicator color={getTextColor()} size="small" />
       ) : (
         <>
-          {icon && iconPosition === 'left' && icon}
+          {icon && iconPosition === "left" && icon}
           <Text
             style={[
               styles.text,
               { color: getTextColor(), fontSize: fontSizes[size] },
-              icon && iconPosition === 'left' ? { marginLeft: 8 } : undefined,
-              icon && iconPosition === 'right' ? { marginRight: 8 } : undefined,
+              icon && iconPosition === "left" ? { marginLeft: 8 } : undefined,
+              icon && iconPosition === "right" ? { marginRight: 8 } : undefined,
               textStyle,
             ]}
           >
             {title}
           </Text>
-          {icon && iconPosition === 'right' && icon}
+          {icon && iconPosition === "right" && icon}
         </>
       )}
     </Pressable>
@@ -149,15 +149,15 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 16,
   },
   filled: {
-    boxShadow: '0px 3px 0px rgba(0, 0, 0, 0.22)',
+    boxShadow: "0px 3px 0px rgba(0, 0, 0, 0.22)",
   },
   text: {
-    fontWeight: '800',
+    fontWeight: "800",
   },
 });

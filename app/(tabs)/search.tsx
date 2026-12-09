@@ -164,7 +164,12 @@ export default function SearchScreen() {
     if (searchLanguage.current === i18n.language) return;
     searchLanguage.current = i18n.language;
     if (searchMode === "kanji") {
-      debouncedKanjiSearch(searchQuery, selectedJlpt, selectedStrokeCount, i18n.language);
+      debouncedKanjiSearch(
+        searchQuery,
+        selectedJlpt,
+        selectedStrokeCount,
+        i18n.language,
+      );
     } else {
       debouncedVocabSearch(searchQuery);
     }

@@ -1,8 +1,8 @@
-import React from 'react';
-import { View, StyleSheet, Text as RNText } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { useThemeColor } from '@/hooks/use-theme-color';
-import { KanjiGrid } from './kanji-grid';
+import React from "react";
+import { View, StyleSheet, Text as RNText } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { useThemeColor } from "@/hooks/use-theme-color";
+import { KanjiGrid } from "./kanji-grid";
 
 interface KanjiDisplayProps {
   character: string;
@@ -25,13 +25,13 @@ export function KanjiDisplay({
   showCharacter = true,
   strokeColor,
   highlightStroke,
-  highlightColor = '#FF5722',
+  highlightColor = "#FF5722",
   animated = false,
   animationProgress = 1,
 }: KanjiDisplayProps) {
-  const backgroundColor = useThemeColor({}, 'background');
-  const defaultStrokeColor = useThemeColor({}, 'text');
-  const gridColor = useThemeColor({}, 'grid');
+  const backgroundColor = useThemeColor({}, "background");
+  const defaultStrokeColor = useThemeColor({}, "text");
+  const gridColor = useThemeColor({}, "grid");
 
   const actualStrokeColor = strokeColor || defaultStrokeColor;
 
@@ -65,16 +65,11 @@ export function KanjiDisplay({
 
   return (
     <View
-      style={[
-        styles.container,
-        { width: size, height: size, backgroundColor },
-      ]}
+      style={[styles.container, { width: size, height: size, backgroundColor }]}
     >
       <Svg width={size} height={size} viewBox="0 0 109 109">
         {/* Grid lines */}
-        {showGrid && (
-          <KanjiGrid color={gridColor} />
-        )}
+        {showGrid && <KanjiGrid color={gridColor} />}
 
         {/* Strokes */}
         {strokes.slice(0, strokesToShow).map((stroke, index) => {
@@ -97,7 +92,10 @@ export function KanjiDisplay({
       </Svg>
 
       {/* Border */}
-      <View style={[styles.border, { borderColor: gridColor }]} pointerEvents="none" />
+      <View
+        style={[styles.border, { borderColor: gridColor }]}
+        pointerEvents="none"
+      />
     </View>
   );
 }
@@ -115,9 +113,9 @@ export function KanjiThumbnail({
   isSelected = false,
   disabled = false,
 }: KanjiThumbnailProps) {
-  const backgroundColor = useThemeColor({}, 'background');
-  const textColor = useThemeColor({}, 'text');
-  const tintColor = useThemeColor({}, 'tint');
+  const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
+  const tintColor = useThemeColor({}, "tint");
 
   return (
     <View
@@ -127,7 +125,7 @@ export function KanjiThumbnail({
           width: size,
           height: size,
           backgroundColor,
-          borderColor: isSelected ? tintColor : 'transparent',
+          borderColor: isSelected ? tintColor : "transparent",
           opacity: disabled ? 0.5 : 1,
         },
       ]}
@@ -146,16 +144,16 @@ export function KanjiThumbnail({
 
 const styles = StyleSheet.create({
   container: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     borderRadius: 8,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   character: {
-    fontWeight: '400',
+    fontWeight: "400",
   },
   border: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
@@ -164,12 +162,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   thumbnail: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     borderRadius: 4,
     borderWidth: 2,
   },
   thumbnailText: {
-    fontWeight: '400',
+    fontWeight: "400",
   },
 });

@@ -3,9 +3,17 @@
 // was never backed up. Exclude it; initAppDataDatabase re-imports it from assets.
 const fs = require("fs");
 const path = require("path");
-const { withAndroidManifest, withDangerousMod } = require("expo/config-plugins");
+const {
+  withAndroidManifest,
+  withDangerousMod,
+} = require("expo/config-plugins");
 
-const EXCLUDES = ["kanaji_data.db", "kanaji_data.db-wal", "kanaji_data.db-shm", "kanaji_data.db-journal"]
+const EXCLUDES = [
+  "kanaji_data.db",
+  "kanaji_data.db-wal",
+  "kanaji_data.db-shm",
+  "kanaji_data.db-journal",
+]
   .map((f) => `<exclude domain="file" path="SQLite/${f}"/>`)
   .join("\n    ");
 
@@ -32,10 +40,16 @@ module.exports = (config) => {
   config = withDangerousMod(config, [
     "android",
     (cfg) => {
-      const dir = path.join(cfg.modRequest.platformProjectRoot, "app/src/main/res/xml");
+      const dir = path.join(
+        cfg.modRequest.platformProjectRoot,
+        "app/src/main/res/xml",
+      );
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, "backup_rules.xml"), FULL_BACKUP_CONTENT);
-      fs.writeFileSync(path.join(dir, "data_extraction_rules.xml"), DATA_EXTRACTION_RULES);
+      fs.writeFileSync(
+        path.join(dir, "data_extraction_rules.xml"),
+        DATA_EXTRACTION_RULES,
+      );
       return cfg;
     },
   ]);
@@ -47,8 +61,12 @@ module.exports = (config) => {
     app["android:fullBackupContent"] = "@xml/backup_rules";
     app["android:dataExtractionRules"] = "@xml/data_extraction_rules";
     // Some SDKs ship their own rules; ours win.
-    const replace = new Set((app["tools:replace"] ?? "").split(",").filter(Boolean));
-    ["android:fullBackupContent", "android:dataExtractionRules"].forEach((a) => replace.add(a));
+    const replace = new Set(
+      (app["tools:replace"] ?? "").split(",").filter(Boolean),
+    );
+    ["android:fullBackupContent", "android:dataExtractionRules"].forEach((a) =>
+      replace.add(a),
+    );
     app["tools:replace"] = [...replace].join(",");
     return cfg;
   });

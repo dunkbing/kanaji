@@ -148,7 +148,9 @@ export default function VocabWritingPracticeScreen() {
         vocabList = vocabList.sort(() => Math.random() - 0.5);
 
         // Load strokes for every distinct character in parallel
-        const allChars = [...new Set(vocabList.flatMap(getCharactersFromVocab))];
+        const allChars = [
+          ...new Set(vocabList.flatMap(getCharactersFromVocab)),
+        ];
         const strokesByChar = new Map(
           await Promise.all(
             allChars.map(
@@ -180,10 +182,9 @@ export default function VocabWritingPracticeScreen() {
 
         setPracticeData(items);
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load vocab practice data:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load vocab practice data:", error);
+      });
       setLoading(false);
     };
 
@@ -371,13 +372,12 @@ export default function VocabWritingPracticeScreen() {
       // Move to next vocab word (pass addingToQueue to handle race condition)
       moveToNextVocab(updatedCard.status, addingToQueue);
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to save rating:", error);
-        // Reset UI state so user can try again
-        setIsCharacterComplete(false);
-        evaluatorRef.current?.clear();
-      });
+    await work().catch((error) => {
+      console.error("Failed to save rating:", error);
+      // Reset UI state so user can try again
+      setIsCharacterComplete(false);
+      evaluatorRef.current?.clear();
+    });
   };
 
   // Process items from repeat queue (show immediately, don't wait for due time)
@@ -582,7 +582,9 @@ export default function VocabWritingPracticeScreen() {
                     : isCompleted
                       ? correctColor
                       : borderColor,
-                  backgroundColor: isCompleted ? `${correctColor}20` : "transparent",
+                  backgroundColor: isCompleted
+                    ? `${correctColor}20`
+                    : "transparent",
                 },
               ]}
             >

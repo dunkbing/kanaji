@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  StyleSheet,
-  ScrollView,
-  View,
-  Pressable,
-} from "react-native";
+import { StyleSheet, ScrollView, View, Pressable } from "react-native";
 import { TextInput, Text } from "@/components/app-text";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -56,10 +51,9 @@ export default function EditDeckScreen() {
         setEntries(entriesData);
         setDeckName(deckData?.name || "");
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load deck:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load deck:", error);
+      });
       setLoading(false);
     };
 
@@ -80,10 +74,9 @@ export default function EditDeckScreen() {
         );
         setSearchResults(filtered);
       };
-      await work()
-        .catch((error) => {
-          console.error("Search failed:", error);
-        });
+      await work().catch((error) => {
+        console.error("Search failed:", error);
+      });
     };
     handleSearch();
   }, [entries, searchQuery]);
@@ -96,10 +89,9 @@ export default function EditDeckScreen() {
       await updateLetterDeck(deck.id, deckName.trim());
       router.back();
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to save deck:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to save deck:", error);
+    });
     setSaving(false);
   };
 
@@ -120,10 +112,9 @@ export default function EditDeckScreen() {
         ]);
       }
     };
-    await work()
-      .catch((error) => {
-        console.error("Failed to update deck entry:", error);
-      });
+    await work().catch((error) => {
+      console.error("Failed to update deck entry:", error);
+    });
   };
 
   if (loading) {

@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  StyleSheet,
-  FlatList,
-  View,
-  ActivityIndicator,
-} from "react-native";
+import { StyleSheet, FlatList, View, ActivityIndicator } from "react-native";
 import { Text } from "@/components/app-text";
 import { useRouter, useLocalSearchParams, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -53,7 +48,7 @@ export default function RadicalDetailScreen() {
       setLoading(false);
     };
     loadData();
-  // language: reload meanings and translations after a language switch
+    // language: reload meanings and translations after a language switch
   }, [decodedRadical, i18n.language]);
 
   const radicalMeaning = radicalData?.meaningLocal ?? radicalData?.meaning;
@@ -63,72 +58,70 @@ export default function RadicalDetailScreen() {
   };
 
   const renderKanjiItem = ({ item }: { item: KanjiSearchResult }) => (
-      <Card
-        variant="outlined"
-        style={styles.kanjiCard}
-        onPress={() => handleKanjiPress(item.kanji)}
-      >
-        <Text style={[styles.kanjiText, { color: textColor }]}>
-          {item.kanji}
-        </Text>
-        <ThemedText style={styles.meaningText} numberOfLines={1}>
-          {item.meaningsLocal.length > 0
-            ? item.meaningsLocal[0]
-            : item.meanings[0] || ""}
-        </ThemedText>
-        <ThemedText style={styles.readingText} numberOfLines={1}>
-          {item.readings[0] || ""}
-        </ThemedText>
-      </Card>
+    <Card
+      variant="outlined"
+      style={styles.kanjiCard}
+      onPress={() => handleKanjiPress(item.kanji)}
+    >
+      <Text style={[styles.kanjiText, { color: textColor }]}>{item.kanji}</Text>
+      <ThemedText style={styles.meaningText} numberOfLines={1}>
+        {item.meaningsLocal.length > 0
+          ? item.meaningsLocal[0]
+          : item.meanings[0] || ""}
+      </ThemedText>
+      <ThemedText style={styles.readingText} numberOfLines={1}>
+        {item.readings[0] || ""}
+      </ThemedText>
+    </Card>
   );
 
   const listHeader = (
-      <>
-        {/* Radical Display */}
-        <View style={styles.radicalHeader}>
-          <Text style={[styles.radicalDisplay, { color: textColor }]}>
-            {decodedRadical}
-          </Text>
-          {radicalMeaning && (
-            <ThemedText style={styles.radicalMeaning}>
-              {radicalMeaning}
-            </ThemedText>
-          )}
-          {radicalData?.nameJa && (
-            <ThemedText style={styles.radicalNameJa}>
-              {radicalData.nameJa}
-            </ThemedText>
-          )}
-          {radicalData && (
-            <ThemedText style={styles.radicalStrokeCount}>
-              {radicalData.strokeCount} {t("kanji.strokes")}
-            </ThemedText>
-          )}
-        </View>
-
-        {/* Loading State */}
-        {loading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color={tintColor} />
-          </View>
-        )}
-
-        {/* Section Title */}
-        {!loading && kanjiList.length > 0 && (
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("kanji.words")} ({kanjiList.length})
+    <>
+      {/* Radical Display */}
+      <View style={styles.radicalHeader}>
+        <Text style={[styles.radicalDisplay, { color: textColor }]}>
+          {decodedRadical}
+        </Text>
+        {radicalMeaning && (
+          <ThemedText style={styles.radicalMeaning}>
+            {radicalMeaning}
           </ThemedText>
         )}
-
-        {/* No Results */}
-        {!loading && kanjiList.length === 0 && (
-          <View style={styles.noResultsContainer}>
-            <ThemedText style={styles.noResultsText}>
-              {t("search.noResults")}
-            </ThemedText>
-          </View>
+        {radicalData?.nameJa && (
+          <ThemedText style={styles.radicalNameJa}>
+            {radicalData.nameJa}
+          </ThemedText>
         )}
-      </>
+        {radicalData && (
+          <ThemedText style={styles.radicalStrokeCount}>
+            {radicalData.strokeCount} {t("kanji.strokes")}
+          </ThemedText>
+        )}
+      </View>
+
+      {/* Loading State */}
+      {loading && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="small" color={tintColor} />
+        </View>
+      )}
+
+      {/* Section Title */}
+      {!loading && kanjiList.length > 0 && (
+        <ThemedText type="subtitle" style={styles.sectionTitle}>
+          {t("kanji.words")} ({kanjiList.length})
+        </ThemedText>
+      )}
+
+      {/* No Results */}
+      {!loading && kanjiList.length === 0 && (
+        <View style={styles.noResultsContainer}>
+          <ThemedText style={styles.noResultsText}>
+            {t("search.noResults")}
+          </ThemedText>
+        </View>
+      )}
+    </>
   );
 
   const listFooter = <AdBanner style={styles.adBanner} />;

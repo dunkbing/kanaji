@@ -11,26 +11,61 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dir, "..");
 
 type Crop = { y: number; h: number };
-const THEMES: { name: string; shot: string; crop: Crop; title: Record<string, string> }[] = [
+const THEMES: {
+  name: string;
+  shot: string;
+  crop: Crop;
+  title: Record<string, string>;
+}[] = [
   {
-    name: "stroke-feedback", shot: "writing", crop: { y: 330, h: 1450 },
-    title: { en: "Every stroke checked as you write", es: "Cada trazo corregido mientras escribes", pt: "Cada traço corrigido enquanto você escreve" },
+    name: "stroke-feedback",
+    shot: "writing",
+    crop: { y: 330, h: 1450 },
+    title: {
+      en: "Every stroke checked as you write",
+      es: "Cada trazo corregido mientras escribes",
+      pt: "Cada traço corrigido enquanto você escreve",
+    },
   },
   {
-    name: "srs-review", shot: "home", crop: { y: 220, h: 1040 }, // stops above the Start button
-    title: { en: "Review right before you forget", es: "Repasa justo antes de olvidar", pt: "Revise logo antes de esquecer" },
+    name: "srs-review",
+    shot: "home",
+    crop: { y: 220, h: 1040 }, // stops above the Start button
+    title: {
+      en: "Review right before you forget",
+      es: "Repasa justo antes de olvidar",
+      pt: "Revise logo antes de esquecer",
+    },
   },
   {
-    name: "listening", shot: "listening", crop: { y: 360, h: 1500 }, // stops above the interval row
-    title: { en: "Train your ear with real words", es: "Entrena el oído con palabras reales", pt: "Treine o ouvido com palavras reais" },
+    name: "listening",
+    shot: "listening",
+    crop: { y: 360, h: 1500 }, // stops above the interval row
+    title: {
+      en: "Train your ear with real words",
+      es: "Entrena el oído con palabras reales",
+      pt: "Treine o ouvido com palavras reais",
+    },
   },
   {
-    name: "jlpt-deck", shot: "deck", crop: { y: 390, h: 1700 },
-    title: { en: "JLPT N5 to N1 kanji decks", es: "Kanji del JLPT, de N5 a N1", pt: "Kanji do JLPT, do N5 ao N1" },
+    name: "jlpt-deck",
+    shot: "deck",
+    crop: { y: 390, h: 1700 },
+    title: {
+      en: "JLPT N5 to N1 kanji decks",
+      es: "Kanji del JLPT, de N5 a N1",
+      pt: "Kanji do JLPT, do N5 ao N1",
+    },
   },
   {
-    name: "kanji-details", shot: "kanji", crop: { y: 390, h: 1700 },
-    title: { en: "Everything about every kanji", es: "Todo sobre cada kanji", pt: "Tudo sobre cada kanji" },
+    name: "kanji-details",
+    shot: "kanji",
+    crop: { y: 390, h: 1700 },
+    title: {
+      en: "Everything about every kanji",
+      es: "Todo sobre cada kanji",
+      pt: "Tudo sobre cada kanji",
+    },
   },
 ];
 const SIZES = [
@@ -41,8 +76,20 @@ const SIZES = [
 
 const crop = (lang: string, shot: string, c: Crop): string => {
   const p = Bun.spawnSync(
-    ["ffmpeg", "-loglevel", "error", "-i", join(ROOT, "screenshots/raw/ios-iphone", lang, `${shot}.png`),
-      "-vf", `crop=1320:${c.h}:0:${c.y}`, "-f", "image2pipe", "-vcodec", "png", "-"],
+    [
+      "ffmpeg",
+      "-loglevel",
+      "error",
+      "-i",
+      join(ROOT, "screenshots/raw/ios-iphone", lang, `${shot}.png`),
+      "-vf",
+      `crop=1320:${c.h}:0:${c.y}`,
+      "-f",
+      "image2pipe",
+      "-vcodec",
+      "png",
+      "-",
+    ],
     { stderr: "pipe" },
   );
   if (p.exitCode !== 0) throw new Error(p.stderr.toString());
@@ -53,8 +100,13 @@ const font = (weight: number, file: string) =>
   `@font-face { font-family: "Nunito"; font-weight: ${weight}; src: url(data:font/ttf;base64,${readFileSync(
     join(ROOT, "../node_modules/@expo-google-fonts/nunito", file),
   ).toString("base64")}) format("truetype"); }`;
-const FONTS = [font(700, "700Bold/Nunito_700Bold.ttf"), font(800, "800ExtraBold/Nunito_800ExtraBold.ttf")].join("\n");
-const ICON = readFileSync(join(ROOT, "../assets/images/icon.png")).toString("base64");
+const FONTS = [
+  font(700, "700Bold/Nunito_700Bold.ttf"),
+  font(800, "800ExtraBold/Nunito_800ExtraBold.ttf"),
+].join("\n");
+const ICON = readFileSync(join(ROOT, "../assets/images/icon.png")).toString(
+  "base64",
+);
 
 const html = (w: number, h: number, title: string, img: string) => {
   const landscape = w > h;
@@ -89,7 +141,9 @@ h1 { font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; text-wrap: bal
 </div></body></html>`;
 };
 
-const langs = process.argv.slice(2).length ? process.argv.slice(2) : ["en", "es", "pt"];
+const langs = process.argv.slice(2).length
+  ? process.argv.slice(2)
+  : ["en", "es", "pt"];
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const lang of langs) {
@@ -97,7 +151,9 @@ for (const lang of langs) {
     const img = crop(lang, t.shot, t.crop);
     for (const [w, h] of SIZES) {
       await page.setViewportSize({ width: w, height: h });
-      await page.setContent(html(w, h, t.title[lang], img), { waitUntil: "load" });
+      await page.setContent(html(w, h, t.title[lang], img), {
+        waitUntil: "load",
+      });
       const file = join(import.meta.dir, `${t.name}-${lang}-${w}x${h}.jpg`);
       await page.screenshot({ path: file, type: "jpeg", quality: 88 });
       console.log(file.slice(ROOT.length + 1));

@@ -89,7 +89,10 @@ export const StrokeEvaluator = forwardRef<
 
   // Show hint based on hintMode
   useEffect(() => {
-    if ((hintMode === "always" || (DEMO_MODE && demoState.alwaysHint)) && !isComplete) {
+    if (
+      (hintMode === "always" || (DEMO_MODE && demoState.alwaysHint)) &&
+      !isComplete
+    ) {
       setShowHint(true);
     } else if (hintMode === "never") {
       setShowHint(false);
@@ -130,11 +133,7 @@ export const StrokeEvaluator = forwardRef<
     const referenceStroke = strokes[currentStrokeIndex];
     const result = evaluateStroke(points, referenceStroke, 109);
     const grade = gradeStroke(result.error, strokeStrictness);
-      const directionCorrect = checkStrokeDirection(
-        points,
-        referenceStroke,
-        30,
-      );
+    const directionCorrect = checkStrokeDirection(points, referenceStroke, 30);
 
     if (grade === "correct") {
       // Correct stroke
@@ -266,15 +265,13 @@ export const StrokeEvaluator = forwardRef<
         >
           <Pressable
             onPress={() => setShowStrokeAnimation(true)}
-            style={({ pressed }) => [styles.strokeOrderButton, pressed && { opacity: 0.7 }]}
+            style={({ pressed }) => [
+              styles.strokeOrderButton,
+              pressed && { opacity: 0.7 },
+            ]}
           >
             <Ionicons name="play-circle" size={18} color={tintColor} />
-            <ThemedText
-              style={[
-                styles.strokeText,
-                { color: tintColor },
-              ]}
-            >
+            <ThemedText style={[styles.strokeText, { color: tintColor }]}>
               {t("practice.strokeOrder")} · {currentStrokeIndex}/{totalStrokes}
             </ThemedText>
           </Pressable>
@@ -298,7 +295,9 @@ export const StrokeEvaluator = forwardRef<
                             ? tintColor
                             : sunkenColor,
                   },
-                  index < currentStrokeIndex && completedStrokes[index] !== false && styles.strokeDone,
+                  index < currentStrokeIndex &&
+                    completedStrokes[index] !== false &&
+                    styles.strokeDone,
                 ]}
               />
             ))}
@@ -315,7 +314,9 @@ export const StrokeEvaluator = forwardRef<
                 variant="secondary"
                 size="medium"
                 style={styles.actionButton}
-                icon={<Ionicons name="bulb-outline" size={18} color={textColor} />}
+                icon={
+                  <Ionicons name="bulb-outline" size={18} color={textColor} />
+                }
               />
             )}
             {showAnswerButton && (
@@ -325,7 +326,9 @@ export const StrokeEvaluator = forwardRef<
                 variant="secondary"
                 size="medium"
                 style={styles.actionButton}
-                icon={<Ionicons name="eye-outline" size={18} color={textColor} />}
+                icon={
+                  <Ionicons name="eye-outline" size={18} color={textColor} />
+                }
               />
             )}
           </View>

@@ -46,8 +46,10 @@ export default {
     startPlan: "Bắt đầu: {{due}} đến hạn + {{review}} ôn lại",
     learnNew: "Học kanji mới",
     leechTitle: "Chữ khó nhớ",
-    leechDescription: "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để xem lại, hoặc luyện tập tất cả.",
-    leechDescriptionStory: "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để tạo câu chuyện ghi nhớ, hoặc luyện tập tất cả.",
+    leechDescription:
+      "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để xem lại, hoặc luyện tập tất cả.",
+    leechDescriptionStory:
+      "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để tạo câu chuyện ghi nhớ, hoặc luyện tập tất cả.",
     leechPractice: "Luyện tập các chữ này",
     quickCramTitle: "Ôn nhanh",
     quickCramDescription: "Phiên ngắn từ các mục đã học.",
@@ -75,7 +77,8 @@ export default {
     playSlow: "Chậm hơn",
     jlptReadingPrompt: "Chọn cách đọc đúng của từ được gạch chân.",
     jlptSpellingPrompt: "Chọn cách viết kanji đúng của từ được gạch chân.",
-    jlptNoQuestions: "Không tạo được câu hỏi JLPT cho các từ này (cần từ có kanji).",
+    jlptNoQuestions:
+      "Không tạo được câu hỏi JLPT cho các từ này (cần từ có kanji).",
     quickPractice: "Luyện tập nhanh",
     groups: "Nhóm",
     group: "Nhóm",
@@ -97,7 +100,8 @@ export default {
     wrongDirection: "↻ Sai hướng!",
     wrongPosition: "↔ Sai vị trí!",
     tryAgain: "✗ Thử lại!",
-    traceDone: "Đã tô xong! Lát nữa bạn sẽ tự viết lại chữ này mà không nhìn mẫu.",
+    traceDone:
+      "Đã tô xong! Lát nữa bạn sẽ tự viết lại chữ này mà không nhìn mẫu.",
   },
   decks: {
     myDecks: "Bộ thẻ của tôi",
@@ -151,9 +155,11 @@ export default {
     wanikaniImport: "Nhập",
     wanikaniImporting: "Đang nhập…",
     wanikaniErrorUnauthorized: "Token không hợp lệ. Hãy kiểm tra rồi thử lại.",
-    wanikaniErrorNetwork: "Không kết nối được với WaniKani. Hãy kiểm tra kết nối mạng.",
+    wanikaniErrorNetwork:
+      "Không kết nối được với WaniKani. Hãy kiểm tra kết nối mạng.",
     wanikaniErrorServer: "WaniKani báo lỗi. Vui lòng thử lại sau.",
-    wanikaniErrorEmpty: "Bạn chưa có kanji nào đạt mức Guru trở lên. Tiếp tục học trên WaniKani nhé!",
+    wanikaniErrorEmpty:
+      "Bạn chưa có kanji nào đạt mức Guru trở lên. Tiếp tục học trên WaniKani nhé!",
     wanikaniImported: "Đã nhập {{count}} kanji.",
     wanikaniSkipped: "Đã bỏ qua {{count}} chữ chưa có dữ liệu nét viết.",
     sectionMinna: "Minna no Nihongo",
@@ -161,7 +167,8 @@ export default {
     sectionGenki: "Genki",
     sectionGenkiDesc: "Kanji theo giáo trình Genki I & II (bản 3) bài 3-23",
     sectionMarugoto: "Marugoto",
-    sectionMarugotoDesc: "Kanji theo giáo trình Marugoto từ Nhập môn A1 đến Trung cấp B1",
+    sectionMarugotoDesc:
+      "Kanji theo giáo trình Marugoto từ Nhập môn A1 đến Trung cấp B1",
     lesson: "Bài {{n}}",
     sectionTopics: "Chủ đề",
     sectionTopicsDesc: "Từ vựng theo chủ đề",
@@ -242,7 +249,14 @@ export default {
     language: "Ngôn ngữ",
     theme: "Giao diện",
     colorScheme: "Màu sắc",
-    flavors: { matcha: "Matcha", lagoon: "Đầm phá", pink: "Hoa anh đào", sky: "Bầu trời", mango: "Xoài", taro: "Khoai môn" },
+    flavors: {
+      matcha: "Matcha",
+      lagoon: "Đầm phá",
+      pink: "Hoa anh đào",
+      sky: "Bầu trời",
+      mango: "Xoài",
+      taro: "Khoai môn",
+    },
     light: "Sáng",
     dark: "Tối",
     system: "Hệ thống",
@@ -251,13 +265,17 @@ export default {
     reviewsPerDay: "Ôn tập mỗi ngày",
     writingPractice: "Luyện viết",
     traceNewFirst: "Tô chữ mới trước khi viết",
-    traceNewFirstDesc: "Với chữ mới, tô theo mẫu một lần rồi tự viết lại theo trí nhớ",
+    traceNewFirstDesc:
+      "Với chữ mới, tô theo mẫu một lần rồi tự viết lại theo trí nhớ",
     kanaOnlyPrompts: "Chỉ gợi ý bằng kana",
-    kanaOnlyPromptsDesc: "Ẩn nghĩa khi đang viết để bạn viết theo cách đọc. Nghĩa sẽ hiện khi viết xong",
+    kanaOnlyPromptsDesc:
+      "Ẩn nghĩa khi đang viết để bạn viết theo cách đọc. Nghĩa sẽ hiện khi viết xong",
     pencilOnly: "Chỉ viết bằng Apple Pencil",
-    pencilOnlyDesc: "Ngón tay và bàn tay tì lên màn hình sẽ không vẽ lên khung viết",
+    pencilOnlyDesc:
+      "Ngón tay và bàn tay tì lên màn hình sẽ không vẽ lên khung viết",
     strokeStrictness: "Mức độ chấm nét",
-    strokeStrictnessDesc: "Nét viết phải giống mẫu đến mức nào mới được tính là đúng",
+    strokeStrictnessDesc:
+      "Nét viết phải giống mẫu đến mức nào mới được tính là đúng",
     strictness_lenient: "Dễ tính",
     strictness_normal: "Bình thường",
     strictness_strict: "Nghiêm ngặt",
@@ -338,7 +356,8 @@ export default {
   },
   onboarding: {
     title: "Bạn biết tiếng Nhật đến đâu?",
-    subtitle: "Kanaji sẽ chọn chỗ bắt đầu. Bạn có thể thêm bộ thẻ bất cứ lúc nào.",
+    subtitle:
+      "Kanaji sẽ chọn chỗ bắt đầu. Bạn có thể thêm bộ thẻ bất cứ lúc nào.",
     new: "Mình mới bắt đầu",
     newSub: "Bắt đầu với hiragana, bảng chữ cái đầu tiên",
     kana: "Mình đã biết hiragana và katakana",

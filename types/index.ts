@@ -1,2 +1,2 @@
-export * from './kanji';
-export * from './srs';
+export * from "./kanji";
+export * from "./srs";

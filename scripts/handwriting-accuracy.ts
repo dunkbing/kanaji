@@ -21,7 +21,9 @@ const rand = () => {
   return seed / 2147483648;
 };
 
-const db = new Database(join(import.meta.dir, "../assets/kanaji_data.db"), { readonly: true });
+const db = new Database(join(import.meta.dir, "../assets/kanaji_data.db"), {
+  readonly: true,
+});
 const rows = db
   .query<{ character: string; paths: string }, []>(
     `SELECT character, group_concat(stroke_path, '|') AS paths
@@ -43,22 +45,39 @@ function draw(paths: string[]): { strokes: Pattern; note: string } {
     const ox = (rand() - 0.5) * 8 * noise;
     const oy = (rand() - 0.5) * 8 * noise;
     return interpolatePath(parseSvgPath(p), 30).flatMap((pt, i) => [
-      (pt.x + shear * pt.y) * scale + dx + ox + Math.sin(i / 4 + ph) * amp + (rand() - 0.5) * 2 * noise,
-      pt.y * scale + dy + oy + Math.cos(i / 5 + ph) * amp + (rand() - 0.5) * 2 * noise,
+      (pt.x + shear * pt.y) * scale +
+        dx +
+        ox +
+        Math.sin(i / 4 + ph) * amp +
+        (rand() - 0.5) * 2 * noise,
+      pt.y * scale +
+        dy +
+        oy +
+        Math.cos(i / 5 + ph) * amp +
+        (rand() - 0.5) * 2 * noise,
     ]);
   });
   let note = "";
   const r = rand();
   if (strokes.length > 2 && r < 0.15) {
     const i = Math.floor(rand() * (strokes.length - 1));
-    strokes = [...strokes.slice(0, i), [...strokes[i], ...strokes[i + 1]], ...strokes.slice(i + 2)];
+    strokes = [
+      ...strokes.slice(0, i),
+      [...strokes[i], ...strokes[i + 1]],
+      ...strokes.slice(i + 2),
+    ];
     note = "merged";
   } else if (r < 0.3) {
     const i = Math.floor(rand() * strokes.length);
     const s = strokes[i];
     const half = Math.floor(s.length / 4) * 2;
     if (half >= 4) {
-      strokes = [...strokes.slice(0, i), s.slice(0, half + 2), s.slice(half), ...strokes.slice(i + 1)];
+      strokes = [
+        ...strokes.slice(0, i),
+        s.slice(0, half + 2),
+        s.slice(half),
+        ...strokes.slice(i + 1),
+      ];
       note = "split";
     }
   } else if (strokes.length > 2 && r < 0.45) {
@@ -72,7 +91,9 @@ function draw(paths: string[]): { strokes: Pattern; note: string } {
 
 let t = performance.now();
 const refs = loadReferencePatterns();
-console.log(`load+decode: ${(performance.now() - t).toFixed(0)} ms (${refs.length} patterns)`);
+console.log(
+  `load+decode: ${(performance.now() - t).toFixed(0)} ms (${refs.length} patterns)`,
+);
 
 const hits = { 1: 0, 5: 0, 10: 0 };
 const times: number[] = [];
@@ -87,11 +108,16 @@ for (let k = 0; k < samples; k++) {
   if (rank === 0) hits[1]++;
   if (rank >= 0 && rank < 5) hits[5]++;
   if (rank >= 0) hits[10]++;
-  else misses.push(`${row.character}${note ? `(${note})` : ""}->${result.slice(0, 3).join("")}`);
+  else
+    misses.push(
+      `${row.character}${note ? `(${note})` : ""}->${result.slice(0, 3).join("")}`,
+    );
 }
 times.sort((a, b) => a - b);
 const pct = (n: number) => `${((n / samples) * 100).toFixed(1)}%`;
-console.log(`top-1 ${pct(hits[1])}  top-5 ${pct(hits[5])}  top-10 ${pct(hits[10])}  (n=${samples})`);
+console.log(
+  `top-1 ${pct(hits[1])}  top-5 ${pct(hits[5])}  top-10 ${pct(hits[10])}  (n=${samples})`,
+);
 console.log(
   `query ms: median ${times[Math.floor(times.length / 2)].toFixed(1)}  p95 ${times[Math.floor(times.length * 0.95)].toFixed(1)}  max ${times[times.length - 1].toFixed(1)}`,
 );

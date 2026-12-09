@@ -107,18 +107,15 @@ bun run lint
 
 ```typescript
 // In app/_layout.tsx
-await Promise.all([
-  initUserDatabase(),
-  initAppDataDatabase(),
-]);
+await Promise.all([initUserDatabase(), initAppDataDatabase()]);
 ```
 
 The app data database is loaded using:
+
 ```typescript
-await SQLite.importDatabaseFromAssetAsync(
-  'kanaji_data.db',
-  { assetId: require('../assets/kanaji_data.db') }
-);
+await SQLite.importDatabaseFromAssetAsync("kanaji_data.db", {
+  assetId: require("../assets/kanaji_data.db"),
+});
 ```
 
 ## Kanji Stroke System
@@ -130,12 +127,14 @@ Strokes are stored as SVG path strings in `character_stroke` table. The viewbox 
 ### StrokeCanvas Component
 
 The `StrokeCanvas` component handles:
+
 - Touch gesture recognition via `Gesture.Pan()`
 - Coordinate transformation to kanji viewbox
 - Stroke evaluation against reference paths
 - Visual feedback (green = correct, red = incorrect)
 
 Key ref methods:
+
 ```typescript
 interface StrokeCanvasRef {
   clear: () => void;
@@ -146,6 +145,7 @@ interface StrokeCanvasRef {
 ### Stroke Evaluation
 
 `evaluateStroke()` in `lib/strokeEvaluation.ts` compares user strokes against reference:
+
 - Direction matching
 - Start/end point proximity
 - Overall shape similarity
@@ -155,18 +155,19 @@ interface StrokeCanvasRef {
 ### Gesture Handling
 
 Use `scheduleOnRN` when calling JS functions from gesture worklets (React 19+ / react-native-worklets):
+
 ```typescript
 const panGesture = Gesture.Pan()
   .onStart((event) => {
-    'worklet';
+    "worklet";
     scheduleOnRN(handleStart, event.x, event.y);
   })
   .onUpdate((event) => {
-    'worklet';
+    "worklet";
     scheduleOnRN(handleUpdate, event.x, event.y);
   })
   .onEnd(() => {
-    'worklet';
+    "worklet";
     scheduleOnRN(handleEnd);
   });
 ```
@@ -174,14 +175,16 @@ const panGesture = Gesture.Pan()
 ### Theme Colors
 
 Use the `useThemeColor` hook for theme-aware colors:
+
 ```typescript
-const backgroundColor = useThemeColor({}, 'background');
-const tintColor = useThemeColor({}, 'tint');
+const backgroundColor = useThemeColor({}, "background");
+const tintColor = useThemeColor({}, "tint");
 ```
 
 ### Translations
 
 Use i18next for translations:
+
 ```typescript
 const { t } = useTranslation();
 // Usage: t('practice.strokeOrder')
@@ -198,6 +201,7 @@ This Reanimated warning occurs when modifying refs inside gesture worklets. Solu
 ### Database asset not found
 
 Ensure:
+
 1. File is named `.db` (not `.sqlite`)
 2. `metro.config.js` includes `db` in asset extensions
 3. Using `require()` with correct relative path
@@ -218,19 +222,21 @@ The app uses FSRS-5 (Free Spaced Repetition Scheduler) algorithm for optimal lea
 
 **Rating Behavior**:
 
-| Card State | Again | Hard | Good | Easy |
-|------------|-------|------|------|------|
-| New | → Learning | → Learning | → Review | → Review |
-| Learning | → Learning | → Learning | → Review | → Review |
-| Review | → Relearning | → Review | → Review | → Review |
+| Card State | Again        | Hard         | Good     | Easy     |
+| ---------- | ------------ | ------------ | -------- | -------- |
+| New        | → Learning   | → Learning   | → Review | → Review |
+| Learning   | → Learning   | → Learning   | → Review | → Review |
+| Review     | → Relearning | → Review     | → Review | → Review |
 | Relearning | → Relearning | → Relearning | → Review | → Review |
 
 **SRS Status Colors** (in header during practice):
+
 - Blue = New (not yet practiced in session)
 - Orange = Learning/Relearning (needs more practice)
 - Green = Mastered/Review (graduated)
 
 **Session Flow**:
+
 1. Practice all items in the session
 2. Items rated Again/Hard stay in "learning" and are added to repeat queue
 3. Items rated Good/Easy graduate to "review" (green) immediately
@@ -239,12 +245,14 @@ The app uses FSRS-5 (Free Spaced Repetition Scheduler) algorithm for optimal lea
 6. Summary only shows when all items have graduated to review status
 
 **Key Implementation Details**:
+
 - `sessionItemStatuses`: Map tracking each unique item's current status
 - `repeatQueue`: Queue of items needing repeat (shown immediately, not by due time)
 - Session results update existing entries (not duplicated) to show final status
 - FSRS intervals are saved to DB for future session scheduling, but within a session items repeat immediately
 
 Key files:
+
 - `lib/fsrs.ts` - FSRS algorithm implementation
 - `db/repositories/srsRepository.ts` - Database operations for SRS cards
 - `components/ui/SrsRatingButtons.tsx` - Rating button UI component
@@ -274,6 +282,7 @@ Key files:
 ### Statistics (`app/(tabs)/stats.tsx`)
 
 Real data from database:
+
 - Today/Week/Month review counts
 - Review streak tracking
 - Accuracy percentage (last 30 days)
@@ -306,6 +315,7 @@ Real data from database:
 ### Animated Stroke Display
 
 The `AnimatedStrokeDisplay` component parses SVG paths and progressively reveals points to create a drawing animation. It handles:
+
 - M, L, H, V commands directly
 - C (cubic bezier) and Q (quadratic bezier) by sampling points
 - Shows brush tip indicator during animation
@@ -313,6 +323,7 @@ The `AnimatedStrokeDisplay` component parses SVG paths and progressively reveals
 ### Deck Creation
 
 Users can create custom decks from:
+
 - Hiragana (Unicode range 12352-12447)
 - Katakana (Unicode range 12448-12543)
 - JLPT N5-N1 kanji (from `kanji_classification` table, stored as 'n1', 'n2', 'n3', 'n4', 'n5')

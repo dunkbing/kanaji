@@ -179,7 +179,10 @@ export default function RootLayout() {
     fonts: {
       regular: { fontFamily: appFont, fontWeight: "400" },
       medium: { fontFamily: appFont, fontWeight: "600" },
-      bold: { fontFamily: appFont, fontWeight: appFont === KANJI_FONT ? "600" : "700" },
+      bold: {
+        fontFamily: appFont,
+        fontWeight: appFont === KANJI_FONT ? "600" : "700",
+      },
       heavy: { fontFamily: appFont, fontWeight: strong },
     },
   };
@@ -187,127 +190,134 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <I18nextProvider i18n={i18n}>
-          <ThemeProvider value={navigationTheme}>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="demo" options={{ headerShown: false, animation: "none" }} />
-              <Stack.Screen
-                name="onboarding"
-                options={{ headerShown: false, presentation: "fullScreenModal", gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="kanji/[character]"
-                options={{
-                  title: "Kanji Details",
-                  presentation: "card",
-                }}
-              />
-              <Stack.Screen
-                name="practice/character/writing"
-                options={{
-                  title: "Writing Practice",
-                  presentation: "fullScreenModal",
-                  headerShown: false,
-                }}
-              />
-              <Stack.Screen
-                name="practice/character/reading"
-                options={{
-                  title: "Reading Practice",
-                  presentation: "fullScreenModal",
-                  headerShown: false,
-                }}
-              />
-              <Stack.Screen
-                name="practice/vocab/reading"
-                options={{
-                  title: "Vocab Reading Practice",
-                  presentation: "fullScreenModal",
-                  headerShown: false,
-                }}
-              />
-              <Stack.Screen
-                name="practice/vocab/listening"
-                options={{
-                  title: "Listening Practice",
-                  presentation: "fullScreenModal",
-                  headerShown: false,
-                }}
-              />
-              <Stack.Screen
-                name="practice/vocab/jlpt"
-                options={{
-                  title: "JLPT Drill",
-                  presentation: "fullScreenModal",
-                  headerShown: false,
-                }}
-              />
-              <Stack.Screen
-                name="practice/vocab/writing"
-                options={{
-                  title: "Vocab Writing Practice",
-                  presentation: "fullScreenModal",
-                  headerShown: false,
-                }}
-              />
-              <Stack.Screen
-                name="deck/character/[id]"
-                options={{
-                  title: "Deck Details",
-                  presentation: "card",
-                }}
-              />
-              <Stack.Screen
-                name="deck/character/edit/[id]"
-                options={{
-                  title: "Edit Deck",
-                  presentation: "modal",
-                }}
-              />
-              <Stack.Screen
-                name="deck/vocab/[id]"
-                options={{
-                  title: "Vocab Deck Details",
-                  presentation: "card",
-                }}
-              />
-              <Stack.Screen
-                name="deck/vocab/edit/[id]"
-                options={{
-                  title: "Edit Vocab Deck",
-                  presentation: "modal",
-                }}
-              />
-              <Stack.Screen
-                name="vocab/[id]"
-                options={{
-                  title: "Vocabulary",
-                  presentation: "card",
-                }}
-              />
-              <Stack.Screen
-                name="deck/create"
-                options={{
-                  title: "Create Deck",
-                  presentation: "modal",
-                }}
-              />
-              <Stack.Screen
-                name="settings"
-                options={{
-                  title: "Settings",
-                  presentation: "modal",
-                }}
-              />
-              <Stack.Screen
-                name="modal"
-                options={{ presentation: "modal", title: "Modal" }}
-              />
-            </Stack>
-            <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
-            <PaywallModal />
-          </ThemeProvider>
-        </I18nextProvider>
+        <ThemeProvider value={navigationTheme}>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="demo"
+              options={{ headerShown: false, animation: "none" }}
+            />
+            <Stack.Screen
+              name="onboarding"
+              options={{
+                headerShown: false,
+                presentation: "fullScreenModal",
+                gestureEnabled: false,
+              }}
+            />
+            <Stack.Screen
+              name="kanji/[character]"
+              options={{
+                title: "Kanji Details",
+                presentation: "card",
+              }}
+            />
+            <Stack.Screen
+              name="practice/character/writing"
+              options={{
+                title: "Writing Practice",
+                presentation: "fullScreenModal",
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="practice/character/reading"
+              options={{
+                title: "Reading Practice",
+                presentation: "fullScreenModal",
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="practice/vocab/reading"
+              options={{
+                title: "Vocab Reading Practice",
+                presentation: "fullScreenModal",
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="practice/vocab/listening"
+              options={{
+                title: "Listening Practice",
+                presentation: "fullScreenModal",
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="practice/vocab/jlpt"
+              options={{
+                title: "JLPT Drill",
+                presentation: "fullScreenModal",
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="practice/vocab/writing"
+              options={{
+                title: "Vocab Writing Practice",
+                presentation: "fullScreenModal",
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="deck/character/[id]"
+              options={{
+                title: "Deck Details",
+                presentation: "card",
+              }}
+            />
+            <Stack.Screen
+              name="deck/character/edit/[id]"
+              options={{
+                title: "Edit Deck",
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="deck/vocab/[id]"
+              options={{
+                title: "Vocab Deck Details",
+                presentation: "card",
+              }}
+            />
+            <Stack.Screen
+              name="deck/vocab/edit/[id]"
+              options={{
+                title: "Edit Vocab Deck",
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="vocab/[id]"
+              options={{
+                title: "Vocabulary",
+                presentation: "card",
+              }}
+            />
+            <Stack.Screen
+              name="deck/create"
+              options={{
+                title: "Create Deck",
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="settings"
+              options={{
+                title: "Settings",
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="modal"
+              options={{ presentation: "modal", title: "Modal" }}
+            />
+          </Stack>
+          <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+          <PaywallModal />
+        </ThemeProvider>
+      </I18nextProvider>
     </GestureHandlerRootView>
   );
 }

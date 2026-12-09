@@ -1,4 +1,10 @@
-import { StyleSheet, View, Pressable, type StyleProp, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Pressable,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/themed-text";
@@ -16,7 +22,10 @@ interface GroupItem {
 /** Pads a grid list so the last row keeps the column width (null = empty cell). */
 export const fillGrid = <T,>(items: T[], columns: number): (T | null)[] => [
   ...items,
-  ...Array.from({ length: (columns - (items.length % columns)) % columns }, () => null),
+  ...Array.from(
+    { length: (columns - (items.length % columns)) % columns },
+    () => null,
+  ),
 ];
 
 /** Empty cell for fillGrid */
@@ -54,12 +63,18 @@ export function PracticeGroupCard({
     <Card style={[styles.card, style]}>
       <View style={styles.header}>
         <ThemedText style={styles.number}>{groupIndex + 1}</ThemedText>
-        <ThemedText style={[styles.range, { color: muted }]}>{label}</ThemedText>
+        <ThemedText style={[styles.range, { color: muted }]}>
+          {label}
+        </ThemedText>
         <Pressable
           onPress={onPractice}
           accessibilityRole="button"
           accessibilityLabel={t("practice.startSession")}
-          style={({ pressed }) => [styles.play, { backgroundColor: accentSoft }, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [
+            styles.play,
+            { backgroundColor: accentSoft },
+            pressed && { opacity: 0.7 },
+          ]}
         >
           <IconSymbol name="play.fill" size={13} color={accentText} />
         </Pressable>
@@ -77,10 +92,21 @@ export function PracticeGroupCard({
                     <Pressable
                       key={item.id}
                       onPress={() => onItemPress(item)}
-                      style={({ pressed }) => [styles.tile, { backgroundColor: sunken }, pressed && { opacity: 0.7 }]}
+                      style={({ pressed }) => [
+                        styles.tile,
+                        { backgroundColor: sunken },
+                        pressed && { opacity: 0.7 },
+                      ]}
                     >
-                      <ThemedText style={styles.tileText}>{item.displayText}</ThemedText>
-                      <View style={[styles.tileMark, { backgroundColor: item.statusColor }]} />
+                      <ThemedText style={styles.tileText}>
+                        {item.displayText}
+                      </ThemedText>
+                      <View
+                        style={[
+                          styles.tileMark,
+                          { backgroundColor: item.statusColor },
+                        ]}
+                      />
                     </Pressable>
                   ) : (
                     <View key={`empty-${i}`} style={styles.tile} />
@@ -96,9 +122,15 @@ export function PracticeGroupCard({
             <Pressable
               key={item.id}
               onPress={() => onItemPress(item)}
-              style={({ pressed }) => [styles.chip, { backgroundColor: sunken }, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [
+                styles.chip,
+                { backgroundColor: sunken },
+                pressed && { opacity: 0.7 },
+              ]}
             >
-              <View style={[styles.chipMark, { backgroundColor: item.statusColor }]} />
+              <View
+                style={[styles.chipMark, { backgroundColor: item.statusColor }]}
+              />
               <ThemedText style={styles.chipText} numberOfLines={1}>
                 {item.displayText}
               </ThemedText>
@@ -112,18 +144,51 @@ export function PracticeGroupCard({
 
 const styles = StyleSheet.create({
   filler: { flex: 1, marginHorizontal: 5 },
-  card: { flex: 1, padding: 12, marginBottom: 10, marginHorizontal: 5, gap: 10 },
+  card: {
+    flex: 1,
+    padding: 12,
+    marginBottom: 10,
+    marginHorizontal: 5,
+    gap: 10,
+  },
   header: { flexDirection: "row", alignItems: "center", gap: 6 },
   number: { fontSize: 16, lineHeight: 20, fontWeight: "800" },
   range: { flex: 1, fontSize: 12, lineHeight: 16 },
-  play: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  play: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   rows: { gap: 6 },
   row: { flexDirection: "row", gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
-  tile: { flex: 1, aspectRatio: 1, borderRadius: 10, alignItems: "center", justifyContent: "center", paddingBottom: 4 },
+  tile: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: 4,
+  },
   tileText: { fontSize: 22, lineHeight: 28, fontWeight: "600" },
-  tileMark: { position: "absolute", bottom: 5, width: 12, height: 3, borderRadius: 2 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 5, maxWidth: "100%", borderRadius: 9, paddingVertical: 4, paddingHorizontal: 8 },
+  tileMark: {
+    position: "absolute",
+    bottom: 5,
+    width: 12,
+    height: 3,
+    borderRadius: 2,
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    maxWidth: "100%",
+    borderRadius: 9,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
   chipMark: { width: 3, height: 13, borderRadius: 2 },
   chipText: { fontSize: 14, lineHeight: 20, fontWeight: "600", flexShrink: 1 },
 });

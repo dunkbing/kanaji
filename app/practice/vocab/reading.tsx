@@ -228,8 +228,7 @@ export default function VocabReadingPracticeScreen() {
   const dividerColor = useThemeColor({}, "divider");
   const correctFill = useThemeColor({}, "tint");
   const correctColor = useThemeColor({}, "tabIconSelected");
-  const { tabletTopPadding, tabletSpacing, isLandscapePhone } =
-    useResponsive();
+  const { tabletTopPadding, tabletSpacing, isLandscapePhone } = useResponsive();
 
   const [practiceData, setPracticeData] = useState<VocabPracticeItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -271,10 +270,9 @@ export default function VocabReadingPracticeScreen() {
 
         setPracticeData(await withReadingOptions(items));
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load vocab practice data:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load vocab practice data:", error);
+      });
       setLoading(false);
     };
 

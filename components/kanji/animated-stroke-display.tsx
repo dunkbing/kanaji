@@ -71,8 +71,7 @@ export function AnimatedStrokeDisplay({
 
   // Pre-parse all strokes into points (derived from props, no effect needed)
   const strokePointsList = useMemo(
-    () =>
-      strokes.map((stroke) => interpolatePath(parseSvgPath(stroke), 60)), // More points for smoother animation
+    () => strokes.map((stroke) => interpolatePath(parseSvgPath(stroke), 60)), // More points for smoother animation
     [strokes],
   );
   const strokeFlatPoints = useMemo(
@@ -284,11 +283,7 @@ export function AnimatedStrokeDisplay({
               />
 
               {/* Brush tip indicator */}
-              <AnimatedCircle
-                animatedProps={tipProps}
-                r={5}
-                fill={tintColor}
-              />
+              <AnimatedCircle animatedProps={tipProps} r={5} fill={tintColor} />
             </Svg>
 
             {/* Border */}

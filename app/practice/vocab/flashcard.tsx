@@ -124,10 +124,9 @@ export default function VocabFlashcardScreen() {
         const items: FlashcardItem[] = vocabList.map((vocab) => ({ vocab }));
         setPracticeData(items);
       };
-      await work()
-        .catch((error) => {
-          console.error("Failed to load vocab flashcard data:", error);
-        });
+      await work().catch((error) => {
+        console.error("Failed to load vocab flashcard data:", error);
+      });
       setLoading(false);
     };
 

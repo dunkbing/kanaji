@@ -91,8 +91,12 @@ const populateDeck = async (
 };
 
 /** The letter deck with this name (Hiragana, Katakana, JLPT Nx), created and filled if missing. */
-export const ensureDeck = async (name: string): Promise<{ id: number; characters: string[] }> => {
-  const existing = (await userStore.listDecks("letter")).find((d) => d.name === name);
+export const ensureDeck = async (
+  name: string,
+): Promise<{ id: number; characters: string[] }> => {
+  const existing = (await userStore.listDecks("letter")).find(
+    (d) => d.name === name,
+  );
   const id = existing?.id ?? (await userStore.createDeck("letter", name));
   let entries = await getLetterDeckEntries(id);
   if (entries.length === 0) {
