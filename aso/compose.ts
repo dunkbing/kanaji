@@ -109,9 +109,9 @@ export const family = (lang: string) =>
   : `"Nunito", "Hiragino Sans", sans-serif`;
 
 // Matcha look (the app's Home hero): light green sky, two hills, ink text
-const INK = "#2E3328";
-const SKY = "linear-gradient(170deg, #F3F9EC 0%, #E6F4DA 40%, #CBE7B3 100%)";
-const hills = (w: number, h: number) => `<svg class="hills" viewBox="0 0 350 300" preserveAspectRatio="none"
+export const INK = "#2E3328";
+export const SKY = "linear-gradient(170deg, #F3F9EC 0%, #E6F4DA 40%, #CBE7B3 100%)";
+export const hills = (w: number, h: number) => `<svg class="hills" viewBox="0 0 350 300" preserveAspectRatio="none"
   style="position:absolute; left:0; bottom:0; width:${w}px; height:${Math.round(h * 0.42)}px">
   <path d="M0 120 Q90 60 180 100 T350 80 V300 H0z" fill="#A9D58A"/>
   <path d="M0 175 Q110 125 210 165 T350 150 V300 H0z" fill="#6FAE4C" opacity=".75"/></svg>`;
