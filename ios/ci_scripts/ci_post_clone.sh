@@ -12,6 +12,7 @@ set -euo pipefail
 # prebuild --clean deletes ios/, this file included: run from a copy.
 if [ -z "${KANAJI_CI_COPY:-}" ]; then
   cp "$0" "$TMPDIR/ci_post_clone.sh"
+  cp "$(dirname "$0")/Package.resolved" "$TMPDIR/Package.resolved"
   KANAJI_CI_COPY=1 exec bash "$TMPDIR/ci_post_clone.sh"
 fi
 
@@ -41,5 +42,7 @@ jq --arg b "$CI_BUILD_NUMBER" '.expo.ios.buildNumber = $b' app.json > "$tmp" && 
 
 NODE_ENV=production bunx expo prebuild --platform ios --clean --no-install
 cd ios && pod install
-# Xcode Cloud won't resolve Swift packages itself; it needs Package.resolved to exist.
-xcodebuild -resolvePackageDependencies -workspace Kanaji.xcworkspace -scheme Kanaji
+# Xcode Cloud never resolves Swift packages (Firebase): ship the pins from a local build.
+# shortcut: refresh ios/ci_scripts/Package.resolved from a local build when Firebase is bumped.
+mkdir -p Kanaji.xcworkspace/xcshareddata/swiftpm
+cp "$TMPDIR/Package.resolved" Kanaji.xcworkspace/xcshareddata/swiftpm/
