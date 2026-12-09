@@ -234,6 +234,17 @@ export function BugReportModal({
               <Pressable
                 style={({ pressed }) => [
                   styles.snsButton,
+                  { backgroundColor: "#24292F" },
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() => Linking.openURL(`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`)}
+              >
+                <Ionicons name="logo-github" size={20} color="#FFFFFF" />
+                <ThemedText style={styles.snsButtonText}>GitHub</ThemedText>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.snsButton,
                   { backgroundColor: "#E4405F" },
                   pressed && { opacity: 0.7 },
                 ]}
@@ -330,6 +341,7 @@ const styles = StyleSheet.create({
   },
   snsButtons: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
   },
   snsButton: {
