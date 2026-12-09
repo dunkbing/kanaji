@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   ScrollView,
@@ -22,7 +22,6 @@ import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
 import { AdBanner } from "@/components/ad-banner";
 import { useAppStore, usePurchaseStore } from "@/store";
-import { useUserDataVersion } from "@/db/user-store";
 import {
   getAllLetterDecks,
   getAllVocabDecks,
@@ -49,6 +48,7 @@ import {
 import { canExplainKanji } from "@/lib/kanji-explainer";
 import type { LetterDeck, VocabDeck } from "@/types";
 import { HomeHero } from "@/components/home-hero";
+import { useOnFocus } from "@/hooks/use-on-focus";
 import { getKanjiOfTheDay } from "@/lib/widget-snapshot";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -91,7 +91,6 @@ export default function HomeScreen() {
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
   const reviewsPerDay = useAppStore((state) => state.reviewsPerDay);
-  const dataVersion = useUserDataVersion();
 
   const [deckRows, setDeckRows] = useState<
     { deck: LetterDeck; first: string; stats: DeckSrsStats }[]
@@ -327,14 +326,10 @@ export default function HomeScreen() {
     setLoaded(true);
   };
 
-  // Reload when reviewsPerDay changes or iCloud brings new data; the effect event reads the
-  // latest loadData without making it a dependency.
-  const reload = useEffectEvent(() => {
+  // Reload on focus (back from onboarding, practice or Settings) and on iCloud changes
+  useOnFocus(() => {
     loadData();
   });
-  useEffect(() => {
-    reload();
-  }, [reviewsPerDay, dataVersion]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -665,7 +660,7 @@ export default function HomeScreen() {
           ) : deckRows.length === 0 ? (
             <Card>
               <ThemedText style={styles.emptyText}>
-                {t("decks.noVocabDecks")}
+                {t("decks.noCharacterDecks")}
               </ThemedText>
             </Card>
           ) : (

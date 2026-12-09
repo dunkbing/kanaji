@@ -118,6 +118,7 @@ export default {
     noCharactersFound: "這個類別沒有字",
     noVocabFound: "這個類別沒有詞彙",
     noVocabDecks: "還沒有詞彙牌組，請先建立一個！",
+    noCharacterDecks: "還沒有文字卡組。建立一個開始學習吧！",
     jlptN5: "JLPT N5",
     jlptN4: "JLPT N4",
     jlptN3: "JLPT N3",

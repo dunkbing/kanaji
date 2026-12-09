@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
 import { useThemeColor } from "@/hooks/use-theme-color";
-import { Card } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import {
   getKanjiByRadical,
   getRadical,
@@ -52,6 +52,17 @@ export default function RadicalDetailScreen() {
   }, [decodedRadical, i18n.language]);
 
   const radicalMeaning = radicalData?.meaningLocal ?? radicalData?.meaning;
+
+  // The most common kanji with this radical; a whole list (氵 has 500+) is too long a session
+  const practice = (mode: "writing" | "reading") =>
+    router.push(
+      `/practice/character/${mode}?characters=${encodeURIComponent(
+        kanjiList
+          .slice(0, PRACTICE_LIMIT)
+          .map((k) => k.kanji)
+          .join(","),
+      )}`,
+    );
 
   const handleKanjiPress = (kanji: string) => {
     router.push(`/kanji/${encodeURIComponent(kanji)}`);
@@ -106,6 +117,22 @@ export default function RadicalDetailScreen() {
         </View>
       )}
 
+      {!loading && kanjiList.length > 0 && (
+        <View style={styles.practiceRow}>
+          <Button
+            title={t("practice.writing")}
+            onPress={() => practice("writing")}
+            style={styles.flex}
+          />
+          <Button
+            title={t("practice.reading")}
+            onPress={() => practice("reading")}
+            variant="secondary"
+            style={styles.flex}
+          />
+        </View>
+      )}
+
       {/* Section Title */}
       {!loading && kanjiList.length > 0 && (
         <ThemedText type="subtitle" style={styles.sectionTitle}>
@@ -150,7 +177,11 @@ export default function RadicalDetailScreen() {
   );
 }
 
+const PRACTICE_LIMIT = 20;
+
 const styles = StyleSheet.create({
+  practiceRow: { flexDirection: "row", gap: 12, marginBottom: 24 },
+  flex: { flex: 1 },
   container: {
     flex: 1,
   },

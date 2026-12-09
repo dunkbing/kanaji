@@ -121,6 +121,7 @@ export default {
     noCharactersFound: "このカテゴリに文字が見つかりません",
     noVocabFound: "このカテゴリに語彙が見つかりません",
     noVocabDecks: "単語デッキがありません。先に作成してください！",
+    noCharacterDecks: "文字デッキがまだありません。作成して始めましょう！",
     jlptN5: "JLPT N5",
     jlptN4: "JLPT N4",
     jlptN3: "JLPT N3",

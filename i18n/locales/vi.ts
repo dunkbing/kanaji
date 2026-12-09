@@ -121,6 +121,7 @@ export default {
     noCharactersFound: "Không tìm thấy ký tự cho danh mục này",
     noVocabFound: "Không tìm thấy từ vựng cho danh mục này",
     noVocabDecks: "Chưa có bộ từ vựng. Hãy tạo một bộ trước!",
+    noCharacterDecks: "Chưa có bộ thẻ chữ nào. Hãy tạo một bộ để bắt đầu!",
     jlptN5: "JLPT N5",
     jlptN4: "JLPT N4",
     jlptN3: "JLPT N3",

@@ -1001,7 +1001,12 @@ export const getKanjiByRadical = async (
   const db = await getAppDataDatabase();
 
   const kanjiList = await db.getAllAsync<{ kanji: string }>(
-    `SELECT DISTINCT kanji FROM kanji_radical WHERE radical = ? LIMIT ?`,
+    // Common kanji first (frequency rank; unranked last)
+    `SELECT DISTINCT r.kanji FROM kanji_radical r
+     LEFT JOIN kanji_data d ON d.kanji = r.kanji
+     WHERE r.radical = ?
+     ORDER BY d.frequency IS NULL, d.frequency
+     LIMIT ?`,
     [radical, limit],
   );
 

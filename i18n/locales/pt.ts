@@ -121,6 +121,8 @@ export default {
     noCharactersFound: "Nenhum caractere nesta categoria",
     noVocabFound: "Nenhum vocabulário nesta categoria",
     noVocabDecks: "Nenhum baralho de vocabulário. Crie um primeiro!",
+    noCharacterDecks:
+      "Você ainda não tem baralhos de caracteres. Crie um para começar!",
     jlptN5: "JLPT N5",
     jlptN4: "JLPT N4",
     jlptN3: "JLPT N3",
