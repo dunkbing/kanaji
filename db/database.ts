@@ -5,7 +5,7 @@ import { USER_DATA_SCHEMA } from "./schema";
 import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
-const DB_SCHEMA_VERSION = 14; // v14: Chinese data; vocab_sense_gloss keyed by language, gloss order in ord
+const DB_SCHEMA_VERSION = 15; // v15: Hán Việt for 71 more Japanese-form kanji (頼, 涙, 査)
 // v13: radical_l10n, vocab entry_id indexes (JLPT drill query 17 s -> ms)
 const DB_VERSION_KEY = "app_data_db_schema_version";
 
