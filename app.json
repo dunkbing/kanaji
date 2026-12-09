@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kanaji",
     "slug": "kanaji",
-    "version": "1.6.3",
+    "version": "1.6.4",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
@@ -138,7 +138,7 @@
             "buildToolsVersion": "37.0.0",
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "extraProguardRules": "-dontwarn com.google.firebase.ktx.**"
+            "extraProguardRules": "-dontwarn com.google.firebase.ktx.**\n-keep class * extends androidx.room.RoomDatabase { <init>(); }"
           },
           "ios": {
             "useFrameworks": "dynamic",
