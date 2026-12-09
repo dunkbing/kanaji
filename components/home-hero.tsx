@@ -76,6 +76,7 @@ export function HomeHero({
   reviewCount,
   onStart,
   onLearnNew,
+  loading,
   onSettings,
 }: {
   dueCount: number;
@@ -91,6 +92,8 @@ export function HomeHero({
   onStart: () => void;
   /** Opens a deck with new cards; shown when nothing is due */
   onLearnNew?: () => void;
+  /** Data not loaded yet: keep the button's space, show nothing */
+  loading?: boolean;
   onSettings: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -260,7 +263,11 @@ export function HomeHero({
             );
           })}
         </View>
-        {startCount > 0 ? (
+        {loading ? (
+          <View style={styles.hidden} pointerEvents="none">
+            <Button title=" " onPress={onStart} size="large" />
+          </View>
+        ) : startCount > 0 ? (
           <Button
             title={
               reviewCount > 0
@@ -291,6 +298,7 @@ export function HomeHero({
 }
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   hero: {
     height: 290,
     borderRadius: 30,

@@ -50,12 +50,14 @@ import { canExplainKanji } from "@/lib/kanji-explainer";
 import type { LetterDeck, VocabDeck } from "@/types";
 import { HomeHero } from "@/components/home-hero";
 import { getKanjiOfTheDay } from "@/lib/widget-snapshot";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const QUICK_CRAM_CHARACTER_LIMIT = 30;
 const QUICK_CRAM_VOCAB_LIMIT = 20;
 const QUICK_CRAM_CHARACTER_PRACTICE_TYPE = 1;
 const QUICK_CRAM_VOCAB_PRACTICE_TYPE = 1;
 const TODAY_PLAN_PRACTICE_TYPE = 0;
+const DECK_ROWS_KEY = "home_deck_rows";
 
 // "#RRGGBB" plus an opacity
 const alpha = (hex: string, opacity: number) =>
@@ -133,6 +135,14 @@ export default function HomeScreen() {
   });
 
   const [leeches, setLeeches] = useState<LeechCharacter[]>([]);
+  // Until the first load, sections keep their final size with blank placeholders
+  const [loaded, setLoaded] = useState(false);
+  const [placeholderDecks, setPlaceholderDecks] = useState(1);
+  useEffect(() => {
+    AsyncStorage.getItem(DECK_ROWS_KEY).then((n) => {
+      if (n) setPlaceholderDecks(Number(n));
+    });
+  }, []);
 
   const yearActivityScrollRef = useRef<ScrollViewInstance>(null);
 
@@ -273,24 +283,27 @@ export default function HomeScreen() {
         getDaysPracticedThisYear(),
       ]);
 
-      setDeckRows(
-        await Promise.all(
-          deckList.slice(0, 5).map(async (deck) => {
-            const [entries, deckStats] = await Promise.all([
-              getLetterDeckEntries(deck.id),
-              getDeckSrsStats(deck.id, TODAY_PLAN_PRACTICE_TYPE),
-            ]);
-            return {
-              deck,
-              first: entries[0]?.character ?? "",
-              stats: deckStats,
-            };
-          }),
-        ),
+      const rows = await Promise.all(
+        deckList.slice(0, 5).map(async (deck) => {
+          const [entries, deckStats] = await Promise.all([
+            getLetterDeckEntries(deck.id),
+            getDeckSrsStats(deck.id, TODAY_PLAN_PRACTICE_TYPE),
+          ]);
+          return {
+            deck,
+            first: entries[0]?.character ?? "",
+            stats: deckStats,
+          };
+        }),
       );
-      setKanjiOfTheDay(
-        await getKanjiOfTheDay(new Date()).catch(() => undefined),
-      );
+      const kotd = await getKanjiOfTheDay(new Date()).catch(() => undefined);
+      const leechList = await getLeechCharacters();
+      const cramData = await buildQuickCram(deckList, vocabDeckList);
+      const planData = await buildTodayPlan(deckList, reviewsPerDay);
+
+      // Set everything in one render so sections don't grow one by one
+      setDeckRows(rows);
+      setKanjiOfTheDay(kotd);
       setStats({
         totalReviews: total,
         todayReviews: today,
@@ -303,15 +316,15 @@ export default function HomeScreen() {
       setMonthlyCalendar(monthCalendar);
       setYearlyActivity(yearActivity);
       setDaysPracticedYear(yearDays);
-      setLeeches(await getLeechCharacters());
-      const cramData = await buildQuickCram(deckList, vocabDeckList);
+      setLeeches(leechList);
       setQuickCram(cramData);
-      const planData = await buildTodayPlan(deckList, reviewsPerDay);
       setTodayPlan(planData);
+      AsyncStorage.setItem(DECK_ROWS_KEY, String(rows.length));
     };
     await work().catch((error) => {
       console.error("Failed to load home data:", error);
     });
+    setLoaded(true);
   };
 
   // Reload when reviewsPerDay changes or iCloud brings new data; the effect event reads the
@@ -493,6 +506,7 @@ export default function HomeScreen() {
               : undefined
           }
           onSettings={() => router.push("/settings")}
+          loading={!loaded}
         />
 
         {/* Get Premium Button */}
@@ -515,31 +529,36 @@ export default function HomeScreen() {
         )}
 
         {/* Kanji of the day (same as the widget and the notification) */}
-        {kanjiOfTheDay && (
+        {(!loaded || kanjiOfTheDay) && (
           <View style={styles.section}>
             <ThemedText type="subtitle" style={styles.sectionTitle}>
               {t("widget.kanjiOfTheDay")}
             </ThemedText>
             <Card
               style={styles.kotdCard}
-              onPress={() =>
-                router.push(`/kanji/${encodeURIComponent(kanjiOfTheDay.kanji)}`)
+              onPress={
+                kanjiOfTheDay
+                  ? () =>
+                      router.push(
+                        `/kanji/${encodeURIComponent(kanjiOfTheDay.kanji)}`,
+                      )
+                  : undefined
               }
             >
               <View style={[styles.kotdTile, { backgroundColor: accentSoft }]}>
                 <ThemedText style={[styles.kotdKanji, { color: accentText }]}>
-                  {kanjiOfTheDay.kanji}
+                  {kanjiOfTheDay?.kanji ?? " "}
                 </ThemedText>
               </View>
               <View style={styles.flex}>
                 <ThemedText style={styles.kotdMeaning} numberOfLines={1}>
-                  {kanjiOfTheDay.meaning}
+                  {kanjiOfTheDay?.meaning ?? " "}
                 </ThemedText>
                 <ThemedText style={[styles.kotdReading, { color: mutedColor }]}>
-                  {kanjiOfTheDay.reading}
+                  {kanjiOfTheDay?.reading ?? " "}
                 </ThemedText>
               </View>
-              {kanjiOfTheDay.level ? (
+              {kanjiOfTheDay?.level ? (
                 <ThemedText
                   style={[
                     styles.levelBadge,
@@ -615,7 +634,35 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {deckRows.length === 0 ? (
+          {!loaded ? (
+            <Card style={styles.deckList}>
+              {Array.from({ length: placeholderDecks }, (_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.deckRow,
+                    index > 0 && {
+                      borderTopWidth: 1,
+                      borderTopColor: borderColor,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[styles.deckTile, { backgroundColor: cardBgColor }]}
+                  >
+                    <ThemedText style={styles.deckTileText}> </ThemedText>
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText style={styles.deckName}> </ThemedText>
+                    <ThemedText style={styles.deckSub}> </ThemedText>
+                    <View
+                      style={[styles.deckBar, { backgroundColor: cardBgColor }]}
+                    />
+                  </View>
+                </View>
+              ))}
+            </Card>
+          ) : deckRows.length === 0 ? (
             <Card>
               <ThemedText style={styles.emptyText}>
                 {t("decks.noVocabDecks")}
