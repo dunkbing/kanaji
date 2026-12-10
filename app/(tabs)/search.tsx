@@ -5,6 +5,7 @@ import {
   View,
   Pressable,
   ActivityIndicator,
+  Alert,
   useWindowDimensions,
   type TextInputInstance,
 } from "react-native";
@@ -12,6 +13,7 @@ import { TextInput, Text } from "@/components/app-text";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import debounce from "lodash.debounce";
+import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/themed-text";
@@ -21,6 +23,7 @@ import { useResponsive } from "@/hooks/use-responsive";
 import { Card } from "@/components/ui";
 import { HandwritingPad, KanjiThumbnail } from "@/components/kanji";
 import { DEMO_MODE, demoState } from "@/lib/demo";
+import { isTextScanAvailable, recognizeText } from "@/modules/text-scan";
 import {
   searchKanji,
   getRandomKanji,
@@ -254,6 +257,45 @@ export default function SearchScreen() {
     if (!isKana) handleKanjiPress(character);
   };
 
+  // Photo of Japanese text -> its kanji, in text order, as a kanji search
+  const [isScanning, setIsScanning] = useState(false);
+  const scanPhoto = async (useCamera: boolean) => {
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"] };
+    if (useCamera) {
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+      if (!granted) return;
+    }
+    const result = useCamera
+      ? await ImagePicker.launchCameraAsync(options)
+      : await ImagePicker.launchImageLibraryAsync(options);
+    const uri = result.assets?.[0]?.uri;
+    if (result.canceled || !uri) return;
+    setIsScanning(true);
+    try {
+      const text = await recognizeText(uri);
+      const kanji = [...new Set(text.match(/\p{Script=Han}/gu) ?? [])].join("");
+      if (!kanji) {
+        Alert.alert(t("search.scan"), t("search.scanNoKanji"));
+        return;
+      }
+      if (searchMode !== "kanji") handleModeChange("kanji");
+      handleSearchChange(kanji);
+    } catch (error) {
+      console.error("[scan] Text recognition failed:", error);
+      Alert.alert(t("search.scan"), t("search.scanError"));
+    } finally {
+      setIsScanning(false);
+    }
+  };
+  const handleScan = () => {
+    searchInputRef.current?.blur();
+    Alert.alert(t("search.scan"), t("search.scanDesc"), [
+      { text: t("search.scanCamera"), onPress: () => scanPhoto(true) },
+      { text: t("search.scanLibrary"), onPress: () => scanPhoto(false) },
+      { text: t("common.cancel"), style: "cancel" },
+    ]);
+  };
+
   const handleClearSearch = () => {
     setSearchQuery("");
     setKanjiResults([]);
@@ -362,10 +404,34 @@ export default function SearchScreen() {
                 color={showHandwriting ? tintColor : placeholderColor}
               />
             </Pressable>
+            {isTextScanAvailable && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.scanButton,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={handleScan}
+                disabled={isScanning}
+                hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                accessibilityRole="button"
+                accessibilityLabel={t("search.scan")}
+              >
+                {isScanning ? (
+                  <ActivityIndicator size="small" color={tintColor} />
+                ) : (
+                  <Ionicons
+                    name="camera-outline"
+                    size={21}
+                    color={placeholderColor}
+                  />
+                )}
+              </Pressable>
+            )}
             {searchQuery.length > 0 && (
               <Pressable
                 style={({ pressed }) => [
                   styles.clearButton,
+                  isTextScanAvailable && { right: 76 },
                   pressed && { opacity: 0.7 },
                 ]}
                 onPress={handleClearSearch}
@@ -639,12 +705,20 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     paddingHorizontal: 16,
-    paddingRight: 76,
+    paddingRight: isTextScanAvailable ? 108 : 76,
     fontSize: 16,
   },
   handwritingButton: {
     position: "absolute",
     right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  scanButton: {
+    position: "absolute",
+    right: 44,
     top: 0,
     bottom: 0,
     justifyContent: "center",

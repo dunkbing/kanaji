@@ -59,6 +59,14 @@
     "plugins": [
       "expo-router",
       "expo-document-picker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pick a photo to find the kanji in it.",
+          "cameraPermission": "Take a photo of Japanese text to look up its kanji.",
+          "microphonePermission": false
+        }
+      ],
       "./plugins/with-android-backup-rules",
       "./plugins/with-gradle-memory",
       [

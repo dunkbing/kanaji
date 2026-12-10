@@ -575,7 +575,16 @@ export const searchKanji = async (options: {
   const kana = [toHiragana(q), toKatakana(q)];
   // Vietnamese meanings and Hán Việt readings match only in the Vietnamese UI
   const vi = language === "vi";
-  if (q) {
+  // Several kanji (typed, pasted or scanned from a photo): list each one in text order
+  const chars = Array.from(q.replace(/\s/g, ""));
+  const multiKanji =
+    chars.length > 1 && chars.every((c) => /\p{Script=Han}/u.test(c));
+  if (multiKanji) {
+    const unique = [...new Set(chars)];
+    conditions.push(`kd.kanji IN (${unique.map(() => "?").join(",")})`);
+    params.push(...unique);
+    orderBy = "ORDER BY instr(?, kd.kanji)";
+  } else if (q) {
     const meaningFilter = vi ? "meaning_vi LIKE ?" : "meaning LIKE ?";
 
     // es/pt also match their own meanings (English still matches too)
@@ -609,8 +618,9 @@ export const searchKanji = async (options: {
   }
 
   baseQuery += ` ${orderBy} LIMIT ?`;
-  if (q) params.push(q, ...(vi ? [`%, ${q},%`] : []), ...kana);
-  params.push(limit);
+  if (multiKanji) params.push(chars.join(""));
+  else if (q) params.push(q, ...(vi ? [`%, ${q},%`] : []), ...kana);
+  params.push(multiKanji ? Math.max(limit, new Set(chars).size) : limit);
 
   const kanjiList = await db.getAllAsync<{ kanji: string }>(baseQuery, params);
 

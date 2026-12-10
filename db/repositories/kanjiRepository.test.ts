@@ -25,6 +25,10 @@ describe("searchKanji", () => {
     expect((await search("study"))[0]).toBe("学");
   });
 
+  test("lists each kanji of a multi-kanji query in text order", async () => {
+    expect(await search("日本語 日")).toEqual(["日", "本", "語"]);
+  });
+
   test("returns nothing without a query or filters", async () => {
     expect(await searchKanji({ query: "  " })).toEqual([]);
   });

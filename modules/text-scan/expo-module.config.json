@@ -1,0 +1,9 @@
+{
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["TextScanModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.textscan.TextScanModule"]
+  }
+}

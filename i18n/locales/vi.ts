@@ -199,6 +199,13 @@ export default {
     kanji: "Kanji",
     vocab: "Từ vựng",
     handwriting: "Vẽ để tìm",
+    scan: "Quét Kanji",
+    scanDesc:
+      "Chụp hoặc chọn ảnh có chữ tiếng Nhật để tra các chữ Kanji trong đó.",
+    scanCamera: "Chụp ảnh",
+    scanLibrary: "Chọn ảnh",
+    scanNoKanji: "Không tìm thấy Kanji trong ảnh. Hãy chụp gần và rõ hơn.",
+    scanError: "Không đọc được ảnh này. Vui lòng thử lại.",
     handwritingPad: "Bảng viết tay",
     handwritingHint: "Vẽ một chữ Kanji hoặc Kana vào đây",
     handwritingUndo: "Hoàn tác",

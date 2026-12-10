@@ -205,6 +205,13 @@ export default {
     kanji: "Kanji",
     vocab: "Vocabulario",
     handwriting: "Dibuja para buscar",
+    scan: "Escanear kanji",
+    scanDesc: "Toma o elige una foto de texto japonés para buscar sus kanji.",
+    scanCamera: "Tomar foto",
+    scanLibrary: "Elegir foto",
+    scanNoKanji:
+      "No se encontraron kanji en esta foto. Prueba una toma más cercana y nítida.",
+    scanError: "No se pudo leer esta foto. Inténtalo de nuevo.",
     handwritingPad: "Panel de escritura",
     handwritingHint: "Dibuja aquí un kanji o kana",
     handwritingUndo: "Deshacer",

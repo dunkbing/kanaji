@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.db99.kanaji'
+version = '1.0.0'
+
+expoModule {
+  v2 true
+}
+
+android {
+  namespace "expo.modules.textscan"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Bundled model: the unbundled Play services one never downloaded on a Play services 26.34 emulator
+  implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'
+}

@@ -200,6 +200,14 @@ export default {
     kanji: "漢字",
     vocab: "語彙",
     handwriting: "手書きで検索",
+    scan: "漢字をスキャン",
+    scanDesc:
+      "日本語の文字を撮影するか写真を選ぶと、含まれる漢字を調べられます。",
+    scanCamera: "写真を撮る",
+    scanLibrary: "写真を選ぶ",
+    scanNoKanji:
+      "この写真に漢字が見つかりません。もっと近くで、ピントを合わせて撮ってください。",
+    scanError: "写真を読み取れませんでした。もう一度お試しください。",
     handwritingPad: "手書きパッド",
     handwritingHint: "ここに漢字やかなを書いてください",
     handwritingUndo: "戻す",
