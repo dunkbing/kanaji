@@ -290,6 +290,8 @@ export default {
     dataBackup: "資料備份",
     exportData: "匯出資料",
     exportDesc: "將你的進度存成檔案",
+    autoBackup: "自動備份",
+    autoBackupDesc: "你的進度會自動備份到 Google 帳號，重新安裝時還原",
     exporting: "正在匯出...",
     exportError: "匯出失敗，請再試一次。",
     importData: "匯入資料",

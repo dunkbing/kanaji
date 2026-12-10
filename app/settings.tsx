@@ -813,6 +813,16 @@ export default function SettingsScreen() {
             {t("settings.dataBackup")}
           </ThemedText>
           <Card variant="outlined">
+            {Platform.OS === "android" && (
+              <View style={styles.settingRow}>
+                <View style={styles.settingLabelContainer}>
+                  <ThemedText>{t("settings.autoBackup")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
+                    {t("settings.autoBackupDesc")}
+                  </ThemedText>
+                </View>
+              </View>
+            )}
             <Pressable
               style={({ pressed }) => [
                 styles.settingRow,

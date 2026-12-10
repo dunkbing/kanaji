@@ -306,6 +306,9 @@ export default {
     dataBackup: "Copia de seguridad",
     exportData: "Exportar datos",
     exportDesc: "Guarda tu progreso en un archivo",
+    autoBackup: "Copia de seguridad automática",
+    autoBackupDesc:
+      "Tu progreso se guarda en tu cuenta de Google y se restaura al reinstalar",
     exporting: "Exportando...",
     exportError: "No se pudieron exportar los datos. Inténtalo de nuevo.",
     importData: "Importar datos",

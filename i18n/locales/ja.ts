@@ -301,6 +301,9 @@ export default {
     dataBackup: "データバックアップ",
     exportData: "データをエクスポート",
     exportDesc: "進捗をファイルに保存",
+    autoBackup: "自動バックアップ",
+    autoBackupDesc:
+      "進捗はGoogleアカウントに自動でバックアップされ、再インストール時に復元されます",
     exporting: "エクスポート中...",
     exportError: "エクスポートに失敗しました。もう一度お試しください。",
     importData: "データをインポート",

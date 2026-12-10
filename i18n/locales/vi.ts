@@ -300,6 +300,9 @@ export default {
     dataBackup: "Sao lưu dữ liệu",
     exportData: "Xuất dữ liệu",
     exportDesc: "Lưu tiến độ ra tập tin",
+    autoBackup: "Sao lưu tự động",
+    autoBackupDesc:
+      "Tiến độ được tự động sao lưu vào tài khoản Google và khôi phục khi cài lại app",
     exporting: "Đang xuất...",
     exportError: "Xuất dữ liệu thất bại. Vui lòng thử lại.",
     importData: "Nhập dữ liệu",

@@ -300,6 +300,9 @@ export default {
     dataBackup: "Data Backup",
     exportData: "Export Data",
     exportDesc: "Save your progress to a file",
+    autoBackup: "Automatic backup",
+    autoBackupDesc:
+      "Your progress is backed up to your Google account and restored when you reinstall",
     exporting: "Exporting...",
     exportError: "Failed to export data. Please try again.",
     importData: "Import Data",
