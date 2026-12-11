@@ -357,7 +357,8 @@ export default function WritingPracticeScreen() {
       : autoRate && !isTraceRep
         ? "autoGrade"
         : undefined;
-  const showTip = tip !== undefined && !seenTips.includes(tip);
+  // Only for auto-graded users (new installs), not long-time ones
+  const showTip = autoRate && tip !== undefined && !seenTips.includes(tip);
 
   const handleAutoNext = async () => {
     if (!currentItem || autoRatingBusy.current) return;
@@ -366,7 +367,7 @@ export default function WritingPracticeScreen() {
     const rated = ratedCounts.current.get(character) ?? 0;
     try {
       await handleRatingSelect(
-        autoRating(mistakes, rated),
+        autoRating(mistakes, rated, revealed),
         currentCard ?? createNewCard(character, PRACTICE_TYPE_WRITING),
       );
       ratedCounts.current.set(character, rated + 1);
@@ -376,10 +377,14 @@ export default function WritingPracticeScreen() {
     }
   };
 
+  const [revealed, setRevealed] = useState(false);
+
   const handleCharacterComplete = (
     totalMistakes: number,
     totalStrokes: number,
+    answerRevealed: boolean,
   ) => {
+    setRevealed(answerRevealed);
     if (tip && showTip) markTipSeen(tip);
     setMistakes(totalMistakes);
     setCurrentTotalStrokes(totalStrokes);

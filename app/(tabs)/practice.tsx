@@ -193,6 +193,8 @@ export default function PracticeScreen() {
   const mutedColor = useThemeColor({}, "muted");
   const newCardsPerDay = useAppStore((s) => s.newCardsPerDay);
   const reviewsPerDay = useAppStore((s) => s.reviewsPerDay);
+  // Beginner path decks are free only for users on the path
+  const onPath = useAppStore((s) => s.pathStep !== null);
 
   const { isPremium, setShowPaywall, bonusDeckSlots } = usePurchaseStore();
 
@@ -444,7 +446,8 @@ export default function PracticeScreen() {
                 onPress={() => {
                   if (
                     !isPremium &&
-                    decks.filter((d) => !isPathDeck(d.name)).length >=
+                    decks.filter((d) => !(onPath && isPathDeck(d.name)))
+                      .length >=
                       MAXIMUM_FREE_DECK + bonusDeckSlots.character
                   ) {
                     setShowPaywall(true, "character");

@@ -29,8 +29,8 @@ export const currentPathStep = (
 };
 
 /**
- * Grade a written character from its mistakes (hints and "I don't know"
- * count as mistakes), for users who don't pick Again/Hard/Good themselves.
+ * Grade a written character from its mistakes (hints count as mistakes; a
+ * revealed answer is Again), for users who don't pick Again/Hard/Good themselves.
  * `ratedBefore` = times it was already rated this session: the session only
  * ends when every card is graduated, so repeats get easier to pass and the
  * third rated try always passes.
@@ -38,8 +38,11 @@ export const currentPathStep = (
 export const autoRating = (
   mistakes: number,
   ratedBefore: number,
+  revealed = false,
 ): FsrsRating => {
-  if (mistakes === 0 || ratedBefore >= 2) return "good";
+  if (ratedBefore >= 2) return "good";
+  if (revealed) return "again";
+  if (mistakes === 0) return "good";
   if (ratedBefore === 1) return mistakes <= 2 ? "good" : "again";
   return mistakes <= 2 ? "hard" : "again";
 };

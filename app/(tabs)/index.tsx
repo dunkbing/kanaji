@@ -48,6 +48,7 @@ import {
   BASIC_KATAKANA,
 } from "@/db";
 import { ensureDeck } from "@/db/seed-default-decks";
+import { track } from "@/lib/analytics";
 import {
   PATH_DECKS,
   currentPathStep,
@@ -304,7 +305,10 @@ export default function HomeScreen() {
       }),
     );
     const step = currentPathStep(pathStep, (s) => steps[s]?.remaining !== 0);
-    if (step !== pathStep) setPathStep(step);
+    if (step !== pathStep) {
+      setPathStep(step);
+      track("path_step", { deck: PATH_DECKS[step] });
+    }
     const info = steps[step];
     return info && info.remaining > 0
       ? { name: info.name, learned: info.learned, total: info.total }
@@ -323,6 +327,10 @@ export default function HomeScreen() {
       );
       const next = newCharacters(order, status).slice(0, PATH_SESSION);
       if (next.length > 0) {
+        track("path_continue", {
+          deck: pathInfo.name,
+          learned: pathInfo.learned,
+        });
         router.push(
           `/practice/character/writing?deckId=${deck.id}&characters=${encodeURIComponent(
             next.join(","),

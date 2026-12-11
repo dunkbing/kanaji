@@ -32,7 +32,12 @@ interface StrokeEvaluatorProps {
   strokes: string[];
   character: string;
   size?: number;
-  onComplete?: (mistakes: number, totalStrokes: number) => void;
+  /** `revealed`: "I don't know" was used to show the answer */
+  onComplete?: (
+    mistakes: number,
+    totalStrokes: number,
+    revealed: boolean,
+  ) => void;
   onStrokeComplete?: (strokeIndex: number, correct: boolean) => void;
   showHintButton?: boolean;
   showAnswerButton?: boolean;
@@ -150,7 +155,7 @@ export const StrokeEvaluator = forwardRef<
 
       // Check if character is complete
       if (newIndex >= totalStrokes) {
-        onComplete?.(mistakes, totalStrokes);
+        onComplete?.(mistakes, totalStrokes, showAllGuides);
       }
     } else if (grade === "almostCorrect") {
       // Almost correct - show hint

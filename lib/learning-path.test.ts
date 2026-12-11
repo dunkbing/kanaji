@@ -40,5 +40,8 @@ describe("learning path", () => {
     expect(autoRating(2, 1)).toBe("good");
     expect(autoRating(5, 1)).toBe("again");
     expect(autoRating(9, 2)).toBe("good");
+    expect(autoRating(1, 0, true)).toBe("again");
+    expect(autoRating(1, 1, true)).toBe("again");
+    expect(autoRating(1, 2, true)).toBe("good");
   });
 });
