@@ -126,13 +126,6 @@ export default function TabLayout() {
           fontFamily: appFont,
           fontWeight: appFont === KANJI_FONT ? "600" : "700",
         },
-        // Selected tab gets the accent pill, like the iOS glass tab bar
-        tabBarActiveBackgroundColor: accentSoft,
-        tabBarItemStyle: {
-          borderRadius: 18,
-          marginHorizontal: 4,
-          marginVertical: 4,
-        },
         tabBarStyle: {
           backgroundColor: surface,
           borderTopColor: divider,
@@ -152,8 +145,15 @@ export default function TabLayout() {
             paddingLeft: insets.left,
             paddingRight: insets.right,
           },
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="house.fill" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={[
+                styles.iconPill,
+                focused && { backgroundColor: accentSoft },
+              ]}
+            >
+              <IconSymbol size={24} name="house.fill" color={color} />
+            </View>
           ),
         }}
       />
@@ -161,8 +161,15 @@ export default function TabLayout() {
         name="practice"
         options={{
           title: t("tabs.practice"),
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="pencil.and.outline" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={[
+                styles.iconPill,
+                focused && { backgroundColor: accentSoft },
+              ]}
+            >
+              <IconSymbol size={24} name="pencil.and.outline" color={color} />
+            </View>
           ),
         }}
       />
@@ -170,8 +177,15 @@ export default function TabLayout() {
         name="random"
         options={{
           title: t("tabs.random"),
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="sparkles" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={[
+                styles.iconPill,
+                focused && { backgroundColor: accentSoft },
+              ]}
+            >
+              <IconSymbol size={24} name="sparkles" color={color} />
+            </View>
           ),
         }}
       />
@@ -179,8 +193,15 @@ export default function TabLayout() {
         name="search"
         options={{
           title: t("tabs.search"),
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="magnifyingglass" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={[
+                styles.iconPill,
+                focused && { backgroundColor: accentSoft },
+              ]}
+            >
+              <IconSymbol size={24} name="magnifyingglass" color={color} />
+            </View>
           ),
         }}
       />
@@ -188,8 +209,15 @@ export default function TabLayout() {
         name="radical"
         options={{
           title: t("kanji.radicals"),
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="character.ja" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View
+              style={[
+                styles.iconPill,
+                focused && { backgroundColor: accentSoft },
+              ]}
+            >
+              <IconSymbol size={24} name="character.ja" color={color} />
+            </View>
           ),
         }}
       />
@@ -198,6 +226,14 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  // Material 3 active indicator: a pill behind the selected tab's icon
+  iconPill: {
+    width: 56,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   tabletContainer: {
     flex: 1,
     flexDirection: "row",
