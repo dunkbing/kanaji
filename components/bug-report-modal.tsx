@@ -41,6 +41,7 @@ export function BugReportModal({
   const insets = useSafeAreaInsets();
   const backgroundColor = useThemeColor({}, "background");
   const tintColor = useThemeColor({}, "tint");
+  const textColor = useThemeColor({}, "text");
   const placeholderColor = useThemeColor({}, "placeholder");
   const cardBgColor = useThemeColor({}, "cardBackground");
 
@@ -214,60 +215,48 @@ export function BugReportModal({
               {t("bugReport.chatWithMe")}
             </ThemedText>
             <View style={styles.snsButtons}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.snsButton,
-                  { backgroundColor: "#EA4335" },
-                  pressed && { opacity: 0.7 },
-                ]}
-                onPress={() =>
-                  Linking.openURL(
-                    `mailto:bing@db99.dev?subject=${encodeURIComponent("[Kanaji] Bug Report")}&body=${encodeURIComponent(deviceInfo)}`,
-                  )
-                }
-              >
-                <Ionicons name="mail" size={20} color="#FFFFFF" />
-                <ThemedText style={styles.snsButtonText}>Email</ThemedText>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.snsButton,
-                  { backgroundColor: "#25D366" },
-                  pressed && { opacity: 0.7 },
-                ]}
-                onPress={() => Linking.openURL("https://wa.me/84393631923")}
-              >
-                <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-                <ThemedText style={styles.snsButtonText}>WhatsApp</ThemedText>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.snsButton,
-                  { backgroundColor: "#24292F" },
-                  pressed && { opacity: 0.7 },
-                ]}
-                onPress={() =>
-                  Linking.openURL(
-                    `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`,
-                  )
-                }
-              >
-                <Ionicons name="logo-github" size={20} color="#FFFFFF" />
-                <ThemedText style={styles.snsButtonText}>GitHub</ThemedText>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.snsButton,
-                  { backgroundColor: "#E4405F" },
-                  pressed && { opacity: 0.7 },
-                ]}
-                onPress={() =>
-                  Linking.openURL("https://instagram.com/dunkbingg")
-                }
-              >
-                <Ionicons name="logo-instagram" size={20} color="#FFFFFF" />
-                <ThemedText style={styles.snsButtonText}>Instagram</ThemedText>
-              </Pressable>
+              {[
+                {
+                  label: "Email",
+                  icon: "mail" as const,
+                  color: "#EA4335",
+                  url: `mailto:bing@db99.dev?subject=${encodeURIComponent("[Kanaji] Bug Report")}&body=${encodeURIComponent(deviceInfo)}`,
+                },
+                {
+                  label: "WhatsApp",
+                  icon: "logo-whatsapp" as const,
+                  color: "#25D366",
+                  url: "https://wa.me/84393631923",
+                },
+                {
+                  label: "GitHub",
+                  icon: "logo-github" as const,
+                  color: textColor,
+                  url: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`,
+                },
+                {
+                  label: "Instagram",
+                  icon: "logo-instagram" as const,
+                  color: "#E4405F",
+                  url: "https://instagram.com/dunkbingg",
+                },
+              ].map((item) => (
+                <Pressable
+                  key={item.label}
+                  style={({ pressed }) => [
+                    styles.snsButton,
+                    { backgroundColor: cardBgColor },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  onPress={() => Linking.openURL(item.url)}
+                  accessibilityRole="link"
+                >
+                  <Ionicons name={item.icon} size={22} color={item.color} />
+                  <ThemedText style={styles.snsButtonText}>
+                    {item.label}
+                  </ThemedText>
+                </Pressable>
+              ))}
             </View>
           </View>
 
@@ -355,19 +344,23 @@ const styles = StyleSheet.create({
   snsButtons: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
+    gap: 10,
+    width: "100%",
   },
   snsButton: {
+    flexBasis: "47%",
+    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    gap: 8,
+    justifyContent: "center",
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(128,128,128,0.3)",
+    gap: 10,
   },
   snsButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
   },
 });
