@@ -44,7 +44,8 @@ export async function trackPracticeComplete(
   kind: string,
   items: number,
 ): Promise<void> {
-  track("practice_complete", { kind, items });
+  // Not "items": Firebase iOS force-casts that key to an e-commerce array and aborts on a number.
+  track("practice_complete", { kind, count: items });
   if ((await AsyncStorage.getItem(FIRST_PRACTICE_KEY)) !== "pending") return;
   await AsyncStorage.setItem(FIRST_PRACTICE_KEY, "done");
   track("first_practice_complete", { kind });
