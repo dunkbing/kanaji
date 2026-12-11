@@ -290,6 +290,8 @@ export default {
       sky: "そら",
       mango: "マンゴー",
       taro: "タロイモ",
+      maple: "もみじ",
+      ink: "墨",
     },
     light: "ライト",
     dark: "ダーク",

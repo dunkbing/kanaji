@@ -292,6 +292,8 @@ export default {
       sky: "Céu",
       mango: "Manga",
       taro: "Taro",
+      maple: "Bordo",
+      ink: "Tinta",
     },
     light: "Claro",
     dark: "Escuro",

@@ -1032,13 +1032,13 @@ const styles = StyleSheet.create({
   flavorRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-around",
     rowGap: 12,
     paddingHorizontal: 8,
     paddingVertical: 14,
   },
+  // Four per row: 8 schemes make two full rows on every width
   flavorItem: {
-    width: 64,
+    width: "25%",
     alignItems: "center",
     gap: 6,
   },

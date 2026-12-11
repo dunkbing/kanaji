@@ -279,6 +279,8 @@ export default {
       sky: "天空",
       mango: "芒果",
       taro: "芋頭",
+      maple: "楓葉",
+      ink: "墨",
     },
     light: "淺色",
     dark: "深色",

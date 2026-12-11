@@ -287,6 +287,8 @@ export default {
       sky: "Bầu trời",
       mango: "Xoài",
       taro: "Khoai môn",
+      maple: "Lá phong",
+      ink: "Mực tàu",
     },
     light: "Sáng",
     dark: "Tối",

@@ -94,6 +94,8 @@ export const FLAVORS = [
   "sky",
   "mango",
   "taro",
+  "maple",
+  "ink",
 ] as const;
 export type Flavor = (typeof FLAVORS)[number];
 export const DEFAULT_FLAVOR: Flavor = "matcha";
@@ -161,6 +163,27 @@ export const FLAVOR_SCALES: Record<Flavor, Scale> = {
     600: "#7351C9",
     700: "#573BA0",
   },
+  maple: {
+    50: "#FFF3EF",
+    100: "#FFE3DA",
+    200: "#FFC4B3",
+    300: "#FF9D84",
+    400: "#F27556",
+    500: "#E0563C",
+    600: "#C4412A",
+    700: "#9C3220",
+  },
+  // Sumi ink: 600 is lighter than a true charcoal so tinted text stays readable in dark mode
+  ink: {
+    50: "#F4F5F7",
+    100: "#E6E8EC",
+    200: "#CBCFD6",
+    300: "#A7ADB8",
+    400: "#8790A0",
+    500: "#6F7A89",
+    600: "#5B6575",
+    700: "#3F4652",
+  },
 };
 
 export const FLAVOR_EMOJI: Record<Flavor, string> = {
@@ -170,9 +193,11 @@ export const FLAVOR_EMOJI: Record<Flavor, string> = {
   sky: "🫧",
   mango: "🥭",
   taro: "🍠",
+  maple: "🍁",
+  ink: "🖌️",
 };
 
-const COOL = new Set<Flavor>(["lagoon", "sky"]);
+const COOL = new Set<Flavor>(["lagoon", "sky", "ink"]);
 
 /**
  * Light and dark colors for a scheme. Matcha is the hand-tuned `Colors` above;
@@ -227,6 +252,8 @@ function buildColors(flavor: Flavor): {
         handle: "#4A3840",
       };
   // White button labels sit on `tint`, so use the darker 600 step.
+  // Ink's 600 is too dim on a dark background; 500 still carries white labels.
+  const darkTint = flavor === "ink" ? b[500] : b[600];
   return {
     light: {
       ...Colors.light,
@@ -256,14 +283,14 @@ function buildColors(flavor: Flavor): {
       ...Colors.dark,
       text: dark.ink,
       background: dark.bg,
-      tint: b[600],
+      tint: darkTint,
       icon: dark.soft,
       tabIconDefault: dark.faint,
       tabIconSelected: b[400],
       surface: dark.card,
       surfaceVariant: dark.cardAlt,
       border: dark.border,
-      primary: b[600],
+      primary: darkTint,
       card: dark.card,
       cardBorder: dark.border,
       accentSoft: `${b[500]}33`,
