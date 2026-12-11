@@ -17,6 +17,7 @@ const MAPPING = {
   "paperplane.fill": "send",
   "chevron.left.forwardslash.chevron.right": "code",
   "chevron.right": "chevron-right",
+  "chevron.left": "arrow-back",
   "sidebar.left": "view-sidebar",
   "sidebar.right": "view-sidebar",
   "pencil.and.outline": "edit",

@@ -5,6 +5,7 @@ import {
   type ListRenderItemInfo,
   ScrollView,
   View,
+  BackHandler,
   Pressable,
   type FlatList as FlatListType,
 } from "react-native";
@@ -17,6 +18,7 @@ import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import { Card, Button } from "@/components/ui";
 import { KanjiThumbnail } from "@/components/kanji";
+import { IconSymbol } from "@/components/ui/icon-symbol";
 import {
   createLetterDeck,
   addLetterDeckEntry,
@@ -28,11 +30,13 @@ import {
   getKanjiCharactersByMarugotoLevel,
   GENKI_KANJI,
   MARUGOTO_LEVELS,
+  MINNA_KANJI,
   getHiraganaCharacters,
   getKatakanaCharacters,
   createVocabDeck,
   addVocabDeckEntry,
   getVocabByClassification,
+  getVocabIdsByClassification,
   getAllCharactersWithStrokes,
 } from "@/db";
 import type { VocabWord } from "@/db/repositories/vocabRepository";
@@ -178,6 +182,73 @@ const VOCAB_CATEGORY_SECTIONS: CategorySection<VocabCategory>[] = [
   },
 ];
 
+// Step 1 picks what to study; step 2 shows the characters, the name and the create button.
+type Step = "pick" | "review";
+
+const FEATURED_CHARACTERS: { key: CharacterCategory; glyph: string }[] = [
+  { key: "hiragana", glyph: "あ" },
+  { key: "katakana", glyph: "ア" },
+  { key: "jlpt5", glyph: "日" },
+];
+const FEATURED_VOCAB: { key: VocabCategory; glyph: string }[] = [
+  { key: "jlpt5", glyph: "語" },
+];
+const EXAM_KEYS = ["jlpt4", "jlpt3", "jlpt2", "jlpt1"] as const;
+const TEXTBOOK_SECTIONS = [
+  "decks.sectionMinna",
+  "decks.sectionGenki",
+  "decks.sectionMarugoto",
+];
+const MORE_SECTIONS = ["decks.sectionGrade", "decks.sectionWanikani"];
+const TOPIC_KEYS = Object.keys(VOCAB_TOPIC_KEYS).map(
+  (key) => `other${key.slice(1)}` as VocabCategory,
+);
+// Counts on the pick step that need a query (textbook sizes come from the bundled lists)
+const CHARACTER_COUNT_KEYS: CharacterCategory[] = [
+  "hiragana",
+  "katakana",
+  "jlpt5",
+  ...EXAM_KEYS,
+];
+const VOCAB_COUNT_KEYS: VocabCategory[] = [
+  "jlpt5",
+  ...EXAM_KEYS,
+  ...TOPIC_KEYS,
+];
+
+async function fetchCharacters(category: CharacterCategory): Promise<string[]> {
+  if (category === "hiragana") return getHiraganaCharacters();
+  if (category === "katakana") return getKatakanaCharacters();
+  const n = parseInt(category.replace(/^[a-z]+/i, ""), 10);
+  if (category.startsWith("jlpt")) return getKanjiCharactersByJlptLevel(n);
+  if (category.startsWith("grade")) return getKanjiCharactersByGradeLevel(n);
+  if (category.startsWith("wanikani")) {
+    return getKanjiCharactersByWanikaniLevel(n);
+  }
+  if (category.startsWith("minna")) return getKanjiCharactersByMinnaLesson(n);
+  if (category.startsWith("genki")) return getKanjiCharactersByGenkiLesson(n);
+  if (category.startsWith("marugoto")) {
+    return getKanjiCharactersByMarugotoLevel(n);
+  }
+  return [];
+}
+
+function vocabClassification(category: VocabCategory): string | null {
+  if (category.startsWith("jlpt")) return `n${category.replace("jlpt", "")}`;
+  if (category.startsWith("other")) return `o${category.replace("other", "")}`;
+  return null;
+}
+
+function staticCount(category: string): number | undefined {
+  const n = parseInt(category.replace(/^[a-z]+/i, ""), 10);
+  if (category.startsWith("minna")) return MINNA_KANJI[n]?.length;
+  if (category.startsWith("genki")) return GENKI_KANJI[n]?.length;
+  if (category.startsWith("marugoto")) {
+    return MARUGOTO_LEVELS[n - 1]?.kanji.length;
+  }
+  return undefined;
+}
+
 export default function CreateDeckScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -191,7 +262,10 @@ export default function CreateDeckScreen() {
   const inputBgColor = useThemeColor({}, "inputBackground");
   const cardBgColor = useThemeColor({}, "card");
 
-  const [deckName, setDeckName] = useState("New Deck");
+  const [step, setStep] = useState<Step>("pick");
+  const [showMore, setShowMore] = useState(false);
+  const [counts, setCounts] = useState<Map<string, number>>(new Map());
+  const [deckName, setDeckName] = useState(() => t("decks.newDeck"));
   const [selectedCharacterCategory, setSelectedCharacterCategory] =
     useState<CharacterCategory>("empty");
   const [selectedVocabCategory, setSelectedVocabCategory] =
@@ -207,7 +281,7 @@ export default function CreateDeckScreen() {
   const [saving, setSaving] = useState(false);
   const [loadingCharacters, setLoadingCharacters] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["decks.sectionBasic"]),
+    new Set(),
   );
   // WaniKani token is kept in memory only, never persisted or logged.
   const [wanikaniToken, setWanikaniToken] = useState("");
@@ -244,6 +318,8 @@ export default function CreateDeckScreen() {
     setSelectedCharacterCategory("empty");
     setSelectedVocabCategory("empty");
     setLoadingCharacters(false);
+    setStep("pick");
+    setCounts(new Map());
   }
 
   // Side-effect cleanup on mode switch (caches & pending work).
@@ -253,7 +329,44 @@ export default function CreateDeckScreen() {
     }
     characterCacheRef.current.clear();
     vocabCacheRef.current.clear();
+
+    let cancelled = false;
+    const load = (): Promise<[string, number][]> =>
+      isVocabMode
+        ? Promise.all(
+            VOCAB_COUNT_KEYS.map(async (key): Promise<[string, number]> => {
+              const ids = await getVocabIdsByClassification(
+                vocabClassification(key) ?? "",
+              );
+              return [key, ids.length];
+            }),
+          )
+        : Promise.all(
+            CHARACTER_COUNT_KEYS.map(async (key): Promise<[string, number]> => {
+              const characters = await fetchCharacters(key);
+              characterCacheRef.current.set(key, characters);
+              return [key, characters.length];
+            }),
+          );
+    load()
+      .then((entries) => {
+        if (!cancelled) setCounts(new Map(entries));
+      })
+      .catch((error) => console.log("Deck counts:", error));
+    return () => {
+      cancelled = true;
+    };
   }, [isVocabMode]);
+
+  // Android back on the review step returns to the pick step (the header arrow does too).
+  useEffect(() => {
+    if (step !== "review") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setStep("pick");
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
 
   const toggleSection = (title: string) => {
     setExpandedSections((prev) => {
@@ -267,12 +380,6 @@ export default function CreateDeckScreen() {
     });
   };
 
-  const scrollToSelection = () => {
-    setTimeout(() => {
-      flatListRef.current?.scrollToOffset({ offset: 400, animated: true });
-    }, 80);
-  };
-
   const loadCharactersForCategory = async (
     category: CharacterCategory,
     requestId: number,
@@ -283,37 +390,11 @@ export default function CreateDeckScreen() {
       setAvailableCharacters(cached);
       setSelectedCharacters(new Set(cached));
       setLoadingCharacters(false);
-      scrollToSelection();
       return;
     }
 
     const work = async () => {
-      let characters: string[] = [];
-
-      if (category === "hiragana") {
-        characters = await getHiraganaCharacters();
-      } else if (category === "katakana") {
-        characters = await getKatakanaCharacters();
-      } else if (category.startsWith("jlpt")) {
-        const level = parseInt(category.replace("jlpt", ""), 10);
-        characters = await getKanjiCharactersByJlptLevel(level);
-      } else if (category.startsWith("grade")) {
-        const grade = parseInt(category.replace("grade", ""), 10);
-        characters = await getKanjiCharactersByGradeLevel(grade);
-      } else if (category.startsWith("wanikani")) {
-        const level = parseInt(category.replace("wanikani", ""), 10);
-        characters = await getKanjiCharactersByWanikaniLevel(level);
-      } else if (category.startsWith("minna")) {
-        const lesson = parseInt(category.replace("minna", ""), 10);
-        characters = await getKanjiCharactersByMinnaLesson(lesson);
-      } else if (category.startsWith("genki")) {
-        const lesson = parseInt(category.replace("genki", ""), 10);
-        characters = await getKanjiCharactersByGenkiLesson(lesson);
-      } else if (category.startsWith("marugoto")) {
-        const index = parseInt(category.replace("marugoto", ""), 10);
-        characters = await getKanjiCharactersByMarugotoLevel(index);
-      }
-
+      const characters = await fetchCharacters(category);
       if (loadRequestIdRef.current !== requestId) return;
       characterCacheRef.current.set(category, characters);
       setAvailableCharacters(characters);
@@ -326,7 +407,6 @@ export default function CreateDeckScreen() {
     });
     if (loadRequestIdRef.current !== requestId) return;
     setLoadingCharacters(false);
-    scrollToSelection();
   };
 
   const loadVocabForCategory = async (
@@ -339,20 +419,12 @@ export default function CreateDeckScreen() {
       setAvailableVocab(cached);
       setSelectedVocabIds(new Set(cached.map((v) => v.id)));
       setLoadingCharacters(false);
-      scrollToSelection();
       return;
     }
 
     const work = async () => {
-      let classification: string;
-
-      if (category.startsWith("jlpt")) {
-        const level = category.replace("jlpt", "");
-        classification = `n${level}`;
-      } else if (category.startsWith("other")) {
-        const num = category.replace("other", "");
-        classification = `o${num}`;
-      } else {
+      const classification = vocabClassification(category);
+      if (!classification) {
         if (loadRequestIdRef.current !== requestId) return;
         setAvailableVocab([]);
         return;
@@ -371,7 +443,6 @@ export default function CreateDeckScreen() {
     });
     if (loadRequestIdRef.current !== requestId) return;
     setLoadingCharacters(false);
-    scrollToSelection();
   };
 
   const handleToggleCharacter = (character: string) => {
@@ -411,7 +482,7 @@ export default function CreateDeckScreen() {
   const getCategoryDisplayName = (
     category: CharacterCategory | VocabCategory,
   ): string => {
-    if (category === "empty") return "New Deck";
+    if (category === "empty") return t("decks.newDeck");
     if (category === "hiragana") return t("decks.hiragana");
     if (category === "katakana") return t("decks.katakana");
     if (category === "wanikaniLearned") {
@@ -446,10 +517,11 @@ export default function CreateDeckScreen() {
       const topicKey = `o${num}`;
       return t(VOCAB_TOPIC_KEYS[topicKey] || "decks.emptyDeck");
     }
-    return "New Deck";
+    return t("decks.newDeck");
   };
 
   const handleSelectCharacterCategory = (category: CharacterCategory) => {
+    setStep("review");
     if (category === selectedCharacterCategory) return;
 
     if (pendingImmediateRef.current !== undefined) {
@@ -520,10 +592,10 @@ export default function CreateDeckScreen() {
     setSelectedCharacters(new Set(characters));
     setWanikaniMessage(message);
     setLoadingCharacters(false);
-    if (characters.length > 0) scrollToSelection();
   };
 
   const handleSelectVocabCategory = (category: VocabCategory) => {
+    setStep("review");
     if (category === selectedVocabCategory) return;
 
     if (pendingImmediateRef.current !== undefined) {
@@ -584,7 +656,7 @@ export default function CreateDeckScreen() {
     setSaving(false);
   };
 
-  const canCreate = deckName.trim().length > 0;
+  const canCreate = deckName.trim().length > 0 && !loadingCharacters;
 
   const isWanikaniImport =
     !isVocabMode && selectedCharacterCategory === "wanikaniLearned";
@@ -601,9 +673,195 @@ export default function CreateDeckScreen() {
     ? selectedVocabIds.size
     : selectedCharacters.size;
 
-  const listHeader = (
+  const selectCategory = (key: string) => {
+    if (isVocabMode) handleSelectVocabCategory(key as VocabCategory);
+    else handleSelectCharacterCategory(key as CharacterCategory);
+  };
+
+  const countFor = (key: string) => counts.get(key) ?? staticCount(key);
+
+  const itemLabel = (labelKey: string): string => {
+    const n = labelKey.replace(/^[a-z]+_/, "");
+    if (labelKey.startsWith("wanikani_")) return t("decks.level", { n });
+    if (labelKey.startsWith("minna_") || labelKey.startsWith("genki_")) {
+      return t("decks.lesson", { n });
+    }
+    if (labelKey.startsWith("marugoto_")) {
+      return MARUGOTO_LEVELS[parseInt(n, 10) - 1]?.level ?? "";
+    }
+    return t(labelKey);
+  };
+
+  const renderChip = (key: string, label: string) => {
+    const count = countFor(key);
+    return (
+      <Pressable
+        key={key}
+        style={({ pressed }) => [
+          styles.categoryCard,
+          { backgroundColor: cardBgColor },
+          pressed && { opacity: 0.7 },
+        ]}
+        onPress={() => selectCategory(key)}
+      >
+        <ThemedText style={styles.categoryLabel}>
+          {count === undefined ? label : `${label} · ${count}`}
+        </ThemedText>
+      </Pressable>
+    );
+  };
+
+  const sections: CategorySection<string>[] = isVocabMode
+    ? VOCAB_CATEGORY_SECTIONS
+    : CHARACTER_CATEGORY_SECTIONS;
+
+  const renderSection = (titleKey: string) => {
+    const section = sections.find((item) => item.titleKey === titleKey);
+    if (!section) return null;
+    const expanded = expandedSections.has(titleKey);
+    const isHorizontal = titleKey !== "decks.sectionGrade";
+    return (
+      <View key={titleKey} style={styles.categorySection}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.sectionHeaderRow,
+            pressed && { opacity: 0.7 },
+          ]}
+          onPress={() => toggleSection(titleKey)}
+        >
+          <View style={styles.sectionHeaderText}>
+            <ThemedText type="defaultSemiBold">{t(titleKey)}</ThemedText>
+            <ThemedText style={styles.sectionDescription}>
+              {t(section.descKey)}
+            </ThemedText>
+          </View>
+          <Text style={[styles.chevron, { color: textColor }]}>
+            {expanded ? "▼" : "▶"}
+          </Text>
+        </Pressable>
+        {expanded && (
+          <ScrollView
+            horizontal={isHorizontal}
+            showsHorizontalScrollIndicator={false}
+            style={isHorizontal ? styles.horizontalScroll : undefined}
+          >
+            <View
+              style={[
+                styles.categoryGrid,
+                isHorizontal && styles.horizontalGrid,
+              ]}
+            >
+              {section.items.map((item) =>
+                renderChip(item.key, itemLabel(item.labelKey)),
+              )}
+            </View>
+          </ScrollView>
+        )}
+      </View>
+    );
+  };
+
+  const featured = isVocabMode ? FEATURED_VOCAB : FEATURED_CHARACTERS;
+
+  const pickHeader = (
     <View style={styles.header}>
-      {/* Deck Name */}
+      <ThemedText type="subtitle">{t("decks.whatToStudy")}</ThemedText>
+
+      <ThemedText style={styles.groupLabel}>
+        {t("decks.groupStart")} · {t("decks.recommended")}
+      </ThemedText>
+      <View style={styles.featuredRow}>
+        {featured.map(({ key, glyph }) => {
+          const count = countFor(key);
+          return (
+            <Pressable
+              key={key}
+              style={({ pressed }) => [
+                styles.featuredCard,
+                { backgroundColor: cardBgColor, borderColor: tintColor },
+                pressed && { opacity: 0.7 },
+              ]}
+              onPress={() => selectCategory(key)}
+            >
+              <Text style={[styles.featuredGlyph, { color: tintColor }]}>
+                {glyph}
+              </Text>
+              <ThemedText type="defaultSemiBold" numberOfLines={1}>
+                {getCategoryDisplayName(key)}
+              </ThemedText>
+              <ThemedText style={styles.featuredCount}>
+                {count === undefined
+                  ? " "
+                  : t(
+                      isVocabMode ? "decks.wordCount" : "decks.characterCount",
+                      {
+                        count,
+                      },
+                    )}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {isVocabMode ? (
+        <>
+          <ThemedText style={styles.groupLabel}>
+            {t("decks.sectionTopics")}
+          </ThemedText>
+          <View style={styles.categoryGrid}>
+            {TOPIC_KEYS.map((key) =>
+              renderChip(key, t(VOCAB_TOPIC_KEYS[`o${key.slice(5)}`] ?? "")),
+            )}
+          </View>
+        </>
+      ) : (
+        <>
+          <ThemedText style={styles.groupLabel}>
+            {t("decks.groupTextbook")}
+          </ThemedText>
+          {TEXTBOOK_SECTIONS.map(renderSection)}
+        </>
+      )}
+
+      <ThemedText style={styles.groupLabel}>{t("decks.groupExam")}</ThemedText>
+      <View style={styles.categoryGrid}>
+        {EXAM_KEYS.map((key) => renderChip(key, getCategoryDisplayName(key)))}
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [styles.moreRow, pressed && { opacity: 0.7 }]}
+        hitSlop={12}
+        onPress={() => setShowMore((value) => !value)}
+      >
+        <ThemedText style={[styles.groupLabel, styles.moreLabel]}>
+          {t("decks.groupMore")} {showMore ? "▲" : "▼"}
+        </ThemedText>
+      </Pressable>
+      {showMore && (
+        <>
+          {!isVocabMode && MORE_SECTIONS.map(renderSection)}
+          <Pressable
+            style={({ pressed }) => [
+              styles.emptyRow,
+              pressed && { opacity: 0.7 },
+            ]}
+            onPress={() => selectCategory("empty")}
+          >
+            <ThemedText type="defaultSemiBold">
+              {t("decks.startEmpty")}
+            </ThemedText>
+            <ThemedText style={styles.sectionDescription}>
+              {t("decks.startEmptyDesc")}
+            </ThemedText>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
+
+  const reviewHeader = (
+    <View style={styles.header}>
       <View style={styles.section}>
         <ThemedText type="subtitle" style={styles.sectionTitle}>
           {t("decks.deckName")}
@@ -617,122 +875,15 @@ export default function CreateDeckScreen() {
           onChangeText={setDeckName}
           placeholder={t("decks.deckName")}
           placeholderTextColor={placeholderColor}
-          autoFocus
+          selectTextOnFocus
         />
       </View>
 
-      {/* Category Selection */}
-      <View style={styles.section}>
-        <ThemedText type="subtitle" style={styles.sectionTitle}>
-          {t("decks.selectCategory")}
+      {selectedCategory === "empty" && (
+        <ThemedText style={styles.sectionDescription}>
+          {t("decks.startEmptyDesc")}
         </ThemedText>
-
-        {(isVocabMode
-          ? VOCAB_CATEGORY_SECTIONS
-          : CHARACTER_CATEGORY_SECTIONS
-        ).map((section) => {
-          const sectionTitle = t(section.titleKey);
-          const isHorizontal =
-            section.titleKey === "decks.sectionWanikani" ||
-            section.titleKey === "decks.sectionTopics" ||
-            section.titleKey === "decks.sectionMinna" ||
-            section.titleKey === "decks.sectionGenki" ||
-            section.titleKey === "decks.sectionMarugoto";
-          return (
-            <View key={section.titleKey} style={styles.categorySection}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.sectionHeaderRow,
-                  pressed && { opacity: 0.7 },
-                ]}
-                onPress={() => toggleSection(section.titleKey)}
-              >
-                <View style={styles.sectionHeaderText}>
-                  <ThemedText type="defaultSemiBold">{sectionTitle}</ThemedText>
-                  <ThemedText style={styles.sectionDescription}>
-                    {t(section.descKey)}
-                  </ThemedText>
-                </View>
-                <Text style={[styles.chevron, { color: textColor }]}>
-                  {expandedSections.has(section.titleKey) ? "▼" : "▶"}
-                </Text>
-              </Pressable>
-
-              {expandedSections.has(section.titleKey) && (
-                <ScrollView
-                  horizontal={isHorizontal}
-                  showsHorizontalScrollIndicator={false}
-                  style={isHorizontal ? styles.horizontalScroll : undefined}
-                >
-                  <View
-                    style={[
-                      styles.categoryGrid,
-                      isHorizontal && styles.horizontalGrid,
-                    ]}
-                  >
-                    {section.items.map((cat) => {
-                      const isSelected = selectedCategory === cat.key;
-                      // Handle WaniKani, Minna, Genki and Marugoto levels specially
-                      let label: string;
-                      if (cat.labelKey.startsWith("wanikani_")) {
-                        label = t("decks.level", {
-                          n: cat.labelKey.replace("wanikani_", ""),
-                        });
-                      } else if (cat.labelKey.startsWith("minna_")) {
-                        label = t("decks.lesson", {
-                          n: cat.labelKey.replace("minna_", ""),
-                        });
-                      } else if (cat.labelKey.startsWith("genki_")) {
-                        label = t("decks.lesson", {
-                          n: cat.labelKey.replace("genki_", ""),
-                        });
-                      } else if (cat.labelKey.startsWith("marugoto_")) {
-                        const index = parseInt(
-                          cat.labelKey.replace("marugoto_", ""),
-                          10,
-                        );
-                        label = MARUGOTO_LEVELS[index - 1]?.level ?? "";
-                      } else {
-                        label = t(cat.labelKey);
-                      }
-                      return (
-                        <Pressable
-                          key={cat.key}
-                          style={({ pressed }) => [
-                            styles.categoryCard,
-                            { backgroundColor: cardBgColor },
-                            isSelected && {
-                              borderColor: tintColor,
-                              borderWidth: 2,
-                            },
-                            cat.key === "empty" && styles.emptyDeckCard,
-                            pressed && { opacity: 0.7 },
-                          ]}
-                          onPress={() => {
-                            if (isVocabMode) {
-                              handleSelectVocabCategory(
-                                cat.key as VocabCategory,
-                              );
-                            } else {
-                              handleSelectCharacterCategory(
-                                cat.key as CharacterCategory,
-                              );
-                            }
-                          }}
-                        >
-                          <ThemedText style={styles.categoryLabel}>
-                            {label}
-                          </ThemedText>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
-              )}
-            </View>
-          );
-        })}
-      </View>
+      )}
 
       {/* WaniKani learned-kanji import */}
       {isWanikaniImport && (
@@ -822,6 +973,18 @@ export default function CreateDeckScreen() {
     </View>
   );
 
+  const listHeader = step === "pick" ? pickHeader : reviewHeader;
+  const showList = step === "review" && showSelection;
+  const createTitle =
+    listHeaderSelectedCount === 0
+      ? t("decks.createEmpty")
+      : t(
+          isVocabMode ? "decks.createWithWords" : "decks.createWithCharacters",
+          {
+            count: listHeaderSelectedCount,
+          },
+        );
+
   const renderVocabItem = ({ item }: ListRenderItemInfo<VocabWord>) => {
     const isSelected = selectedVocabIds.has(item.id);
 
@@ -899,7 +1062,30 @@ export default function CreateDeckScreen() {
     <>
       <Stack.Screen
         options={{
-          title: t("decks.createDeck"),
+          title:
+            step === "pick"
+              ? t("decks.createDeck")
+              : getCategoryDisplayName(selectedCategory),
+          // iOS swipe-back would leave the screen; on step 2 back means "pick again"
+          gestureEnabled: step === "pick",
+          headerLeft:
+            step === "review"
+              ? () => (
+                  <Pressable
+                    onPress={() => setStep("pick")}
+                    hitSlop={12}
+                    style={styles.headerBack}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.back")}
+                  >
+                    <IconSymbol
+                      name="chevron.left"
+                      size={24}
+                      color={textColor}
+                    />
+                  </Pressable>
+                )
+              : undefined,
         }}
       />
       <SafeAreaView
@@ -909,7 +1095,7 @@ export default function CreateDeckScreen() {
         {isVocabMode ? (
           <FlatList
             ref={flatListRef}
-            data={showSelection ? availableVocab : []}
+            data={showList ? availableVocab : []}
             keyExtractor={(item) => String(item.id)}
             renderItem={renderVocabItem}
             keyboardShouldPersistTaps="handled"
@@ -919,7 +1105,7 @@ export default function CreateDeckScreen() {
             ItemSeparatorComponent={() => <View style={styles.listGap} />}
             contentContainerStyle={styles.content}
             ListEmptyComponent={
-              showSelection ? (
+              showList ? (
                 <Card variant="outlined">
                   <ThemedText style={styles.emptyText}>
                     {loadingCharacters
@@ -933,7 +1119,7 @@ export default function CreateDeckScreen() {
         ) : (
           <FlatList
             ref={flatListRef}
-            data={showSelection ? availableCharacters : []}
+            data={showList ? availableCharacters : []}
             keyExtractor={(item) => item}
             renderItem={renderCharacterItem}
             numColumns={5}
@@ -943,7 +1129,7 @@ export default function CreateDeckScreen() {
             ListHeaderComponent={listHeader}
             contentContainerStyle={styles.content}
             ListEmptyComponent={
-              showSelection ? (
+              showList ? (
                 <Card variant="outlined">
                   <ThemedText style={styles.emptyText}>
                     {loadingCharacters
@@ -956,17 +1142,18 @@ export default function CreateDeckScreen() {
           />
         )}
 
-        {/* Fixed Create Button at Bottom */}
-        <View style={[styles.footer, { backgroundColor }]}>
-          <Button
-            title={t("decks.createDeck")}
-            onPress={handleCreate}
-            variant="primary"
-            size="large"
-            loading={saving}
-            disabled={!canCreate}
-          />
-        </View>
+        {step === "review" && (
+          <View style={[styles.footer, { backgroundColor }]}>
+            <Button
+              title={createTitle}
+              onPress={handleCreate}
+              variant="primary"
+              size="large"
+              loading={saving}
+              disabled={!canCreate}
+            />
+          </View>
+        )}
       </SafeAreaView>
     </>
   );
@@ -1073,10 +1260,53 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
-  emptyDeckCard: {
-    borderStyle: "dashed",
+  headerBack: {
+    paddingRight: 16,
+  },
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    opacity: 0.6,
+    marginTop: 24,
+    marginBottom: 8,
+  },
+  featuredRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  featuredCard: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    gap: 2,
+  },
+  featuredGlyph: {
+    fontSize: 30,
+    lineHeight: 40,
+  },
+  featuredCount: {
+    fontSize: 12,
+    opacity: 0.6,
+  },
+  moreRow: {
+    alignSelf: "flex-start",
+  },
+  moreLabel: {
+    opacity: 0.8,
+  },
+  emptyRow: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 8,
     borderWidth: 1,
+    borderStyle: "dashed",
     borderColor: "#9CA3AF",
+    marginTop: 8,
   },
   categoryLabel: {
     fontSize: 14,
@@ -1110,12 +1340,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 10,
     fontWeight: "bold",
-  },
-  moreText: {
-    width: "100%",
-    textAlign: "center",
-    opacity: 0.7,
-    marginTop: 8,
   },
   vocabItem: {
     flexDirection: "row",
