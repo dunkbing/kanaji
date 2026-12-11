@@ -41,8 +41,9 @@ bun install --frozen-lockfile
 tmp=$(mktemp)
 jq --arg b "$CI_BUILD_NUMBER" '.expo.ios.buildNumber = $b' app.json > "$tmp" && mv "$tmp" app.json
 
-# Sentry's Xcode phases fail the build without a token: skip uploads if the secret is missing
-if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
+# Sentry's Xcode phases fail the build without a token or when sentry.io is down: skip uploads then.
+# shortcut: an outage starting mid-build still fails it; just re-run the workflow.
+if [ -n "${SENTRY_AUTH_TOKEN:-}" ] && curl -sf -o /dev/null --max-time 20 https://sentry.io/api/0/; then
   echo "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN" > .env.sentry-build-plugin
 else
   tmp=$(mktemp)
