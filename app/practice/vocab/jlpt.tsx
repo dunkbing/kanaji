@@ -22,6 +22,7 @@ import {
 } from "@/lib/jlpt-drill";
 import type { FsrsCard, FsrsRating } from "@/types";
 import { DEMO_MODE, demoState } from "@/lib/demo";
+import { sessionProgress } from "@/lib/session-progress";
 import {
   getFsrsCard,
   upsertFsrsCard,
@@ -104,6 +105,12 @@ export default function VocabJlptDrillScreen() {
   const [repeatQueue, setRepeatQueue] = useState<JlptQuestion[]>([]);
 
   const current = questions[currentIndex];
+  const sessionCount = sessionProgress(
+    questions,
+    currentIndex,
+    (q) => `${q.kind}:${q.vocabId}`,
+    repeatQueue,
+  );
 
   useEffect(() => {
     const load = async () => {
@@ -255,12 +262,16 @@ export default function VocabJlptDrillScreen() {
         />
         <View style={styles.progressContainer}>
           <ProgressBar
-            progress={(currentIndex + 1) / questions.length}
+            progress={
+              sessionCount.total > 0
+                ? sessionCount.done / sessionCount.total
+                : 0
+            }
             height={6}
           />
         </View>
         <ThemedText style={styles.progressText}>
-          {currentIndex + 1} / {questions.length}
+          {sessionCount.done} / {sessionCount.total}
         </ThemedText>
       </View>
 

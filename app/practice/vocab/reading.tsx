@@ -28,6 +28,7 @@ import {
   normalizeTypedReading,
   pickReadingOptions,
 } from "@/lib/reading-options";
+import { sessionProgress } from "@/lib/session-progress";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getFsrsCard,
@@ -294,8 +295,14 @@ export default function VocabReadingPracticeScreen() {
     loadCard();
   }, [currentIndex, currentItem]);
 
+  const sessionCount = sessionProgress(
+    practiceData,
+    currentIndex,
+    (item) => item.vocab.id,
+    repeatQueue,
+  );
   const progress =
-    practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
+    sessionCount.total > 0 ? sessionCount.done / sessionCount.total : 0;
 
   const handleSelectAnswer = (answer: string) => {
     if (selectedAnswer) return;
@@ -508,7 +515,7 @@ export default function VocabReadingPracticeScreen() {
           <ProgressBar progress={progress} height={6} />
         </View>
         <ThemedText style={styles.progressText}>
-          {currentIndex + 1} / {practiceData.length}
+          {sessionCount.done} / {sessionCount.total}
         </ThemedText>
         <Pressable
           onPress={() => setTypedAnswers(!typedAnswers)}

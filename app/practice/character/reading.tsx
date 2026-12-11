@@ -20,6 +20,7 @@ import {
   ThemedBottomSheet,
 } from "@/components/ui";
 import { fsrs } from "@/lib/fsrs";
+import { sessionProgress } from "@/lib/session-progress";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getLetterDeckEntries,
@@ -149,8 +150,14 @@ export default function ReadingPracticeScreen() {
     loadCard();
   }, [currentIndex, currentItem, practiceData]);
 
+  const sessionCount = sessionProgress(
+    practiceData,
+    currentIndex,
+    (item) => item.character,
+    repeatQueue,
+  );
   const progress =
-    practiceData.length > 0 ? (currentIndex + 1) / practiceData.length : 0;
+    sessionCount.total > 0 ? sessionCount.done / sessionCount.total : 0;
 
   const handleShowAnswer = () => {
     setShowAnswer(true);
@@ -283,7 +290,7 @@ export default function ReadingPracticeScreen() {
           <ProgressBar progress={progress} height={6} />
         </View>
         <ThemedText style={styles.progressText}>
-          {currentIndex + 1} / {practiceData.length}
+          {sessionCount.done} / {sessionCount.total}
         </ThemedText>
       </View>
 

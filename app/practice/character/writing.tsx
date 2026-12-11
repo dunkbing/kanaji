@@ -36,6 +36,7 @@ import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
 import { trackFirstCharacter, trackPracticeComplete } from "@/lib/analytics";
 import { queueRecallAfterTrace } from "@/lib/trace-ladder";
+import { sessionProgress } from "@/lib/session-progress";
 import { useAppStore } from "@/store";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
@@ -329,6 +330,13 @@ export default function WritingPracticeScreen() {
     setSessionItemStatuses(statusMap);
     setInitialItemCount(statusMap.size);
   }
+
+  const sessionCount = sessionProgress(
+    practiceData,
+    currentIndex,
+    (item) => item.character,
+    repeatQueue.map((queued) => queued.item),
+  );
 
   // Calculate SRS status counts from tracked statuses
   const srsStatusCounts = (() => {
@@ -886,7 +894,7 @@ export default function WritingPracticeScreen() {
           <View style={{ flex: srsStatusCounts.new }} />
         </View>
         <ThemedText style={styles.progressText}>
-          {currentIndex + 1} / {practiceData.length}
+          {sessionCount.done} / {sessionCount.total}
         </ThemedText>
       </View>
 

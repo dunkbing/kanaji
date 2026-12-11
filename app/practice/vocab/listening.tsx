@@ -16,6 +16,7 @@ import { useAppStore } from "@/store";
 import { fsrs } from "@/lib/fsrs";
 import { DEMO_MODE, demoState } from "@/lib/demo";
 import { pickListeningOptions, shownText } from "@/lib/listening";
+import { sessionProgress } from "@/lib/session-progress";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getFsrsCard,
@@ -221,7 +222,14 @@ export default function VocabListeningPracticeScreen() {
     );
   }
 
-  const progress = (currentIndex + 1) / items.length;
+  const sessionCount = sessionProgress(
+    items,
+    currentIndex,
+    (item) => item.vocab.id,
+    repeatQueue,
+  );
+  const progress =
+    sessionCount.total > 0 ? sessionCount.done / sessionCount.total : 0;
 
   return (
     <SafeAreaView
@@ -253,7 +261,7 @@ export default function VocabListeningPracticeScreen() {
           <View style={{ flex: 1 - progress }} />
         </View>
         <ThemedText style={styles.progressText}>
-          {currentIndex + 1} / {items.length}
+          {sessionCount.done} / {sessionCount.total}
         </ThemedText>
       </View>
 
