@@ -17,6 +17,8 @@ import { useThemeColor } from "@/hooks/use-theme-color";
 import { BASIC_HIRAGANA } from "@/db/database";
 import { ensureDeck, seedDefaultDecks } from "@/db/seed-default-decks";
 import { track } from "@/lib/analytics";
+import { pathStartFor } from "@/lib/learning-path";
+import { useAppStore } from "@/store";
 
 // Short first session: with trace → recall, 3 new characters are 6 reps
 const FIRST_SESSION = 3;
@@ -34,6 +36,7 @@ export default function OnboardingScreen() {
   const start = async (level: string, deckName: string) => {
     setBusy(true);
     track("onboarding_level", { level });
+    useAppStore.getState().setPathStep(pathStartFor(level));
     try {
       await seedDefaultDecks();
       const deck = await ensureDeck(deckName);

@@ -25,6 +25,12 @@ interface AppState {
   pencilOnly: boolean;
   // Writing practice: hide the meaning until written, so the prompt is the reading only
   kanaOnlyPrompts: boolean;
+  // Character writing: grade each character from its mistakes instead of Again/Hard/Good/Easy (on for new installs)
+  autoRate: boolean;
+  // Beginner path step (lib/learning-path.ts); null = not on the path
+  pathStep: number | null;
+  // One-time tips already shown in writing practice
+  seenTips: string[];
 
   // Notification settings
   notificationsEnabled: boolean;
@@ -54,6 +60,9 @@ interface AppState {
   setTraceNewFirst: (enabled: boolean) => void;
   setPencilOnly: (enabled: boolean) => void;
   setKanaOnlyPrompts: (enabled: boolean) => void;
+  setAutoRate: (enabled: boolean) => void;
+  setPathStep: (step: number | null) => void;
+  markTipSeen: (tip: string) => void;
   setStrokeStrictness: (strictness: StrokeStrictness) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
@@ -80,6 +89,9 @@ export const useAppStore = create<AppState>()(
       strokeStrictness: "normal",
       pencilOnly: false,
       kanaOnlyPrompts: false,
+      autoRate: false,
+      pathStep: null,
+      seenTips: [],
       notificationsEnabled: false,
       reminderHour: 20, // Default: 8:00 PM
       reminderMinute: 0,
@@ -103,6 +115,14 @@ export const useAppStore = create<AppState>()(
       setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
       setPencilOnly: (pencilOnly) => set({ pencilOnly }),
       setKanaOnlyPrompts: (kanaOnlyPrompts) => set({ kanaOnlyPrompts }),
+      setAutoRate: (autoRate) => set({ autoRate }),
+      setPathStep: (pathStep) => set({ pathStep }),
+      markTipSeen: (tip) =>
+        set((state) =>
+          state.seenTips.includes(tip)
+            ? state
+            : { seenTips: [...state.seenTips, tip] },
+        ),
       setStrokeStrictness: (strokeStrictness) => set({ strokeStrictness }),
       setNotificationsEnabled: (notificationsEnabled) =>
         set({ notificationsEnabled }),
@@ -131,6 +151,9 @@ export const useAppStore = create<AppState>()(
         strokeStrictness: state.strokeStrictness,
         pencilOnly: state.pencilOnly,
         kanaOnlyPrompts: state.kanaOnlyPrompts,
+        autoRate: state.autoRate,
+        pathStep: state.pathStep,
+        seenTips: state.seenTips,
         notificationsEnabled: state.notificationsEnabled,
         reminderHour: state.reminderHour,
         reminderMinute: state.reminderMinute,

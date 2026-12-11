@@ -44,7 +44,15 @@ import {
   type DeckSrsStats,
   type LearningProgressStats,
   type LeechCharacter,
+  BASIC_HIRAGANA,
+  BASIC_KATAKANA,
 } from "@/db";
+import { ensureDeck } from "@/db/seed-default-decks";
+import {
+  PATH_DECKS,
+  currentPathStep,
+  newCharacters,
+} from "@/lib/learning-path";
 import { canExplainKanji } from "@/lib/kanji-explainer";
 import type { LetterDeck, VocabDeck } from "@/types";
 import { HomeHero } from "@/components/home-hero";
@@ -58,6 +66,18 @@ const QUICK_CRAM_CHARACTER_PRACTICE_TYPE = 1;
 const QUICK_CRAM_VOCAB_PRACTICE_TYPE = 1;
 const TODAY_PLAN_PRACTICE_TYPE = 0;
 const DECK_ROWS_KEY = "home_deck_rows";
+// New characters per Continue session on the beginner path
+const PATH_SESSION = 5;
+
+// Kana are learned in gojūon order (the decks are stored in code point order)
+const kanaOrder = (name: string) =>
+  name === "Hiragana"
+    ? BASIC_HIRAGANA
+    : name === "Katakana"
+      ? BASIC_KATAKANA
+      : undefined;
+
+type PathInfo = { name: string; learned: number; total: number };
 
 // "#RRGGBB" plus an opacity
 const alpha = (hex: string, opacity: number) =>
@@ -92,6 +112,8 @@ export default function HomeScreen() {
   const { isPremium, setShowPaywall } = usePurchaseStore();
   const reviewsPerDay = useAppStore((state) => state.reviewsPerDay);
 
+  const [pathInfo, setPathInfo] = useState<PathInfo | null>(null);
+  const startingPath = useRef(false);
   const [deckRows, setDeckRows] = useState<
     { deck: LetterDeck; first: string; stats: DeckSrsStats }[]
   >([]);
@@ -252,6 +274,68 @@ export default function HomeScreen() {
     };
   };
 
+  // Beginner path: the first deck from the saved step that still has new
+  // characters. A deck that doesn't exist yet is created on Continue, so a
+  // deleted one doesn't come back on its own.
+  const loadPath = async (deckList: LetterDeck[]): Promise<PathInfo | null> => {
+    const { pathStep, setPathStep } = useAppStore.getState();
+    if (pathStep === null) return null;
+    const steps = await Promise.all(
+      PATH_DECKS.map(async (name, i) => {
+        if (i < pathStep) return null;
+        const deck = deckList.find((d) => d.name === name);
+        const order =
+          kanaOrder(name) ??
+          (deck
+            ? (await getLetterDeckEntries(deck.id)).map((e) => e.character)
+            : null);
+        if (!order) return { name, learned: 0, total: 0, remaining: 1 };
+        const status = await getCharactersSrsStatus(
+          order,
+          TODAY_PLAN_PRACTICE_TYPE,
+        );
+        const remaining = newCharacters(order, status).length;
+        return {
+          name,
+          learned: order.length - remaining,
+          total: order.length,
+          remaining,
+        };
+      }),
+    );
+    const step = currentPathStep(pathStep, (s) => steps[s]?.remaining !== 0);
+    if (step !== pathStep) setPathStep(step);
+    const info = steps[step];
+    return info && info.remaining > 0
+      ? { name: info.name, learned: info.learned, total: info.total }
+      : null;
+  };
+
+  const handleContinuePath = async () => {
+    if (!pathInfo || startingPath.current) return;
+    startingPath.current = true;
+    try {
+      const deck = await ensureDeck(pathInfo.name);
+      const order = kanaOrder(pathInfo.name) ?? deck.characters;
+      const status = await getCharactersSrsStatus(
+        order,
+        TODAY_PLAN_PRACTICE_TYPE,
+      );
+      const next = newCharacters(order, status).slice(0, PATH_SESSION);
+      if (next.length > 0) {
+        router.push(
+          `/practice/character/writing?deckId=${deck.id}&characters=${encodeURIComponent(
+            next.join(","),
+          )}`,
+        );
+      }
+    } catch (error) {
+      console.error("[path]", error);
+    } finally {
+      startingPath.current = false;
+    }
+  };
+
   const loadData = async () => {
     const work = async () => {
       const [
@@ -282,8 +366,16 @@ export default function HomeScreen() {
         getDaysPracticedThisYear(),
       ]);
 
+      const path = await loadPath(deckList);
+      // The deck being learned on the path comes first
+      const ordered = path
+        ? [
+            ...deckList.filter((d) => d.name === path.name),
+            ...deckList.filter((d) => d.name !== path.name),
+          ]
+        : deckList;
       const rows = await Promise.all(
-        deckList.slice(0, 5).map(async (deck) => {
+        ordered.slice(0, 5).map(async (deck) => {
           const [entries, deckStats] = await Promise.all([
             getLetterDeckEntries(deck.id),
             getDeckSrsStats(deck.id, TODAY_PLAN_PRACTICE_TYPE),
@@ -318,6 +410,7 @@ export default function HomeScreen() {
       setLeeches(leechList);
       setQuickCram(cramData);
       setTodayPlan(planData);
+      setPathInfo(path);
       AsyncStorage.setItem(DECK_ROWS_KEY, String(rows.length));
     };
     await work().catch((error) => {
@@ -495,6 +588,18 @@ export default function HomeScreen() {
           startCount={todayPlan.characters.length}
           reviewCount={todayPlan.masteredCount}
           onStart={handleStartTodayPlan}
+          continueTitle={
+            pathInfo
+              ? pathInfo.total > 0
+                ? t("home.continuePath", {
+                    deck: pathInfo.name,
+                    learned: pathInfo.learned,
+                    total: pathInfo.total,
+                  })
+                : t("home.startPath", { deck: pathInfo.name })
+              : undefined
+          }
+          onContinue={pathInfo ? handleContinuePath : undefined}
           onLearnNew={
             newDeck
               ? () => router.push(`/deck/character/${newDeck.deck.id}`)

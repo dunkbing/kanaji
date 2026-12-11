@@ -30,7 +30,8 @@ import { SpeakButton } from "@/components/ui/speak-button";
 import { Colors, HairlineColor } from "@/constants/theme";
 import i18n from "@/i18n";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
-import { fsrs } from "@/lib/fsrs";
+import { createNewCard, fsrs } from "@/lib/fsrs";
+import { autoRating } from "@/lib/learning-path";
 import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
 import { trackFirstCharacter, trackPracticeComplete } from "@/lib/analytics";
@@ -132,6 +133,12 @@ export default function WritingPracticeScreen() {
   const [currentTotalStrokes, setCurrentTotalStrokes] = useState(0);
 
   const traceNewFirst = useAppStore((state) => state.traceNewFirst);
+  const autoRate = useAppStore((state) => state.autoRate);
+  const seenTips = useAppStore((state) => state.seenTips);
+  const markTipSeen = useAppStore((state) => state.markTipSeen);
+  // Times each character was rated this session (auto grading eases repeats)
+  const ratedCounts = useRef(new Map<string, number>());
+  const autoRatingBusy = useRef(false);
   const kanaOnlyPrompts = useAppStore((state) => state.kanaOnlyPrompts);
   // Characters already traced this session (their next rep is recall)
   const [tracedCharacters, setTracedCharacters] = useState<Set<string>>(
@@ -338,10 +345,42 @@ export default function WritingPracticeScreen() {
     return counts;
   })();
 
+  // One-time tips for beginners: trace rep, first recall, auto grading
+  const tip = !currentItem
+    ? undefined
+    : !isCharacterComplete
+      ? isTraceRep
+        ? "trace"
+        : tracedCharacters.has(currentItem.character)
+          ? "recall"
+          : undefined
+      : autoRate && !isTraceRep
+        ? "autoGrade"
+        : undefined;
+  const showTip = tip !== undefined && !seenTips.includes(tip);
+
+  const handleAutoNext = async () => {
+    if (!currentItem || autoRatingBusy.current) return;
+    autoRatingBusy.current = true;
+    const character = currentItem.character;
+    const rated = ratedCounts.current.get(character) ?? 0;
+    try {
+      await handleRatingSelect(
+        autoRating(mistakes, rated),
+        currentCard ?? createNewCard(character, PRACTICE_TYPE_WRITING),
+      );
+      ratedCounts.current.set(character, rated + 1);
+      markTipSeen("autoGrade");
+    } finally {
+      autoRatingBusy.current = false;
+    }
+  };
+
   const handleCharacterComplete = (
     totalMistakes: number,
     totalStrokes: number,
   ) => {
+    if (tip && showTip) markTipSeen(tip);
     setMistakes(totalMistakes);
     setCurrentTotalStrokes(totalStrokes);
     setIsCharacterComplete(true);
@@ -669,6 +708,11 @@ export default function WritingPracticeScreen() {
 
   const completionControls = (
     <>
+      {showTip && (
+        <ThemedText style={[styles.tipText, { color: mutedColor }]}>
+          {t(`practice.tip.${tip}`)}
+        </ThemedText>
+      )}
       {/* Words Button */}
       {currentItem.words.length > 0 && (
         <Pressable
@@ -719,12 +763,22 @@ export default function WritingPracticeScreen() {
                 size="small"
                 style={styles.retryButton}
               />
-              <SrsRatingButtons
-                character={currentItem.character}
-                practiceType={PRACTICE_TYPE_WRITING}
-                onRatingSelect={handleRatingSelect}
-                card={currentCard}
-              />
+              {autoRate ? (
+                <Button
+                  title={t("common.next")}
+                  onPress={handleAutoNext}
+                  variant="primary"
+                  size="medium"
+                  style={styles.reviewButton}
+                />
+              ) : (
+                <SrsRatingButtons
+                  character={currentItem.character}
+                  practiceType={PRACTICE_TYPE_WRITING}
+                  onRatingSelect={handleRatingSelect}
+                  card={currentCard}
+                />
+              )}
             </>
           )}
         </View>
@@ -1047,6 +1101,13 @@ const styles = StyleSheet.create({
   firstTimeLabelText: {
     fontSize: 12,
     textTransform: "uppercase",
+  },
+  tipText: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    marginBottom: 8,
+    paddingHorizontal: 16,
   },
   traceDoneText: {
     fontSize: 14,

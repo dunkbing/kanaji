@@ -45,6 +45,8 @@ export default {
     allDone: "今天的進度都完成了 🎉",
     startPlan: "開始：{{due}} 個到期 + {{review}} 個複習",
     learnNew: "學習新漢字",
+    continuePath: "繼續 {{deck}} · {{learned}}/{{total}}",
+    startPath: "開始 {{deck}}",
     leechTitle: "難記的字",
     leechDescription: "這些學過之後總是忘記。點一個再學一次，或全部練習。",
     leechDescriptionStory:
@@ -99,6 +101,11 @@ export default {
     wrongPosition: "↔ 位置不對！",
     tryAgain: "✗ 再試一次！",
     traceDone: "描寫完成！稍後請憑記憶再寫一次。",
+    tip: {
+      trace: "沿著淺色線條一筆一筆描寫。點 ▶ 筆順 可以看怎麼寫。",
+      recall: "現在憑記憶寫出來。卡住了就點 提示。",
+      autoGrade: "依錯誤次數自動評分：寫對的字幾天後複習，寫錯的會更早出現。",
+    },
   },
   decks: {
     myDecks: "我的牌組",
@@ -268,6 +275,9 @@ export default {
     writingPractice: "書寫練習",
     traceNewFirst: "新字先描寫",
     traceNewFirstDesc: "新字先沿著輪廓描一次，再憑記憶書寫",
+    autoRate: "自動評分",
+    autoRateDesc:
+      "根據錯誤次數為每個字評分。關閉後可自行選擇 重來／困難／良好／簡單。",
     kanaOnlyPrompts: "只顯示假名提示",
     kanaOnlyPromptsDesc: "書寫時隱藏意思，只依讀音來寫。寫完後再顯示",
     pencilOnly: "只用 Apple Pencil 書寫",

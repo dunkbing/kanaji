@@ -25,6 +25,7 @@ import {
   type PracticeType,
 } from "@/components/ui";
 import { MAXIMUM_FREE_DECK, useAppStore, usePurchaseStore } from "@/store";
+import { isPathDeck } from "@/lib/learning-path";
 import {
   getLetterDeckEntries,
   getVocabDeckEntries,
@@ -443,7 +444,8 @@ export default function PracticeScreen() {
                 onPress={() => {
                   if (
                     !isPremium &&
-                    decks.length >= MAXIMUM_FREE_DECK + bonusDeckSlots.character
+                    decks.filter((d) => !isPathDeck(d.name)).length >=
+                      MAXIMUM_FREE_DECK + bonusDeckSlots.character
                   ) {
                     setShowPaywall(true, "character");
                   } else {

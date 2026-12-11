@@ -45,6 +45,8 @@ export default {
     allDone: "All caught up for today 🎉",
     startPlan: "Start: {{due}} due + {{review}} review",
     learnNew: "Learn new kanji",
+    continuePath: "Continue {{deck}} · {{learned}}/{{total}}",
+    startPath: "Start {{deck}}",
     leechTitle: "Hard to remember",
     leechDescription:
       "You keep forgetting these after learning them. Tap one to study it again, or practice them all.",
@@ -100,6 +102,13 @@ export default {
     wrongPosition: "↔ Wrong position!",
     tryAgain: "✗ Try again!",
     traceDone: "Traced! You'll write it from memory in a moment.",
+    tip: {
+      trace:
+        "Trace the faint lines, stroke by stroke. Tap ▶ Stroke Order to watch how it is written.",
+      recall: "Now write it from memory. Stuck? Tap Hint.",
+      autoGrade:
+        "Graded from your mistakes: clean characters come back in a few days, missed ones sooner.",
+    },
   },
   decks: {
     myDecks: "My Decks",
@@ -274,6 +283,9 @@ export default {
     traceNewFirst: "Trace new characters first",
     traceNewFirstDesc:
       "Trace a new character over its outline once, then write it from memory",
+    autoRate: "Grade automatically",
+    autoRateDesc:
+      "Rate each character from your mistakes. Turn off to pick Again / Hard / Good / Easy yourself.",
     kanaOnlyPrompts: "Kana-only prompts",
     kanaOnlyPromptsDesc:
       "Hide the meaning while writing, so you write from the reading. It shows once you finish",

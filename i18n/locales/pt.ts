@@ -46,6 +46,8 @@ export default {
     allDone: "Tudo em dia por hoje 🎉",
     startPlan: "Começar: {{due}} pendentes + {{review}} de revisão",
     learnNew: "Aprender kanji novos",
+    continuePath: "Continuar {{deck}} · {{learned}}/{{total}}",
+    startPath: "Começar {{deck}}",
     leechTitle: "Difíceis de lembrar",
     leechDescription:
       "Você esquece estes de novo e de novo depois de aprender. Toque em um para estudá-lo outra vez, ou pratique todos.",
@@ -102,6 +104,13 @@ export default {
     wrongPosition: "↔ Posição errada!",
     tryAgain: "✗ Tente de novo!",
     traceDone: "Decalcado! Daqui a pouco você vai escrever de memória.",
+    tip: {
+      trace:
+        "Contorne as linhas claras, traço a traço. Toque em ▶ Ordem dos traços para ver como se escreve.",
+      recall: "Agora escreva de memória. Travou? Toque em Dica.",
+      autoGrade:
+        "Avaliado pelos seus erros: caracteres sem erros voltam em alguns dias, os errados mais cedo.",
+    },
   },
   decks: {
     myDecks: "Meus baralhos",
@@ -280,6 +289,9 @@ export default {
     traceNewFirst: "Decalcar primeiro os caracteres novos",
     traceNewFirstDesc:
       "Decalque uma vez o contorno de um caractere novo e depois escreva de memória",
+    autoRate: "Avaliar automaticamente",
+    autoRateDesc:
+      "Avalia cada caractere pelos seus erros. Desative para escolher De novo / Difícil / Bom / Fácil você mesmo.",
     kanaOnlyPrompts: "Só kana nas perguntas",
     kanaOnlyPromptsDesc:
       "Esconde o significado enquanto você escreve, para escrever a partir da leitura. Ele aparece quando você termina",

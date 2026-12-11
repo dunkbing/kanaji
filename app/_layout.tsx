@@ -100,6 +100,8 @@ export default function RootLayout() {
         if (freshInstall) {
           setNeedsOnboarding(true);
           setDeferAds(true);
+          // Beginners: graded from their mistakes, no Again/Hard/Good/Easy
+          useAppStore.getState().setAutoRate(true);
           void markNewInstall();
         }
 

@@ -75,6 +75,8 @@ export function HomeHero({
   startCount,
   reviewCount,
   onStart,
+  continueTitle,
+  onContinue,
   onLearnNew,
   loading,
   onSettings,
@@ -90,6 +92,9 @@ export function HomeHero({
   /** Mastered cards added to today's session for review */
   reviewCount: number;
   onStart: () => void;
+  /** Beginner path: next lesson, shown when nothing is due */
+  continueTitle?: string;
+  onContinue?: () => void;
   /** Opens a deck with new cards; shown when nothing is due */
   onLearnNew?: () => void;
   /** Data not loaded yet: keep the button's space, show nothing */
@@ -267,6 +272,12 @@ export function HomeHero({
           <View style={styles.hidden} pointerEvents="none">
             <Button title=" " onPress={onStart} size="large" />
           </View>
+        ) : onContinue && dueCount === 0 ? (
+          <Button
+            title={continueTitle ?? ""}
+            onPress={onContinue}
+            size="large"
+          />
         ) : startCount > 0 ? (
           <Button
             title={

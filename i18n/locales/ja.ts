@@ -45,6 +45,8 @@ export default {
     allDone: "今日の復習はすべて完了 🎉",
     startPlan: "始める：復習 {{due}} ＋ 確認 {{review}}",
     learnNew: "新しい漢字を学ぶ",
+    continuePath: "{{deck}}を続ける · {{learned}}/{{total}}",
+    startPath: "{{deck}}を始める",
     leechTitle: "覚えにくい文字",
     leechDescription:
       "覚えた後に何度も忘れている文字です。タップして見直すか、まとめて練習しましょう。",
@@ -102,6 +104,12 @@ export default {
     wrongPosition: "↔ 位置が違います！",
     tryAgain: "✗ もう一度！",
     traceDone: "なぞり書き完了！このあと、お手本なしで書いてみましょう。",
+    tip: {
+      trace: "薄い線を一画ずつなぞりましょう。▶ 筆順で書き方を確認できます。",
+      recall: "今度は見ないで書いてみましょう。迷ったらヒントをタップ。",
+      autoGrade:
+        "ミスの数で自動評価します。正確に書けた文字は数日後、間違えた文字はもっと早く出てきます。",
+    },
   },
   decks: {
     myDecks: "マイデッキ",
@@ -279,6 +287,9 @@ export default {
     traceNewFirst: "新しい文字はなぞり書きから",
     traceNewFirstDesc:
       "新しい文字は一度お手本をなぞってから、お手本なしで書きます",
+    autoRate: "自動で評価",
+    autoRateDesc:
+      "ミスの数から各文字を評価します。オフにすると「もう一度／難しい／良い／簡単」を自分で選べます。",
     kanaOnlyPrompts: "読みだけで出題",
     kanaOnlyPromptsDesc:
       "書いている間は意味を隠し、読みから書きます。書き終わると表示されます",

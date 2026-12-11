@@ -46,6 +46,8 @@ export default {
     allDone: "Todo al día por hoy 🎉",
     startPlan: "Empezar: {{due}} pendientes + {{review}} de repaso",
     learnNew: "Aprender kanji nuevos",
+    continuePath: "Continuar {{deck}} · {{learned}}/{{total}}",
+    startPath: "Empezar {{deck}}",
     leechTitle: "Difíciles de recordar",
     leechDescription:
       "Los olvidas una y otra vez después de aprenderlos. Toca uno para estudiarlo de nuevo, o practícalos todos.",
@@ -102,6 +104,13 @@ export default {
     wrongPosition: "↔ ¡Posición incorrecta!",
     tryAgain: "✗ ¡Inténtalo de nuevo!",
     traceDone: "¡Calcado! En un momento lo escribirás de memoria.",
+    tip: {
+      trace:
+        "Calca las líneas tenues, trazo a trazo. Toca ▶ Orden de trazos para ver cómo se escribe.",
+      recall: "Ahora escríbelo de memoria. ¿Atascado? Toca Pista.",
+      autoGrade:
+        "Calificado según tus errores: los caracteres sin fallos vuelven en unos días, los fallados antes.",
+    },
   },
   decks: {
     myDecks: "Mis mazos",
@@ -281,6 +290,9 @@ export default {
     traceNewFirst: "Calcar primero los caracteres nuevos",
     traceNewFirstDesc:
       "Calca una vez el contorno de un carácter nuevo y luego escríbelo de memoria",
+    autoRate: "Calificar automáticamente",
+    autoRateDesc:
+      "Califica cada carácter según tus errores. Desactívalo para elegir Otra vez / Difícil / Bien / Fácil tú mismo.",
     kanaOnlyPrompts: "Solo kana en las preguntas",
     kanaOnlyPromptsDesc:
       "Oculta el significado mientras escribes, para escribir a partir de la lectura. Se muestra al terminar",

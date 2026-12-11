@@ -194,6 +194,7 @@ export default function SettingsScreen() {
     newCardsPerDay,
     reviewsPerDay,
     traceNewFirst,
+    autoRate,
     strokeStrictness,
     setTheme,
     setLanguage,
@@ -204,6 +205,7 @@ export default function SettingsScreen() {
     setNewCardsPerDay,
     setReviewsPerDay,
     setTraceNewFirst,
+    setAutoRate,
     setStrokeStrictness,
     pencilOnly,
     setPencilOnly,
@@ -559,6 +561,20 @@ export default function SettingsScreen() {
               <Switch
                 value={traceNewFirst}
                 onValueChange={setTraceNewFirst}
+                trackColor={{ false: "#767577", true: tintColor }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <View style={styles.settingRow}>
+              <View style={styles.settingLabelContainer}>
+                <ThemedText>{t("settings.autoRate")}</ThemedText>
+                <ThemedText style={styles.settingDesc}>
+                  {t("settings.autoRateDesc")}
+                </ThemedText>
+              </View>
+              <Switch
+                value={autoRate}
+                onValueChange={setAutoRate}
                 trackColor={{ false: "#767577", true: tintColor }}
                 thumbColor="#FFFFFF"
               />

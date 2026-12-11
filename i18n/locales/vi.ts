@@ -45,6 +45,8 @@ export default {
     allDone: "Hôm nay đã ôn xong 🎉",
     startPlan: "Bắt đầu: {{due}} đến hạn + {{review}} ôn lại",
     learnNew: "Học kanji mới",
+    continuePath: "Tiếp tục {{deck}} · {{learned}}/{{total}}",
+    startPath: "Bắt đầu {{deck}}",
     leechTitle: "Chữ khó nhớ",
     leechDescription:
       "Những chữ bạn đã học nhưng hay quên. Chạm vào một chữ để xem lại, hoặc luyện tập tất cả.",
@@ -102,6 +104,13 @@ export default {
     tryAgain: "✗ Thử lại!",
     traceDone:
       "Đã tô xong! Lát nữa bạn sẽ tự viết lại chữ này mà không nhìn mẫu.",
+    tip: {
+      trace:
+        "Tô theo các nét mờ, từng nét một. Chạm ▶ Thứ tự nét để xem cách viết.",
+      recall: "Giờ hãy tự viết lại. Bí thì chạm Gợi ý.",
+      autoGrade:
+        "Chấm theo số lỗi: chữ viết đúng sẽ ôn lại sau vài ngày, chữ sai sẽ quay lại sớm hơn.",
+    },
   },
   decks: {
     myDecks: "Bộ thẻ của tôi",
@@ -275,6 +284,9 @@ export default {
     traceNewFirst: "Tô chữ mới trước khi viết",
     traceNewFirstDesc:
       "Với chữ mới, tô theo mẫu một lần rồi tự viết lại theo trí nhớ",
+    autoRate: "Tự động chấm điểm",
+    autoRateDesc:
+      "Chấm mỗi chữ theo số lỗi bạn mắc. Tắt để tự chọn Lại / Khó / Tốt / Dễ.",
     kanaOnlyPrompts: "Chỉ gợi ý bằng kana",
     kanaOnlyPromptsDesc:
       "Ẩn nghĩa khi đang viết để bạn viết theo cách đọc. Nghĩa sẽ hiện khi viết xong",
