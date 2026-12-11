@@ -15,6 +15,9 @@ import {
 } from "react-native-google-mobile-ads";
 import { usePurchaseStore } from "@/store";
 
+// Share of screen visits that get a banner; rolled once per mount so it never pops in or out.
+const BANNER_CHANCE = 0.5;
+
 const BANNER_AD_UNIT_ID = __DEV__
   ? TestIds.ADAPTIVE_BANNER
   : Platform.select({
@@ -31,6 +34,7 @@ export function AdBanner({ style }: AdBannerProps) {
   const adsReady = usePurchaseStore((state) => state.adsReady);
   const { width, height } = useWindowDimensions();
   const [keyboardShown, setKeyboardShown] = useState(false);
+  const [lucky] = useState(() => Math.random() < BANNER_CHANCE);
 
   // Hide while typing so the banner doesn't sit between an input and the keyboard.
   useEffect(() => {
@@ -50,6 +54,7 @@ export function AdBanner({ style }: AdBannerProps) {
   // large screens, Xiaomi full-screen mode) ignore our portrait lock, and the
   // banner then eats the little vertical space and lands between content.
   if (
+    !lucky ||
     isPremium ||
     !adsReady ||
     !BANNER_AD_UNIT_ID ||

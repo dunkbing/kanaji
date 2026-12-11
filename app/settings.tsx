@@ -18,7 +18,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
 import { ThemedText } from "@/components/themed-text";
-import { AdBanner } from "@/components/ad-banner";
 import {
   useThemeColor,
   useEffectiveColorScheme,
@@ -975,9 +974,6 @@ export default function SettingsScreen() {
             />
           </Card>
         </View>
-
-        {/* Banner Ad */}
-        <AdBanner style={styles.adBanner} />
       </ScrollView>
       <ChangelogModal
         visible={showChangelog}
@@ -1086,9 +1082,6 @@ const styles = StyleSheet.create({
   },
   dangerText: {
     color: "#EF4444",
-  },
-  adBanner: {
-    marginTop: 16,
   },
   linkRow: {
     flexDirection: "row",
