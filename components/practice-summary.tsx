@@ -423,6 +423,8 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 24,
+    // ThemedText's default lineHeight (24) clips the top of 24pt digits on iOS
+    lineHeight: 32,
     fontWeight: "700",
   },
   gradeText: {
