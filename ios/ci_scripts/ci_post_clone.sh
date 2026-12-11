@@ -5,6 +5,7 @@
 # Workflow environment (Xcode Cloud > workflow > Environment), as secrets:
 #   EXPO_PUBLIC_REVENUECAT_IOS_API_KEY  (required)
 #   EXPO_PUBLIC_GITHUB_TOKEN            (bug reports)
+#   SENTRY_AUTH_TOKEN                   (source map + dSYM upload; without it uploads are skipped)
 # Build number = CI_BUILD_NUMBER (set "Next Build Number" in Xcode Cloud settings
 # above the last App Store Connect build).
 set -euo pipefail
@@ -39,6 +40,14 @@ bun install --frozen-lockfile
 # The clone is thrown away, so app.json can carry the build number for prebuild
 tmp=$(mktemp)
 jq --arg b "$CI_BUILD_NUMBER" '.expo.ios.buildNumber = $b' app.json > "$tmp" && mv "$tmp" app.json
+
+# Sentry's Xcode phases fail the build without a token: skip uploads if the secret is missing
+if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
+  echo "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN" > .env.sentry-build-plugin
+else
+  tmp=$(mktemp)
+  jq '(.expo.plugins[] | select(type == "array" and .[0] == "@sentry/react-native/expo") | .[1].disableAutoUpload) = true' app.json > "$tmp" && mv "$tmp" app.json
+fi
 
 NODE_ENV=production bunx expo prebuild --platform ios --clean --no-install
 cd ios && pod install

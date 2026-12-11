@@ -57,3 +57,6 @@ aso/keywords.md
 
 # Gradle output of local modules
 modules/*/android/build/
+
+# Sentry build upload token (never commit)
+.env.sentry-build-plugin
