@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import * as WebBrowser from "expo-web-browser";
 import {
   StyleSheet,
   ScrollView,
@@ -151,6 +152,13 @@ function AppLinkRow({
   );
 }
 
+// Some devices can't hand a link to another app (App Review phones have no App Store);
+// open it in the in-app browser then instead of failing silently.
+function openLink(url: string) {
+  Linking.openURL(url)
+    .catch(() => WebBrowser.openBrowserAsync(url))
+    .catch((error) => console.log("Open link:", error));
+}
 export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -922,7 +930,7 @@ export default function SettingsScreen() {
                 CC BY-SA 3.0, by Ulrich Apel */}
             <SettingRow
               label={t("settings.strokeDataCredit")}
-              onPress={() => Linking.openURL("https://kanjivg.tagaini.net")}
+              onPress={() => openLink("https://kanjivg.tagaini.net")}
             />
           </Card>
         </View>
@@ -937,13 +945,13 @@ export default function SettingsScreen() {
               username="@dunkbing"
               platform="GitHub"
               icon="logo-github"
-              onPress={() => Linking.openURL("https://github.com/dunkbing")}
+              onPress={() => openLink("https://github.com/dunkbing")}
             />
             <SocialLinkRow
               username="@dunkbing"
               platform="Instagram"
               icon="logo-instagram"
-              onPress={() => Linking.openURL("https://instagram.com/dunkbingg")}
+              onPress={() => openLink("https://instagram.com/dunkbingg")}
             />
           </Card>
         </View>
@@ -958,7 +966,7 @@ export default function SettingsScreen() {
               name="Tikim"
               description={t("settings.tikimDesc")}
               onPress={() =>
-                Linking.openURL(
+                openLink(
                   "https://apps.apple.com/app/apple-store/id6727017255?pt=127348166&ct=kanaji&mt=8",
                 )
               }
@@ -967,7 +975,7 @@ export default function SettingsScreen() {
               name="KeyStaff"
               description={t("settings.keystaffDesc")}
               onPress={() =>
-                Linking.openURL(
+                openLink(
                   "https://apps.apple.com/app/apple-store/id6753950371?ct=kanaji&mt=8",
                 )
               }
