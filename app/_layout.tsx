@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
-import { router, Stack, usePathname } from "expo-router";
+import {
+  router,
+  Stack,
+  useNavigationContainerRef,
+  usePathname,
+} from "expo-router";
+import * as Sentry from "@sentry/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
@@ -27,7 +33,9 @@ import { initAds } from "@/lib/ads";
 import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
 import { initAnalytics, markNewInstall, trackScreen } from "@/lib/analytics";
+import { initSentry, navigationIntegration } from "@/lib/sentry";
 
+initSentry();
 initAnalytics();
 
 SplashScreen.setOptions({
@@ -57,7 +65,11 @@ const navigationThemeFor = (colors: ThemeColors, dark: boolean): Theme => ({
   },
 });
 
-export default function RootLayout() {
+function RootLayout() {
+  const navigationRef = useNavigationContainerRef();
+  useEffect(() => {
+    navigationIntegration.registerNavigationContainer(navigationRef);
+  }, [navigationRef]);
   const [isReady, setIsReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [deferAds, setDeferAds] = useState(false);
@@ -341,3 +353,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(RootLayout);

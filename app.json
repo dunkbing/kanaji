@@ -216,7 +216,16 @@
       "expo-sqlite",
       "expo-web-browser",
       "expo-status-bar",
-      "@react-native-firebase/app"
+      "@react-native-firebase/app",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "dunkbing",
+          "project": "kanaji",
+          "disableAutoUpload": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
