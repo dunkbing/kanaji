@@ -33,7 +33,7 @@ import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
 import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
-import { trackPracticeComplete } from "@/lib/analytics";
+import { trackFirstCharacter, trackPracticeComplete } from "@/lib/analytics";
 import { queueRecallAfterTrace } from "@/lib/trace-ladder";
 import { useAppStore } from "@/store";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
@@ -345,6 +345,7 @@ export default function WritingPracticeScreen() {
     setMistakes(totalMistakes);
     setCurrentTotalStrokes(totalStrokes);
     setIsCharacterComplete(true);
+    void trackFirstCharacter();
   };
 
   const handleEndSession = () => {

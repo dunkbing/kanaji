@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import { Theme, ThemeProvider } from "expo-router/react-navigation";
 import { router, Stack, usePathname } from "expo-router";
@@ -60,6 +60,8 @@ const navigationThemeFor = (colors: ThemeColors, dark: boolean): Theme => ({
 export default function RootLayout() {
   const [isReady, setIsReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [deferAds, setDeferAds] = useState(false);
+  const sawOnboarding = useRef(false);
   const pathname = usePathname();
   const setInitialized = useAppStore((state) => state.setInitialized);
   const initializePurchases = usePurchaseStore((state) => state.initialize);
@@ -92,11 +94,12 @@ export default function RootLayout() {
         });
 
         // Fresh install: nothing seeded and no decks (an iCloud restore has decks)
-        if (
+        const freshInstall =
           (await AsyncStorage.getItem("has_seeded_decks")) !== "true" &&
-          (await userStore.listDecks("letter")).length === 0
-        ) {
+          (await userStore.listDecks("letter")).length === 0;
+        if (freshInstall) {
           setNeedsOnboarding(true);
+          setDeferAds(true);
           void markNewInstall();
         }
 
@@ -111,8 +114,11 @@ export default function RootLayout() {
         void syncKanjiOfTheDay();
         void prefetchPracticeDecks();
 
-        // Ads: consent where required, then the SDK (lib/ads.ts)
-        initAds().catch((error) => console.log("Ads init:", error));
+        // Ads: consent where required, then the SDK (lib/ads.ts). A fresh
+        // install waits until after onboarding and the first practice.
+        if (!freshInstall) {
+          initAds().catch((error) => console.log("Ads init:", error));
+        }
 
         // RevenueCat
         void initializePurchases();
@@ -140,6 +146,18 @@ export default function RootLayout() {
   useEffect(() => {
     if (isReady) trackScreen(pathname);
   }, [isReady, pathname]);
+
+  // First launch: no consent form or banner over onboarding and the first
+  // session; start ads once the user is back out of both.
+  useEffect(() => {
+    if (!deferAds) return;
+    if (pathname.startsWith("/onboarding")) sawOnboarding.current = true;
+    if (!sawOnboarding.current || /^\/(onboarding|practice)/.test(pathname)) {
+      return;
+    }
+    setDeferAds(false);
+    initAds().catch((error) => console.log("Ads init:", error));
+  }, [deferAds, pathname]);
 
   // Refresh the widgets whenever the app is left: the "Today" widget for
   // reviews rated during practice, Android's kanji of the day for a language change.

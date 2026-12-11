@@ -18,7 +18,8 @@ import { BASIC_HIRAGANA } from "@/db/database";
 import { ensureDeck, seedDefaultDecks } from "@/db/seed-default-decks";
 import { track } from "@/lib/analytics";
 
-const FIRST_SESSION = 5;
+// Short first session: with trace → recall, 3 new characters are 6 reps
+const FIRST_SESSION = 3;
 const LEVELS = ["N4", "N3", "N2", "N1"] as const;
 
 export default function OnboardingScreen() {

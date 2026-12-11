@@ -13,6 +13,7 @@ import { DEMO_MODE } from "@/lib/demo";
 
 const ENABLED = !__DEV__ && !DEMO_MODE;
 const FIRST_PRACTICE_KEY = "analytics_first_practice_logged";
+const FIRST_CHARACTER_KEY = "analytics_first_character_logged";
 
 export function initAnalytics(): void {
   void setAnalyticsCollectionEnabled(getAnalytics(), ENABLED).catch(() => {});
@@ -47,4 +48,12 @@ export async function trackPracticeComplete(
   if ((await AsyncStorage.getItem(FIRST_PRACTICE_KEY)) !== "pending") return;
   await AsyncStorage.setItem(FIRST_PRACTICE_KEY, "done");
   track("first_practice_complete", { kind });
+}
+
+/** A fresh install wrote its first whole character (splits "never drew" from "quit mid-session"). */
+export async function trackFirstCharacter(): Promise<void> {
+  if ((await AsyncStorage.getItem(FIRST_PRACTICE_KEY)) !== "pending") return;
+  if (await AsyncStorage.getItem(FIRST_CHARACTER_KEY)) return;
+  await AsyncStorage.setItem(FIRST_CHARACTER_KEY, "done");
+  track("first_character_done");
 }
