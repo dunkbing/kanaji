@@ -60,6 +60,13 @@ export default {
     cramWords: "突击练词",
   },
   practice: {
+    leave: {
+      title: "要离开这节课吗？",
+      learned: "已学会",
+      saved: "目前的作答已保存。",
+      keep: "继续练习",
+      leave: "离开课程",
+    },
     typeReading: "输入读音",
     pickReading: "从选项中选择",
     typeReadingPlaceholder: "输入罗马字或假名",

@@ -20,7 +20,11 @@ import {
   ThemedBottomSheet,
 } from "@/components/ui";
 import { fsrs } from "@/lib/fsrs";
-import { sessionProgress } from "@/lib/session-progress";
+import {
+  LeaveLessonSheet,
+  useLeaveLesson,
+} from "@/components/leave-lesson-sheet";
+import { sessionItems, sessionProgress } from "@/lib/session-progress";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getLetterDeckEntries,
@@ -71,6 +75,7 @@ export default function ReadingPracticeScreen() {
     Date.now(),
   );
   const [repeatQueue, setRepeatQueue] = useState<ReadingItem[]>([]);
+  const [sessionStartTime] = useState(() => Date.now());
   const currentItem = practiceData[currentIndex];
 
   useEffect(() => {
@@ -156,6 +161,7 @@ export default function ReadingPracticeScreen() {
     (item) => item.character,
     repeatQueue,
   );
+  const leaveLesson = useLeaveLesson(currentIndex > 0);
   const progress =
     sessionCount.total > 0 ? sessionCount.done / sessionCount.total : 0;
 
@@ -227,9 +233,7 @@ export default function ReadingPracticeScreen() {
     }
   };
 
-  const handleEndSession = () => {
-    router.back();
-  };
+  const handleEndSession = leaveLesson.requestLeave;
 
   if (loading) {
     return (
@@ -519,6 +523,22 @@ export default function ReadingPracticeScreen() {
           })}
         </ScrollView>
       </ThemedBottomSheet>
+
+      <LeaveLessonSheet
+        open={leaveLesson.open}
+        onKeep={leaveLesson.keep}
+        onLeave={leaveLesson.leave}
+        done={sessionCount.done}
+        total={sessionCount.total}
+        startTime={sessionStartTime}
+        items={sessionItems(
+          practiceData,
+          currentIndex,
+          (item) => item.character,
+          (item) => item.character,
+          repeatQueue,
+        )}
+      />
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />

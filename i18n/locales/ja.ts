@@ -61,6 +61,13 @@ export default {
     cramWords: "単語を詰め込む",
   },
   practice: {
+    leave: {
+      title: "レッスンを終了しますか？",
+      learned: "覚えた",
+      saved: "ここまでの回答は保存されています。",
+      keep: "練習を続ける",
+      leave: "終了する",
+    },
     typeReading: "読みを入力",
     pickReading: "選択肢から選ぶ",
     typeReadingPlaceholder: "ローマ字かかなで入力",

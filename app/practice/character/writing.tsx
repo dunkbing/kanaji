@@ -11,6 +11,7 @@ import { AdBanner } from "@/components/ad-banner";
 import { PracticeContent } from "@/components/practice-content";
 import {
   PracticeSummary,
+  sessionAccuracy,
   type SessionResultItem,
 } from "@/components/practice-summary";
 import {
@@ -36,7 +37,11 @@ import { now } from "@/lib/time";
 import { maybeRequestReview } from "@/lib/store-review";
 import { trackFirstCharacter, trackPracticeComplete } from "@/lib/analytics";
 import { queueRecallAfterTrace } from "@/lib/trace-ladder";
-import { sessionProgress } from "@/lib/session-progress";
+import {
+  LeaveLessonSheet,
+  useLeaveLesson,
+} from "@/components/leave-lesson-sheet";
+import { sessionItems, sessionProgress } from "@/lib/session-progress";
 import { useAppStore } from "@/store";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
 import {
@@ -337,6 +342,7 @@ export default function WritingPracticeScreen() {
     (item) => item.character,
     repeatQueue.map((queued) => queued.item),
   );
+  const leaveLesson = useLeaveLesson(sessionResults.length > 0 && !showSummary);
 
   // Calculate SRS status counts from tracked statuses
   const srsStatusCounts = (() => {
@@ -400,9 +406,7 @@ export default function WritingPracticeScreen() {
     void trackFirstCharacter();
   };
 
-  const handleEndSession = () => {
-    router.back();
-  };
+  const handleEndSession = leaveLesson.requestLeave;
 
   // After a trace rep: bring the character back later to write from memory
   const handleTraceContinue = () => {
@@ -986,6 +990,22 @@ export default function WritingPracticeScreen() {
             )}
         </ScrollView>
       </ThemedBottomSheet>
+      <LeaveLessonSheet
+        open={leaveLesson.open}
+        onKeep={leaveLesson.keep}
+        onLeave={leaveLesson.leave}
+        done={sessionCount.done}
+        total={sessionCount.total}
+        startTime={sessionStartTime}
+        accuracy={sessionAccuracy(sessionResults)}
+        items={sessionItems(
+          practiceData,
+          currentIndex,
+          (item) => item.character,
+          (item) => item.character,
+          repeatQueue.map((queued) => queued.item),
+        )}
+      />
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />

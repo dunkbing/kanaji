@@ -12,6 +12,7 @@ import { AdBanner } from "@/components/ad-banner";
 import { PracticeContent } from "@/components/practice-content";
 import {
   PracticeSummary,
+  sessionAccuracy,
   type SessionResultItem,
 } from "@/components/practice-summary";
 import {
@@ -24,6 +25,11 @@ import { Colors, HairlineColor } from "@/constants/theme";
 import { StrokeEvaluator, type StrokeEvaluatorRef } from "@/components/kanji";
 import { fsrs } from "@/lib/fsrs";
 import { now } from "@/lib/time";
+import {
+  LeaveLessonSheet,
+  useLeaveLesson,
+} from "@/components/leave-lesson-sheet";
+import { sessionItems, sessionProgress } from "@/lib/session-progress";
 import { maybeRequestReview } from "@/lib/store-review";
 import { trackPracticeComplete } from "@/lib/analytics";
 import type { FsrsCard, FsrsCardStatus, FsrsRating } from "@/types";
@@ -192,6 +198,13 @@ export default function VocabWritingPracticeScreen() {
   }, [deckId, vocabIds, jlptLevel]);
 
   const currentItem = practiceData[currentVocabIndex];
+  const sessionCount = sessionProgress(
+    practiceData,
+    currentVocabIndex,
+    (item) => item.vocab.id,
+    repeatQueue.map((queued) => queued.item),
+  );
+  const leaveLesson = useLeaveLesson(sessionResults.length > 0 && !showSummary);
   const currentCharacter = currentItem?.characters[currentCharIndex];
   const currentStrokes = currentCharacter
     ? currentItem?.characterStrokes.get(currentCharacter) || []
@@ -267,9 +280,7 @@ export default function VocabWritingPracticeScreen() {
     }
   };
 
-  const handleEndSession = () => {
-    router.back();
-  };
+  const handleEndSession = leaveLesson.requestLeave;
 
   // Handle "Review" button for first-time practice
   const handleReview = () => {
@@ -813,6 +824,23 @@ export default function VocabWritingPracticeScreen() {
           {statsBar}
         </>
       )}
+
+      <LeaveLessonSheet
+        open={leaveLesson.open}
+        onKeep={leaveLesson.keep}
+        onLeave={leaveLesson.leave}
+        done={sessionCount.done}
+        total={sessionCount.total}
+        startTime={sessionStartTime}
+        accuracy={sessionAccuracy(sessionResults)}
+        items={sessionItems(
+          practiceData,
+          currentVocabIndex,
+          (item) => item.vocab.id,
+          (item) => item.vocab.expression || item.vocab.kanaExpression,
+          repeatQueue.map((queued) => queued.item),
+        )}
+      />
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />

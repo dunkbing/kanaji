@@ -61,6 +61,13 @@ export default {
     cramWords: "Ôn từ",
   },
   practice: {
+    leave: {
+      title: "Rời bài học này?",
+      learned: "Đã thuộc",
+      saved: "Các câu trả lời đến giờ đã được lưu.",
+      keep: "Tiếp tục luyện tập",
+      leave: "Rời bài học",
+    },
     typeReading: "Gõ cách đọc",
     pickReading: "Chọn đáp án",
     typeReadingPlaceholder: "Gõ romaji hoặc kana",

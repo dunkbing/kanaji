@@ -60,6 +60,13 @@ export default {
     cramWords: "衝刺練詞",
   },
   practice: {
+    leave: {
+      title: "要離開這堂課嗎？",
+      learned: "已學會",
+      saved: "目前的作答已儲存。",
+      keep: "繼續練習",
+      leave: "離開課程",
+    },
     typeReading: "輸入讀音",
     pickReading: "從選項中選擇",
     typeReadingPlaceholder: "輸入羅馬拼音或假名",

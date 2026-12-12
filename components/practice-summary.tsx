@@ -111,7 +111,7 @@ interface PracticeSummaryProps {
   onItemPress?: (item: SessionResultItem) => void;
 }
 
-function formatDuration(ms: number): string {
+export function formatDuration(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -120,6 +120,24 @@ function formatDuration(ms: number): string {
     return `${minutes}m ${seconds}s`;
   }
   return `${seconds}s`;
+}
+
+/** Stroke accuracy for writing practice, otherwise the share of cards with no mistakes. */
+export function sessionAccuracy(results: SessionResultItem[]): number {
+  const totalMistakes = results.reduce((acc, r) => acc + r.mistakes, 0);
+  const totalStrokes = results.reduce(
+    (acc, r) => acc + (r.totalStrokes || 0),
+    0,
+  );
+  if (totalStrokes > 0) {
+    return Math.round(
+      (Math.max(0, totalStrokes - totalMistakes) / totalStrokes) * 100,
+    );
+  }
+  const correctCards = results.filter((r) => r.mistakes === 0).length;
+  return results.length > 0
+    ? Math.round((correctCards / results.length) * 100)
+    : 0;
 }
 
 function getGradeLabel(accuracy: number): string {
@@ -217,41 +235,10 @@ export function PracticeSummary({
   const mutedColor = useThemeColor({}, "muted");
   const router = useRouter();
 
-  const stats = (() => {
-    const totalCards = results.length;
-    const totalMistakes = results.reduce((acc, r) => acc + r.mistakes, 0);
-
-    // Check if we have stroke data (writing practice)
-    const hasStrokeData = results.some(
-      (r) => r.totalStrokes !== undefined && r.totalStrokes > 0,
-    );
-
-    let accuracy: number;
-    if (hasStrokeData) {
-      // Stroke-based accuracy: (totalStrokes - totalMistakes) / totalStrokes
-      const totalStrokes = results.reduce(
-        (acc, r) => acc + (r.totalStrokes || 0),
-        0,
-      );
-      const correctStrokes = Math.max(0, totalStrokes - totalMistakes);
-      accuracy =
-        totalStrokes > 0
-          ? Math.round((correctStrokes / totalStrokes) * 100)
-          : 0;
-    } else {
-      // Card-based accuracy: cards with no mistakes / total cards
-      const correctCards = results.filter((r) => r.mistakes === 0).length;
-      accuracy =
-        totalCards > 0 ? Math.round((correctCards / totalCards) * 100) : 0;
-    }
-
-    return {
-      totalCards,
-      accuracy,
-      totalMistakes,
-      hasStrokeData,
-    };
-  })();
+  const stats = {
+    totalCards: results.length,
+    accuracy: sessionAccuracy(results),
+  };
 
   const handleItemPress = (item: SessionResultItem) => {
     if (onItemPress) {

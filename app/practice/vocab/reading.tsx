@@ -28,7 +28,11 @@ import {
   normalizeTypedReading,
   pickReadingOptions,
 } from "@/lib/reading-options";
-import { sessionProgress } from "@/lib/session-progress";
+import {
+  LeaveLessonSheet,
+  useLeaveLesson,
+} from "@/components/leave-lesson-sheet";
+import { sessionItems, sessionProgress } from "@/lib/session-progress";
 import type { FsrsCard, FsrsRating } from "@/types";
 import {
   getFsrsCard,
@@ -240,6 +244,7 @@ export default function VocabReadingPracticeScreen() {
   const [itemStartTime, setItemStartTime] = useState<number>(() => Date.now());
   const [mistakes, setMistakes] = useState(0);
   const [repeatQueue, setRepeatQueue] = useState<VocabPracticeItem[]>([]);
+  const [sessionStartTime] = useState(() => Date.now());
 
   const currentItem = practiceData[currentIndex];
 
@@ -301,6 +306,7 @@ export default function VocabReadingPracticeScreen() {
     (item) => item.vocab.id,
     repeatQueue,
   );
+  const leaveLesson = useLeaveLesson(currentIndex > 0);
   const progress =
     sessionCount.total > 0 ? sessionCount.done / sessionCount.total : 0;
 
@@ -388,9 +394,7 @@ export default function VocabReadingPracticeScreen() {
     }
   };
 
-  const handleEndSession = () => {
-    router.back();
-  };
+  const handleEndSession = leaveLesson.requestLeave;
 
   const getMeaning = () => {
     if (!currentItem) return "";
@@ -669,6 +673,22 @@ export default function VocabReadingPracticeScreen() {
           </View>
         )}
       </KeyboardAvoidingView>
+
+      <LeaveLessonSheet
+        open={leaveLesson.open}
+        onKeep={leaveLesson.keep}
+        onLeave={leaveLesson.leave}
+        done={sessionCount.done}
+        total={sessionCount.total}
+        startTime={sessionStartTime}
+        items={sessionItems(
+          practiceData,
+          currentIndex,
+          (item) => item.vocab.id,
+          (item) => item.vocab.expression || item.vocab.kanaExpression,
+          repeatQueue,
+        )}
+      />
 
       {/* Banner Ad */}
       <AdBanner style={styles.adBanner} />

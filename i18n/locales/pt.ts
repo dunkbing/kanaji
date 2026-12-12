@@ -62,6 +62,13 @@ export default {
     cramWords: "Revisar palavras",
   },
   practice: {
+    leave: {
+      title: "Sair desta lição?",
+      learned: "Aprendidos",
+      saved: "Suas respostas até agora estão salvas.",
+      keep: "Continuar praticando",
+      leave: "Sair da lição",
+    },
     typeReading: "Digite a leitura",
     pickReading: "Escolha entre opções",
     typeReadingPlaceholder: "Digite em romaji ou kana",

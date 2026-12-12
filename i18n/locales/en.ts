@@ -61,6 +61,13 @@ export default {
     cramWords: "Cram words",
   },
   practice: {
+    leave: {
+      title: "Leave this lesson?",
+      learned: "Learned",
+      saved: "Your answers so far are saved.",
+      keep: "Keep practicing",
+      leave: "Leave lesson",
+    },
     typeReading: "Type the reading",
     pickReading: "Pick from choices",
     typeReadingPlaceholder: "Type in romaji or kana",
