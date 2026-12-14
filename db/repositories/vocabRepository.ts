@@ -6,6 +6,13 @@ import {
   SENTENCE_TRANSLATION_SQL,
 } from "./local-meanings";
 import type { JlptDistractors, JlptWordData } from "@/lib/jlpt-drill";
+import {
+  deinflect,
+  posMatches,
+  type InflectionReason,
+  type WordClass,
+} from "@/lib/deinflect";
+import * as wanakana from "wanakana";
 
 // Vocabulary sense with POS and meanings
 export interface VocabSense {
@@ -35,6 +42,7 @@ export interface VocabWord {
   meanings: string[];
   meaningsLocal: string[]; // in the UI language when not English; empty = use meanings
   partsOfSpeech: string[]; // All unique POS across senses
+  inflection?: InflectionReason[]; // set by searchVocab when the query was a conjugated form
 }
 
 // Parse furigana JSON from database
@@ -229,23 +237,107 @@ export const getVocabSentences = async (
   }));
 };
 
-// Search vocabulary
+// Search vocabulary: exact and dictionary-form matches first (食べました → 食べる,
+// romaji taberu → たべる), then words whose readings or meanings contain the query
 export const searchVocab = async (
   query: string,
   limit = 50,
 ): Promise<VocabWord[]> => {
   const db = await getAppDataDatabase();
+  const q = query.trim();
+  if (!q) return [];
 
-  if (!query.trim()) return [];
+  const hiragana = wanakana.isRomaji(q) ? wanakana.toHiragana(q) : "";
+  const kanaForms = wanakana.isKana(hiragana)
+    ? [hiragana, wanakana.toKatakana(hiragana)]
+    : [];
+  const japanese = wanakana.isJapanese(q) ? q : kanaForms[0];
 
-  // Search in kanji and kana readings, and glosses
+  type Candidate = {
+    term: string;
+    wordClass?: WordClass | "vs-noun";
+    reasons: InflectionReason[];
+  };
+  const candidates: Candidate[] = [q, ...kanaForms].map((term) => ({
+    term,
+    reasons: [],
+  }));
+  if (japanese) {
+    const forms = deinflect(japanese).sort(
+      (a, b) => a.reasons.length - b.reasons.length,
+    );
+    for (const f of forms) {
+      candidates.push(f);
+      // 勉強しました → 勉強 (a noun that takes する)
+      if (f.wordClass === "vs" && f.term.length > 2)
+        candidates.push({
+          term: f.term.slice(0, -2),
+          wordClass: "vs-noun",
+          reasons: f.reasons,
+        });
+    }
+  }
+
+  const terms = [...new Set(candidates.map((c) => c.term))];
+  const marks = terms.map(() => "?").join(",");
+  // Easiest JLPT level first (行った: 行く before 行う), then JMdict priority
+  const exactRows = await db.getAllAsync<{
+    entry_id: number;
+    reading: string;
+    pos: string | null;
+  }>(
+    `SELECT e.entry_id, e.reading, p.part_of_speech AS pos
+     FROM (
+       SELECT entry_id, reading, priority FROM vocab_kanji_element WHERE reading IN (${marks})
+       UNION ALL
+       SELECT entry_id, reading, priority FROM vocab_kana_element WHERE reading IN (${marks})
+     ) e
+     LEFT JOIN (
+       SELECT jmdict_seq, MAX(CAST(substr(deck, 2) AS INTEGER)) AS jlpt
+       FROM vocab_deck_card WHERE deck LIKE 'n%' GROUP BY jmdict_seq
+     ) j ON j.jmdict_seq = e.entry_id
+     LEFT JOIN vocab_sense s ON s.entry_id = e.entry_id
+     LEFT JOIN vocab_sense_part_of_speech p ON p.sense_id = s.id
+     ORDER BY j.jlpt DESC NULLS LAST, e.priority ASC NULLS LAST`,
+    [...terms, ...terms],
+  );
+
+  // Exact matches, then the fewest conjugation steps, then row order
+  const matches: { id: number; reasons: InflectionReason[]; rank: number }[] =
+    [];
+  candidates.forEach((c, ci) => {
+    exactRows.forEach((row, ri) => {
+      if (row.reading !== c.term) return;
+      const cls = c.wordClass;
+      if (
+        cls === "vs-noun"
+          ? row.pos !== "vs"
+          : cls && !(row.pos && posMatches(cls, row.pos))
+      )
+        return;
+      const rank = ci < 1 + kanaForms.length ? -1 : c.reasons.length;
+      matches.push({
+        id: row.entry_id,
+        reasons: c.reasons,
+        rank: rank * 1e6 + ri,
+      });
+    });
+  });
+  matches.sort((a, b) => a.rank - b.rank);
+  const inflections = new Map<number, InflectionReason[]>();
+  for (const m of matches)
+    if (!inflections.has(m.id)) inflections.set(m.id, m.reasons);
+
+  // Readings in any script the query was typed as, meanings in English and the UI language
+  const readingTerms = [q, ...kanaForms].map((t) => `%${t}%`);
+  const readingWhere = readingTerms.map(() => "reading LIKE ?").join(" OR ");
   const results = await db.getAllAsync<{ entry_id: number }>(
     `SELECT DISTINCT entry_id FROM (
        SELECT entry_id FROM vocab_kanji_element
-       WHERE reading LIKE ?
+       WHERE ${readingWhere}
        UNION
        SELECT entry_id FROM vocab_kana_element
-       WHERE reading LIKE ?
+       WHERE ${readingWhere}
        UNION
        SELECT vs.entry_id FROM vocab_sense vs
        JOIN vocab_sense_gloss vsg ON vsg.sense_id = vs.id
@@ -254,10 +346,15 @@ export const searchVocab = async (
          AND (vsg.language IS NULL OR vsg.language IN ('eng', ?))
      )
      LIMIT ?`,
-    [`%${query}%`, `%${query}%`, `%${query}%`, localGlossLanguage(), limit],
+    [...readingTerms, ...readingTerms, `%${q}%`, localGlossLanguage(), limit],
   );
 
-  return getVocabByIds(results.map((r) => r.entry_id));
+  const ids = [...inflections.keys(), ...results.map((r) => r.entry_id)];
+  const words = await getVocabByIds([...new Set(ids)].slice(0, limit));
+  return words.map((w) => {
+    const inflection = inflections.get(w.id);
+    return inflection?.length ? { ...w, inflection } : w;
+  });
 };
 
 // Search sentences containing text

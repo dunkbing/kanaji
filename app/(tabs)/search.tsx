@@ -606,6 +606,15 @@ export default function SearchScreen() {
                         </Text>
                       )}
                     </View>
+                    {vocab.inflection && (
+                      <Text
+                        style={[styles.vocabInflection, { color: tintColor }]}
+                      >
+                        {vocab.inflection
+                          .map((r) => t(`search.inflection.${r}`))
+                          .join(" · ")}
+                      </Text>
+                    )}
                     <ThemedText style={styles.vocabMeaning} numberOfLines={2}>
                       {vocab.meaningsLocal.length > 0
                         ? vocab.meaningsLocal.slice(0, 3).join("; ")
@@ -801,6 +810,11 @@ const styles = StyleSheet.create({
   },
   vocabReading: {
     fontSize: 14,
+  },
+  vocabInflection: {
+    fontSize: 13,
+    fontWeight: "600",
+    marginBottom: 2,
   },
   vocabMeaning: {
     fontSize: 13,
