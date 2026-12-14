@@ -5,7 +5,7 @@ import { USER_DATA_SCHEMA } from "./schema";
 import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
-const DB_SCHEMA_VERSION = 15; // v15: Hán Việt for 71 more Japanese-form kanji (頼, 涙, 査)
+const DB_SCHEMA_VERSION = 16; // v16: 12 JLPT deck words remapped to the right JMdict entry (コップ, これ, なる)
 // v13: radical_l10n, vocab entry_id indexes (JLPT drill query 17 s -> ms)
 const DB_VERSION_KEY = "app_data_db_schema_version";
 
