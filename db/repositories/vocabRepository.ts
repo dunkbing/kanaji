@@ -69,7 +69,7 @@ export const getVocabById = async (id: number): Promise<VocabWord | null> => {
     priority: number | null;
   }>(
     `SELECT reading, priority FROM vocab_kanji_element
-     WHERE entry_id = ?
+     WHERE entry_id = ? AND ${NOT_RARE_KANJI}
      ORDER BY priority ASC NULLS LAST, element_id ASC
      LIMIT 1`,
     [id],
@@ -237,6 +237,13 @@ export const getVocabSentences = async (
   }));
 };
 
+// Rare, irregular, outdated and search-only spellings (洋杯 for コップ) are never the shown form
+const NOT_RARE_KANJI = `NOT EXISTS (
+  SELECT 1 FROM vocab_kanji_information ki
+  WHERE ki.element_id = vocab_kanji_element.element_id
+    AND ki.information IN ('rK', 'sK', 'iK', 'oK', 'io')
+)`;
+
 // Search vocabulary: exact and dictionary-form matches first (食べました → 食べる,
 // romaji taberu → たべる), then words whose readings or meanings contain the query
 export const searchVocab = async (
@@ -303,8 +310,12 @@ export const searchVocab = async (
   );
 
   // Exact matches, then the fewest conjugation steps, then row order
-  const matches: { id: number; reasons: InflectionReason[]; rank: number }[] =
-    [];
+  const matches: {
+    id: number;
+    reasons: InflectionReason[];
+    rank: number;
+    candidate: number;
+  }[] = [];
   candidates.forEach((c, ci) => {
     exactRows.forEach((row, ri) => {
       if (row.reading !== c.term) return;
@@ -320,13 +331,25 @@ export const searchVocab = async (
         id: row.entry_id,
         reasons: c.reasons,
         rank: rank * 1e6 + ri,
+        candidate: ci,
       });
     });
   });
   matches.sort((a, b) => a.rank - b.rank);
+  // A noun that takes する (勉強しました → 勉強) only when no verb or adjective matched,
+  // so しました stays 為る and does not also find 揣摩 (しま)
+  const suruNounOnly = candidates.every(
+    (c, ci) =>
+      c.wordClass === undefined ||
+      c.wordClass === "vs-noun" ||
+      !matches.some((m) => m.candidate === ci),
+  );
   const inflections = new Map<number, InflectionReason[]>();
-  for (const m of matches)
+  for (const m of matches) {
+    if (candidates[m.candidate].wordClass === "vs-noun" && !suruNounOnly)
+      continue;
     if (!inflections.has(m.id)) inflections.set(m.id, m.reasons);
+  }
 
   // Readings in any script the query was typed as, meanings in English and the UI language
   const readingTerms = [q, ...kanaForms].map((t) => `%${t}%`);
@@ -561,7 +584,7 @@ export const getVocabByIds = async (ids: number[]): Promise<VocabWord[]> => {
          SELECT entry_id, reading, ROW_NUMBER() OVER (
            PARTITION BY entry_id ORDER BY priority ASC NULLS LAST, element_id ASC
          ) AS rn
-         FROM vocab_kanji_element WHERE entry_id IN ids
+         FROM vocab_kanji_element WHERE entry_id IN ids AND ${NOT_RARE_KANJI}
        ),
        Kana AS (
          SELECT entry_id, reading, ROW_NUMBER() OVER (
