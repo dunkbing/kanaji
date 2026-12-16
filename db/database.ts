@@ -378,6 +378,20 @@ export const MARUGOTO_LEVELS = [
   }, // 中級2 Intermediate 2: 95
 ];
 
+// Android unpacks the bundled DB to cache/ExponentAsset-<hash>.db (~93 MB) for the
+// import and never removes it; every app version left one more behind, and low-storage
+// phones then failed the 1.6.9 reimport with SQLITE_FULL
+const deleteCachedDbAssets = () => {
+  try {
+    for (const entry of Paths.cache.list()) {
+      if (entry instanceof File && /^ExponentAsset-.*\.db$/.test(entry.name))
+        entry.delete();
+    }
+  } catch (error) {
+    console.warn("[database] cache cleanup failed:", error);
+  }
+};
+
 // Initialize app data database (read-only, bundled with app)
 export const initAppDataDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
   if (appDataDb) {
@@ -397,10 +411,15 @@ export const initAppDataDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
     dbFile.delete();
   }
 
-  // Import the database from assets (only imports if file doesn't exist)
-  await SQLite.importDatabaseFromAssetAsync(APP_DATA_DB_NAME, {
-    assetId: require("../assets/kanaji_data.db"),
-  });
+  // Only when missing: on Android the import first unpacks the ~93 MB asset into
+  // the cache, so calling it on every launch would keep that copy around
+  if (!dbFile.exists) {
+    deleteCachedDbAssets(); // older versions' unpacked copies, to free space first
+    await SQLite.importDatabaseFromAssetAsync(APP_DATA_DB_NAME, {
+      assetId: require("../assets/kanaji_data.db"),
+    });
+  }
+  deleteCachedDbAssets();
 
   // Store the current schema version
   await AsyncStorage.setItem(DB_VERSION_KEY, String(DB_SCHEMA_VERSION));
