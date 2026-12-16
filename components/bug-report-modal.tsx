@@ -7,7 +7,6 @@ import {
   Platform,
   KeyboardAvoidingView,
   Pressable,
-  Linking,
   ScrollView,
 } from "react-native";
 import { TextInput } from "@/components/app-text";
@@ -16,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { openLink } from "@/lib/open-link";
 
 import { ThemedText } from "@/components/themed-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -79,7 +79,7 @@ export function BugReportModal({
     if (!GITHUB_TOKEN) {
       // Fallback to opening GitHub issue page in browser
       const issueUrl = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(description)}`;
-      await Linking.openURL(issueUrl);
+      openLink(issueUrl);
       handleClose();
       return;
     }
@@ -248,7 +248,7 @@ export function BugReportModal({
                     { backgroundColor: cardBgColor },
                     pressed && { opacity: 0.7 },
                   ]}
-                  onPress={() => Linking.openURL(item.url)}
+                  onPress={() => openLink(item.url)}
                   accessibilityRole="link"
                 >
                   <Ionicons name={item.icon} size={22} color={item.color} />

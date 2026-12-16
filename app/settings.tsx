@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
-import * as WebBrowser from "expo-web-browser";
+import { openLink } from "@/lib/open-link";
 import {
   StyleSheet,
   ScrollView,
   View,
   Switch,
   Pressable,
-  Linking,
   Platform,
   Alert,
   Modal,
@@ -152,13 +151,6 @@ function AppLinkRow({
   );
 }
 
-// Some devices can't hand a link to another app (App Review phones have no App Store);
-// open it in the in-app browser then instead of failing silently.
-function openLink(url: string) {
-  Linking.openURL(url)
-    .catch(() => WebBrowser.openBrowserAsync(url))
-    .catch((error) => console.log("Open link:", error));
-}
 export default function SettingsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
