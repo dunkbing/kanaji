@@ -907,7 +907,7 @@ export default function CreateDeckScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="off"
-            secureTextEntry
+            // Not secureTextEntry: iOS 27's masked field crashed when RN set the cursor (Sentry KANAJI-6)
             onSubmitEditing={() => void handleWanikaniImport()}
           />
           <Button
