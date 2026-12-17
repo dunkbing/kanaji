@@ -12,6 +12,7 @@ use fframes::{
 };
 
 mod strokes;
+pub mod kotoshi;
 
 include_media_dir!(pub struct AppPreviewMedia, "media");
 

@@ -8,7 +8,7 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { interpolatePath, parseSvgPath } from "../../lib/svgPath";
 
-const CHARS: [constName: string, char: string][] = [["SHO", "書"]];
+const CHARS: [constName: string, char: string][] = [["SHO", "書"], ["ARASHI", "嵐"]];
 const POINTS_PER_STROKE = 48;
 
 const db = new Database(join(import.meta.dir, "../../assets/kanaji_data.db"), {
