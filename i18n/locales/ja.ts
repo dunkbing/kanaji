@@ -373,6 +373,12 @@ export default {
     haptics: "触覚フィードバック",
     iCloudSync: "iCloud同期",
     iCloudSyncDesc: "デバイス間で進捗を同期",
+    driveSync: "Googleドライブ同期",
+    driveSyncDesc: "Androidデバイス間で学習データを同期",
+    syncing: "同期中…",
+    syncNow: "今すぐ同期",
+    driveSyncFailed:
+      "同期できませんでした。接続を確認してもう一度お試しください。",
     lastSynced: "最終同期: {{time}}",
     notSyncedYet: "まだ同期されていません",
     comingSoon: "近日公開",

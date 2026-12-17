@@ -32,6 +32,11 @@ import {
 } from "@/i18n";
 import { exportToFile, importFromFile } from "@/lib/backup";
 import {
+  DriveSignInNeeded,
+  isDriveSyncAvailable,
+  syncWithDrive,
+} from "@/lib/drive-sync";
+import {
   requestNotificationPermissions,
   scheduleDailyReminder,
   cancelKanjiOfTheDay,
@@ -214,7 +219,30 @@ export default function SettingsScreen() {
     setKanaOnlyPrompts,
     iCloudSyncEnabled,
     setICloudSyncEnabled,
+    driveSyncEnabled,
+    driveLastSync,
+    setDriveSync,
   } = useAppStore();
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+
+  // Turning sync on asks for Drive access; backing out leaves it off
+  const runDriveSync = async (interactive: boolean) => {
+    setDriveBusy(true);
+    setDriveError(null);
+    try {
+      setDriveSync(true, await syncWithDrive(interactive));
+    } catch (error) {
+      if (error instanceof DriveSignInNeeded && interactive) {
+        setDriveSync(false, driveLastSync);
+      } else {
+        console.error("[drive-sync]", error);
+        setDriveError(t("settings.driveSyncFailed"));
+      }
+    } finally {
+      setDriveBusy(false);
+    }
+  };
 
   // Schedule/cancel notification when settings change
   useEffect(() => {
@@ -860,6 +888,53 @@ export default function SettingsScreen() {
             {t("settings.dataBackup")}
           </ThemedText>
           <Card variant="outlined">
+            {isDriveSyncAvailable && (
+              <View style={styles.settingRow}>
+                <View style={styles.settingLabelContainer}>
+                  <ThemedText>{t("settings.driveSync")}</ThemedText>
+                  <ThemedText style={styles.settingDesc}>
+                    {t("settings.driveSyncDesc")}
+                  </ThemedText>
+                  {(driveSyncEnabled || driveBusy) && (
+                    <ThemedText style={styles.settingDesc}>
+                      {driveBusy
+                        ? t("settings.syncing")
+                        : (driveError ??
+                          (driveLastSync
+                            ? t("settings.lastSynced", {
+                                time: new Date(driveLastSync).toLocaleString(
+                                  i18n.language,
+                                  { dateStyle: "medium", timeStyle: "short" },
+                                ),
+                              })
+                            : t("settings.notSyncedYet")))}
+                    </ThemedText>
+                  )}
+                  {driveSyncEnabled && !driveBusy && (
+                    <Pressable
+                      onPress={() => runDriveSync(false)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                    >
+                      <ThemedText
+                        style={[styles.settingDesc, { color: tintColor }]}
+                      >
+                        {t("settings.syncNow")}
+                      </ThemedText>
+                    </Pressable>
+                  )}
+                </View>
+                <Switch
+                  value={driveSyncEnabled}
+                  disabled={driveBusy}
+                  onValueChange={(on) =>
+                    on ? runDriveSync(true) : setDriveSync(false, driveLastSync)
+                  }
+                  trackColor={{ false: "#767577", true: tintColor }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            )}
             {Platform.OS === "android" && (
               <View style={styles.settingRow}>
                 <View style={styles.settingLabelContainer}>

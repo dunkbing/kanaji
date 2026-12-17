@@ -378,6 +378,12 @@ export default {
     haptics: "Vibración",
     iCloudSync: "Sincronización con iCloud",
     iCloudSyncDesc: "Sincroniza tu progreso entre dispositivos",
+    driveSync: "Sincronizar con Google Drive",
+    driveSyncDesc: "Sincroniza tu progreso entre tus dispositivos Android",
+    syncing: "Sincronizando…",
+    syncNow: "Sincronizar ahora",
+    driveSyncFailed:
+      "No se pudo sincronizar. Revisa tu conexión e inténtalo de nuevo.",
     lastSynced: "Última sincronización: {{time}}",
     notSyncedYet: "Aún no sincronizado",
     comingSoon: "Próximamente",

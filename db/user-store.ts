@@ -666,6 +666,12 @@ export const useLastSync = () =>
 export const useUserDataVersion = () =>
   useSyncExternalStore(subscribe, () => dataVersion);
 
+/** Tells screens to reload after a sync brought in another device's changes. */
+export const notifyUserDataChanged = (): void => {
+  dataVersion += 1;
+  listeners.forEach((listener) => listener());
+};
+
 const MIGRATED_KEY = "user_store_migrated_from_sqlite";
 
 // One-time copy of the SQLite user data into SwiftData on the first launch of

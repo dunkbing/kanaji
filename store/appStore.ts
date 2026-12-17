@@ -15,6 +15,9 @@ interface AppState {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   iCloudSyncEnabled: boolean;
+  /** Android: sync through the user's Google Drive (lib/drive-sync.ts) */
+  driveSyncEnabled: boolean;
+  driveLastSync: number | null;
   // Vocab reading practice: type the reading instead of picking it
   typedReadingAnswers: boolean;
   // Character writing: trace new characters once before recalling them
@@ -58,6 +61,7 @@ interface AppState {
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setICloudSyncEnabled: (enabled: boolean) => void;
+  setDriveSync: (enabled: boolean, lastSync: number | null) => void;
   setTypedReadingAnswers: (enabled: boolean) => void;
   setTraceNewFirst: (enabled: boolean) => void;
   setPencilOnly: (enabled: boolean) => void;
@@ -87,6 +91,8 @@ export const useAppStore = create<AppState>()(
       soundEnabled: true,
       hapticsEnabled: true,
       iCloudSyncEnabled: false,
+      driveSyncEnabled: false,
+      driveLastSync: null,
       typedReadingAnswers: false,
       traceNewFirst: true,
       strokeStrictness: "normal",
@@ -114,6 +120,8 @@ export const useAppStore = create<AppState>()(
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
       setICloudSyncEnabled: (iCloudSyncEnabled) => set({ iCloudSyncEnabled }),
+      setDriveSync: (driveSyncEnabled, driveLastSync) =>
+        set({ driveSyncEnabled, driveLastSync }),
       setTypedReadingAnswers: (typedReadingAnswers) =>
         set({ typedReadingAnswers }),
       setTraceNewFirst: (traceNewFirst) => set({ traceNewFirst }),
@@ -151,6 +159,8 @@ export const useAppStore = create<AppState>()(
         soundEnabled: state.soundEnabled,
         hapticsEnabled: state.hapticsEnabled,
         iCloudSyncEnabled: state.iCloudSyncEnabled,
+        driveSyncEnabled: state.driveSyncEnabled,
+        driveLastSync: state.driveLastSync,
         typedReadingAnswers: state.typedReadingAnswers,
         traceNewFirst: state.traceNewFirst,
         strokeStrictness: state.strokeStrictness,

@@ -27,6 +27,7 @@ import { useAppStore, usePurchaseStore } from "@/store";
 import { PaywallModal } from "@/components/paywall-modal";
 import { syncDatabase as syncWidgetDatabase } from "@/modules/widget-data-sync";
 import { syncTodayWidget } from "@/lib/widget-snapshot";
+import { isDriveSyncAvailable, syncWithDrive } from "@/lib/drive-sync";
 import { syncKanjiOfTheDay } from "@/lib/kanji-of-the-day";
 import { prefetchPracticeDecks } from "@/lib/practice-decks";
 import { initAds } from "@/lib/ads";
@@ -181,6 +182,27 @@ function RootLayout() {
       if (state !== "background") return;
       void syncTodayWidget();
       void syncKanjiOfTheDay();
+    });
+    return () => sub.remove();
+  }, [isReady]);
+
+  // Google Drive sync (Android, when turned on): at launch, when coming back
+  // after a while, and when leaving the app. Never shows a sign-in screen.
+  useEffect(() => {
+    if (!isReady || !isDriveSyncAvailable) return;
+    const sync = (minGapMs: number) => {
+      const { driveSyncEnabled, driveLastSync, setDriveSync } =
+        useAppStore.getState();
+      if (!driveSyncEnabled || Date.now() - (driveLastSync ?? 0) < minGapMs)
+        return;
+      syncWithDrive(false)
+        .then((at) => setDriveSync(true, at))
+        .catch((error) => console.log("[drive-sync]", error));
+    };
+    sync(0);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") sync(5 * 60 * 1000);
+      if (state === "background") sync(0);
     });
     return () => sub.remove();
   }, [isReady]);
