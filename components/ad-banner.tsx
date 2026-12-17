@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  Keyboard,
   Platform,
   StyleSheet,
   useWindowDimensions,
@@ -14,6 +13,7 @@ import {
   TestIds,
 } from "react-native-google-mobile-ads";
 import { usePurchaseStore } from "@/store";
+import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 
 // Share of screen visits that get a banner; rolled once per mount so it never pops in or out.
 const BANNER_CHANCE = 0.5;
@@ -33,22 +33,10 @@ export function AdBanner({ style }: AdBannerProps) {
   const isPremium = usePurchaseStore((state) => state.isPremium);
   const adsReady = usePurchaseStore((state) => state.adsReady);
   const { width, height } = useWindowDimensions();
-  const [keyboardShown, setKeyboardShown] = useState(false);
+  const keyboardShown = useKeyboardShown();
   const [lucky] = useState(() => Math.random() < BANNER_CHANCE);
 
-  // Hide while typing so the banner doesn't sit between an input and the keyboard.
-  useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () =>
-      setKeyboardShown(true),
-    );
-    const hide = Keyboard.addListener("keyboardDidHide", () =>
-      setKeyboardShown(false),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  // Hidden while typing so the banner doesn't sit between an input and the keyboard
 
   // Only show ads for non-premium users. Skip landscape: tablets (Android 16+
   // large screens, Xiaomi full-screen mode) ignore our portrait lock, and the

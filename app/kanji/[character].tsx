@@ -17,6 +17,7 @@ import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { SentenceCard } from "@/components/sentence-card";
 import { NoteCard } from "@/components/note-card";
+import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 import { AdBanner } from "@/components/ad-banner";
 import { ReportTranslationLink } from "@/components/report-translation-link";
 import {
@@ -154,6 +155,8 @@ export default function KanjiDetailScreen() {
   const dividerColor = useThemeColor({}, "divider");
 
   const [loading, setLoading] = useState(true);
+  // The floating action bar would cover the note box while typing
+  const keyboardShown = useKeyboardShown();
   const [kanjiData, setKanjiData] = useState<KanjiDetailData | null>(null);
   const [expressions, setExpressions] = useState<ExpressionWord[]>([]);
   const [sentences, setSentences] = useState<VocabSentence[]>([]);
@@ -504,37 +507,39 @@ export default function KanjiDetailScreen() {
       </ScrollView>
 
       {/* Actions: add to deck (icon) and practice */}
-      <View
-        style={[
-          styles.actionBar,
-          { backgroundColor: surface, borderTopColor: dividerColor },
-        ]}
-      >
-        <Pressable
-          onPress={handleAddToDeck}
-          accessibilityRole="button"
-          accessibilityLabel={t("kanji.addToDeck")}
-          style={({ pressed }) => [
-            styles.addButton,
-            { backgroundColor: cardBgColor },
-            pressed && { opacity: 0.7 },
+      {!keyboardShown && (
+        <View
+          style={[
+            styles.actionBar,
+            { backgroundColor: surface, borderTopColor: dividerColor },
           ]}
         >
-          <Ionicons name="add" size={26} color={textColor} />
-        </Pressable>
-        {kanjiData.strokes.length > 0 && (
-          <Button
-            title={t("kanji.practiceThis")}
-            onPress={() =>
-              router.push(
-                `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
-              )
-            }
-            size="large"
-            style={styles.flex}
-          />
-        )}
-      </View>
+          <Pressable
+            onPress={handleAddToDeck}
+            accessibilityRole="button"
+            accessibilityLabel={t("kanji.addToDeck")}
+            style={({ pressed }) => [
+              styles.addButton,
+              { backgroundColor: cardBgColor },
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <Ionicons name="add" size={26} color={textColor} />
+          </Pressable>
+          {kanjiData.strokes.length > 0 && (
+            <Button
+              title={t("kanji.practiceThis")}
+              onPress={() =>
+                router.push(
+                  `/practice/character/writing?character=${encodeURIComponent(kanjiData.character)}`,
+                )
+              }
+              size="large"
+              style={styles.flex}
+            />
+          )}
+        </View>
+      )}
 
       {/* Stroke Order Animation Modal */}
       {kanjiData.strokes.length > 0 && (
