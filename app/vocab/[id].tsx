@@ -191,43 +191,41 @@ export default function VocabDetailScreen() {
             <ThemedText type="subtitle" style={styles.cardTitle}>
               {t("kanji.meanings")}
             </ThemedText>
-            {vocab.senses.map((sense, senseIndex) => {
-              const meanings = getMeaningsForSense(sense);
-              if (meanings.length === 0) return null;
-
-              return (
-                <View key={sense.id} style={styles.senseBlock}>
-                  {/* Show sense-specific POS if different from main */}
-                  {sense.partsOfSpeech.length > 0 &&
-                    vocab.senses.length > 1 && (
+            {vocab.senses
+              .map((sense) => ({ sense, meanings: getMeaningsForSense(sense) }))
+              .filter(({ meanings }) => meanings.length > 0)
+              .map(({ sense, meanings }, index, shown) => {
+                // Tags only where they change from the meaning above
+                const pos = sense.partsOfSpeech.join("|");
+                const showPos =
+                  vocab.senses.length > 1 &&
+                  pos !== "" &&
+                  (index === 0 ||
+                    shown[index - 1].sense.partsOfSpeech.join("|") !== pos);
+                return (
+                  <View key={sense.id} style={styles.senseBlock}>
+                    {showPos && (
                       <PosChips
                         partsOfSpeech={sense.partsOfSpeech}
                         style={styles.sensePosChips}
                       />
                     )}
-                  <View style={styles.meaningsList}>
-                    {meanings.map((meaning, index) => (
-                      <View
-                        key={`${meaning}-${index}`}
-                        style={styles.meaningItem}
-                      >
-                        <ThemedText style={styles.meaningNumber}>
-                          {senseIndex * 10 + index + 1}.
-                        </ThemedText>
-                        <ThemedText style={styles.meaningText}>
-                          {meaning}
-                        </ThemedText>
-                      </View>
-                    ))}
+                    <View style={styles.meaningItem}>
+                      <ThemedText style={styles.meaningNumber}>
+                        {index + 1}.
+                      </ThemedText>
+                      <ThemedText style={styles.meaningText}>
+                        {meanings.join("; ")}
+                      </ThemedText>
+                    </View>
+                    {sense.info && (
+                      <ThemedText style={styles.senseInfo}>
+                        {sense.info}
+                      </ThemedText>
+                    )}
                   </View>
-                  {sense.info && (
-                    <ThemedText style={styles.senseInfo}>
-                      {sense.info}
-                    </ThemedText>
-                  )}
-                </View>
-              );
-            })}
+                );
+              })}
           </Card>
         )}
 
@@ -322,10 +320,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sensePosChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
     marginBottom: 8,
-  },
-  meaningsList: {
-    gap: 6,
   },
   meaningItem: {
     flexDirection: "row",
