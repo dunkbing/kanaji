@@ -63,6 +63,39 @@ export const cardDueAt = (r: FsrsCardRow): number | null => {
   return null;
 };
 
+/** Reviews falling due on each of the `days` local days after today. */
+export const countDueByDay = (
+  cards: FsrsCardRow[],
+  now: Date,
+  days: number,
+): number[] => {
+  const dayStart = (i: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + i).getTime();
+  const counts = new Array<number>(days).fill(0);
+  for (const card of cards) {
+    const due = cardDueAt(card);
+    if (due === null || due < dayStart(1)) continue;
+    for (let i = 0; i < days; i++) {
+      if (due < dayStart(i + 2)) {
+        counts[i]++;
+        break;
+      }
+    }
+  }
+  return counts;
+};
+
+// Practice types with FSRS cards: writing, reading, flashcard, JLPT, listening
+const ALL_PRACTICE_TYPES = [0, 1, 2, 3, 4];
+
+/** Reviews due on each of the next `days` days (tomorrow first), all practice types. */
+export const getUpcomingReviews = async (days = 7): Promise<number[]> => {
+  const lists = await Promise.all(
+    ALL_PRACTICE_TYPES.map((p) => userStore.getCards(p, null)),
+  );
+  return countDueByDay(lists.flat(), new Date(), days);
+};
+
 // Learning/relearning cards, plus reviews due by `cutoff`
 const isDue = (r: FsrsCardRow, cutoff: number): boolean => {
   const due = cardDueAt(r);

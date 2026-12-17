@@ -362,6 +362,7 @@ export default function VocabJlptDrillScreen() {
             practiceType={PRACTICE_TYPE_VOCAB_JLPT}
             onRatingSelect={handleRatingSelect}
             card={currentCard}
+            showExample={false}
           />
         )}
       </ScrollView>

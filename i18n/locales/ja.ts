@@ -39,6 +39,8 @@ export default {
     todayPlanTitle: "今日のプラン",
     todayPlanDescription: "復習予定＋少しの復習済み。",
     todayPlanDue: "復習予定",
+    upcomingReviews: "今後の復習",
+    dailyGoal: "今日: {{goal}}回中{{done}}回",
     todayPlanMastered: "復習済み",
     todayPlanStart: "始める",
     thisWeek: "今週",
@@ -339,6 +341,7 @@ export default {
     dailyGoal: "毎日の目標",
     newCardsPerDay: "1日の新規カード数",
     reviewsPerDay: "1日の復習数",
+    goalPerDay: "1日の目標（復習数）",
     writingPractice: "書き取り練習",
     traceNewFirst: "新しい文字はなぞり書きから",
     traceNewFirstDesc:

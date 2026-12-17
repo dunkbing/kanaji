@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Path,
+  Rect,
+  Stop,
+} from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
 import { BugReportModal } from "@/components/bug-report-modal";
@@ -66,9 +73,16 @@ const thisWeek = (now: Date) => {
   );
 };
 
+// Daily goal ring drawn around the 字 seal
+const RING_SIZE = 116;
+const RING_STROKE = 8;
+const RING_R = (RING_SIZE - RING_STROKE) / 2;
+const RING_LENGTH = 2 * Math.PI * RING_R;
+
 export function HomeHero({
   dueCount,
   todayReviews,
+  dailyGoal,
   streak,
   accuracy,
   activity,
@@ -83,6 +97,8 @@ export function HomeHero({
 }: {
   dueCount: number;
   todayReviews: number;
+  /** Reviews per day the goal ring fills up to */
+  dailyGoal: number;
   streak: number;
   accuracy: number;
   /** Reviews per local day ("YYYY-MM-DD") */
@@ -121,6 +137,7 @@ export function HomeHero({
   ).length;
   const chipBg =
     scheme === "dark" ? "rgba(0,0,0,0.25)" : "rgba(255,255,255,0.7)";
+  const goalDone = Math.min(todayReviews / Math.max(dailyGoal, 1), 1);
 
   return (
     <View>
@@ -186,6 +203,39 @@ export function HomeHero({
           </View>
         </View>
 
+        <View
+          style={styles.ring}
+          accessible
+          accessibilityLabel={t("home.dailyGoal", {
+            done: todayReviews,
+            goal: dailyGoal,
+          })}
+        >
+          <Svg width={RING_SIZE} height={RING_SIZE}>
+            <Circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_R}
+              stroke={chipBg}
+              strokeWidth={RING_STROKE}
+              fill="none"
+            />
+            {goalDone > 0 && (
+              <Circle
+                cx={RING_SIZE / 2}
+                cy={RING_SIZE / 2}
+                r={RING_R}
+                stroke={learning}
+                strokeWidth={RING_STROKE}
+                strokeLinecap="round"
+                strokeDasharray={`${RING_LENGTH} ${RING_LENGTH}`}
+                strokeDashoffset={RING_LENGTH * (1 - goalDone)}
+                fill="none"
+                transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+              />
+            )}
+          </Svg>
+        </View>
         <View style={[styles.seal, { backgroundColor: surface }]}>
           <ThemedText
             style={[
@@ -212,7 +262,7 @@ export function HomeHero({
               🔥 {t("widget.streakCount").replace("{streak}", String(streak))}
             </ThemedText>
             <ThemedText style={[styles.chip, { backgroundColor: chipBg }]}>
-              ✓ {todayReviews}
+              ✓ {todayReviews}/{dailyGoal}
             </ThemedText>
             <ThemedText style={[styles.chip, { backgroundColor: chipBg }]}>
               🎯 {accuracy.toFixed(0)}%
@@ -343,6 +393,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     transform: [{ rotate: "-8deg" }],
     boxShadow: "0px 4px 0px rgba(60, 80, 40, 0.18)",
+  },
+  ring: {
+    position: "absolute",
+    right: 22 - (RING_SIZE - 96) / 2,
+    top: 86 - (RING_SIZE - 96) / 2,
   },
   sealText: { fontSize: 60, lineHeight: 72, fontWeight: "600" },
   main: { position: "absolute", left: 22, bottom: 52 },

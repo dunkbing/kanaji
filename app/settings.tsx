@@ -192,6 +192,7 @@ export default function SettingsScreen() {
     setKanjiTime,
     newCardsPerDay,
     reviewsPerDay,
+    dailyGoal,
     traceNewFirst,
     autoRate,
     strokeStrictness,
@@ -203,6 +204,7 @@ export default function SettingsScreen() {
     setReminderTime,
     setNewCardsPerDay,
     setReviewsPerDay,
+    setDailyGoal,
     setTraceNewFirst,
     setAutoRate,
     setStrokeStrictness,
@@ -481,6 +483,36 @@ export default function SettingsScreen() {
             {t("settings.dailyGoal")}
           </ThemedText>
           <Card variant="outlined">
+            <View style={styles.settingLabel}>
+              <ThemedText>{t("settings.goalPerDay")}</ThemedText>
+            </View>
+            <View style={styles.optionsRow}>
+              {[10, 20, 30, 50, 100].map((value) => (
+                <Pressable
+                  key={value}
+                  style={({ pressed }) => [
+                    styles.optionButton,
+                    { borderColor: tintColor },
+                    dailyGoal === value && {
+                      backgroundColor: tintColor,
+                    },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  onPress={() => setDailyGoal(value)}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      {
+                        color: dailyGoal === value ? "#FFFFFF" : tintColor,
+                      },
+                    ]}
+                  >
+                    {value}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <View style={styles.settingLabel}>
               <ThemedText>{t("settings.newCardsPerDay")}</ThemedText>
             </View>

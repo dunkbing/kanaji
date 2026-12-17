@@ -44,6 +44,8 @@ interface AppState {
   // Daily limits
   newCardsPerDay: number;
   reviewsPerDay: number;
+  /** Cards to review each day, shown as the ring on Home */
+  dailyGoal: number;
 
   // App state
   isInitialized: boolean;
@@ -70,6 +72,7 @@ interface AppState {
   setKanjiTime: (hour: number, minute: number) => void;
   setNewCardsPerDay: (count: number) => void;
   setReviewsPerDay: (count: number) => void;
+  setDailyGoal: (count: number) => void;
   setInitialized: (initialized: boolean) => void;
   setLoading: (loading: boolean) => void;
 }
@@ -100,6 +103,7 @@ export const useAppStore = create<AppState>()(
       kanjiMinute: 0,
       newCardsPerDay: 20,
       reviewsPerDay: 100,
+      dailyGoal: 20,
       isInitialized: false,
       isLoading: false,
 
@@ -133,6 +137,7 @@ export const useAppStore = create<AppState>()(
       setKanjiTime: (kanjiHour, kanjiMinute) => set({ kanjiHour, kanjiMinute }),
       setNewCardsPerDay: (newCardsPerDay) => set({ newCardsPerDay }),
       setReviewsPerDay: (reviewsPerDay) => set({ reviewsPerDay }),
+      setDailyGoal: (dailyGoal) => set({ dailyGoal }),
       setInitialized: (isInitialized) => set({ isInitialized }),
       setLoading: (isLoading) => set({ isLoading }),
     }),
@@ -162,6 +167,7 @@ export const useAppStore = create<AppState>()(
         kanjiMinute: state.kanjiMinute,
         newCardsPerDay: state.newCardsPerDay,
         reviewsPerDay: state.reviewsPerDay,
+        dailyGoal: state.dailyGoal,
       }),
     },
   ),

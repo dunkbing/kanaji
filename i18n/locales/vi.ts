@@ -39,6 +39,8 @@ export default {
     todayPlanTitle: "Kế hoạch hôm nay",
     todayPlanDescription: "Ôn đến hạn kèm một ít đã nắm vững.",
     todayPlanDue: "Đến hạn",
+    upcomingReviews: "Sắp tới",
+    dailyGoal: "Hôm nay: {{done}}/{{goal}} lượt ôn",
     todayPlanMastered: "Đã nắm",
     todayPlanStart: "Bắt đầu",
     thisWeek: "Tuần này",
@@ -336,6 +338,7 @@ export default {
     dailyGoal: "Mục tiêu hàng ngày",
     newCardsPerDay: "Thẻ mới mỗi ngày",
     reviewsPerDay: "Ôn tập mỗi ngày",
+    goalPerDay: "Mục tiêu ôn mỗi ngày",
     writingPractice: "Luyện viết",
     traceNewFirst: "Tô chữ mới trước khi viết",
     traceNewFirstDesc:

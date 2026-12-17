@@ -2,6 +2,7 @@ import React from "react";
 import { View, Pressable, StyleSheet } from "react-native";
 import { Text } from "@/components/app-text";
 import { NoteHint } from "@/components/note-card";
+import { ExampleHint } from "@/components/sentence-card";
 import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 
@@ -19,6 +20,8 @@ interface SrsRatingButtonsProps {
   practiceType: number;
   onRatingSelect: (rating: FsrsRating, card: FsrsCard) => void;
   card?: FsrsCard | null;
+  /** Example sentence above the buttons; off where the question is a sentence */
+  showExample?: boolean;
 }
 
 interface RatingOption {
@@ -33,6 +36,7 @@ export function SrsRatingButtons({
   practiceType,
   onRatingSelect,
   card: providedCard,
+  showExample = true,
 }: SrsRatingButtonsProps) {
   const { t } = useTranslation();
   const colorScheme = useEffectiveColorScheme();
@@ -83,6 +87,7 @@ export function SrsRatingButtons({
 
   return (
     <View style={styles.container}>
+      {showExample && <ExampleHint practiceKey={character} />}
       <NoteHint noteKey={character} />
       <View style={styles.buttonsRow}>
         {ratingOptions.map((option) => (

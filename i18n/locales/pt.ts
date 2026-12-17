@@ -40,6 +40,8 @@ export default {
     todayPlanTitle: "Plano de hoje",
     todayPlanDescription: "Os pendentes mais um pouco do que você já domina.",
     todayPlanDue: "Pendentes",
+    upcomingReviews: "Próximas revisões",
+    dailyGoal: "Hoje: {{done}} de {{goal}} revisões",
     todayPlanMastered: "Dominados",
     todayPlanStart: "Começar",
     thisWeek: "Esta semana",
@@ -341,6 +343,7 @@ export default {
     dailyGoal: "Meta diária",
     newCardsPerDay: "Cartões novos por dia",
     reviewsPerDay: "Revisões por dia",
+    goalPerDay: "Meta de revisões por dia",
     writingPractice: "Prática de escrita",
     traceNewFirst: "Decalcar primeiro os caracteres novos",
     traceNewFirstDesc:

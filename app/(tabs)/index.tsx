@@ -20,6 +20,7 @@ import {
 import { useResponsive } from "@/hooks/use-responsive";
 import { Colors } from "@/constants/theme";
 import { Card, Button, ProgressBar } from "@/components/ui";
+import { UpcomingReviews } from "@/components/upcoming-reviews";
 import { AdBanner } from "@/components/ad-banner";
 import { useAppStore, usePurchaseStore } from "@/store";
 import {
@@ -30,6 +31,7 @@ import {
   getAccuracy,
   getTotalReviewCount,
   getLearningProgressStats,
+  getUpcomingReviews,
   getWeekReviewCount,
   getMonthReviewCount,
   getMonthlyCalendarData,
@@ -112,6 +114,7 @@ export default function HomeScreen() {
 
   const { isPremium, setShowPaywall } = usePurchaseStore();
   const reviewsPerDay = useAppStore((state) => state.reviewsPerDay);
+  const dailyGoal = useAppStore((state) => state.dailyGoal);
 
   const [pathInfo, setPathInfo] = useState<PathInfo | null>(null);
   const startingPath = useRef(false);
@@ -128,6 +131,7 @@ export default function HomeScreen() {
     weekReviews: 0,
     monthReviews: 0,
   });
+  const [upcoming, setUpcoming] = useState<number[]>([]);
   const [learningProgress, setLearningProgress] =
     useState<LearningProgressStats>({
       mastered: 0,
@@ -359,6 +363,7 @@ export default function HomeScreen() {
         monthCalendar,
         yearActivity,
         yearDays,
+        upcomingCounts,
       ] = await Promise.all([
         getAllLetterDecks(),
         getAllVocabDecks(),
@@ -372,6 +377,7 @@ export default function HomeScreen() {
         getMonthlyCalendarData(),
         getYearlyActivityData(),
         getDaysPracticedThisYear(),
+        getUpcomingReviews(),
       ]);
 
       const path = await loadPath(deckList);
@@ -412,6 +418,7 @@ export default function HomeScreen() {
         monthReviews: monthCount,
       });
       setLearningProgress(progress);
+      setUpcoming(upcomingCounts);
       setMonthlyCalendar(monthCalendar);
       setYearlyActivity(yearActivity);
       setDaysPracticedYear(yearDays);
@@ -590,6 +597,7 @@ export default function HomeScreen() {
         <HomeHero
           dueCount={todayPlan.dueCount}
           todayReviews={stats.todayReviews}
+          dailyGoal={dailyGoal}
           streak={stats.currentStreak}
           accuracy={stats.accuracy}
           activity={yearlyActivity}
@@ -955,6 +963,16 @@ export default function HomeScreen() {
             </Card>
           </View>
         </View>
+
+        {/* Reviews coming up in the next week */}
+        {upcoming.some((n) => n > 0) && (
+          <View style={styles.section}>
+            <ThemedText type="subtitle" style={styles.sectionTitle}>
+              {t("home.upcomingReviews")}
+            </ThemedText>
+            <UpcomingReviews counts={upcoming} />
+          </View>
+        )}
 
         {/* This Month Calendar */}
         <View style={styles.section}>

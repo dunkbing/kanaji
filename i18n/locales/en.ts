@@ -39,6 +39,8 @@ export default {
     todayPlanTitle: "Today's plan",
     todayPlanDescription: "Due items plus a small mastered boost.",
     todayPlanDue: "Due",
+    upcomingReviews: "Coming up",
+    dailyGoal: "Today: {{done}} of {{goal}} reviews",
     todayPlanMastered: "Mastered",
     todayPlanStart: "Start",
     thisWeek: "This week",
@@ -335,6 +337,7 @@ export default {
     dailyGoal: "Daily Goal",
     newCardsPerDay: "New Cards per Day",
     reviewsPerDay: "Reviews per Day",
+    goalPerDay: "Reviews per day goal",
     writingPractice: "Writing Practice",
     traceNewFirst: "Trace new characters first",
     traceNewFirstDesc:
