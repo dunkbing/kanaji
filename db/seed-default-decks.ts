@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { BASIC_HIRAGANA, BASIC_KATAKANA, getAppDataDatabase } from "./database";
-import { userStore } from "./user-store";
+import { markDeckAsSeeded, userStore } from "./user-store";
 import { getLetterDeckEntries } from "./repositories/deckRepository";
 
 const HAS_SEEDED_DECKS_KEY = "has_seeded_decks";
@@ -35,6 +35,7 @@ const seed = async (): Promise<void> => {
   for (const name of defaultDecks) {
     const deckId = await userStore.createDeck("letter", name);
     await populateDeck(deckId, name);
+    await markDeckAsSeeded("letter", deckId);
   }
 
   // Mark as seeded so we don't recreate if user deletes all decks

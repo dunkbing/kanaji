@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  test,
+} from "bun:test";
 
 import { resetUserDatabase } from "./test-database";
 import type { FsrsCardRow, ReviewHistoryRow, UserStoreData } from "./schema";
@@ -300,5 +308,261 @@ describe("notes", () => {
     expect(await userStore.getNote("日")).toBe("mine");
     expect(await userStore.getNote("月")).toBe("moon");
     expect((await userStore.exportAll()).notes?.length).toBe(2);
+  });
+});
+
+// Drive sync: each device merges the shared file in, then uploads its export.
+// A "device" here is an export; resetting and importing it rebuilds that device.
+describe("sync merge", () => {
+  let clock = 1_000_000;
+  const tick = () => setSystemTime(new Date((clock += 1000)));
+  beforeEach(() => {
+    clock = 1_000_000;
+    tick();
+  });
+  afterAll(() => setSystemTime());
+
+  const load = async (device: UserStoreData) => {
+    resetUserDatabase();
+    await userStore.importAll(device);
+  };
+  /** Merge `remote` into `device` (as that device would) and return the result. */
+  const merge = async (device: UserStoreData, remote: UserStoreData) => {
+    await load(device);
+    await userStore.importAll(remote);
+    return userStore.exportAll();
+  };
+  /** Comparable view: what the user sees, without ids. */
+  const view = async () => {
+    const out: string[] = [];
+    for (const kind of ["letter", "vocab"] as const) {
+      for (const deck of await userStore.listDecks(kind)) {
+        const items = (await userStore.listEntries(kind, deck.id)).map(
+          (e) => e.item,
+        );
+        out.push(`${kind}:${deck.name}=${items.sort().join(",")}`);
+      }
+    }
+    for (const note of (await userStore.exportAll()).notes ?? [])
+      out.push(`note:${note.key}=${note.text}`);
+    return out.sort();
+  };
+
+  const startDevice = async () => {
+    resetUserDatabase();
+    tick();
+    const id = await userStore.createDeck("letter", "Mine");
+    await userStore.addEntries("letter", id, ["日", "月"]);
+    await userStore.setNote("日", "sun");
+    return userStore.exportAll();
+  };
+
+  test("a deleted deck stays deleted on the other device and back", async () => {
+    const a0 = await startDevice();
+    const b0 = await merge(await startDevice(), a0);
+    await load(a0);
+    tick();
+    await userStore.deleteDeck(
+      "letter",
+      (await userStore.listDecks("letter"))[0].id,
+    );
+    const a1 = await userStore.exportAll();
+    const b1 = await merge(b0, a1);
+    expect(await view()).toEqual(["note:日=sun"]);
+    const a2 = await merge(a1, b1);
+    expect(await view()).toEqual(["note:日=sun"]);
+    expect(a2.decks).toEqual([]);
+  });
+
+  test("a deck made again after the deletion comes back without old entries", async () => {
+    const a0 = await startDevice();
+    await load(a0);
+    tick();
+    await userStore.deleteDeck(
+      "letter",
+      (await userStore.listDecks("letter"))[0].id,
+    );
+    const a1 = await userStore.exportAll();
+    // B still has the old deck, then makes a new "Mine" after A's deletion
+    await load(a0);
+    tick();
+    const oldId = (await userStore.listDecks("letter"))[0].id;
+    await userStore.deleteDeck("letter", oldId);
+    tick();
+    const id = await userStore.createDeck("letter", "Mine");
+    await userStore.addEntries("letter", id, ["火"]);
+    const b1 = await userStore.exportAll();
+    await merge(a1, b1);
+    expect(await view()).toEqual(["letter:Mine=火", "note:日=sun"]);
+  });
+
+  test("old entries go when the deck was deleted and made again elsewhere", async () => {
+    const a0 = await startDevice();
+    const b0 = await merge(a0, a0);
+    await load(a0);
+    tick();
+    const oldId = (await userStore.listDecks("letter"))[0].id;
+    await userStore.deleteDeck("letter", oldId);
+    tick();
+    const id = await userStore.createDeck("letter", "Mine");
+    await userStore.addEntries("letter", id, ["火"]);
+    const a1 = await userStore.exportAll();
+    await merge(b0, a1);
+    expect(await view()).toEqual(["letter:Mine=火", "note:日=sun"]);
+  });
+
+  test("removed entries, renames and cleared notes carry over", async () => {
+    const a0 = await startDevice();
+    const b0 = await merge(a0, a0);
+    await load(a0);
+    tick();
+    const id = (await userStore.listDecks("letter"))[0].id;
+    await userStore.removeEntry("letter", id, "月");
+    await userStore.renameDeck("letter", id, "Renamed");
+    await userStore.setNote("日", "");
+    const a1 = await userStore.exportAll();
+    await merge(b0, a1);
+    expect(await view()).toEqual(["letter:Renamed=日"]);
+  });
+
+  test("an entry added again after removal is kept", async () => {
+    const a0 = await startDevice();
+    const b0 = await merge(a0, a0);
+    await load(a0);
+    tick();
+    const id = (await userStore.listDecks("letter"))[0].id;
+    await userStore.removeEntry("letter", id, "月");
+    const a1 = await userStore.exportAll();
+    await load(b0);
+    tick();
+    await userStore.addEntries(
+      "letter",
+      (await userStore.listDecks("letter"))[0].id,
+      ["火"],
+    );
+    const b1 = await userStore.exportAll();
+    await merge(b1, a1);
+    expect(await view()).toEqual(["letter:Mine=日,火", "note:日=sun"]);
+  });
+
+  test("both devices end up the same, and merging again changes nothing", async () => {
+    const a0 = await startDevice();
+    const b0 = await merge(a0, a0);
+    // Independent edits on each side
+    await load(a0);
+    tick();
+    const aDeck = (await userStore.listDecks("letter"))[0].id;
+    await userStore.removeEntry("letter", aDeck, "日");
+    await userStore.setNote("月", "moon");
+    const a1 = await userStore.exportAll();
+    await load(b0);
+    tick();
+    const vocab = await userStore.createDeck("vocab", "Words");
+    await userStore.addEntries("vocab", vocab, ["1358280"]);
+    await userStore.setNote("日", "");
+    const b1 = await userStore.exportAll();
+
+    const ab = await merge(a1, b1);
+    const abView = await view();
+    const ba = await merge(b1, a1);
+    expect(await view()).toEqual(abView);
+    expect(abView).toEqual([
+      "letter:Mine=月",
+      "note:月=moon",
+      "vocab:Words=1358280",
+    ]);
+    await merge(ab, ba);
+    expect(await view()).toEqual(abView);
+    await merge(ab, ab);
+    expect(await view()).toEqual(abView);
+  });
+
+  test("a seeded default deck doesn't undo a deletion from another device", async () => {
+    const { markDeckAsSeeded } = await import("./user-store");
+    const a0 = await startDevice();
+    await load(a0);
+    tick();
+    await userStore.deleteDeck(
+      "letter",
+      (await userStore.listDecks("letter"))[0].id,
+    );
+    const a1 = await userStore.exportAll();
+    // Fresh install: the app seeds "Mine" by itself, then syncs
+    resetUserDatabase();
+    tick();
+    const id = await userStore.createDeck("letter", "Mine");
+    await userStore.addEntries("letter", id, ["日"]);
+    await markDeckAsSeeded("letter", id);
+    await userStore.importAll(a1);
+    expect(await userStore.listDecks("letter")).toEqual([]);
+  });
+
+  test("restoring a backup brings back what was deleted after it", async () => {
+    const { stampRestore } = await import("@/lib/restore-stamp");
+    const backup = await startDevice();
+    await load(backup);
+    tick();
+    await userStore.deleteDeck(
+      "letter",
+      (await userStore.listDecks("letter"))[0].id,
+    );
+    await userStore.setNote("日", "");
+    const afterDelete = await userStore.exportAll();
+    tick();
+    // Backup files carry no edit times
+    const plain: UserStoreData = {
+      ...backup,
+      decks: backup.decks.map(({ id, name, position, kind }) => ({
+        id,
+        name,
+        position,
+        kind,
+      })),
+      entries: backup.entries.map(({ item, position, kind, deck_id }) => ({
+        item,
+        position,
+        kind,
+        deck_id,
+      })),
+      deleted: undefined,
+    };
+    await userStore.importAll(stampRestore(plain, new Set(), Date.now()));
+    const restored = await userStore.exportAll();
+    expect(await view()).toEqual(["letter:Mine=日,月", "note:日=sun"]);
+    // ...and the next sync with a device that still has the deletion keeps it
+    await merge(restored, afterDelete);
+    expect(await view()).toEqual(["letter:Mine=日,月", "note:日=sun"]);
+  });
+});
+
+describe("user schema migration", () => {
+  test("adds sync columns to an existing database and keeps its data", async () => {
+    const { Database } = await import("bun:sqlite");
+    const { USER_DATA_SCHEMA, migrateUserSchema } = await import("./schema");
+    const raw = new Database(":memory:");
+    raw.exec(USER_DATA_SCHEMA);
+    raw.exec("INSERT INTO letter_deck (name, position) VALUES ('Old', 0)");
+    const db = {
+      getFirstAsync: async <T>(sql: string) => raw.query(sql).get() as T,
+      execAsync: async (sql: string) => {
+        raw.exec(sql);
+      },
+      withTransactionAsync: async (run: () => Promise<void>) => {
+        raw.exec("BEGIN");
+        await run();
+        raw.exec("COMMIT");
+      },
+    };
+    await migrateUserSchema(db);
+    await migrateUserSchema(db); // second launch: nothing to do
+    expect(raw.query("PRAGMA user_version").get()).toEqual({
+      user_version: 1,
+    });
+    expect(raw.query("SELECT name, updated_at FROM letter_deck").all()).toEqual(
+      [{ name: "Old", updated_at: 0 }],
+    );
+    expect(raw.query("SELECT COUNT(*) AS n FROM deleted_item").get()).toEqual({
+      n: 0,
+    });
   });
 });

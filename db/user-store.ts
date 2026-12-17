@@ -7,6 +7,8 @@ import type {
   DeckEntryRow,
   DeckKind,
   DeckRow,
+  DeletedKind,
+  DeletedRow,
   FsrsCardRow,
   NoteRow,
   ReviewHistoryRow,
@@ -36,6 +38,72 @@ const itemColumn = (kind: DeckKind) =>
 const toItemValue = (kind: DeckKind, item: string) =>
   kind === "letter" ? item : Number(item);
 
+// Deletion records for Drive sync (SQLite only; iCloud syncs deletions itself)
+const deckKey = (kind: DeckKind, name: string) => JSON.stringify([kind, name]);
+const entryKey = (kind: DeckKind, deckName: string, item: string) =>
+  JSON.stringify([kind, deckName, item]);
+// Older deletion records are dropped from exports; a device offline for longer
+// than this could bring such an item back, which is the accepted cost.
+const DELETED_KEEP_MS = 180 * 24 * 3600 * 1000;
+
+type Db = Awaited<ReturnType<typeof getUserDatabase>>;
+
+const recordDeleted = (db: Db, kind: DeletedKind, key: string, at: number) =>
+  db.runAsync(
+    `INSERT INTO deleted_item (kind, key, deleted_at) VALUES (?, ?, ?)
+     ON CONFLICT(kind, key) DO UPDATE SET deleted_at = MAX(deleted_at, excluded.deleted_at)`,
+    [kind, key, at],
+  );
+
+const deletedAt = async (db: Db, kind: DeletedKind, key: string) =>
+  (
+    await db.getFirstAsync<{ deleted_at: number }>(
+      "SELECT deleted_at FROM deleted_item WHERE kind = ? AND key = ?",
+      [kind, key],
+    )
+  )?.deleted_at ?? -1;
+
+const deckName = async (db: Db, kind: DeckKind, deckId: number) =>
+  (
+    await db.getFirstAsync<{ name: string }>(
+      `SELECT name FROM ${deckTable(kind)} WHERE id = ?`,
+      [deckId],
+    )
+  )?.name;
+
+// Removes what a deletion record covers, unless it was edited after the deletion
+const applyDeleted = async (db: Db, row: DeletedRow) => {
+  const key: unknown = JSON.parse(row.key);
+  if (row.kind === "note") {
+    await db.runAsync("DELETE FROM note WHERE key = ? AND updated_at < ?", [
+      key as string,
+      row.deleted_at,
+    ]);
+    return;
+  }
+  if (!Array.isArray(key)) return;
+  const [kind, name, item] = key as [DeckKind, string, string?];
+  if (kind !== "letter" && kind !== "vocab") return;
+  if (row.kind === "deck") {
+    // Entries go too, even if the deck was made again later under the same name
+    await db.runAsync(
+      `DELETE FROM ${entryTable(kind)} WHERE updated_at < ? AND deck_id IN
+       (SELECT id FROM ${deckTable(kind)} WHERE name = ?)`,
+      [row.deleted_at, name],
+    );
+    await db.runAsync(
+      `DELETE FROM ${deckTable(kind)} WHERE name = ? AND updated_at < ?`,
+      [name, row.deleted_at],
+    );
+  } else if (row.kind === "entry" && item !== undefined) {
+    await db.runAsync(
+      `DELETE FROM ${entryTable(kind)} WHERE ${itemColumn(kind)} = ? AND updated_at < ? AND deck_id IN
+       (SELECT id FROM ${deckTable(kind)} WHERE name = ?)`,
+      [toItemValue(kind, item), row.deleted_at, name],
+    );
+  }
+};
+
 const sqliteStore: UserStore = {
   async listDecks(kind) {
     const db = await getUserDatabase();
@@ -58,23 +126,41 @@ const sqliteStore: UserStore = {
       `SELECT MAX(position) as max_pos FROM ${deckTable(kind)}`,
     );
     const result = await db.runAsync(
-      `INSERT INTO ${deckTable(kind)} (name, position) VALUES (?, ?)`,
-      [name, (max?.max_pos ?? -1) + 1],
+      `INSERT INTO ${deckTable(kind)} (name, position, updated_at) VALUES (?, ?, ?)`,
+      [name, (max?.max_pos ?? -1) + 1, Date.now()],
     );
     return result.lastInsertRowId;
   },
 
   async renameDeck(kind, deckId, name) {
     const db = await getUserDatabase();
-    await db.runAsync(`UPDATE ${deckTable(kind)} SET name = ? WHERE id = ?`, [
-      name,
-      deckId,
-    ]);
+    const now = Date.now();
+    const old = await deckName(db, kind, deckId);
+    await db.withTransactionAsync(async () => {
+      // Other devices drop the old name and get the deck under the new one
+      if (old !== undefined && old !== name)
+        await recordDeleted(db, "deck", deckKey(kind, old), now);
+      await db.runAsync(
+        `UPDATE ${deckTable(kind)} SET name = ?, updated_at = ? WHERE id = ?`,
+        [name, now, deckId],
+      );
+      await db.runAsync(
+        `UPDATE ${entryTable(kind)} SET updated_at = ? WHERE deck_id = ?`,
+        [now, deckId],
+      );
+    });
   },
 
   async deleteDeck(kind, deckId) {
     const db = await getUserDatabase();
-    await db.runAsync(`DELETE FROM ${deckTable(kind)} WHERE id = ?`, [deckId]);
+    const name = await deckName(db, kind, deckId);
+    await db.withTransactionAsync(async () => {
+      if (name !== undefined)
+        await recordDeleted(db, "deck", deckKey(kind, name), Date.now());
+      await db.runAsync(`DELETE FROM ${deckTable(kind)} WHERE id = ?`, [
+        deckId,
+      ]);
+    });
   },
 
   async listEntries(kind, deckId) {
@@ -93,18 +179,20 @@ const sqliteStore: UserStore = {
       [deckId],
     );
     const first = (max?.max_pos ?? -1) + 1;
+    const now = Date.now();
     // Multi-row inserts (a deck can get ~1000 items at once), chunked to stay
     // under SQLite's bound-variable cap; positions as if inserted one by one
     const CHUNK = 300;
     for (let start = 0; start < items.length; start += CHUNK) {
       const chunk = items.slice(start, start + CHUNK);
       await db.runAsync(
-        `INSERT OR IGNORE INTO ${entryTable(kind)} (deck_id, ${itemColumn(kind)}, position)
-         VALUES ${chunk.map(() => "(?, ?, ?)").join(", ")}`,
+        `INSERT OR IGNORE INTO ${entryTable(kind)} (deck_id, ${itemColumn(kind)}, position, updated_at)
+         VALUES ${chunk.map(() => "(?, ?, ?, ?)").join(", ")}`,
         chunk.flatMap((item, i) => [
           deckId,
           toItemValue(kind, item),
           first + start + i,
+          now,
         ]),
       );
     }
@@ -112,10 +200,20 @@ const sqliteStore: UserStore = {
 
   async removeEntry(kind, deckId, item) {
     const db = await getUserDatabase();
-    await db.runAsync(
-      `DELETE FROM ${entryTable(kind)} WHERE deck_id = ? AND ${itemColumn(kind)} = ?`,
-      [deckId, toItemValue(kind, item)],
-    );
+    const name = await deckName(db, kind, deckId);
+    await db.withTransactionAsync(async () => {
+      if (name !== undefined)
+        await recordDeleted(
+          db,
+          "entry",
+          entryKey(kind, name, item),
+          Date.now(),
+        );
+      await db.runAsync(
+        `DELETE FROM ${entryTable(kind)} WHERE deck_id = ? AND ${itemColumn(kind)} = ?`,
+        [deckId, toItemValue(kind, item)],
+      );
+    });
   },
 
   async getCards(practiceType, keys) {
@@ -253,7 +351,10 @@ const sqliteStore: UserStore = {
         [key, text, Date.now()],
       );
     } else {
-      await db.runAsync("DELETE FROM note WHERE key = ?", [key]);
+      await db.withTransactionAsync(async () => {
+        await recordDeleted(db, "note", JSON.stringify(key), Date.now());
+        await db.runAsync("DELETE FROM note WHERE key = ?", [key]);
+      });
     }
   },
 
@@ -277,12 +378,14 @@ const sqliteStore: UserStore = {
       notes: [],
     };
     for (const kind of kinds) {
-      const decks = await db.getAllAsync<DeckRow>(
-        `SELECT id, name, position FROM ${deckTable(kind)}`,
+      const decks = await db.getAllAsync<DeckRow & { updated_at: number }>(
+        `SELECT id, name, position, updated_at FROM ${deckTable(kind)}`,
       );
       data.decks.push(...decks.map((d) => ({ ...d, kind })));
-      const entries = await db.getAllAsync<DeckEntryRow & { deck_id: number }>(
-        `SELECT deck_id, CAST(${itemColumn(kind)} AS TEXT) AS item, position FROM ${entryTable(kind)}`,
+      const entries = await db.getAllAsync<
+        DeckEntryRow & { deck_id: number; updated_at: number }
+      >(
+        `SELECT deck_id, CAST(${itemColumn(kind)} AS TEXT) AS item, position, updated_at FROM ${entryTable(kind)}`,
       );
       data.entries.push(...entries.map((e) => ({ ...e, kind })));
     }
@@ -295,43 +398,83 @@ const sqliteStore: UserStore = {
     data.notes = await db.getAllAsync<NoteRow>(
       "SELECT key, text, updated_at FROM note",
     );
+    data.deleted = await db.getAllAsync<DeletedRow>(
+      "SELECT kind, key, deleted_at FROM deleted_item WHERE deleted_at >= ?",
+      [Date.now() - DELETED_KEEP_MS],
+    );
     return data;
   },
 
-  // Merges `data` in: decks match by name, cards keep the most recent review,
-  // review history is added if missing, notes keep the newest edit
+  // Merges `data` in: deletion records apply first, then each deck, entry and
+  // note is kept, added or dropped by whichever is newest (edit vs deletion);
+  // decks match by name, cards keep the most recent review, review history is
+  // added if missing. Missing `updated_at` counts as 0, so a deletion beats it.
   async importAll(data) {
     const db = await getUserDatabase();
     await db.withTransactionAsync(async () => {
+      for (const row of data.deleted ?? []) {
+        await recordDeleted(db, row.kind, row.key, row.deleted_at);
+        await applyDeleted(db, row);
+      }
+
       const localDeckId = new Map<string, number>(); // "kind|incoming id" -> local id
+      const deckNames = new Map<string, string>(); // "kind|incoming id" -> name
       for (const deck of data.decks) {
-        const existing = await db.getFirstAsync<{ id: number }>(
-          `SELECT id FROM ${deckTable(deck.kind)} WHERE name = ?`,
+        const updatedAt = deck.updated_at ?? 0;
+        const ref = `${deck.kind}|${deck.id}`;
+        deckNames.set(ref, deck.name);
+        const existing = await db.getFirstAsync<{
+          id: number;
+          updated_at: number;
+        }>(
+          `SELECT id, updated_at FROM ${deckTable(deck.kind)} WHERE name = ?`,
           [deck.name],
         );
-        let id = existing?.id;
-        if (id === undefined) {
-          id = (
+        if (existing) {
+          if (updatedAt > existing.updated_at) {
             await db.runAsync(
-              `INSERT INTO ${deckTable(deck.kind)} (name, position) VALUES (?, ?)`,
-              [deck.name, deck.position],
+              `UPDATE ${deckTable(deck.kind)} SET position = ?, updated_at = ? WHERE id = ?`,
+              [deck.position, updatedAt, existing.id],
+            );
+          }
+          localDeckId.set(ref, existing.id);
+        } else if (
+          updatedAt >
+          (await deletedAt(db, "deck", deckKey(deck.kind, deck.name)))
+        ) {
+          const id = (
+            await db.runAsync(
+              `INSERT INTO ${deckTable(deck.kind)} (name, position, updated_at) VALUES (?, ?, ?)`,
+              [deck.name, deck.position, updatedAt],
             )
           ).lastInsertRowId;
-        } else {
-          await db.runAsync(
-            `UPDATE ${deckTable(deck.kind)} SET position = ? WHERE id = ?`,
-            [deck.position, id],
-          );
+          localDeckId.set(ref, id);
         }
-        localDeckId.set(`${deck.kind}|${deck.id}`, id);
       }
 
       for (const entry of data.entries) {
-        const deckId = localDeckId.get(`${entry.kind}|${entry.deck_id}`);
-        if (deckId === undefined) continue;
+        const ref = `${entry.kind}|${entry.deck_id}`;
+        const deckId = localDeckId.get(ref);
+        const name = deckNames.get(ref);
+        if (deckId === undefined || name === undefined) continue;
+        const updatedAt = entry.updated_at ?? 0;
+        const removedAt = Math.max(
+          await deletedAt(db, "entry", entryKey(entry.kind, name, entry.item)),
+          await deletedAt(db, "deck", deckKey(entry.kind, name)),
+        );
+        if (updatedAt <= removedAt) continue;
         await db.runAsync(
-          `INSERT OR REPLACE INTO ${entryTable(entry.kind)} (deck_id, ${itemColumn(entry.kind)}, position) VALUES (?, ?, ?)`,
-          [deckId, toItemValue(entry.kind, entry.item), entry.position],
+          `INSERT INTO ${entryTable(entry.kind)} (deck_id, ${itemColumn(entry.kind)}, position, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(deck_id, ${itemColumn(entry.kind)}) DO UPDATE SET
+             position = excluded.position, updated_at = excluded.updated_at
+           WHERE excluded.updated_at > ${entryTable(entry.kind)}.updated_at`,
+          [
+            deckId,
+            toItemValue(entry.kind, entry.item),
+            entry.position,
+            updatedAt,
+          ],
         );
       }
 
@@ -376,6 +519,11 @@ const sqliteStore: UserStore = {
       }
 
       for (const note of data.notes ?? []) {
+        if (
+          note.updated_at <=
+          (await deletedAt(db, "note", JSON.stringify(note.key)))
+        )
+          continue;
         await db.runAsync(
           `INSERT INTO note (key, text, updated_at) VALUES (?, ?, ?)
            ON CONFLICT(key) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at
@@ -410,6 +558,25 @@ const settingsLoaded = (): Promise<void> =>
           resolve();
         });
       });
+
+// SwiftData has no edit times or deletion records (CloudKit syncs deletions)
+const withoutSyncFields = (data: UserStoreData): UserStoreData => ({
+  decks: data.decks.map(({ id, name, position, kind }) => ({
+    id,
+    name,
+    position,
+    kind,
+  })),
+  entries: data.entries.map(({ item, position, kind, deck_id }) => ({
+    item,
+    position,
+    kind,
+    deck_id,
+  })),
+  cards: data.cards,
+  reviews: data.reviews,
+  notes: data.notes ?? [],
+});
 
 const createNativeStore = (native: NativeApi): UserStore => {
   useAppStore.subscribe((state) => {
@@ -459,7 +626,7 @@ const createNativeStore = (native: NativeApi): UserStore => {
     setNote: (key, text) => call(() => native.setNote(key, text)),
     searchNotes: (query, limit) => call(() => native.searchNotes(query, limit)),
     exportAll: () => call(() => native.exportAll()),
-    importAll: (data) => call(() => native.importAll(data)),
+    importAll: (data) => call(() => native.importAll(withoutSyncFields(data))),
   };
 };
 
@@ -520,5 +687,25 @@ export const migrateSQLiteToUserStore = async (): Promise<void> => {
   await AsyncStorage.setItem(MIGRATED_KEY, "true");
   console.log(
     `[user-store] Migrated ${data.decks.length} decks, ${data.cards.length} cards, ${data.reviews.length} reviews from SQLite`,
+  );
+};
+
+/**
+ * Marks a deck the app made by itself (first-launch default) as never edited,
+ * so a Drive sync merge doesn't let it override a deletion from another device.
+ */
+export const markDeckAsSeeded = async (
+  kind: DeckKind,
+  deckId: number,
+): Promise<void> => {
+  if (usesNativeStore) return;
+  const db = await getUserDatabase();
+  await db.runAsync(
+    `UPDATE ${deckTable(kind)} SET updated_at = 0 WHERE id = ?`,
+    [deckId],
+  );
+  await db.runAsync(
+    `UPDATE ${entryTable(kind)} SET updated_at = 0 WHERE deck_id = ?`,
+    [deckId],
   );
 };

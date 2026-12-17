@@ -3,6 +3,7 @@ import { File, Paths } from "expo-file-system";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { userStore } from "@/db/user-store";
+import { stampRestore } from "@/lib/restore-stamp";
 import type {
   DeckKind,
   LetterDeckRow,
@@ -12,6 +13,7 @@ import type {
   FsrsCardRow,
   NoteRow,
   ReviewHistoryRow,
+  UserStoreData,
 } from "@/db/schema";
 
 // Backup data structure
@@ -73,7 +75,8 @@ const importUserData = async (data: BackupData): Promise<void> => {
     );
   }
 
-  await userStore.importAll({
+  const local = await userStore.exportAll();
+  const restored: UserStoreData = {
     decks: [
       ...data.letterDecks.map((d) => ({ ...d, kind: "letter" as const })),
       ...data.vocabDecks.map((d) => ({ ...d, kind: "vocab" as const })),
@@ -95,7 +98,14 @@ const importUserData = async (data: BackupData): Promise<void> => {
     cards: data.fsrsCards,
     reviews: data.reviewHistory,
     notes: data.notes ?? [],
-  });
+  };
+  await userStore.importAll(
+    stampRestore(
+      restored,
+      new Set((local.notes ?? []).map((n) => n.key)),
+      Date.now(),
+    ),
+  );
   console.log("[backup] Data imported successfully");
 };
 

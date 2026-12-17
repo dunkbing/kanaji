@@ -77,14 +77,30 @@ export interface DailyProgress {
   reviewsToday: number;
 }
 
-// Everything in the user store, for migration and backup files
+// Something deleted on this device, so a sync merge doesn't bring it back from
+// another one. `key` is JSON: [deckKind, deckName] for a deck,
+// [deckKind, deckName, item] for a deck entry, the note key for a note.
+export type DeletedKind = "deck" | "entry" | "note";
+export interface DeletedRow {
+  kind: DeletedKind;
+  key: string;
+  deleted_at: number;
+}
+
+// Everything in the user store, for migration, backup files and Drive sync.
+// The optional fields are missing in older data and in iOS (SwiftData) exports;
+// a missing `updated_at` counts as 0 (older than any deletion).
 export interface UserStoreData {
-  decks: (DeckRow & { kind: DeckKind })[];
-  entries: (DeckEntryRow & { kind: DeckKind; deck_id: number })[];
+  decks: (DeckRow & { kind: DeckKind; updated_at?: number })[];
+  entries: (DeckEntryRow & {
+    kind: DeckKind;
+    deck_id: number;
+    updated_at?: number;
+  })[];
   cards: FsrsCardRow[];
   reviews: ReviewHistoryRow[];
-  // Missing in data from before notes existed
   notes?: NoteRow[];
+  deleted?: DeletedRow[];
 }
 
 // User Data Database Schema (practice progress)
@@ -167,6 +183,42 @@ CREATE INDEX IF NOT EXISTS idx_review_history_timestamp ON review_history(timest
 CREATE INDEX IF NOT EXISTS idx_letter_deck_entry_deck ON letter_deck_entry(deck_id);
 CREATE INDEX IF NOT EXISTS idx_vocab_deck_entry_deck ON vocab_deck_entry(deck_id);
 `;
+
+// Schema changes for existing user databases, applied in order and tracked
+// with PRAGMA user_version (USER_DATA_SCHEMA above stays the version-0 shape).
+export const USER_DATA_MIGRATIONS = [
+  // 1: edit times and deletion records, for Google Drive sync merges
+  `ALTER TABLE letter_deck ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE vocab_deck ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE letter_deck_entry ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE vocab_deck_entry ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE IF NOT EXISTS deleted_item (
+     kind TEXT NOT NULL,
+     key TEXT NOT NULL,
+     deleted_at INTEGER NOT NULL,
+     PRIMARY KEY (kind, key)
+   );`,
+];
+
+interface MigratableDb {
+  getFirstAsync<T>(sql: string): Promise<T | null>;
+  withTransactionAsync(run: () => Promise<void>): Promise<void>;
+  execAsync(sql: string): Promise<void>;
+}
+
+/** Brings a user database up to the latest USER_DATA_MIGRATIONS step. */
+export const migrateUserSchema = async (db: MigratableDb): Promise<void> => {
+  const row = await db.getFirstAsync<{ user_version: number }>(
+    "PRAGMA user_version",
+  );
+  for (let v = row?.user_version ?? 0; v < USER_DATA_MIGRATIONS.length; v++) {
+    // One transaction per step, so a failed step can be retried as a whole
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(USER_DATA_MIGRATIONS[v]);
+      await db.execAsync(`PRAGMA user_version = ${v + 1}`);
+    });
+  }
+};
 
 // Default decks to create
 export const DEFAULT_LETTER_DECKS = [

@@ -1,7 +1,7 @@
 import * as SQLite from "expo-sqlite";
 import { File, Paths } from "expo-file-system";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { USER_DATA_SCHEMA } from "./schema";
+import { USER_DATA_SCHEMA, migrateUserSchema } from "./schema";
 import { DEMO_MODE } from "@/lib/demo";
 
 // Increment this when database schema changes to force reimport
@@ -457,6 +457,7 @@ export const initUserDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
 
   // Create tables
   await userDb.execAsync(USER_DATA_SCHEMA);
+  await migrateUserSchema(userDb);
 
   return userDb;
 };

@@ -1,7 +1,7 @@
 import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { mock } from "bun:test";
 
-import { USER_DATA_SCHEMA } from "./schema";
+import { USER_DATA_MIGRATIONS, USER_DATA_SCHEMA } from "./schema";
 
 // Test stand-in for ./database: expo-sqlite can't load under Bun.
 // Bun keeps the first mock of a module for the whole run, so every test file
@@ -53,6 +53,8 @@ export const resetUserDatabase = (): void => {
   userDb = new Database(":memory:");
   userDb.exec("PRAGMA foreign_keys = ON;");
   userDb.exec(USER_DATA_SCHEMA);
+  USER_DATA_MIGRATIONS.forEach((sql) => userDb.exec(sql));
+  userDb.exec(`PRAGMA user_version = ${USER_DATA_MIGRATIONS.length}`);
 };
 resetUserDatabase();
 
