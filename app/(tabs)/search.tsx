@@ -28,9 +28,27 @@ import {
   searchKanji,
   getRandomKanji,
   searchVocab,
+  getVocabByIds,
   type KanjiSearchResult,
   type VocabWord,
 } from "@/db";
+import { userStore } from "@/db/user-store";
+
+const VOCAB_NOTE_PREFIX = "vocab_";
+
+// Keys of the user's notes that contain `query`
+const noteKeys = async (query: string) =>
+  query ? (await userStore.searchNotes(query, 50)).map((note) => note.key) : [];
+
+// Items found through notes go first, without repeating them below
+const notesFirst = <T,>(
+  fromNotes: T[],
+  results: T[],
+  id: (item: T) => string,
+) => {
+  const seen = new Set(fromNotes.map(id));
+  return [...fromNotes, ...results.filter((item) => !seen.has(id(item)))];
+};
 
 type SearchMode = "kanji" | "vocab";
 
@@ -98,8 +116,7 @@ export default function SearchScreen() {
 
           setIsSearching(true);
           const work = async () => {
-            const results = await searchKanji({
-              query: query.trim() || undefined,
+            const filters = {
               jlptLevel: jlpt || undefined,
               strokeCount:
                 strokes === "11+"
@@ -107,10 +124,28 @@ export default function SearchScreen() {
                   : strokes === null
                     ? undefined
                     : strokes,
-              limit: 50,
               language: lang,
-            });
-            setKanjiResults(results);
+            };
+            const [results, keys] = await Promise.all([
+              searchKanji({
+                ...filters,
+                query: query.trim() || undefined,
+                limit: 50,
+              }),
+              noteKeys(query.trim()),
+            ]);
+            const noted = keys.filter((key) => /^\p{Script=Han}$/u.test(key));
+            // Two or more kanji in the query list exactly those kanji, in order
+            const fromNotes = noted.length
+              ? (
+                  await searchKanji({
+                    ...filters,
+                    query: noted.length > 1 ? noted.join("") : noted[0],
+                    limit: noted.length,
+                  })
+                ).filter((r) => noted.includes(r.kanji))
+              : [];
+            setKanjiResults(notesFirst(fromNotes, results, (r) => r.kanji));
           };
           await work()
             .catch((error) => {
@@ -138,8 +173,18 @@ export default function SearchScreen() {
 
         setIsSearching(true);
         const work = async () => {
-          const results = await searchVocab(query.trim(), 50);
-          setVocabResults(results);
+          const [results, keys] = await Promise.all([
+            searchVocab(query.trim(), 50),
+            noteKeys(query.trim()),
+          ]);
+          const fromNotes = await getVocabByIds(
+            keys
+              .filter((key) => key.startsWith(VOCAB_NOTE_PREFIX))
+              .map((key) => Number(key.slice(VOCAB_NOTE_PREFIX.length))),
+          );
+          setVocabResults(
+            notesFirst(fromNotes, results, (word) => String(word.id)),
+          );
         };
         await work()
           .catch((error) => {

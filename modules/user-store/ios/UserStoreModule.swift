@@ -151,6 +151,16 @@ public class UserStoreModule: Module {
       try await self.requireStore().todayProgress(since, practiceType)
     }
 
+    AsyncFunction("getNote") { (key: String) async throws -> String? in
+      try await self.requireStore().getNote(key)
+    }
+    AsyncFunction("setNote") { (key: String, text: String) async throws in
+      try await self.requireStore().setNote(key, text)
+    }
+    AsyncFunction("searchNotes") { (query: String, limit: Int) async throws -> [Row] in
+      try await self.requireStore().searchNotes(query, limit)
+    }
+
     AsyncFunction("exportAll") { () async throws -> Row in
       try await self.requireStore().exportAll()
     }

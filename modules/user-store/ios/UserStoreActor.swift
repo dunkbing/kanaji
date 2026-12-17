@@ -245,6 +245,60 @@ actor UserStoreActor {
     return ["newCardsToday": newCards, "reviewsToday": repeated]
   }
 
+  // MARK: - Notes
+
+  // Sync can leave two notes for one key until dedupe runs; the newest edit wins
+  private static func isNewer(_ a: StoredNote, than b: StoredNote) -> Bool {
+    (a.updatedAt, a.uid) > (b.updatedAt, b.uid)
+  }
+
+  private func notes(_ key: String) throws -> [StoredNote] {
+    try modelContext.fetch(FetchDescriptor<StoredNote>(predicate: #Predicate { $0.key == key }))
+  }
+
+  private func noteRow(_ note: StoredNote) -> Row {
+    ["key": note.key, "text": note.text, "updated_at": note.updatedAt]
+  }
+
+  // One note per key, the newest
+  private func latestNotes(_ notes: [StoredNote]) -> [StoredNote] {
+    var latest: [String: StoredNote] = [:]
+    for note in notes where latest[note.key].map({ Self.isNewer(note, than: $0) }) ?? true {
+      latest[note.key] = note
+    }
+    return Array(latest.values)
+  }
+
+  func getNote(_ key: String) throws -> String? {
+    try notes(key).max(by: { Self.isNewer($1, than: $0) })?.text
+  }
+
+  // Empty text deletes the note
+  func setNote(_ key: String, _ text: String) throws {
+    let existing = try notes(key)
+    let now = Int(Date().timeIntervalSince1970 * 1000)
+    if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      for note in existing { modelContext.delete(note) }
+    } else if let note = existing.max(by: { Self.isNewer($1, than: $0) }) {
+      note.text = text
+      note.updatedAt = now
+      for other in existing where other !== note { modelContext.delete(other) }
+    } else {
+      modelContext.insert(StoredNote(key: key, text: text, updatedAt: now))
+    }
+    try modelContext.save()
+  }
+
+  func searchNotes(_ query: String, _ limit: Int) throws -> [Row] {
+    // shortcut: filters in memory (a #Predicate can't do case-insensitive contains); fine for hundreds of notes
+    let all = latestNotes(try modelContext.fetch(FetchDescriptor<StoredNote>()))
+    return all
+      .filter { $0.text.localizedCaseInsensitiveContains(query) }
+      .sorted { $0.updatedAt > $1.updatedAt }
+      .prefix(limit)
+      .map(noteRow)
+  }
+
   // MARK: - Bulk export / import
 
   func exportAll() throws -> Row {
@@ -258,11 +312,13 @@ actor UserStoreActor {
       },
       "cards": bestCards(try modelContext.fetch(FetchDescriptor<StoredCard>())).map(cardRow),
       "reviews": try modelContext.fetch(FetchDescriptor<StoredReview>()).map(reviewRow),
+      "notes": latestNotes(try modelContext.fetch(FetchDescriptor<StoredNote>())).map(noteRow),
     ]
   }
 
   // Merges `data` into the store: decks match by name, cards keep the most
-  // recent review, review history is added if missing. Used for the SQLite
+  // recent review, review history is added if missing, notes keep the newest
+  // edit. Used for the SQLite
   // migration and backup file imports.
   func importAll(_ data: Row) throws {
     var deckByName: [String: StoredDeck] = [:]
@@ -326,6 +382,27 @@ actor UserStoreActor {
       insertReview(row)
     }
 
+    var notes: [String: StoredNote] = [:]
+    for note in latestNotes(try modelContext.fetch(FetchDescriptor<StoredNote>())) {
+      notes[note.key] = note
+    }
+    for row in data["notes"] as? [Row] ?? [] {
+      let key = row["key"] as? String ?? ""
+      let text = row["text"] as? String ?? ""
+      let updatedAt = int(row["updated_at"]) ?? 0
+      guard !key.isEmpty, !text.isEmpty else { continue }
+      if let existing = notes[key] {
+        if updatedAt > existing.updatedAt {
+          existing.text = text
+          existing.updatedAt = updatedAt
+        }
+      } else {
+        let note = StoredNote(key: key, text: text, updatedAt: updatedAt)
+        modelContext.insert(note)
+        notes[key] = note
+      }
+    }
+
     try modelContext.save()
   }
 
@@ -367,6 +444,12 @@ actor UserStoreActor {
       FetchDescriptor<StoredReview>(sortBy: [SortDescriptor(\.uid)]))
     where !seenReviews.insert("\(review.key)|\(review.practiceType)|\(review.timestamp)").inserted {
       modelContext.delete(review)
+    }
+
+    let notes = try modelContext.fetch(FetchDescriptor<StoredNote>())
+    let keptNotes = Set(latestNotes(notes).map(\.persistentModelID))
+    for note in notes where !keptNotes.contains(note.persistentModelID) {
+      modelContext.delete(note)
     }
 
     if modelContext.hasChanges { try modelContext.save() }

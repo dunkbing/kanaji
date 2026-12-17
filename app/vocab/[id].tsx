@@ -11,6 +11,7 @@ import { AdBanner } from "@/components/ad-banner";
 import { ReportTranslationLink } from "@/components/report-translation-link";
 import { PosChips } from "@/components/pos-chips";
 import { SentenceCard } from "@/components/sentence-card";
+import { NoteCard, vocabNoteKey } from "@/components/note-card";
 import { FuriganaText } from "@/components/furigana-text";
 import { useThemeColor } from "@/hooks/use-theme-color";
 import {
@@ -134,6 +135,9 @@ export default function VocabDetailScreen() {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        // Keeps the note box above the keyboard (iOS)
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         style={styles.container}
         contentContainerStyle={styles.content}
       >
@@ -255,6 +259,8 @@ export default function VocabDetailScreen() {
             ))}
           </Card>
         )}
+
+        <NoteCard noteKey={vocabNoteKey(vocab.id)} />
 
         {/* Banner Ad */}
         <ReportTranslationLink subject={displayExpression} />

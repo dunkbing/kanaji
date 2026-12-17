@@ -217,6 +217,12 @@ export default {
     topicFamily: "Gia đình",
     topicNature: "Thiên nhiên",
   },
+  notes: {
+    title: "Ghi chú của tôi",
+    placeholder: "Mẹo nhớ, lời nhắc, bất cứ điều gì",
+    add: "Thêm ghi chú",
+    edit: "Sửa ghi chú",
+  },
   search: {
     title: "Tìm kiếm",
     placeholder: "Tìm chữ Hán, nghĩa, cách đọc...",

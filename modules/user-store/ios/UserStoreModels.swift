@@ -78,6 +78,22 @@ final class StoredReview {
   }
 }
 
+// The user's note on a kanji/kana (key = character) or word (key = "vocab_<id>")
+@Model
+final class StoredNote {
+  // Same on every device once synced; breaks ties when merging duplicates
+  var uid: String = UUID().uuidString
+  var key: String = ""
+  var text: String = ""
+  var updatedAt: Int = 0
+
+  init(key: String, text: String, updatedAt: Int) {
+    self.key = key
+    self.text = text
+    self.updatedAt = updatedAt
+  }
+}
+
 let userStoreSchema = Schema([
-  StoredDeck.self, StoredDeckEntry.self, StoredCard.self, StoredReview.self,
+  StoredDeck.self, StoredDeckEntry.self, StoredCard.self, StoredReview.self, StoredNote.self,
 ])

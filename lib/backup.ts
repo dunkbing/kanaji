@@ -10,6 +10,7 @@ import type {
   VocabDeckRow,
   VocabDeckEntryRow,
   FsrsCardRow,
+  NoteRow,
   ReviewHistoryRow,
 } from "@/db/schema";
 
@@ -23,6 +24,8 @@ interface BackupData {
   vocabDeckEntries: VocabDeckEntryRow[];
   fsrsCards: FsrsCardRow[];
   reviewHistory: ReviewHistoryRow[];
+  // Missing in backups made before notes existed
+  notes?: NoteRow[];
 }
 
 const CURRENT_BACKUP_VERSION = 1;
@@ -56,6 +59,7 @@ const exportUserData = async (): Promise<BackupData> => {
     })),
     fsrsCards: data.cards,
     reviewHistory: data.reviews,
+    notes: data.notes ?? [],
   };
 };
 
@@ -90,6 +94,7 @@ const importUserData = async (data: BackupData): Promise<void> => {
     ],
     cards: data.fsrsCards,
     reviews: data.reviewHistory,
+    notes: data.notes ?? [],
   });
   console.log("[backup] Data imported successfully");
 };

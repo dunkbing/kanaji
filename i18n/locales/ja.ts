@@ -217,6 +217,12 @@ export default {
     topicFamily: "家族",
     topicNature: "自然",
   },
+  notes: {
+    title: "メモ",
+    placeholder: "覚え方やヒントなど、自由に書けます",
+    add: "メモを追加",
+    edit: "メモを編集",
+  },
   search: {
     title: "検索",
     placeholder: "漢字、意味、読み方を検索...",

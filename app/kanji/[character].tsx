@@ -16,6 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { ThemedText } from "@/components/themed-text";
 import { FuriganaText } from "@/components/furigana-text";
 import { SentenceCard } from "@/components/sentence-card";
+import { NoteCard } from "@/components/note-card";
 import { AdBanner } from "@/components/ad-banner";
 import { ReportTranslationLink } from "@/components/report-translation-link";
 import {
@@ -295,6 +296,9 @@ export default function KanjiDetailScreen() {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        // Keeps the note box above the keyboard (iOS)
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         style={styles.container}
         contentContainerStyle={styles.content}
       >
@@ -488,6 +492,8 @@ export default function KanjiDetailScreen() {
             components={decomposition?.children.map((c) => c.character) ?? []}
           />
         )}
+
+        <NoteCard noteKey={kanjiData.character} />
 
         {/* Easy-to-confuse kanji (shared components) */}
         <LookAlikeCard character={kanjiData.character} />

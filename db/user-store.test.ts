@@ -259,3 +259,46 @@ describe("leeches", () => {
     ]);
   });
 });
+
+describe("notes", () => {
+  test("save, edit, search and delete", async () => {
+    expect(await userStore.getNote("日")).toBeNull();
+    await userStore.setNote("日", "Looks like a window with the sun");
+    await userStore.setNote("vocab_1", "50% off at the 100_yen shop");
+    expect(await userStore.getNote("日")).toBe(
+      "Looks like a window with the sun",
+    );
+
+    const keys = async (q: string) =>
+      (await userStore.searchNotes(q, 10)).map((n) => n.key).sort();
+    expect(await keys("WINDOW")).toEqual(["日"]);
+    // % and _ match literally, not as LIKE wildcards
+    expect(await keys("50%")).toEqual(["vocab_1"]);
+    expect(await keys("0_y")).toEqual(["vocab_1"]);
+    expect(await keys("5%0")).toEqual([]);
+
+    await userStore.setNote("日", "  ");
+    expect(await userStore.getNote("日")).toBeNull();
+  });
+
+  test("import keeps the newer note and accepts data without notes", async () => {
+    await userStore.setNote("日", "mine");
+    const base: UserStoreData = {
+      decks: [],
+      entries: [],
+      cards: [],
+      reviews: [],
+    };
+    await userStore.importAll(base);
+    await userStore.importAll({
+      ...base,
+      notes: [
+        { key: "日", text: "older", updated_at: 1 },
+        { key: "月", text: "moon", updated_at: 1 },
+      ],
+    });
+    expect(await userStore.getNote("日")).toBe("mine");
+    expect(await userStore.getNote("月")).toBe("moon");
+    expect((await userStore.exportAll()).notes?.length).toBe(2);
+  });
+});

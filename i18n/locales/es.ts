@@ -223,6 +223,12 @@ export default {
     topicFamily: "Familia",
     topicNature: "Naturaleza",
   },
+  notes: {
+    title: "Mi nota",
+    placeholder: "Tu propia mnemotecnia, un recordatorio, lo que quieras",
+    add: "Añadir una nota",
+    edit: "Editar nota",
+  },
   search: {
     title: "Buscar",
     placeholder: "Busca kanji, significados, lecturas...",

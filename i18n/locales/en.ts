@@ -217,6 +217,12 @@ export default {
     topicFamily: "Family",
     topicNature: "Nature",
   },
+  notes: {
+    title: "My note",
+    placeholder: "Your own mnemonic, a reminder, anything",
+    add: "Add a note",
+    edit: "Edit note",
+  },
   search: {
     title: "Search",
     placeholder: "Search kanji, meanings, readings...",

@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Pressable, StyleSheet } from "react-native";
 import { Text } from "@/components/app-text";
+import { NoteHint } from "@/components/note-card";
 import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 
@@ -82,6 +83,7 @@ export function SrsRatingButtons({
 
   return (
     <View style={styles.container}>
+      <NoteHint noteKey={character} />
       <View style={styles.buttonsRow}>
         {ratingOptions.map((option) => (
           <Pressable

@@ -8,6 +8,7 @@ import type {
   DeckKind,
   DeckRow,
   FsrsCardRow,
+  NoteRow,
   ReviewHistoryRow,
   UserStoreData,
 } from "./schema";
@@ -235,6 +236,36 @@ const sqliteStore: UserStore = {
     };
   },
 
+  async getNote(key) {
+    const db = await getUserDatabase();
+    const row = await db.getFirstAsync<{ text: string }>(
+      "SELECT text FROM note WHERE key = ?",
+      [key],
+    );
+    return row?.text ?? null;
+  },
+
+  async setNote(key, text) {
+    const db = await getUserDatabase();
+    if (text.trim()) {
+      await db.runAsync(
+        "INSERT OR REPLACE INTO note (key, text, updated_at) VALUES (?, ?, ?)",
+        [key, text, Date.now()],
+      );
+    } else {
+      await db.runAsync("DELETE FROM note WHERE key = ?", [key]);
+    }
+  },
+
+  async searchNotes(query, limit) {
+    const db = await getUserDatabase();
+    // instr, not LIKE, so % and _ in the query match literally
+    return db.getAllAsync<NoteRow>(
+      "SELECT key, text, updated_at FROM note WHERE instr(lower(text), lower(?)) > 0 ORDER BY updated_at DESC LIMIT ?",
+      [query, limit],
+    );
+  },
+
   async exportAll() {
     const db = await getUserDatabase();
     const kinds: DeckKind[] = ["letter", "vocab"];
@@ -243,6 +274,7 @@ const sqliteStore: UserStore = {
       entries: [],
       cards: [],
       reviews: [],
+      notes: [],
     };
     for (const kind of kinds) {
       const decks = await db.getAllAsync<DeckRow>(
@@ -260,11 +292,14 @@ const sqliteStore: UserStore = {
     data.reviews = await db.getAllAsync<ReviewHistoryRow>(
       "SELECT key, practice_type, timestamp, duration, grade, mistakes, deck_id FROM review_history",
     );
+    data.notes = await db.getAllAsync<NoteRow>(
+      "SELECT key, text, updated_at FROM note",
+    );
     return data;
   },
 
   // Merges `data` in: decks match by name, cards keep the most recent review,
-  // review history is added if missing
+  // review history is added if missing, notes keep the newest edit
   async importAll(data) {
     const db = await getUserDatabase();
     await db.withTransactionAsync(async () => {
@@ -339,6 +374,15 @@ const sqliteStore: UserStore = {
           ],
         );
       }
+
+      for (const note of data.notes ?? []) {
+        await db.runAsync(
+          `INSERT INTO note (key, text, updated_at) VALUES (?, ?, ?)
+           ON CONFLICT(key) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at
+           WHERE excluded.updated_at > note.updated_at`,
+          [note.key, note.text, note.updated_at],
+        );
+      }
     });
   },
 };
@@ -411,6 +455,9 @@ const createNativeStore = (native: NativeApi): UserStore => {
       call(() => native.reviewDayCounts(since, until)),
     todayProgress: (since, practiceType) =>
       call(() => native.todayProgress(since, practiceType)),
+    getNote: (key) => call(() => native.getNote(key)),
+    setNote: (key, text) => call(() => native.setNote(key, text)),
+    searchNotes: (query, limit) => call(() => native.searchNotes(query, limit)),
     exportAll: () => call(() => native.exportAll()),
     importAll: (data) => call(() => native.importAll(data)),
   };
@@ -465,7 +512,8 @@ export const migrateSQLiteToUserStore = async (): Promise<void> => {
   if (
     data.decks.length > 0 ||
     data.cards.length > 0 ||
-    data.reviews.length > 0
+    data.reviews.length > 0 ||
+    (data.notes?.length ?? 0) > 0
   ) {
     await userStore.importAll(data);
   }

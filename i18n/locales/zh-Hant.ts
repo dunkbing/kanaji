@@ -210,6 +210,12 @@ export default {
     topicFamily: "家人",
     topicNature: "自然",
   },
+  notes: {
+    title: "我的筆記",
+    placeholder: "自己的記憶法、提醒，什麼都可以",
+    add: "新增筆記",
+    edit: "編輯筆記",
+  },
   search: {
     title: "搜尋",
     placeholder: "搜尋漢字、意思、讀音...",

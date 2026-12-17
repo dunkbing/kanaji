@@ -8,6 +8,7 @@ import type {
   DeckKind,
   DeckRow,
   FsrsCardRow,
+  NoteRow,
   ReviewHistoryRow,
   UserStoreData,
 } from "@/db/schema";
@@ -54,6 +55,12 @@ export interface UserStoreNative extends EventEmitter<UserStoreEvents> {
     since: number,
     practiceType: number | null,
   ): Promise<DailyProgress>;
+
+  getNote(key: string): Promise<string | null>;
+  // Empty text deletes the note
+  setNote(key: string, text: string): Promise<void>;
+  // Notes containing `query` (case-insensitive), newest first
+  searchNotes(query: string, limit: number): Promise<NoteRow[]>;
 
   exportAll(): Promise<UserStoreData>;
   importAll(data: UserStoreData): Promise<void>;

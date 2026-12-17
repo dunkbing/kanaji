@@ -48,6 +48,14 @@ export interface ReviewHistoryRow {
   deck_id: number | null;
 }
 
+// The user's own note on a kanji/kana (key = the character) or word (key = "vocab_<id>"),
+// keyed like fsrs_card
+export interface NoteRow {
+  key: string;
+  text: string;
+  updated_at: number;
+}
+
 // User store shapes shared by the SQLite and SwiftData backends.
 // Letter and vocab decks share one shape; an entry's `item` is the character,
 // or the expression id as a string for vocab decks.
@@ -75,6 +83,8 @@ export interface UserStoreData {
   entries: (DeckEntryRow & { kind: DeckKind; deck_id: number })[];
   cards: FsrsCardRow[];
   reviews: ReviewHistoryRow[];
+  // Missing in data from before notes existed
+  notes?: NoteRow[];
 }
 
 // User Data Database Schema (practice progress)
@@ -135,6 +145,13 @@ CREATE TABLE IF NOT EXISTS review_history (
   mistakes INTEGER NOT NULL DEFAULT 0,
   deck_id INTEGER,
   PRIMARY KEY (key, practice_type, timestamp)
+);
+
+-- The user's notes on kanji and words
+CREATE TABLE IF NOT EXISTS note (
+  key TEXT PRIMARY KEY NOT NULL,
+  text TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
 );
 
 -- User preferences
