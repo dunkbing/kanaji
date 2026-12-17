@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import * as Speech from "expo-speech";
+import { SPEECH_LANGUAGE, checkJapaneseVoice } from "@/hooks/use-speech";
 
 import { ThemedText } from "@/components/themed-text";
 import { AdBanner } from "@/components/ad-banner";
@@ -43,8 +44,9 @@ const meaningOf = (vocab: VocabWord) =>
 // The kana reading: the voice can misread kanji
 const speak = (vocab: VocabWord, slow = false) => {
   Speech.stop().catch(() => {});
+  void checkJapaneseVoice();
   Speech.speak(vocab.kanaExpression, {
-    language: "ja-JP",
+    language: SPEECH_LANGUAGE,
     rate: slow ? 0.55 : 0.95,
     useApplicationAudioSession: false,
   });

@@ -217,6 +217,12 @@ export default {
     topicFamily: "Family",
     topicNature: "Nature",
   },
+  speech: {
+    noVoiceTitle: "No Japanese voice",
+    noVoiceBody:
+      "Your phone has no Japanese voice for text-to-speech, so words may be read in another language or not at all. Install Japanese in your phone's text-to-speech settings (Preferred engine → Install voice data).",
+    openSettings: "Open settings",
+  },
   notes: {
     title: "My note",
     placeholder: "Your own mnemonic, a reminder, anything",

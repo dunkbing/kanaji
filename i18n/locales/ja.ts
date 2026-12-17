@@ -217,6 +217,12 @@ export default {
     topicFamily: "家族",
     topicNature: "自然",
   },
+  speech: {
+    noVoiceTitle: "日本語の音声がありません",
+    noVoiceBody:
+      "端末に日本語の読み上げ音声がないため、他の言語で読まれたり、読まれなかったりします。端末のテキスト読み上げ設定で日本語の音声データをインストールしてください。",
+    openSettings: "設定を開く",
+  },
   notes: {
     title: "メモ",
     placeholder: "覚え方やヒントなど、自由に書けます",

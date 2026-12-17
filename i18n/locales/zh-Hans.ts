@@ -210,6 +210,12 @@ export default {
     topicFamily: "家人",
     topicNature: "自然",
   },
+  speech: {
+    noVoiceTitle: "没有日语语音",
+    noVoiceBody:
+      "你的手机没有日语的文字转语音音色，所以单词可能会用其他语言朗读，或者不朗读。请在手机的文字转语音设置中安装日语语音数据。",
+    openSettings: "打开设置",
+  },
   notes: {
     title: "我的笔记",
     placeholder: "自己的记忆法、提醒，什么都可以",

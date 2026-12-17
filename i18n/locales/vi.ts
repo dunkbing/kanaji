@@ -217,6 +217,12 @@ export default {
     topicFamily: "Gia đình",
     topicNature: "Thiên nhiên",
   },
+  speech: {
+    noVoiceTitle: "Chưa có giọng tiếng Nhật",
+    noVoiceBody:
+      "Điện thoại chưa có giọng đọc tiếng Nhật, nên từ có thể bị đọc bằng ngôn ngữ khác hoặc không đọc. Hãy cài tiếng Nhật trong cài đặt chuyển văn bản thành giọng nói (Công cụ ưu tiên → Cài đặt dữ liệu giọng nói).",
+    openSettings: "Mở cài đặt",
+  },
   notes: {
     title: "Ghi chú của tôi",
     placeholder: "Mẹo nhớ, lời nhắc, bất cứ điều gì",

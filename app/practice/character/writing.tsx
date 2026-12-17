@@ -716,7 +716,10 @@ export default function WritingPracticeScreen() {
                     : contextWord.meaning
                   ).split(";")[0]}
             </ThemedText>
-            <SpeakButton text={contextWord.expression} size={18} />
+            <SpeakButton
+              text={contextWord.reading || contextWord.expression}
+              size={18}
+            />
           </View>
         )}
       </View>

@@ -221,6 +221,12 @@ export default {
     topicFamily: "Família",
     topicNature: "Natureza",
   },
+  speech: {
+    noVoiceTitle: "Sem voz em japonês",
+    noVoiceBody:
+      "Seu telefone não tem voz em japonês para conversão de texto em voz, então as palavras podem ser lidas em outro idioma ou não ser lidas. Instale o japonês nas configurações de texto para voz do telefone (Mecanismo preferido → Instalar dados de voz).",
+    openSettings: "Abrir configurações",
+  },
   notes: {
     title: "Minha nota",
     placeholder: "Seu próprio truque de memória, um lembrete, o que quiser",
