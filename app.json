@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kanaji",
     "slug": "kanaji",
-    "version": "1.6.11",
+    "version": "1.6.12",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "kanaji",
