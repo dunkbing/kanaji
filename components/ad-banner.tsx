@@ -16,7 +16,7 @@ import { usePurchaseStore } from "@/store";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 
 // Share of screen visits that get a banner; rolled once per mount so it never pops in or out.
-const BANNER_CHANCE = 0.5;
+const BANNER_CHANCE = 0.33;
 
 const BANNER_AD_UNIT_ID = __DEV__
   ? TestIds.ADAPTIVE_BANNER
