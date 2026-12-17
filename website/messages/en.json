@@ -41,18 +41,18 @@
   },
   "privacy": {
     "title": "Kanaji Privacy Policy",
-    "lastUpdated": "Last Updated: July 2025",
+    "lastUpdated": "Last Updated: December 2026",
     "personalInfo": {
       "title": "Personal Information",
-      "content": "This app does not collect, store, or share any personal user data. All features and progress tracking are handled locally on your device."
+      "content": "Kanaji does not ask for your name, email or other personal details, and has no accounts of its own. Your learning progress, decks and notes stay on your device unless you turn on a sync option below."
     },
     "dataStorage": {
-      "title": "Data Storage",
-      "content": "The app uses your device's local storage to remember your learning progress and settings. None of this information is transmitted or shared."
+      "title": "Data Storage and Sync",
+      "content": "Your progress is stored on your device. On iPhone and iPad you can sync it through your own iCloud account. On Android, Google's automatic backup can restore it when you reinstall, and if you turn on Google Drive sync, the app saves a copy of your progress in a hidden app folder in your own Google Drive. The app can only see and change the files it created in that folder; it cannot see any other files in your Drive. Turning sync off stops it, and you can delete the folder's data from Google Drive settings (Manage apps). We never receive or store this data."
     },
     "thirdParty": {
       "title": "Third-Party Services",
-      "content": "This app does not use any third-party analytics or tracking services."
+      "content": "The app uses these services: Google Firebase Analytics (anonymous usage statistics), Sentry (crash reports, without personal data), Google AdMob (ads in the free version; where required, you are asked for consent first) and RevenueCat (to process and restore in-app purchases made through the App Store or Google Play). Each handles data under its own privacy policy."
     },
     "contact": {
       "title": "Contact",

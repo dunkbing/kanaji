@@ -41,18 +41,18 @@
   },
   "privacy": {
     "title": "Chính sách Bảo mật Kanaji",
-    "lastUpdated": "Cập nhật lần cuối: Tháng 7, 2025",
+    "lastUpdated": "Cập nhật lần cuối: Tháng 12 năm 2026",
     "personalInfo": {
-      "title": "Thông tin Cá nhân",
-      "content": "Ứng dụng này không thu thập, lưu trữ hoặc chia sẻ bất kỳ dữ liệu cá nhân nào của người dùng. Tất cả các tính năng và theo dõi tiến độ đều được xử lý cục bộ trên thiết bị của bạn."
+      "title": "Thông tin cá nhân",
+      "content": "Kanaji không yêu cầu tên, email hay thông tin cá nhân khác và không có hệ thống tài khoản riêng. Tiến độ học, bộ thẻ và ghi chú của bạn nằm trên thiết bị, trừ khi bạn bật một tùy chọn đồng bộ bên dưới."
     },
     "dataStorage": {
-      "title": "Lưu trữ Dữ liệu",
-      "content": "Ứng dụng sử dụng bộ nhớ cục bộ trên thiết bị của bạn để ghi nhớ tiến độ học tập và cài đặt. Không có thông tin nào được truyền đi hoặc chia sẻ."
+      "title": "Lưu trữ và đồng bộ dữ liệu",
+      "content": "Tiến độ của bạn được lưu trên thiết bị. Trên iPhone và iPad, bạn có thể đồng bộ qua tài khoản iCloud của chính mình. Trên Android, tính năng sao lưu tự động của Google có thể khôi phục dữ liệu khi cài lại, và nếu bạn bật đồng bộ Google Drive, ứng dụng sẽ lưu một bản tiến độ trong thư mục ứng dụng ẩn trên Google Drive của bạn. Ứng dụng chỉ xem và sửa được các tệp do chính nó tạo trong thư mục đó, không thể xem các tệp khác trong Drive của bạn. Tắt đồng bộ sẽ dừng việc này, và bạn có thể xóa dữ liệu đó trong phần cài đặt Google Drive (Quản lý ứng dụng). Chúng tôi không bao giờ nhận hay lưu trữ dữ liệu này."
     },
     "thirdParty": {
-      "title": "Dịch vụ Bên thứ ba",
-      "content": "Ứng dụng này không sử dụng bất kỳ dịch vụ phân tích hoặc theo dõi của bên thứ ba nào."
+      "title": "Dịch vụ bên thứ ba",
+      "content": "Ứng dụng dùng các dịch vụ sau: Google Firebase Analytics (thống kê sử dụng ẩn danh), Sentry (báo cáo lỗi, không kèm dữ liệu cá nhân), Google AdMob (quảng cáo ở bản miễn phí; ở những nơi luật yêu cầu, bạn sẽ được hỏi đồng ý trước) và RevenueCat (xử lý và khôi phục giao dịch mua trong ứng dụng qua App Store hoặc Google Play). Mỗi dịch vụ xử lý dữ liệu theo chính sách quyền riêng tư của họ."
     },
     "contact": {
       "title": "Liên hệ",
