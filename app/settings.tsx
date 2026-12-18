@@ -935,16 +935,6 @@ export default function SettingsScreen() {
                 />
               </View>
             )}
-            {Platform.OS === "android" && (
-              <View style={styles.settingRow}>
-                <View style={styles.settingLabelContainer}>
-                  <ThemedText>{t("settings.autoBackup")}</ThemedText>
-                  <ThemedText style={styles.settingDesc}>
-                    {t("settings.autoBackupDesc")}
-                  </ThemedText>
-                </View>
-              </View>
-            )}
             <Pressable
               style={({ pressed }) => [
                 styles.settingRow,
