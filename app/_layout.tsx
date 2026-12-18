@@ -35,6 +35,8 @@ import { DEMO_MODE } from "@/lib/demo";
 import { seedDemoData } from "@/lib/demo-seed";
 import { initAnalytics, markNewInstall, trackScreen } from "@/lib/analytics";
 import { initSentry, navigationIntegration } from "@/lib/sentry";
+// Side effect: the foreground notification handler (inline requires would defer it)
+import "@/lib/notifications";
 
 initSentry();
 initAnalytics();

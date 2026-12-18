@@ -974,294 +974,309 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* This Month Calendar */}
-        <View style={styles.section}>
-          <View style={styles.calendarHeader}>
-            <ThemedText type="subtitle">{t("stats.thisMonth")}</ThemedText>
-            <ThemedText style={styles.calendarMonthYear}>
-              {calendarData.monthName}, {calendarData.year}
-            </ThemedText>
-          </View>
-
-          <Card variant="outlined" style={styles.calendarCard}>
-            {/* Week day headers */}
-            <View style={styles.calendarWeekDays}>
-              {calendarData.weekDays.map((day) => (
-                <ThemedText key={day} style={styles.calendarWeekDay}>
-                  {day}
+        {/* Below the fold: render after the first load so the first frame
+            (which the splash screen waits for) stays small */}
+        {loaded && (
+          <>
+            {/* This Month Calendar */}
+            <View style={styles.section}>
+              <View style={styles.calendarHeader}>
+                <ThemedText type="subtitle">{t("stats.thisMonth")}</ThemedText>
+                <ThemedText style={styles.calendarMonthYear}>
+                  {calendarData.monthName}, {calendarData.year}
                 </ThemedText>
-              ))}
-            </View>
-
-            {/* Calendar grid */}
-            <View style={styles.calendarGrid}>
-              {/* Empty cells for offset */}
-              {Array.from({ length: calendarData.startOffset }).map((_, i) => (
-                <View key={`empty-${i}`} style={styles.calendarDay} />
-              ))}
-
-              {/* Day cells */}
-              {Array.from({ length: calendarData.daysInMonth }).map((_, i) => {
-                const dayNum = i + 1;
-                const hasPractice = monthlyCalendar.has(dayNum);
-                const isToday = dayNum === calendarData.today;
-
-                return (
-                  <View
-                    key={dayNum}
-                    style={[
-                      styles.calendarDay,
-                      isToday && [
-                        styles.calendarDayToday,
-                        { borderColor: tintColor },
-                      ],
-                    ]}
-                  >
-                    <ThemedText
-                      style={[
-                        styles.calendarDayText,
-                        isToday && { color: tintColor },
-                      ]}
-                    >
-                      {dayNum}
-                    </ThemedText>
-                    {hasPractice && (
-                      <View
-                        style={[
-                          styles.calendarDot,
-                          { backgroundColor: tintColor },
-                        ]}
-                      />
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </Card>
-        </View>
-
-        {/* This Year Activity */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("stats.thisYear")}
-          </ThemedText>
-
-          <Card variant="outlined" style={styles.yearActivityCard}>
-            <View style={styles.yearGridContainer}>
-              {/* Week day labels on the left */}
-              <View style={styles.weekDayLabels}>
-                {weekDayLabels.map((label, index) => (
-                  <ThemedText
-                    key={`${label}-${index}`}
-                    style={styles.weekDayLabel}
-                  >
-                    {label}
-                  </ThemedText>
-                ))}
               </View>
 
-              <ScrollView
-                ref={yearActivityScrollRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                onContentSizeChange={(contentWidth) => {
-                  // Scroll to show current month (grid ends at today)
-                  // Each week is 12px (10px cell + 2px gap), show last ~3 months
-                  const scrollPosition = Math.max(0, contentWidth - 200);
-                  yearActivityScrollRef.current?.scrollTo({
-                    x: scrollPosition,
-                    animated: false,
-                  });
-                }}
-              >
-                <View>
-                  {/* Month labels on top */}
-                  <View style={styles.monthLabelsRow}>
-                    {yearlyGridData.monthLabels.map((item) => (
+              <Card variant="outlined" style={styles.calendarCard}>
+                {/* Week day headers */}
+                <View style={styles.calendarWeekDays}>
+                  {calendarData.weekDays.map((day) => (
+                    <ThemedText key={day} style={styles.calendarWeekDay}>
+                      {day}
+                    </ThemedText>
+                  ))}
+                </View>
+
+                {/* Calendar grid */}
+                <View style={styles.calendarGrid}>
+                  {/* Empty cells for offset */}
+                  {Array.from({ length: calendarData.startOffset }).map(
+                    (_, i) => (
+                      <View key={`empty-${i}`} style={styles.calendarDay} />
+                    ),
+                  )}
+
+                  {/* Day cells */}
+                  {Array.from({ length: calendarData.daysInMonth }).map(
+                    (_, i) => {
+                      const dayNum = i + 1;
+                      const hasPractice = monthlyCalendar.has(dayNum);
+                      const isToday = dayNum === calendarData.today;
+
+                      return (
+                        <View
+                          key={dayNum}
+                          style={[
+                            styles.calendarDay,
+                            isToday && [
+                              styles.calendarDayToday,
+                              { borderColor: tintColor },
+                            ],
+                          ]}
+                        >
+                          <ThemedText
+                            style={[
+                              styles.calendarDayText,
+                              isToday && { color: tintColor },
+                            ]}
+                          >
+                            {dayNum}
+                          </ThemedText>
+                          {hasPractice && (
+                            <View
+                              style={[
+                                styles.calendarDot,
+                                { backgroundColor: tintColor },
+                              ]}
+                            />
+                          )}
+                        </View>
+                      );
+                    },
+                  )}
+                </View>
+              </Card>
+            </View>
+
+            {/* This Year Activity */}
+            <View style={styles.section}>
+              <ThemedText type="subtitle" style={styles.sectionTitle}>
+                {t("stats.thisYear")}
+              </ThemedText>
+
+              <Card variant="outlined" style={styles.yearActivityCard}>
+                <View style={styles.yearGridContainer}>
+                  {/* Week day labels on the left */}
+                  <View style={styles.weekDayLabels}>
+                    {weekDayLabels.map((label, index) => (
                       <ThemedText
-                        key={item.weekIndex}
-                        style={[
-                          styles.monthLabel,
-                          { left: item.weekIndex * 12 },
-                        ]}
+                        key={`${label}-${index}`}
+                        style={styles.weekDayLabel}
                       >
-                        {item.label}
+                        {label}
                       </ThemedText>
                     ))}
                   </View>
 
-                  {/* Activity grid */}
-                  <View style={styles.yearGrid}>
-                    {yearlyGridData.weeks.map((week, weekIndex) => (
-                      <View
-                        key={week[0]?.date ?? `w-${weekIndex}`}
-                        style={styles.yearWeekColumn}
-                      >
-                        {week.map((day, dayIndex) => {
-                          const intensity =
-                            day.count > 0 ? Math.min(day.count / 10, 1) : 0;
-                          const bgColor =
-                            day.count > 0
-                              ? alpha(tintColor, 0.3 + intensity * 0.7)
-                              : cardBgColor;
-
-                          return (
-                            <View
-                              key={`${weekIndex}-${dayIndex}`}
-                              style={[
-                                styles.yearDayCell,
-                                { backgroundColor: bgColor },
-                              ]}
-                            />
-                          );
-                        })}
+                  <ScrollView
+                    ref={yearActivityScrollRef}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    onContentSizeChange={(contentWidth) => {
+                      // Scroll to show current month (grid ends at today)
+                      // Each week is 12px (10px cell + 2px gap), show last ~3 months
+                      const scrollPosition = Math.max(0, contentWidth - 200);
+                      yearActivityScrollRef.current?.scrollTo({
+                        x: scrollPosition,
+                        animated: false,
+                      });
+                    }}
+                  >
+                    <View>
+                      {/* Month labels on top */}
+                      <View style={styles.monthLabelsRow}>
+                        {yearlyGridData.monthLabels.map((item) => (
+                          <ThemedText
+                            key={item.weekIndex}
+                            style={[
+                              styles.monthLabel,
+                              { left: item.weekIndex * 12 },
+                            ]}
+                          >
+                            {item.label}
+                          </ThemedText>
+                        ))}
                       </View>
-                    ))}
+
+                      {/* Activity grid */}
+                      <View style={styles.yearGrid}>
+                        {yearlyGridData.weeks.map((week, weekIndex) => (
+                          <View
+                            key={week[0]?.date ?? `w-${weekIndex}`}
+                            style={styles.yearWeekColumn}
+                          >
+                            {week.map((day, dayIndex) => {
+                              const intensity =
+                                day.count > 0 ? Math.min(day.count / 10, 1) : 0;
+                              const bgColor =
+                                day.count > 0
+                                  ? alpha(tintColor, 0.3 + intensity * 0.7)
+                                  : cardBgColor;
+
+                              return (
+                                <View
+                                  key={`${weekIndex}-${dayIndex}`}
+                                  style={[
+                                    styles.yearDayCell,
+                                    { backgroundColor: bgColor },
+                                  ]}
+                                />
+                              );
+                            })}
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  </ScrollView>
+                </View>
+
+                <View style={styles.yearFooter}>
+                  <ThemedText style={styles.yearDaysPracticed}>
+                    {t("stats.daysPracticed")}: {daysPracticedYear}/365
+                  </ThemedText>
+                  <View style={styles.yearLegend}>
+                    <ThemedText style={styles.yearLegendText}>Less</ThemedText>
+                    <View
+                      style={[
+                        styles.yearLegendCell,
+                        { backgroundColor: cardBgColor },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.yearLegendCell,
+                        { backgroundColor: alpha(tintColor, 0.3) },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.yearLegendCell,
+                        { backgroundColor: alpha(tintColor, 0.6) },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.yearLegendCell,
+                        { backgroundColor: tintColor },
+                      ]}
+                    />
+                    <ThemedText style={styles.yearLegendText}>More</ThemedText>
                   </View>
                 </View>
-              </ScrollView>
+              </Card>
             </View>
 
-            <View style={styles.yearFooter}>
-              <ThemedText style={styles.yearDaysPracticed}>
-                {t("stats.daysPracticed")}: {daysPracticedYear}/365
+            {/* Learning Progress */}
+            <View style={styles.section}>
+              <ThemedText type="subtitle" style={styles.sectionTitle}>
+                {t("stats.learningProgress")}
               </ThemedText>
-              <View style={styles.yearLegend}>
-                <ThemedText style={styles.yearLegendText}>Less</ThemedText>
-                <View
-                  style={[
-                    styles.yearLegendCell,
-                    { backgroundColor: cardBgColor },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.yearLegendCell,
-                    { backgroundColor: alpha(tintColor, 0.3) },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.yearLegendCell,
-                    { backgroundColor: alpha(tintColor, 0.6) },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.yearLegendCell,
-                    { backgroundColor: tintColor },
-                  ]}
-                />
-                <ThemedText style={styles.yearLegendText}>More</ThemedText>
-              </View>
-            </View>
-          </Card>
-        </View>
 
-        {/* Learning Progress */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("stats.learningProgress")}
-          </ThemedText>
+              <Card variant="outlined" style={styles.learningProgressCard}>
+                <View style={styles.progressItem}>
+                  <View style={styles.progressHeader}>
+                    <ThemedText>{t("stats.masteredKanji")}</ThemedText>
+                    <ThemedText style={styles.progressValue}>
+                      {learningProgress.mastered}
+                    </ThemedText>
+                  </View>
+                  <ProgressBar
+                    progress={masteredProgress}
+                    color={successColor}
+                  />
+                </View>
 
-          <Card variant="outlined" style={styles.learningProgressCard}>
-            <View style={styles.progressItem}>
-              <View style={styles.progressHeader}>
-                <ThemedText>{t("stats.masteredKanji")}</ThemedText>
-                <ThemedText style={styles.progressValue}>
-                  {learningProgress.mastered}
-                </ThemedText>
-              </View>
-              <ProgressBar progress={masteredProgress} color={successColor} />
+                <View style={styles.progressItem}>
+                  <View style={styles.progressHeader}>
+                    <ThemedText>{t("stats.learningKanji")}</ThemedText>
+                    <ThemedText style={styles.progressValue}>
+                      {learningProgress.learning}
+                    </ThemedText>
+                  </View>
+                  <ProgressBar
+                    progress={learningProgressValue}
+                    color={pendingColor}
+                  />
+                </View>
+
+                <View style={styles.progressItem}>
+                  <View style={styles.progressHeader}>
+                    <ThemedText>{t("stats.newKanji")}</ThemedText>
+                    <ThemedText style={styles.progressValue}>
+                      {learningProgress.newCount}
+                    </ThemedText>
+                  </View>
+                  <ProgressBar progress={newProgress} color={srsNew} />
+                </View>
+              </Card>
             </View>
 
-            <View style={styles.progressItem}>
-              <View style={styles.progressHeader}>
-                <ThemedText>{t("stats.learningKanji")}</ThemedText>
-                <ThemedText style={styles.progressValue}>
-                  {learningProgress.learning}
-                </ThemedText>
-              </View>
-              <ProgressBar
-                progress={learningProgressValue}
-                color={pendingColor}
-              />
+            {/* Learning Guide */}
+            <View style={styles.section}>
+              <ThemedText type="subtitle" style={styles.sectionTitle}>
+                {t("guide.title")}
+              </ThemedText>
+
+              <Card variant="outlined" style={styles.guideCard}>
+                <View style={styles.guideItem}>
+                  <ThemedText type="defaultSemiBold">
+                    {t("guide.howToLearnTitle")}
+                  </ThemedText>
+                  <ThemedText style={styles.guideText}>
+                    {t("guide.howToLearnDesc")}
+                  </ThemedText>
+                </View>
+
+                <View style={styles.guideDivider} />
+
+                <View style={styles.guideItem}>
+                  <ThemedText type="defaultSemiBold">
+                    {t("guide.srsTitle")}
+                  </ThemedText>
+                  <ThemedText style={styles.guideText}>
+                    {t("guide.srsDesc")}
+                  </ThemedText>
+                  <Pressable
+                    style={({ pressed }) => [pressed && { opacity: 0.7 }]}
+                    onPress={() =>
+                      Linking.openURL(
+                        "https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS",
+                      )
+                    }
+                  >
+                    <ThemedText
+                      style={[styles.guideLink, { color: tintColor }]}
+                    >
+                      {t("guide.learnMore")}
+                    </ThemedText>
+                  </Pressable>
+                </View>
+
+                <View style={styles.guideDivider} />
+
+                <View style={styles.guideItem}>
+                  <ThemedText type="defaultSemiBold">
+                    {t("guide.ratingsTitle")}
+                  </ThemedText>
+                  <ThemedText style={styles.guideText}>
+                    {t("guide.ratingsDesc")}
+                  </ThemedText>
+                </View>
+
+                <View style={styles.guideDivider} />
+
+                <View style={styles.guideItem}>
+                  <ThemedText type="defaultSemiBold">
+                    {t("guide.tipsTitle")}
+                  </ThemedText>
+                  <ThemedText style={styles.guideText}>
+                    {t("guide.tipsDesc")}
+                  </ThemedText>
+                </View>
+              </Card>
             </View>
-
-            <View style={styles.progressItem}>
-              <View style={styles.progressHeader}>
-                <ThemedText>{t("stats.newKanji")}</ThemedText>
-                <ThemedText style={styles.progressValue}>
-                  {learningProgress.newCount}
-                </ThemedText>
-              </View>
-              <ProgressBar progress={newProgress} color={srsNew} />
-            </View>
-          </Card>
-        </View>
-
-        {/* Learning Guide */}
-        <View style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
-            {t("guide.title")}
-          </ThemedText>
-
-          <Card variant="outlined" style={styles.guideCard}>
-            <View style={styles.guideItem}>
-              <ThemedText type="defaultSemiBold">
-                {t("guide.howToLearnTitle")}
-              </ThemedText>
-              <ThemedText style={styles.guideText}>
-                {t("guide.howToLearnDesc")}
-              </ThemedText>
-            </View>
-
-            <View style={styles.guideDivider} />
-
-            <View style={styles.guideItem}>
-              <ThemedText type="defaultSemiBold">
-                {t("guide.srsTitle")}
-              </ThemedText>
-              <ThemedText style={styles.guideText}>
-                {t("guide.srsDesc")}
-              </ThemedText>
-              <Pressable
-                style={({ pressed }) => [pressed && { opacity: 0.7 }]}
-                onPress={() =>
-                  Linking.openURL(
-                    "https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS",
-                  )
-                }
-              >
-                <ThemedText style={[styles.guideLink, { color: tintColor }]}>
-                  {t("guide.learnMore")}
-                </ThemedText>
-              </Pressable>
-            </View>
-
-            <View style={styles.guideDivider} />
-
-            <View style={styles.guideItem}>
-              <ThemedText type="defaultSemiBold">
-                {t("guide.ratingsTitle")}
-              </ThemedText>
-              <ThemedText style={styles.guideText}>
-                {t("guide.ratingsDesc")}
-              </ThemedText>
-            </View>
-
-            <View style={styles.guideDivider} />
-
-            <View style={styles.guideItem}>
-              <ThemedText type="defaultSemiBold">
-                {t("guide.tipsTitle")}
-              </ThemedText>
-              <ThemedText style={styles.guideText}>
-                {t("guide.tipsDesc")}
-              </ThemedText>
-            </View>
-          </Card>
-        </View>
+          </>
+        )}
 
         {/* Banner Ad */}
         <AdBanner style={{ marginTop: 8 }} />

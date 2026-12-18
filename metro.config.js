@@ -15,4 +15,15 @@ config.resolver.blockList = [
   ),
 ];
 
+// Evaluate a module on first use instead of at launch: expo-router loads every
+// screen file up front, and their imports with them.
+const getTransformOptions = config.transformer.getTransformOptions;
+config.transformer.getTransformOptions = async (...args) => {
+  const options = await getTransformOptions(...args);
+  return {
+    ...options,
+    transform: { ...options.transform, inlineRequires: true },
+  };
+};
+
 module.exports = config;
