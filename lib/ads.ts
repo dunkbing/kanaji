@@ -1,3 +1,5 @@
+import { requestTrackingPermissionsAsync } from "expo-tracking-transparency";
+import { AppState } from "react-native";
 import mobileAds, {
   AdsConsent,
   AdsConsentPrivacyOptionsRequirementStatus,
@@ -15,6 +17,17 @@ const syncConsent = async () => {
   });
   return info;
 };
+
+// iOS drops the tracking prompt silently unless the app is active.
+const whenActive = () =>
+  new Promise<void>((resolve) => {
+    if (AppState.currentState === "active") return resolve();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      sub.remove();
+      resolve();
+    });
+  });
 
 const startAds = async () => {
   await mobileAds().setRequestConfiguration({
@@ -37,6 +50,11 @@ export async function initAds() {
     // No published message, offline...: fall back to what's already known.
     console.log("Ads consent:", error);
   });
+  // iOS: Apple's tracking prompt if UMP didn't show it (no IDFA message
+  // published). Lets Google Ads count installs and ads personalize; a no-op
+  // once answered and on Android.
+  await whenActive();
+  await requestTrackingPermissionsAsync().catch(() => {});
   const { canRequestAds } = await syncConsent();
   if (canRequestAds) await startAds();
 }
